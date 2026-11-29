@@ -95,6 +95,13 @@ PROFILE_PREF_OBSERVER_BLOCK = """
   }
   // END ARGON_RU_CA_DOMAIN_PREF_OBSERVER
 #endif"""
+VERIFIER_TRUST_STORE_ANCHOR = "  bssl::TrustStoreCollection trust_store_;"
+VERIFIER_TRUST_STORE_BLOCK = """#if BUILDFLAG(IS_ANDROID)
+  // ARGON_RU_PATH_TRUST
+  TitaniumRussianIntermediateTrustStore trust_store_;
+#else
+  bssl::TrustStoreCollection trust_store_;
+#endif"""
 VERIFIER_ANCHOR = """    const std::shared_ptr<const bssl::ParsedCertificate> root_cert =
         certs.back();"""
 VERIFIER_BLOCK = """
@@ -278,11 +285,14 @@ def patch_profile(text: str) -> str:
 
 def patch_verifier(text: str) -> str:
     if ("TITANIUM_RU_DNS_AND_IP_CONSTRAINTS" in text or
+            ("ARGON_RU_PATH_TRUST" in text and
+             text.count(VERIFIER_TRUST_STORE_BLOCK) != 1) or
             ("ARGON_RU_HOSTNAME_CONSTRAINTS" in text and text.count(VERIFIER_BLOCK) != 1)):
         raise ValueError("Incomplete or modified verifier patch")
     include = '#include "net/cert/time_conversions.h"'
     text = replace_once(text, include,
                         include + '\n#include "net/cert/titanium_ru_constraints.h"')
+    text = replace_once(text, VERIFIER_TRUST_STORE_ANCHOR, VERIFIER_TRUST_STORE_BLOCK)
     return replace_once(text, VERIFIER_ANCHOR, VERIFIER_ANCHOR + VERIFIER_BLOCK)
 
 

@@ -9,6 +9,7 @@
 #include "net/cert/titanium_ru_constraints.h"
 #include "net/cert/titanium_ru_domain_rules.h"
 #include "third_party/boringssl/src/pki/cert_errors.h"
+#include "third_party/boringssl/src/pki/trust_store_in_memory.h"
 
 namespace net {
 namespace x509_util {
@@ -193,6 +194,35 @@ int main() {
   Expect(!net::IsArgonRussianIntermediate(*root) &&
              !net::IsArgonRussianIntermediate(*leaf),
          "root and leaf do not match intermediate pins");
+
+  bssl::TrustStoreInMemory profile_store;
+  profile_store.AddTrustAnchor(root);
+  profile_store.AddCertificateWithUnspecifiedTrust(sub2022);
+  profile_store.AddCertificateWithUnspecifiedTrust(sub2024);
+  bssl::TrustStoreInMemory android_store;
+  android_store.AddTrustAnchor(sub2022);
+  android_store.AddCertificate(sub2024,
+                               bssl::CertificateTrust::ForTrustAnchorOrLeaf());
+  net::TitaniumRussianIntermediateTrustStore trust_store;
+  trust_store.AddTrustStore(&profile_store);
+  trust_store.AddTrustStore(&android_store);
+  for (const auto& sub : {sub2022, sub2024}) {
+    Expect(trust_store.GetTrust(sub.get()).HasUnspecifiedTrust(),
+           "Android-installed issuing CA remains an intermediate");
+    bssl::ParsedCertificateList issuers;
+    trust_store.SyncGetIssuersOf(sub.get(), &issuers);
+    Expect(issuers.size() == 1 && issuers.front() == root,
+           "path building can continue from the issuing CA to its root");
+  }
+  android_store.AddTrustAnchor(other);
+  Expect(trust_store.GetTrust(root.get()).IsTrustAnchor() &&
+             trust_store.GetTrust(other.get()).IsTrustAnchor(),
+         "the scoped root and other Android anchors retain trust");
+  bssl::TrustStoreInMemory distrust_store;
+  distrust_store.AddDistrustedCertificateForTest(sub2022);
+  trust_store.AddTrustStore(&distrust_store);
+  Expect(trust_store.GetTrust(sub2022.get()).IsDistrusted(),
+         "explicit distrust of an issuing CA is preserved");
 
   std::vector<uint8_t> modified_sub(std::begin(net::kArgonRussianSub2024Der),
                                     std::end(net::kArgonRussianSub2024Der));

@@ -18,6 +18,7 @@
 #include "third_party/boringssl/src/pki/common_cert_errors.h"
 #include "third_party/boringssl/src/pki/name_constraints.h"
 #include "third_party/boringssl/src/pki/parsed_certificate.h"
+#include "third_party/boringssl/src/pki/trust_store_collection.h"
 
 namespace net {
 
@@ -43,6 +44,22 @@ inline bool IsArgonRussianIntermediate(
          der == bssl::der::Input(kArgonRussianSub2024Der,
                                  sizeof(kArgonRussianSub2024Der));
 }
+
+class TitaniumRussianIntermediateTrustStore final
+    : public bssl::TrustStoreCollection {
+ public:
+  bssl::CertificateTrust GetTrust(
+      const bssl::ParsedCertificate* certificate) override {
+    auto trust = bssl::TrustStoreCollection::GetTrust(certificate);
+    // The builder stops at trusted certificates. Keep these issuers in the
+    // path so it can reach the scoped root and verify each signature and date.
+    if ((trust.IsTrustAnchor() || trust.IsTrustLeaf()) &&
+        IsArgonRussianIntermediate(*certificate)) {
+      return bssl::CertificateTrust::ForUnspecified();
+    }
+    return trust;
+  }
+};
 
 // A separately installed intermediate must not become an alternative trust
 // anchor. Also reject alternative paths containing a pinned Ministry cert

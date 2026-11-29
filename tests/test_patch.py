@@ -10,6 +10,11 @@ spec.loader.exec_module(patch)
 
 
 class PatchTests(unittest.TestCase):
+    def verifier(self):
+        return ('#include "net/cert/time_conversions.h"\n'
+                + patch.VERIFIER_TRUST_STORE_ANCHOR + "\n"
+                + patch.VERIFIER_ANCHOR)
+
     def profile(self):
         return (
             '#include "chrome/browser/net/profile_network_context_service.h"\n'
@@ -26,7 +31,7 @@ class PatchTests(unittest.TestCase):
     def test_idempotent(self):
         for transform, source in [
             (patch.patch_profile, self.profile()),
-            (patch.patch_verifier, '#include "net/cert/time_conversions.h"\n' + patch.VERIFIER_ANCHOR),
+            (patch.patch_verifier, self.verifier()),
             (patch.patch_spdy_session, '#include "net/cert/cert_verify_result.h"\n' + patch.SPDY_ANCHOR),
             (
                 patch.patch_gn,
@@ -89,18 +94,15 @@ class PatchTests(unittest.TestCase):
         self.assertIn("if (!argon_permitted_dns_names.empty())", value)
 
     def test_verifier_uses_per_instance_dynamic_constraints(self):
-        value = patch.patch_verifier(
-            '#include "net/cert/time_conversions.h"\n' + patch.VERIFIER_ANCHOR
-        )
+        value = patch.patch_verifier(self.verifier())
 
         self.assertIn("*additional_constraints_", value)
         self.assertIn("titanium_permitted_dns_names", value)
         self.assertIn("IsTitaniumRussianRoot", value)
 
     def test_verifier_applies_chain_policy_to_pinned_root_and_issuers(self):
-        value = patch.patch_verifier(
-            '#include "net/cert/time_conversions.h"\n' + patch.VERIFIER_ANCHOR
-        )
+        value = patch.patch_verifier(self.verifier())
+        self.assertIn("TitaniumRussianIntermediateTrustStore trust_store_;", value)
         self.assertIn("RequiresTitaniumRussianRootConstraints(certs)", value)
         self.assertIn("CheckTitaniumRussianRootConstraints(", value)
         header = (ROOT / "chromium_overlay/net/cert/titanium_ru_constraints.h").read_text()
@@ -192,11 +194,18 @@ class PatchTests(unittest.TestCase):
             patch.patch_profile(bad)
 
     def test_modified_hostname_guard_cannot_be_accepted_as_already_patched(self):
-        source = '#include "net/cert/time_conversions.h"\n' + patch.VERIFIER_ANCHOR
-        bad = patch.patch_verifier(source).replace(
+        bad = patch.patch_verifier(self.verifier()).replace(
             '      CheckTitaniumRussianRootConstraints(\n'
             '          certs, errors, hostname_, titanium_permitted_dns_names);',
             '',
+        )
+        with self.assertRaises(ValueError):
+            patch.patch_verifier(bad)
+
+    def test_modified_path_trust_cannot_be_accepted_as_already_patched(self):
+        bad = patch.patch_verifier(self.verifier()).replace(
+            "  TitaniumRussianIntermediateTrustStore trust_store_;",
+            "  bssl::TrustStoreCollection trust_store_;",
         )
         with self.assertRaises(ValueError):
             patch.patch_verifier(bad)

@@ -18,7 +18,8 @@ def verify_upstream(source):
 
 def generate(output):
     output.mkdir(parents=True, exist_ok=True)
-    source = '#include "net/cert/time_conversions.h"\n' + (
+    source = ('#include "net/cert/time_conversions.h"\n'
+              + patch.VERIFIER_TRUST_STORE_ANCHOR + "\n") + (
         FIXTURES / "check_extra_constraints.cc.in").read_text()
     patched = patch.patch_verifier(source)
     # The fixture is included inside a small delegate adapter; includes belong
