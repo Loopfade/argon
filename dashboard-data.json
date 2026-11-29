@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-28T23:48:45Z",
+  "generated_at": "2026-11-29T03:16:28Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -95033,7 +95033,82 @@
       "runner_ms": 12051000
     }
   ],
-  "open_prs": [],
+  "open_prs": [
+    {
+      "number": 99,
+      "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 PWA \u0432 \u0442\u0451\u043c\u043d\u043e\u0439 \u0442\u0435\u043c\u0435 \u0438 \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c Titanium",
+      "html_url": "https://github.com/Loopfade/argon/pull/99",
+      "state": "open",
+      "draft": false,
+      "created_at": "2026-11-29T03:15:58Z",
+      "updated_at": "2026-11-29T03:15:58Z",
+      "merged_at": null,
+      "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+      "merge_commit_sha": "ec7cf7bc6ad0a94049999ee198279291b85eada7",
+      "author": "Loopfade",
+      "additions": 401,
+      "deletions": 13,
+      "changed_files": 6,
+      "commits": 3,
+      "comparison": {
+        "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+        "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "commits": 3,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 6,
+        "additions": 401,
+        "deletions": 13,
+        "files": [
+          {
+            "filename": ".gitmodules",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 1
+          },
+          {
+            "filename": "patches/argon-android-ui.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 172,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/android_upstream_regressions.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 199,
+            "deletions": 2
+          }
+        ]
+      },
+      "test_runs": []
+    }
+  ],
   "unreleased": {
     "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
     "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
@@ -106012,6 +106087,67 @@
           "status": "modified",
           "additions": 7,
           "deletions": 0
+        }
+      ]
+    },
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6": {
+      "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+      "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+      "commits": 3,
+      "commit_shas": [
+        "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
+        "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 6,
+      "additions": 401,
+      "deletions": 13,
+      "files": [
+        {
+          "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 172,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 199,
+          "deletions": 2
         }
       ]
     },
