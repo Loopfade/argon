@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T03:16:28Z",
+  "generated_at": "2026-11-29T03:47:35Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -95041,29 +95041,36 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-29T03:15:58Z",
+      "updated_at": "2026-11-29T03:47:12Z",
       "merged_at": null,
-      "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
-      "merge_commit_sha": "ec7cf7bc6ad0a94049999ee198279291b85eada7",
+      "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
+      "merge_commit_sha": "8e9013f61281c0a6781107c9b57c211386f8572e",
       "author": "Loopfade",
-      "additions": 401,
-      "deletions": 13,
-      "changed_files": 6,
-      "commits": 3,
+      "additions": 920,
+      "deletions": 16,
+      "changed_files": 14,
+      "commits": 4,
       "comparison": {
         "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
-        "commits": 3,
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
+        "commits": 4,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 6,
-        "additions": 401,
-        "deletions": 13,
+        "changed_files": 14,
+        "additions": 920,
+        "deletions": 16,
         "files": [
           {
             "filename": ".gitmodules",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": "README.md",
             "previous_filename": null,
             "status": "modified",
             "additions": 2,
@@ -95075,6 +95082,34 @@
             "status": "modified",
             "additions": 1,
             "deletions": 1
+          },
+          {
+            "filename": "certificates/ministry-ca-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 1
+          },
+          {
+            "filename": "certificates/russian_trusted_sub_ca.pem",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 41,
+            "deletions": 0
+          },
+          {
+            "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 317,
+            "deletions": 0
           },
           {
             "filename": "patch.sh",
@@ -95091,6 +95126,20 @@
             "deletions": 8
           },
           {
+            "filename": "scripts/apply_scoped_ca.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 67,
+            "deletions": 1
+          },
+          {
+            "filename": "scripts/preflight.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
             "filename": "tests/android_upstream_regressions.py",
             "previous_filename": null,
             "status": "modified",
@@ -95103,6 +95152,13 @@
             "status": "modified",
             "additions": 199,
             "deletions": 2
+          },
+          {
+            "filename": "tests/test_patch.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 38,
+            "deletions": 0
           }
         ]
       },
@@ -106090,25 +106146,33 @@
         }
       ]
     },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6": {
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+      "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
-      "commits": 3,
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
+      "commits": 4,
       "commit_shas": [
         "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
         "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
-        "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5"
+        "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5",
+        "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 6,
-      "additions": 401,
-      "deletions": 13,
+      "changed_files": 14,
+      "additions": 920,
+      "deletions": 16,
       "files": [
         {
           "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "README.md",
           "previous_filename": null,
           "status": "modified",
           "additions": 2,
@@ -106120,6 +106184,34 @@
           "status": "modified",
           "additions": 1,
           "deletions": 1
+        },
+        {
+          "filename": "certificates/ministry-ca-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 41,
+          "deletions": 0
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 317,
+          "deletions": 0
         },
         {
           "filename": "patch.sh",
@@ -106136,6 +106228,20 @@
           "deletions": 8
         },
         {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 67,
+          "deletions": 1
+        },
+        {
+          "filename": "scripts/preflight.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
           "filename": "tests/android_upstream_regressions.py",
           "previous_filename": null,
           "status": "modified",
@@ -106148,6 +106254,13 @@
           "status": "modified",
           "additions": 199,
           "deletions": 2
+        },
+        {
+          "filename": "tests/test_patch.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 38,
+          "deletions": 0
         }
       ]
     },
