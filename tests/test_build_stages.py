@@ -53,6 +53,9 @@ class BuildStageTests(unittest.TestCase):
             ):
                 subprocess.run([git, *args], cwd=vanadium, check=True, capture_output=True)
             pinned_patch.write_text("local changes\n")
+            stale_patch = root / ".build/vanadium-patches/removed.patch"
+            stale_patch.parent.mkdir(parents=True)
+            stale_patch.write_text("patch from an earlier preparation\n")
             (root / "patch.sh").write_text(":\n")
             # Stub external work, retaining the real build.sh control flow.
             # The prepared-image branch still has to execute CTest and GN.
@@ -104,6 +107,7 @@ touch "$2/apks/ChromePublic.apk"''')
             prepared_patch = root / ".build/vanadium-patches/fixture.patch"
             if prepared_patch.exists():
                 self.assertEqual(prepared_patch.read_text(), "reviewed patch\n")
+                self.assertFalse(stale_patch.exists())
             compiler = root / "compiler"
             return (result, (root / "stages").read_text().splitlines(),
                     compiler.read_text().splitlines() if compiler.exists() else None)

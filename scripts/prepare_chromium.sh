@@ -46,6 +46,7 @@ case "${1:-}" in
     export GIT_COMMITTER_NAME='Argon Build'
     export GIT_COMMITTER_EMAIL='argon-build@users.noreply.github.com'
     mkdir -p chromium/src .build/vanadium-patches
+    find .build/vanadium-patches -maxdepth 1 -name '*.patch' -delete
     cp .gclient chromium/.gclient
     git -C vanadium archive "$VANADIUM_REVISION" -- ':(glob)patches/*.patch' |
       tar -x --strip-components=1 -C .build/vanadium-patches
