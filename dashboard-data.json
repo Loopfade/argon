@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T20:09:06Z",
+  "generated_at": "2026-11-29T20:09:48Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -16,21 +16,21 @@
         "id": 46298340947,
         "run_number": 21,
         "event": "workflow_dispatch",
-        "status": "in_progress",
-        "conclusion": null,
+        "status": "completed",
+        "conclusion": "failure",
         "head_branch": "main",
         "path": ".github/workflows/build-test-branch.yml",
         "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211621",
         "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
         "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947",
         "created_at": "2026-11-29T18:59:57Z",
-        "updated_at": "2026-11-29T20:08:58Z",
+        "updated_at": "2026-11-29T20:09:39Z",
         "run_started_at": "2026-11-29T18:59:57Z",
         "run_attempt": 1,
         "first_started_at": "2026-11-29T18:59:57Z",
-        "completed_at": null,
-        "duration_ms": 4149000,
-        "runner_ms": 5414000
+        "completed_at": "2026-11-29T20:09:38Z",
+        "duration_ms": 4181000,
+        "runner_ms": 5446000
       },
       "jobs": [
         {
@@ -1680,11 +1680,11 @@
         {
           "id": 141477701783,
           "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "success",
           "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947/job/141477701783",
           "started_at": "2026-11-29T20:08:58Z",
-          "completed_at": null,
+          "completed_at": "2026-11-29T20:09:38Z",
           "run_attempt": 1,
           "steps": [
             {
@@ -1705,31 +1705,39 @@
             },
             {
               "name": "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0435 \u043e\u0431\u0440\u0430\u0437\u044b \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0445 \u0437\u0430\u043f\u0443\u0441\u043a\u043e\u0432",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 3,
               "started_at": "2026-11-29T20:08:59Z",
-              "completed_at": null
+              "completed_at": "2026-11-29T20:09:36Z"
             },
             {
               "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
-              "status": "pending",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 6,
-              "started_at": null,
-              "completed_at": null
+              "started_at": "2026-11-29T20:09:36Z",
+              "completed_at": "2026-11-29T20:09:36Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-11-29T20:09:36Z",
+              "completed_at": "2026-11-29T20:09:36Z"
             }
           ],
-          "duration_ms": 0,
+          "duration_ms": 40000,
           "attempts": [
             {
               "id": 141477701783,
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947/job/141477701783",
               "started_at": "2026-11-29T20:08:58Z",
-              "completed_at": null,
+              "completed_at": "2026-11-29T20:09:38Z",
               "run_attempt": 1,
               "steps": [
                 {
@@ -1750,19 +1758,27 @@
                 },
                 {
                   "name": "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0435 \u043e\u0431\u0440\u0430\u0437\u044b \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0445 \u0437\u0430\u043f\u0443\u0441\u043a\u043e\u0432",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 3,
                   "started_at": "2026-11-29T20:08:59Z",
-                  "completed_at": null
+                  "completed_at": "2026-11-29T20:09:36Z"
                 },
                 {
                   "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 6,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-11-29T20:09:36Z",
+                  "completed_at": "2026-11-29T20:09:36Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-11-29T20:09:36Z",
+                  "completed_at": "2026-11-29T20:09:36Z"
                 }
               ]
             }
@@ -1773,7 +1789,7 @@
         {
           "number": 1,
           "run_started_at": "2026-11-29T18:59:57Z",
-          "conclusion": null,
+          "conclusion": "failure",
           "jobs": [
             {
               "id": 141457351624,
@@ -2594,11 +2610,11 @@
             {
               "id": 141477701783,
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947/job/141477701783",
               "started_at": "2026-11-29T20:08:58Z",
-              "completed_at": null,
+              "completed_at": "2026-11-29T20:09:38Z",
               "run_attempt": 1,
               "steps": [
                 {
@@ -2619,19 +2635,27 @@
                 },
                 {
                   "name": "\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0435 \u043e\u0431\u0440\u0430\u0437\u044b \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0445 \u0437\u0430\u043f\u0443\u0441\u043a\u043e\u0432",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 3,
                   "started_at": "2026-11-29T20:08:59Z",
-                  "completed_at": null
+                  "completed_at": "2026-11-29T20:09:36Z"
                 },
                 {
                   "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 6,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-11-29T20:09:36Z",
+                  "completed_at": "2026-11-29T20:09:36Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-11-29T20:09:36Z",
+                  "completed_at": "2026-11-29T20:09:36Z"
                 }
               ]
             }
@@ -101393,42 +101417,42 @@
     "id": 46298340947,
     "run_number": 21,
     "event": "workflow_dispatch",
-    "status": "in_progress",
-    "conclusion": null,
+    "status": "completed",
+    "conclusion": "failure",
     "head_branch": "main",
     "path": ".github/workflows/build-test-branch.yml",
     "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211621",
     "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
     "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947",
     "created_at": "2026-11-29T18:59:57Z",
-    "updated_at": "2026-11-29T20:08:58Z",
+    "updated_at": "2026-11-29T20:09:39Z",
     "run_started_at": "2026-11-29T18:59:57Z",
     "run_attempt": 1,
     "first_started_at": "2026-11-29T18:59:57Z",
-    "completed_at": null,
-    "duration_ms": 4149000,
-    "runner_ms": 5414000
+    "completed_at": "2026-11-29T20:09:38Z",
+    "duration_ms": 4181000,
+    "runner_ms": 5446000
   },
   "runs": [
     {
       "id": 46298340947,
       "run_number": 21,
       "event": "workflow_dispatch",
-      "status": "in_progress",
-      "conclusion": null,
+      "status": "completed",
+      "conclusion": "failure",
       "head_branch": "main",
       "path": ".github/workflows/build-test-branch.yml",
       "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211621",
       "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
       "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947",
       "created_at": "2026-11-29T18:59:57Z",
-      "updated_at": "2026-11-29T20:08:58Z",
+      "updated_at": "2026-11-29T20:09:39Z",
       "run_started_at": "2026-11-29T18:59:57Z",
       "run_attempt": 1,
       "first_started_at": "2026-11-29T18:59:57Z",
-      "completed_at": null,
-      "duration_ms": 4149000,
-      "runner_ms": 5414000
+      "completed_at": "2026-11-29T20:09:38Z",
+      "duration_ms": 4181000,
+      "runner_ms": 5446000
     },
     {
       "id": 46290358208,
@@ -102299,8 +102323,8 @@
         {
           "id": 46298340947,
           "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947",
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "failure",
           "source_sha": "ef2c79fbf891b092478f21d2c9dea2e4d42d8a99",
           "current": true
         },
@@ -102580,7 +102604,7 @@
       "release": 0,
       "test": 3,
       "legacy": 0,
-      "failed": 1,
+      "failed": 2,
       "builds": 3
     }
   ],
