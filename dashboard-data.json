@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T03:47:35Z",
+  "generated_at": "2026-11-29T04:03:04Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -95041,26 +95041,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-29T03:47:12Z",
+      "updated_at": "2026-11-29T04:03:02Z",
       "merged_at": null,
-      "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
-      "merge_commit_sha": "8e9013f61281c0a6781107c9b57c211386f8572e",
+      "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
+      "merge_commit_sha": "4654502b7402d1d7f118da856e61b5416f3a011a",
       "author": "Loopfade",
-      "additions": 920,
-      "deletions": 16,
-      "changed_files": 14,
-      "commits": 4,
+      "additions": 1065,
+      "deletions": 25,
+      "changed_files": 19,
+      "commits": 5,
       "comparison": {
         "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
+        "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
-        "commits": 4,
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53",
+        "commits": 5,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 14,
-        "additions": 920,
-        "deletions": 16,
+        "changed_files": 19,
+        "additions": 1065,
+        "deletions": 25,
         "files": [
           {
             "filename": ".gitmodules",
@@ -95112,6 +95112,27 @@
             "deletions": 0
           },
           {
+            "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "patch.sh",
             "previous_filename": null,
             "status": "modified",
@@ -95129,8 +95150,8 @@
             "filename": "scripts/apply_scoped_ca.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 67,
-            "deletions": 1
+            "additions": 71,
+            "deletions": 4
           },
           {
             "filename": "scripts/preflight.py",
@@ -95154,10 +95175,24 @@
             "deletions": 2
           },
           {
+            "filename": "tests/fixtures/certificates/README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/scoped_ca_test.cc",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 78,
+            "deletions": 1
+          },
+          {
             "filename": "tests/test_patch.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 38,
+            "additions": 56,
             "deletions": 0
           }
         ]
@@ -106146,13 +106181,14 @@
         }
       ]
     },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c": {
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
+      "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...f1afd87de3a28ef783cd0a6b7315b19d2a5c720c",
-      "commits": 4,
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53",
+      "commits": 5,
       "commit_shas": [
+        "06923c798c7243aaa7e55be90721f97357921d53",
         "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
         "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
         "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5",
@@ -106160,9 +106196,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 14,
-      "additions": 920,
-      "deletions": 16,
+      "changed_files": 19,
+      "additions": 1065,
+      "deletions": 25,
       "files": [
         {
           "filename": ".gitmodules",
@@ -106214,6 +106250,27 @@
           "deletions": 0
         },
         {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "patch.sh",
           "previous_filename": null,
           "status": "modified",
@@ -106231,8 +106288,8 @@
           "filename": "scripts/apply_scoped_ca.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 67,
-          "deletions": 1
+          "additions": 71,
+          "deletions": 4
         },
         {
           "filename": "scripts/preflight.py",
@@ -106256,10 +106313,24 @@
           "deletions": 2
         },
         {
+          "filename": "tests/fixtures/certificates/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/scoped_ca_test.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 78,
+          "deletions": 1
+        },
+        {
           "filename": "tests/test_patch.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 38,
+          "additions": 56,
           "deletions": 0
         }
       ]
