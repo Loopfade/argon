@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="argon_pwa_appearance">Web app appearance</string>
+    <string name="argon_pwa_defaults">Defaults for web apps</string>
+    <string name="argon_pwa_installed_apps">Installed web apps</string>
+    <string name="argon_pwa_no_apps">No installed web apps</string>
+    <string name="argon_pwa_inherit_browser">Same as Argon</string>
+    <string name="argon_pwa_inherit">Use web app default</string>
+    <string name="argon_pwa_site_version">Site version</string>
+    <string name="argon_pwa_mobile">Mobile</string>
+</resources>

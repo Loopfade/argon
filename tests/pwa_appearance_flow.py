@@ -1,0 +1,57 @@
+"""Exercise the installed-app settings and the pinned renderer policy on the host."""
+
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from android_upstream_regressions import methods
+from apply_pwa_appearance import JAVA_SOURCES, TITANIUM_CHROME_JAVA_SOURCES
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
+CHROME = Path("chrome/android/java/src/org/chromium/chrome/browser")
+TAB_UTILS = CHROME / "tab/TabUtils.java"
+NIGHT_UTILS = Path(
+    "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode"
+    "/NightModeUtils.java"
+)
+SITE_BRIDGE = Path("components/browser_ui/site_settings/android/website_preference_bridge.cc")
+COMPUTED_STYLE = Path("third_party/blink/renderer/core/style/computed_style.cc")
+
+
+def verify_upstream(src):
+    prefs = (src / TITANIUM_CHROME_JAVA_SOURCES.parent / JAVA_SOURCES[0]).read_text()
+    prefs = re.sub(r"^(?:package|import) [^;]+;\n", "", prefs, flags=re.MULTILINE)
+    prefs = prefs.replace("public final class ArgonPwaAppearance", "final class ArgonPwaAppearance")
+    java = (FIXTURES / "PwaAppearanceFlow.java.in").read_text()
+    java = java.replace("/* PREFERENCES */", prefs)
+    java = java.replace("/* USER_AGENT */", methods(
+        src, TAB_UTILS, "    static @Nullable WebappActivity getWebappActivity(",
+        "    static int getEffectiveUserAgent(",
+    ))
+    java = java.replace("/* THEME */", methods(
+        src, NIGHT_UTILS, "    public interface ActivityThemeOverride",
+        "    public static boolean isNightModeActiveForActivity(",
+        "    public static boolean isAmoledActiveForActivity(",
+        "    private static @ThemeType int getActivityThemeSetting(",
+    ))
+
+    cpp = (FIXTURES / "pwa_amoled.cc.in").read_text()
+    cpp = cpp.replace("/* DARK_SETTING */", methods(
+        src, SITE_BRIDGE, "static bool JNI_WebsitePreferenceBridge_IsAutoDarkeningAllowedInAmoled(",
+    ))
+    cpp = cpp.replace("/* COLOR_SCHEME */", methods(
+        src, COMPUTED_STYLE, "void ComputedStyleBuilder::SetUsedColorScheme(",
+    ))
+
+    with tempfile.TemporaryDirectory(prefix="argon-pwa-appearance-") as directory:
+        path = Path(directory)
+        flow = path / "PwaAppearanceFlow.java"
+        flow.write_text(java)
+        subprocess.run(["java", "-ea", str(flow)], check=True)
+        policy = path / "pwa_amoled.cc"
+        policy.write_text(cpp)
+        binary = path / "pwa_amoled"
+        subprocess.run(["c++", "-std=c++20", str(policy), "-o", str(binary)], check=True)
+        subprocess.run([str(binary)], check=True)
+    return "PASS: PWA settings inheritance, tab scoping, theme isolation and AMOLED site rules"

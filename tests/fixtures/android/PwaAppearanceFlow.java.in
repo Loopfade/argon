@@ -1,0 +1,129 @@
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
+
+public class PwaAppearanceFlow {
+    public static void main(String[] args) {
+        assert ArgonPwaAppearance.resolve("first").equals(ArgonPwaAppearance.INHERITED);
+        ArgonPwaAppearance.setTheme(null, ThemeType.DARK);
+        ArgonPwaAppearance.setSiteVersion(null, TabUserAgent.DESKTOP);
+        ArgonPwaAppearance.setTheme("first", ThemeType.DARK_AMOLED);
+        ArgonPwaAppearance.setSiteVersion("first", TabUserAgent.MOBILE);
+
+        var first = ArgonPwaAppearance.resolve("first");
+        var second = ArgonPwaAppearance.resolve("second");
+        assert first.theme() == ThemeType.DARK_AMOLED;
+        assert first.siteVersion() == TabUserAgent.MOBILE;
+        assert second.theme() == ThemeType.DARK;
+        assert second.siteVersion() == TabUserAgent.DESKTOP;
+
+        ArgonPwaAppearance.setTheme(null, ThemeType.LIGHT);
+        assert ArgonPwaAppearance.resolve("first").equals(first);
+        assert ArgonPwaAppearance.resolve("second").theme() == ThemeType.LIGHT;
+        ArgonPwaAppearance.setSiteVersion("first", TabUserAgent.DEFAULT);
+        assert ArgonPwaAppearance.resolve("first").siteVersion() == TabUserAgent.DESKTOP;
+        ArgonPwaAppearance.setTheme("first", ThemeType.SYSTEM_DEFAULT);
+        assert ArgonPwaAppearance.resolve("first").theme() == ThemeType.LIGHT;
+
+        var app = new WebappActivity(first);
+        var tab = new Tab(TabUserAgent.DESKTOP, new WindowAndroid(app));
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.MOBILE;
+        tab.window = new WindowAndroid(new Activity());
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.DESKTOP;
+        tab.window = null;
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.DESKTOP;
+
+        var browser = GlobalNightModeStateProviderHolder.getInstance();
+        assert !NightModeUtils.isNightModeActiveForActivity(null);
+        assert NightModeUtils.isNightModeActiveForActivity(app);
+        assert NightModeUtils.isAmoledActiveForActivity(app, true);
+        browser.dark = true;
+        NightModeUtils.browserAmoled = true;
+        assert NightModeUtils.isAmoledActiveForActivity(null, true);
+        var dark = new WebappActivity(second);
+        assert NightModeUtils.isNightModeActiveForActivity(dark);
+        assert !NightModeUtils.isAmoledActiveForActivity(dark, true);
+        var light = new WebappActivity(ArgonPwaAppearance.resolve("second"));
+        assert !NightModeUtils.isNightModeActiveForActivity(light);
+        assert !NightModeUtils.isAmoledActiveForActivity(light, true);
+    }
+}
+
+@interface NullMarked {}
+@interface Nullable {}
+@interface TabUserAgent {
+    int DEFAULT = 0;
+    int MOBILE = 1;
+    int DESKTOP = 2;
+}
+@interface ThemeType {
+    int SYSTEM_DEFAULT = 0;
+    int LIGHT = 1;
+    int DARK = 2;
+    int DARK_AMOLED = 3;
+}
+
+class Context {
+    static final int MODE_PRIVATE = 0;
+    final SharedPreferences prefs = new SharedPreferences();
+    SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
+}
+
+class ContextUtils {
+    static final Context CONTEXT = new Context();
+    static Context getApplicationContext() { return CONTEXT; }
+}
+
+class SharedPreferences {
+    final HashMap<String, Integer> values = new HashMap<>();
+    int getInt(String key, int fallback) { return values.getOrDefault(key, fallback); }
+    Editor edit() { return new Editor(); }
+    class Editor {
+        void putInt(String key, int value) { values.put(key, value); }
+        void remove(String key) { values.remove(key); }
+        void apply() {}
+    }
+}
+
+class Activity {}
+
+class WindowAndroid {
+    final Activity activity;
+    WindowAndroid(Activity activity) { this.activity = activity; }
+    WeakReference<Activity> getActivity() { return new WeakReference<>(activity); }
+}
+
+class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOverride {
+    final ArgonPwaAppearance.Selection appearance;
+    WebappActivity(ArgonPwaAppearance.Selection appearance) { this.appearance = appearance; }
+    public int getActivityThemeSetting() { return appearance.theme(); }
+    int getSiteVersion() { return appearance.siteVersion(); }
+}
+
+class Tab {
+    final int mode;
+    WindowAndroid window;
+    Tab(int mode, WindowAndroid window) { this.mode = mode; this.window = window; }
+    int getUserAgent() { return mode; }
+    WindowAndroid getWindowAndroid() { return window; }
+}
+
+class TabUtils {
+    /* USER_AGENT */
+}
+
+class GlobalNightModeStateProviderHolder {
+    private static final GlobalNightModeStateProviderHolder INSTANCE =
+            new GlobalNightModeStateProviderHolder();
+    boolean dark;
+    static GlobalNightModeStateProviderHolder getInstance() { return INSTANCE; }
+    boolean isInNightMode() { return dark; }
+}
+
+class NightModeUtils {
+    static boolean browserAmoled;
+    static boolean isNightModeSupported() { return true; }
+    static boolean isAmoledActive(boolean nightMode) { return browserAmoled && nightMode; }
+    /* THEME */
+}
+
+/* PREFERENCES */

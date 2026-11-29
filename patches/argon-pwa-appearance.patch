@@ -1,0 +1,1164 @@
+diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
+index 665fd2008095912d15d0e6acbe5d415cd0d7c8fa..02aa2773964d7773d9f58a026334088a5048d270 100644
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -337,4 +337,5 @@ found in the LICENSE file.
+     <item type="id" name="toggle_caret_browsing" />
+     <item type="id" name="view_id_tag_key" />
+     <!-- go/keep-sorted end -->
++    <item type="id" name="argon_pwa_appearance_id" />
+ </resources>
+diff --git a/chrome/android/java/res/xml/appearance_preferences.xml b/chrome/android/java/res/xml/appearance_preferences.xml
+index a3b420cf309fda273bd4e885bf9c5e02ac8fa9d9..0cf8e4920e029586264e2e6ce58a9363d9999cec 100644
+--- a/chrome/android/java/res/xml/appearance_preferences.xml
++++ b/chrome/android/java/res/xml/appearance_preferences.xml
+@@ -65,4 +65,10 @@ exclusive options. -->
+         android:title="@string/argon_tab_switcher_on_toolbar_swipe"
+         android:summary="@string/argon_tab_switcher_on_toolbar_swipe_summary" />
+ 
++    <org.chromium.components.browser_ui.settings.ChromeBasePreference
++        android:fragment="org.chromium.chrome.browser.webapps.ArgonPwaAppearanceSettings"
++        android:key="argon_pwa_appearance"
++        android:order="20"
++        android:title="@string/argon_pwa_appearance" />
++
+ </PreferenceScreen>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
+index 1351a1d66c2801687f153e96065a3d6ba73ed737..2c12a4fbdc510f415519350bc13c6463d280182a 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
+@@ -607,7 +607,8 @@ public class ChromeBaseAppCompatActivity extends AppCompatActivity
+         // Bare: "Dark AMOLED" is the dark theme with its flat surfaces taken to
+         // true black. Night mode is already on for this setting (see
+         // GlobalNightModeStateController), so this only restates the colours.
+-        if (NightModeUtils.isAmoledActive(mNightModeStateProvider.isInNightMode())) {
++        if (NightModeUtils.isAmoledActiveForActivity(
++                this, mNightModeStateProvider.isInNightMode())) {
+             applySingleThemeOverlay(R.style.ThemeOverlay_BrowserUI_Amoled);
+         }
+ 
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
+index 69a266d7f69f2969268b861640420eea928101f6..557d8d49a14b4bfb00da3b442ae229746b1c8486 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/app/ChromeActivity.java
+@@ -3515,7 +3515,8 @@ public abstract class ChromeActivity extends AsyncInitializationActivity
+             GURL url = currentTab.getUrl();
+ 
+             // Flip auto dark state.
+-            boolean isEnabled = WebContentsDarkModeController.isEnabledForUrl(currentProfile, url);
++            boolean isEnabled = WebContentsDarkModeController.isEnabledForUrl(
++                    currentProfile, url, WebContentsDarkModeController.isAmoled(this));
+             WebContentsDarkModeController.setEnabledForUrl(currentProfile, url, !isEnabled);
+             webContents.notifyRendererPreferenceUpdate();
+ 
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
+index d89183245dc5310939645325a5833e21527684b6..f7788eb9b5a582b8a3c4efd13d22af32b430c1aa 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/app/appmenu/AppMenuPropertiesDelegateImpl.java
+@@ -1129,7 +1129,11 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
+         boolean isFeatureEnabled =
+                 WebContentsDarkModeController.isFeatureEnabled(mContext, profile);
+ 
+-        return currentTab != null && !isNativePage && isFlagEnabled && isFeatureEnabled;
++        if (currentTab == null || isNativePage || !isFeatureEnabled) return false;
++        if (isFlagEnabled) return true;
++        String scheme = currentTab.getUrl().getScheme();
++        return WebContentsDarkModeController.isAmoled(mContext)
++                && ("http".equals(scheme) || "https".equals(scheme));
+     }
+ 
+     /** Construct the ListItem for the auto darkening menu item. */
+@@ -1138,7 +1142,8 @@ public abstract class AppMenuPropertiesDelegateImpl implements AppMenuProperties
+         boolean isEnabled =
+                 WebContentsDarkModeController.isEnabledForUrl(
+                         assumeNonNull(mTabModelSelector.getCurrentModel().getProfile()),
+-                        currentTab.getUrl());
++                        currentTab.getUrl(),
++                        WebContentsDarkModeController.isAmoled(mContext));
+         return new ListItem(
+                 AppMenuItemType.TITLE_BUTTON,
+                 AppMenuItemUtils.buildModelForMenuItemWithCheckbox(
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java b/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
+index 0cf41dae33cfc37f249b624a63962eb4d67dd88d..07de87d25f9beb9747d38f49fdaa9f4f0b48b590 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
+@@ -74,7 +74,7 @@ public class WebappSplashController implements SplashDelegate {
+         int backgroundColor =
+                 ColorUtils.getOpaqueColor(mWebappInfo.backgroundColorFallbackToDefault());
+         Integer darkColor =
+-                BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(backgroundColor);
++                BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(mActivity, backgroundColor);
+         // A WebAPK screenshot uses the shell's palette, which may differ from the app theme.
+         if (darkColor != null) return buildSplashFromWebApkInfo(appContext, darkColor);
+         if (mWebappInfo.isSplashProvidedByWebApk()) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
+index 589329fe3e7589b302b5a2158893a6d166ed1d14..717964907346d27938eb51890451c0dad1da4e27 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
+@@ -120,6 +120,7 @@ import org.chromium.chrome.browser.lifecycle.DestroyObserver;
+ import org.chromium.chrome.browser.metrics.UmaSessionStats;
+ import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
+ import org.chromium.chrome.browser.night_mode.NightModeStateProvider;
++import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.profiles.OtrProfileId;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.chrome.browser.profiles.ProfileProvider;
+@@ -362,7 +363,12 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+     @Override
+     protected void initializeNightModeStateProvider() {
+         assumeNonNull(mNightModeStateController);
+-        mNightModeStateController.initialize(getDelegate(), getIntent());
++        mNightModeStateController.initialize(
++                getDelegate(),
++                getIntent(),
++                this instanceof NightModeUtils.ActivityThemeOverride override
++                        ? override.getActivityThemeSetting()
++                        : null);
+     }
+ 
+     @Override
+@@ -831,7 +837,7 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+         super.performPreInflationStartup();
+ 
+         if (intentDataProvider.isWebappOrWebApkActivity()
+-                && BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(null) != null) {
++                && BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(this, null) != null) {
+             updateWebappSystemBarColors();
+         }
+ 
+@@ -1243,7 +1249,7 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+                 if (Color.alpha(color) == 255) return color;
+             }
+         }
+-        return BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(null);
++        return BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(this, null);
+     }
+ 
+     @Override
+@@ -1497,7 +1503,7 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+                         .shouldEnableGoogleBottomBarForIntent(mIntentDataProvider)) {
+             return getWindow().getContext().getColor(R.color.google_bottom_bar_background_color);
+         }
+-        return getCustomTabStatusBarColorProvider().getBaseStatusBarColor(tab);
++        return getCustomTabStatusBarColorProvider().getBaseStatusBarColor(this, tab);
+     }
+ 
+     @Override
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java
+index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147aca8a7872b 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java
+@@ -21,6 +21,7 @@ import androidx.appcompat.content.res.AppCompatResources;
+ 
+ import org.chromium.base.ContextUtils;
+ import org.chromium.base.supplier.MonotonicObservableSupplier;
++import org.chromium.base.ContextUtils;
+ import org.chromium.base.supplier.NullableObservableSupplier;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+@@ -41,6 +42,7 @@ import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
+ import org.chromium.chrome.browser.readaloud.ReadAloudController;
+ import org.chromium.chrome.browser.segmentation_platform.ContextualPageActionController;
+ import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.webapps.WebappActivity;
+ import org.chromium.chrome.browser.tab.TabUserAgent;
+ import org.chromium.chrome.browser.tabmodel.TabModelSelector;
+ import org.chromium.chrome.browser.toolbar.ToolbarManager;
+@@ -149,6 +151,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+ 
+         GURL url = currentTab.getUrl();
+ 
++        boolean isWebapp = ContextUtils.activityFromContext(mContext) instanceof WebappActivity;
+         boolean iconRowVisible = true;
+         boolean findInPageVisible = true;
+         boolean openInChromeItemVisible = true;
+@@ -311,6 +314,19 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+                             AppMenuItemUtils.buildModelForDivider(R.id.divider_line_id)));
+         }
+ 
++        if (isWebapp) {
++            modelList.add(
++                    new MVCListAdapter.ListItem(
++                            AppMenuHandler.AppMenuItemType.STANDARD,
++                            AppMenuItemUtils.buildModelForStandardMenuItem(
++                                    mContext,
++                                    getAppMenuItemTheme(),
++                                    R.id.argon_pwa_appearance_id,
++                                    R.string.argon_pwa_appearance,
++                                    Resources.ID_NULL,
++                                    isMenuIconAtStart())));
++        }
++
+         // --- Open in browser ---
+         if (openInChromeItemVisible) {
+             addOpenInChrome(modelList);
+@@ -392,7 +408,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+         }
+ 
+         // --- Request Desktop Site ---
+-        if (requestDesktopSiteVisible) {
++        if (requestDesktopSiteVisible && !isWebapp) {
+             MVCListAdapter.ListItem rdsListItem =
+                     maybeBuildRequestDesktopSiteListItem(
+                             currentTab, isNativePage, shouldShowIconBeforeItem);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabNightModeStateController.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabNightModeStateController.java
+index dd8929f56e1eb856507335554882194526800c68..8c303358fb8231b66950f22499ea17a34abd2c68 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabNightModeStateController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabNightModeStateController.java
+@@ -17,15 +17,21 @@ import org.chromium.build.annotations.Nullable;
+ import org.chromium.build.annotations.RequiresNonNull;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
+ import org.chromium.chrome.browser.lifecycle.DestroyObserver;
++import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
+ import org.chromium.chrome.browser.night_mode.NightModeStateProvider;
+ import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.night_mode.SystemNightModeMonitor;
++import org.chromium.chrome.browser.night_mode.ThemeType;
+ 
+ /** Maintains and provides the night mode state for {@link CustomTabActivity}. */
+ @NullMarked
+ public class CustomTabNightModeStateController implements DestroyObserver, NightModeStateProvider {
+     private final ObserverList<Observer> mObservers = new ObserverList<>();
+-    private final SystemNightModeMonitor.Observer mSystemNightModeObserver = this::updateNightMode;
++    private final SystemNightModeMonitor.Observer mSystemNightModeObserver =
++            () -> updateNightMode(false);
++    private final NightModeStateProvider.Observer mBrowserThemeObserver =
++            () -> updateNightMode(true);
++    private @Nullable NightModeStateProvider mBrowserTheme;
+ 
+     /**
+      * The color scheme requested for the CCT. Only {@link CustomTabsIntent#COLOR_SCHEME_LIGHT}
+@@ -50,19 +56,36 @@ public class CustomTabNightModeStateController implements DestroyObserver, Night
+      * @param intent  The {@link Intent} to retrieve information about the initial state.
+      */
+     void initialize(AppCompatDelegate delegate, Intent intent) {
++        initialize(delegate, intent, null);
++    }
++
++    void initialize(
++            AppCompatDelegate delegate, Intent intent, @Nullable @ThemeType Integer webappTheme) {
+         if (!NightModeUtils.isNightModeSupported()) {
+             // Always stay in light mode if night mode is not available.
+             mRequestedColorScheme = CustomTabsIntent.COLOR_SCHEME_LIGHT;
+             return;
+         }
+ 
+-        mRequestedColorScheme = getRequestedColorScheme(intent);
++        mRequestedColorScheme =
++                webappTheme == null
++                        ? getRequestedColorScheme(intent)
++                        : switch (webappTheme) {
++                            case ThemeType.LIGHT -> CustomTabsIntent.COLOR_SCHEME_LIGHT;
++                            case ThemeType.DARK, ThemeType.DARK_AMOLED ->
++                                    CustomTabsIntent.COLOR_SCHEME_DARK;
++                            default -> CustomTabsIntent.COLOR_SCHEME_SYSTEM;
++                        };
+         mAppCompatDelegate = delegate;
++        if (webappTheme != null && webappTheme == ThemeType.SYSTEM_DEFAULT) {
++            mBrowserTheme = GlobalNightModeStateProviderHolder.getInstance();
++        }
+ 
+-        updateNightMode();
++        updateNightMode(false);
+ 
+-        // No need to observe system settings if the intent specifies a light/dark color scheme.
+-        if (mRequestedColorScheme == CustomTabsIntent.COLOR_SCHEME_SYSTEM) {
++        if (mBrowserTheme != null) {
++            mBrowserTheme.addObserver(mBrowserThemeObserver);
++        } else if (mRequestedColorScheme == CustomTabsIntent.COLOR_SCHEME_SYSTEM) {
+             SystemNightModeMonitor.getInstance().addObserver(mSystemNightModeObserver);
+         }
+     }
+@@ -75,7 +98,11 @@ public class CustomTabNightModeStateController implements DestroyObserver, Night
+     // DestroyObserver implementation.
+     @Override
+     public void onDestroy() {
+-        SystemNightModeMonitor.getInstance().removeObserver(mSystemNightModeObserver);
++        if (mBrowserTheme != null) {
++            mBrowserTheme.removeObserver(mBrowserThemeObserver);
++        } else {
++            SystemNightModeMonitor.getInstance().removeObserver(mSystemNightModeObserver);
++        }
+     }
+ 
+     // NightModeStateProvider implementation.
+@@ -102,21 +129,24 @@ public class CustomTabNightModeStateController implements DestroyObserver, Night
+     }
+ 
+     @RequiresNonNull({"mAppCompatDelegate"})
+-    private void updateNightMode() {
++    private void updateNightMode(boolean browserPaletteChanged) {
+         boolean shouldBeInNightMode = shouldBeInNightMode();
+-        if (mIsInNightMode != null && mIsInNightMode == shouldBeInNightMode) return;
+-
+-        mIsInNightMode = shouldBeInNightMode;
+-        mAppCompatDelegate.setLocalNightMode(
+-                mIsInNightMode
+-                        ? AppCompatDelegate.MODE_NIGHT_YES
+-                        : AppCompatDelegate.MODE_NIGHT_NO);
++        if (mIsInNightMode == null || mIsInNightMode != shouldBeInNightMode) {
++            mIsInNightMode = shouldBeInNightMode;
++            mAppCompatDelegate.setLocalNightMode(
++                    mIsInNightMode
++                            ? AppCompatDelegate.MODE_NIGHT_YES
++                            : AppCompatDelegate.MODE_NIGHT_NO);
++        } else if (!browserPaletteChanged) {
++            return;
++        }
+         for (Observer observer : mObservers) {
+             observer.onNightModeStateChanged();
+         }
+     }
+ 
+     private boolean shouldBeInNightMode() {
++        if (mBrowserTheme != null) return mBrowserTheme.isInNightMode();
+         return switch (mRequestedColorScheme) {
+             case CustomTabsIntent.COLOR_SCHEME_LIGHT -> false;
+             case CustomTabsIntent.COLOR_SCHEME_DARK -> true;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
+index c7d60cbaa754c8a3e2a2962ba240b28019c9db64..65d2826b3f21f01bfef73210552fb6a61cfb7efd 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
+@@ -7,8 +7,12 @@ package org.chromium.chrome.browser.customtabs;
+ import static org.chromium.chrome.browser.ui.system.StatusBarColorController.DEFAULT_STATUS_BAR_COLOR;
+ import static org.chromium.chrome.browser.ui.system.StatusBarColorController.UNDEFINED_STATUS_BAR_COLOR;
+ 
++import android.content.Context;
+ import android.graphics.Color;
+ 
++import androidx.annotation.VisibleForTesting;
++
++import org.chromium.base.ContextUtils;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.browser.browserservices.intents.BrowserServicesIntentDataProvider;
+@@ -45,7 +49,12 @@ public class CustomTabStatusBarColorProvider {
+         mStatusBarColorController.updateStatusBarColor();
+     }
+ 
++    @VisibleForTesting
+     int getBaseStatusBarColor(@Nullable Tab tab) {
++        return getBaseStatusBarColor(ContextUtils.getApplicationContext(), tab);
++    }
++
++    int getBaseStatusBarColor(Context context, @Nullable Tab tab) {
+         Integer pageColor =
+                 mIntentDataProvider.isWebappOrWebApkActivity()
+                                 && tab != null
+@@ -54,7 +63,7 @@ public class CustomTabStatusBarColorProvider {
+                         : null;
+         Integer darkWebappColor =
+                 BrowserServicesThemeColorProvider.getDarkWebappSystemBarColor(
+-                        mIntentDataProvider, pageColor);
++                        context, mIntentDataProvider, pageColor);
+         if (darkWebappColor != null) return darkWebappColor;
+ 
+         if (mIntentDataProvider.isWebappOrWebApkActivity() && tab != null) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
+index f0dacd8326ff302f4ae8d97027f909a6c548d187..4a7120dd422fea5d5da5c3ae8ebac077c483a9c4 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
+@@ -95,7 +95,8 @@ public class CustomTabNavigationBarController {
+ 
+         boolean isWebapp = intentDataProvider.isWebappOrWebApkActivity();
+         Integer darkWebappColor =
+-                BrowserServicesThemeColorProvider.getDarkWebappSystemBarColor(intentDataProvider, pageColor);
++                BrowserServicesThemeColorProvider.getDarkWebappSystemBarColor(
++                        context, intentDataProvider, pageColor);
+         Integer navigationBarColor = darkWebappColor;
+         Integer navigationBarDividerColor = darkWebappColor;
+         if (darkWebappColor == null) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
+index d2369f41b16ba883af35c0da49cde0f03469de46..a31d1085ad4cc51bae27fc9ba247c8641a3a808f 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
+@@ -6,6 +6,7 @@ package org.chromium.chrome.browser.customtabs.features.toolbar;
+ 
+ import static org.chromium.chrome.browser.flags.CustomTabProfileType.INCOGNITO;
+ 
++import android.app.Activity;
+ import android.content.Context;
+ import android.content.res.ColorStateList;
+ import android.graphics.Color;
+@@ -25,7 +26,6 @@ import org.chromium.chrome.browser.customtabs.content.CustomTabActivityTabProvid
+ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
+ import org.chromium.chrome.browser.lifecycle.TopResumedActivityChangedObserver;
+-import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
+ import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.omnibox.styles.OmniboxResourceProvider;
+ import org.chromium.chrome.browser.tab.Tab;
+@@ -66,25 +66,29 @@ public class BrowserServicesThemeColorProvider extends ThemeColorProvider
+ 
+     /** Resolves the system bar color for an installed web app in Argon's dark themes. */
+     public static @Nullable Integer getDarkWebappSystemBarColor(
+-            BrowserServicesIntentDataProvider intentDataProvider, @Nullable Integer pageColor) {
++            Context context,
++            BrowserServicesIntentDataProvider intentDataProvider,
++            @Nullable Integer pageColor) {
+         if (!intentDataProvider.isWebappOrWebApkActivity()) return null;
+-        if (isOpaqueDarkColor(pageColor)) return getDarkWebappSurfaceColor(pageColor);
++        if (isOpaqueDarkColor(pageColor)) return getDarkWebappSurfaceColor(context, pageColor);
+ 
+         var darkColors = intentDataProvider.getDarkColorProvider();
+         if (darkColors.hasCustomToolbarColor() && isOpaqueDarkColor(darkColors.getToolbarColor())) {
+-            return getDarkWebappSurfaceColor(darkColors.getToolbarColor());
++            return getDarkWebappSurfaceColor(context, darkColors.getToolbarColor());
+         }
+         var lightColors = intentDataProvider.getLightColorProvider();
+         return getDarkWebappSurfaceColor(
+-                lightColors.hasCustomToolbarColor() ? lightColors.getToolbarColor() : null);
++                context, lightColors.hasCustomToolbarColor() ? lightColors.getToolbarColor() : null);
+     }
+ 
+     /** Returns a dark-theme surface override for an installed app's bars or splash. */
+-    public static @Nullable Integer getDarkWebappSurfaceColor(@Nullable Integer siteColor) {
+-        if (!GlobalNightModeStateProviderHolder.getInstance().isInNightMode()) return null;
+-        if (NightModeUtils.isAmoledActive(true)) return Color.BLACK;
++    public static @Nullable Integer getDarkWebappSurfaceColor(
++            Context context, @Nullable Integer siteColor) {
++        Activity activity = ContextUtils.activityFromContext(context);
++        if (!NightModeUtils.isNightModeActiveForActivity(activity)) return null;
++        if (NightModeUtils.isAmoledActiveForActivity(activity, true)) return Color.BLACK;
+         if (isOpaqueDarkColor(siteColor)) return siteColor;
+-        return ContextUtils.getApplicationContext().getColor(R.color.default_bg_color_dark);
++        return context.getColor(R.color.default_bg_color_dark);
+     }
+ 
+     private static boolean isOpaqueDarkColor(@Nullable Integer color) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
+index a1f03bcaed2de3da94197509e0fa9025bd7a986b..11d1b7c093a935ec976c6fd5566733a860dc47ee 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
+@@ -1956,6 +1956,7 @@ class TabImpl implements Tab, TabInternal {
+ 
+     void updateWindowAndroid(@Nullable WindowAndroid windowAndroid) {
+         assert !getIsOffscreenRenderingSupplier().get();
++        WindowAndroid previousWindow = mWindowAndroid;
+         if (mWindowAndroid != null) {
+             mWindowAndroid.getOcclusionSupplier().removeObserver(mOcclusionCallback);
+         }
+@@ -1969,6 +1970,11 @@ class TabImpl implements Tab, TabInternal {
+         if (webContents != null) {
+             assert mWindowAndroid != null;
+             webContents.setTopLevelNativeWindow(mWindowAndroid);
++            if (previousWindow != windowAndroid
++                    && (TabUtils.getWebappActivity(previousWindow) != null
++                            || TabUtils.getWebappActivity(windowAndroid) != null)) {
++                webContents.notifyRendererPreferenceUpdate();
++            }
+         }
+ 
+         if (windowAndroid != null) {
+@@ -3356,9 +3362,10 @@ class TabImpl implements Tab, TabInternal {
+ 
+         // Explicit per-tab choices take precedence over the domain default
+         // when loading another URL or restoring the tab's persisted state.
++        int effectiveUserAgent = getEffectiveUserAgent();
+         boolean shouldRequestDesktopSite =
+-                mUserAgent == TabUserAgent.DESKTOP
+-                || (mUserAgent != TabUserAgent.MOBILE
++                effectiveUserAgent == TabUserAgent.DESKTOP
++                || (effectiveUserAgent != TabUserAgent.MOBILE
+                         && DesktopSiteUtils.shouldOverrideDesktopSite(
+                                 mProfile, url, getContext()));
+ 
+@@ -3375,6 +3382,11 @@ class TabImpl implements Tab, TabInternal {
+         return userAgentOverrideOption;
+     }
+ 
++    @CalledByNative
++    private @TabUserAgent int getEffectiveUserAgent() {
++        return TabUtils.getEffectiveUserAgent(this);
++    }
++
+     // TODO(crbug.com/40195571): Confirm if a new histogram should be used.
+     private void recordHistogramUseDesktopUserAgent(boolean value) {
+         RecordHistogram.recordBooleanHistogram(
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabUtils.java b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabUtils.java
+index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0aff1e56e4 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabUtils.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabUtils.java
+@@ -33,6 +33,7 @@ import org.chromium.chrome.browser.browser_controls.BrowserControlsStateProvider
+ import org.chromium.chrome.browser.media.MediaCaptureDevicesDispatcherAndroid;
+ import org.chromium.chrome.browser.content.ContentUtils;
+ import org.chromium.chrome.browser.desktop_site.DesktopSiteUtils;
++import org.chromium.chrome.browser.webapps.WebappActivity;
+ import org.chromium.chrome.browser.tab_ui.TabCardThemeUtil;
+ import org.chromium.chrome.browser.tasks.tab_management.TabUiThemeProvider;
+ import org.chromium.components.browser_ui.styles.SemanticColorUtils;
+@@ -116,6 +117,22 @@ public class TabUtils {
+         switchUserAgent(tab, switchToDesktop, /* explicitSelection= */ true);
+     }
+ 
++    static @Nullable WebappActivity getWebappActivity(@Nullable WindowAndroid window) {
++        return window != null && window.getActivity().get() instanceof WebappActivity webapp
++                ? webapp
++                : null;
++    }
++
++    @TabUserAgent
++    static int getEffectiveUserAgent(Tab tab) {
++        WebappActivity webapp = getWebappActivity(tab.getWindowAndroid());
++        if (webapp != null) {
++            int version = webapp.getSiteVersion();
++            if (version != TabUserAgent.DEFAULT) return version;
++        }
++        return tab.getUserAgent();
++    }
++
+     public static void resetUserAgent(Tab tab) {
+         tab.setUserAgent(TabUserAgent.DEFAULT);
+         boolean desktop = DesktopSiteUtils.shouldOverrideDesktopSite(
+@@ -129,11 +146,11 @@ public class TabUtils {
+         if (explicitSelection) {
+             // Keep a manual choice scoped to this tab, not the site's rule.
+             tab.setUserAgent(switchToDesktop ? TabUserAgent.DESKTOP : TabUserAgent.MOBILE);
+-        } else if (tab.getUserAgent() == TabUserAgent.DESKTOP) {
++        } else if (getEffectiveUserAgent(tab) == TabUserAgent.DESKTOP) {
+             // An automatic switch during a forum navigation must not invert
+             // the manually pinned desktop selection.
+             switchToDesktop = true;
+-        } else if (tab.getUserAgent() == TabUserAgent.MOBILE) {
++        } else if (getEffectiveUserAgent(tab) == TabUserAgent.MOBILE) {
+             // Reconcile both the renderer override and navigation flag with
+             // the pinned mobile choice, even when an automatic caller supplies
+             // the opposite mode after a redirect/reload.
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
+index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a49666579f0c0 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
+@@ -28,16 +28,66 @@ import org.chromium.chrome.browser.browserservices.intents.WebappConstants;
+ import org.chromium.chrome.browser.browserservices.intents.WebappInfo;
+ import org.chromium.chrome.browser.browserservices.intents.WebappIntentUtils;
+ import org.chromium.chrome.browser.customtabs.BaseCustomTabActivity;
++import org.chromium.chrome.browser.customtabs.features.toolbar.BrowserServicesThemeColorProvider;
++import org.chromium.chrome.browser.night_mode.NightModeUtils;
++import org.chromium.chrome.browser.night_mode.ThemeType;
++import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
++import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabUserAgent;
+ import org.chromium.components.browser_ui.util.motion.MotionEventInfo;
+ import org.chromium.ui.util.ColorUtils;
+ 
+ /** Displays a webapp in a nearly UI-less Chrome (InfoBars still appear). */
+ @NullMarked
+-public class WebappActivity extends BaseCustomTabActivity {
++public class WebappActivity extends BaseCustomTabActivity
++        implements NightModeUtils.ActivityThemeOverride {
+     public static final String WEBAPP_SCHEME = "webapp";
+ 
+     private static @Nullable BrowserServicesIntentDataProvider sIntentDataProviderForTesting;
+ 
++    private @Nullable String mAppearanceAppId;
++    private ArgonPwaAppearance.Selection mAppearance = ArgonPwaAppearance.INHERITED;
++
++    @Override
++    protected void initializeNightModeStateProvider() {
++        Intent intent = getIntent();
++        if (intent != null) {
++            String packageName = WebappIntentUtils.getWebApkPackageName(intent);
++            String id =
++                    packageName == null || packageName.isEmpty()
++                            ? WebappIntentUtils.getIdForHomescreenShortcut(intent)
++                            : WebappIntentUtils.getIdForWebApkPackage(packageName);
++            if (id != null && !id.isEmpty()) mAppearanceAppId = id;
++        }
++        mAppearance = ArgonPwaAppearance.resolve(mAppearanceAppId);
++        super.initializeNightModeStateProvider();
++    }
++
++    @Override
++    public @ThemeType int getActivityThemeSetting() {
++        return mAppearance.theme();
++    }
++
++    public @TabUserAgent int getSiteVersion() {
++        // A launcher intent can start a navigation before the activity resumes.
++        return ArgonPwaAppearance.resolve(mAppearanceAppId).siteVersion();
++    }
++
++    @Override
++    public void onResumeWithNative() {
++        super.onResumeWithNative();
++        ArgonPwaAppearance.Selection appearance = ArgonPwaAppearance.resolve(mAppearanceAppId);
++        if (appearance.theme() != mAppearance.theme()) {
++            recreate();
++            return;
++        }
++        if (appearance.siteVersion() != mAppearance.siteVersion()) {
++            mAppearance = appearance;
++            Tab tab = getActivityTab();
++            if (tab != null && !tab.getUrl().isEmpty()) tab.reload();
++        }
++    }
++
+     @Override
+     protected @Nullable BrowserServicesIntentDataProvider buildIntentDataProvider(
+             Intent intent, @CustomTabsIntent.ColorScheme int colorScheme) {
+@@ -95,6 +145,17 @@ public class WebappActivity extends BaseCustomTabActivity {
+             boolean fromMenu,
+             @Nullable Bundle menuItemData,
+             @Nullable MotionEventInfo triggeringMotion) {
++        if (id == R.id.argon_pwa_appearance_id && mAppearanceAppId != null) {
++            var provider = getIntentDataProvider();
++            if (provider == null) return false;
++            var info = WebappInfo.create(provider);
++            SettingsNavigationFactory.createSettingsNavigation()
++                    .startSettings(
++                            this,
++                            ArgonPwaAppearanceSettings.class,
++                            ArgonPwaAppearanceSettings.forApp(mAppearanceAppId, info.name()));
++            return true;
++        }
+         // Disable creating bookmark.
+         if (id == R.id.bookmark_this_page_id) {
+             return true;
+@@ -122,7 +183,9 @@ public class WebappActivity extends BaseCustomTabActivity {
+             if (webappInfo != null && intentDataProvider.getWebappExtras() != null) {
+                 int backgroundColor =
+                         ColorUtils.getOpaqueColor(webappInfo.backgroundColorFallbackToDefault());
+-                return new ColorDrawable(backgroundColor);
++                Integer darkColor = BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(
++                        this, backgroundColor);
++                return new ColorDrawable(darkColor == null ? backgroundColor : darkColor);
+             }
+         }
+         return super.getBackgroundDrawable();
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
+index 9d9f523e562e35187f7e3b0a36630391224ac186..fc814af8a256b15195515478784dcbb3680ef07f 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
+@@ -350,6 +350,12 @@ public class WebappDataStorage {
+         return mPreferences.getString(KEY_SCOPE, URL_INVALID);
+     }
+ 
++    /** Returns the stored name of a home-screen web app. */
++    String getNameForSettings() {
++        String name = mPreferences.getString(KEY_NAME, "");
++        return name == null ? "" : name;
++    }
++
+     /** Returns the URL stored in this object, or URL_INVALID if it is not stored. */
+     public String getUrl() {
+         return mPreferences.getString(KEY_URL, URL_INVALID);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
+index dd9fc7b2c2d28b4ecbbbcc9e4cadcba03634fd7e..ba1352f70e2b7dfe7739a187873ba6f17e06d2ac 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
+@@ -697,6 +697,12 @@ public class WebappRegistry {
+         return null;
+     }
+ 
++    /** Returns a snapshot of the registered web apps. */
++    List<WebappDataStorage> getStoragesForSettings() {
++        ThreadUtils.assertOnUiThread();
++        return List.copyOf(mStorages.values());
++    }
++
+     /** Returns the list of web app IDs which are written to SharedPreferences. */
+     public static Set<String> getRegisteredWebappIdsForTesting() {
+         // Wrap with unmodifiableSet to ensure it's never modified. See crbug.com/40448581.
+diff --git a/chrome/browser/android/tab_android.cc b/chrome/browser/android/tab_android.cc
+index 5e69f4f65cf5a00c5a948eb9a36133105d5dc1c8..3abac11fb8a1f986a1c1d1b15e76e6c1b3058c58 100644
+--- a/chrome/browser/android/tab_android.cc
++++ b/chrome/browser/android/tab_android.cc
+@@ -310,6 +310,11 @@ int TabAndroid::GetUserAgent() const {
+   return Java_TabImpl_getUserAgent(env, GetJavaObject(env));
+ }
+ 
++int TabAndroid::GetEffectiveUserAgent() const {
++  JNIEnv* env = AttachCurrentThread();
++  return Java_TabImpl_getEffectiveUserAgent(env, GetJavaObject(env));
++}
++
+ content::NavigationController::UserAgentOverrideOption
+ TabAndroid::CalculateUserAgentOverrideOption(const GURL& url) const {
+   JNIEnv* env = AttachCurrentThread();
+diff --git a/chrome/browser/android/tab_android.h b/chrome/browser/android/tab_android.h
+index 0acab48c93d25a8443cf068eb0dd8afc1d29557d..cbfad92692071f4f2c36f7496111718387a328d2 100644
+--- a/chrome/browser/android/tab_android.h
++++ b/chrome/browser/android/tab_android.h
+@@ -153,6 +153,7 @@ class TabAndroid : public tabs::TabInterface,
+ 
+   int GetLaunchType() const;
+   int GetUserAgent() const;
++  int GetEffectiveUserAgent() const;
+   content::NavigationController::UserAgentOverrideOption
+   CalculateUserAgentOverrideOption(const GURL& url) const;
+ 
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 8874b3cfeaa4bee84abd18fdf254aa79350e3ee1..a372ea2ae22a319253b3cadd4aeddcab2280407e 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -4089,23 +4089,8 @@ bool ApplyAndroidWebTheme(WebContents* web_contents,
+     return false;
+   }
+ 
+-  bool force_dark = theme_client->IsForceDarkWebContentEnabled();
++  const bool force_dark = theme_client->IsForceDarkWebContentEnabled();
+   const bool amoled = theme_client->IsAmoledModeEnabled();
+-  const GURL& url = web_contents->GetVisibleURL();
+-  if (amoled && !force_dark && url.SchemeIsHTTPOrHTTPS()) {
+-    content_settings::SettingInfo info;
+-    const auto setting =
+-        HostContentSettingsMapFactory::GetForProfile(profile)->GetContentSetting(
+-            url, url, ContentSettingsType::AUTO_DARK_WEB_CONTENT, &info);
+-    // Selecting AMOLED opts websites into auto-dark by default. Preserve more
+-    // specific site exceptions and settings supplied by a managed provider.
+-    const auto wildcard = ContentSettingsPattern::Wildcard();
+-    const bool uses_user_default =
+-        (info.source == content_settings::SettingSource::kUser ||
+-         info.source == content_settings::SettingSource::kNone) &&
+-        info.primary_pattern == wildcard && info.secondary_pattern == wildcard;
+-    force_dark = setting != CONTENT_SETTING_BLOCK || uses_user_default;
+-  }
+ 
+   const bool black_backgrounds =
+       profile->GetPrefs()->GetBoolean(prefs::kWebKitAmoledDarkBackgroundsEnabled) ||
+diff --git a/chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc b/chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
+index 91c9d307922738c8be91ab450bc69602313c48fa..f94b17662b8cc7f71de60a90e0f9c60413f8f34d 100644
+--- a/chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
++++ b/chrome/browser/content_settings/request_desktop_site_web_contents_observer_android.cc
+@@ -70,7 +70,7 @@ void RequestDesktopSiteWebContentsObserverAndroid::DidStartNavigation(
+   // ordinary renderer-only site-setting path below.
+   auto* tab = TabAndroid::FromWebContents(web_contents());
+   if (tab) {
+-    const auto mode = static_cast<TabModel::TabUserAgent>(tab->GetUserAgent());
++    const auto mode = static_cast<TabModel::TabUserAgent>(tab->GetEffectiveUserAgent());
+     // UNSET is a legacy, uninitialized tab: it follows the site policy.
+     if (mode == TabModel::TabUserAgent::MOBILE ||
+         mode == TabModel::TabUserAgent::DESKTOP) {
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
+index ae976a51de5b83740ef9284e4b73ff0ef01daa0b..492aec99471ae510d7c44217f4b50cbf6451383c 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
+@@ -140,6 +140,36 @@ public class NightModeUtils {
+         }
+     }
+ 
++    /** An activity that chooses a theme independently of the browser's windows. */
++    public interface ActivityThemeOverride {
++        @ThemeType int getActivityThemeSetting();
++    }
++
++    public static boolean isNightModeActiveForActivity(@Nullable Activity activity) {
++        return switch (getActivityThemeSetting(activity)) {
++            case ThemeType.LIGHT -> false;
++            case ThemeType.DARK, ThemeType.DARK_AMOLED -> isNightModeSupported();
++            default -> GlobalNightModeStateProviderHolder.getInstance().isInNightMode();
++        };
++    }
++
++    public static boolean isAmoledActiveForActivity(
++            @Nullable Activity activity, boolean nightMode) {
++        if (!nightMode) return false;
++        return switch (getActivityThemeSetting(activity)) {
++            case ThemeType.DARK_AMOLED -> true;
++            case ThemeType.LIGHT, ThemeType.DARK -> false;
++            default -> isAmoledActive(true);
++        };
++    }
++
++    private static @ThemeType int getActivityThemeSetting(@Nullable Activity activity) {
++        if (activity instanceof ActivityThemeOverride override) {
++            return override.getActivityThemeSetting();
++        }
++        return ThemeType.SYSTEM_DEFAULT;
++    }
++
+     @CalledByNative
+     private static @ThemeType int getThemeSettingForNative() {
+         @ThemeType int theme = getThemeSetting();
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
+index 2ec6c177f6e96d91d909e086f563e83bfa2e93dd..6af56c391af6263c0b025d3f8d60d24aa8f64053 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
+@@ -6,6 +6,8 @@ package org.chromium.chrome.browser.night_mode;
+ 
+ import android.content.Context;
+ 
++import org.chromium.base.ContextUtils;
++
+ import org.chromium.base.ResettersForTesting;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.components.browser_ui.site_settings.WebsitePreferenceBridge;
+@@ -36,15 +38,16 @@ public class WebContentsDarkModeController {
+             return contentSetting != ContentSetting.BLOCK;
+         }
+ 
++        public boolean isEnabledForUrl(
++                BrowserContextHandle browserContextHandle, GURL url, boolean amoled) {
++            return amoled
++                    ? WebsitePreferenceBridge.isAutoDarkeningAllowedInAmoled(
++                            browserContextHandle, url)
++                    : isEnabledForUrl(browserContextHandle, url);
++        }
++
+         public void setEnabledForUrl(
+                 BrowserContextHandle browserContextHandle, GURL url, boolean enabled) {
+-            // This is only called when a user disables/enables the feature for a site from the app
+-            // menu. The app menu item should only be visible (and thus clickable) if Auto Dark is
+-            // enabled. If it is enabled, the default content setting should be ALLOW.
+-            assert WebsitePreferenceBridge.getDefaultContentSetting(
+-                            browserContextHandle, ContentSettingsType.AUTO_DARK_WEB_CONTENT)
+-                    == ContentSetting.ALLOW;
+-
+             @ContentSetting
+             int contentSettingValue = enabled ? ContentSetting.DEFAULT : ContentSetting.BLOCK;
+ 
+@@ -69,8 +72,12 @@ public class WebContentsDarkModeController {
+ 
+         public boolean isFeatureEnabled(
+                 Context context, BrowserContextHandle browserContextHandle) {
+-            return isGlobalUserSettingsEnabled(browserContextHandle)
+-                    && ColorUtils.inNightMode(context);
++            return ColorUtils.inNightMode(context)
++                    && (isGlobalUserSettingsEnabled(browserContextHandle)
++                            || (isAmoled(context)
++                                    && WebsitePreferenceBridge.isContentSettingUserModifiable(
++                                            browserContextHandle,
++                                            ContentSettingsType.AUTO_DARK_WEB_CONTENT)));
+         }
+ 
+         public void recordAutoDarkUkm(WebContents webContents, boolean enabled) {
+@@ -82,13 +89,10 @@ public class WebContentsDarkModeController {
+ 
+         public boolean getEnabledState(
+                 BrowserContextHandle browserContextHandle, Context context, GURL url) {
+-            if (!isGlobalUserSettingsEnabled(browserContextHandle)) {
+-                return false;
+-            }
+-            if (!ColorUtils.inNightMode(context)) {
++            if (!isFeatureEnabled(context, browserContextHandle)) {
+                 return false;
+             }
+-            if (!url.isEmpty() && !isEnabledForUrl(browserContextHandle, url)) {
++            if (!url.isEmpty() && !isEnabledForUrl(browserContextHandle, url, isAmoled(context))) {
+                 return false;
+             }
+             return true;
+@@ -97,6 +101,18 @@ public class WebContentsDarkModeController {
+ 
+     private static Impl sInstance = new Impl();
+ 
++    public static boolean isAmoled(Context context) {
++        return NightModeUtils.isAmoledActiveForActivity(
++                ContextUtils.activityFromContext(context), ColorUtils.inNightMode(context));
++    }
++
++    public static boolean isEnabledForUrl(
++            BrowserContextHandle browserContextHandle, GURL url, boolean amoled) {
++        return amoled
++                ? sInstance.isEnabledForUrl(browserContextHandle, url, true)
++                : isEnabledForUrl(browserContextHandle, url);
++    }
++
+     public static void setInstanceForTesting(Impl instance) {
+         var oldValue = sInstance;
+         sInstance = instance;
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
+index 00247526acde4991893a6a6bdfcfb1e7b7d85444..a8343e99f13f80b9c37fb72e6d7fa88c1975919a 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
+@@ -4,14 +4,18 @@
+ 
+ package org.chromium.chrome.browser.night_mode;
+ 
++import android.app.Activity;
++
+ import org.jni_zero.CalledByNative;
+ import org.jni_zero.JNINamespace;
+ import org.jni_zero.JniType;
+ 
+ import org.chromium.build.annotations.NullMarked;
++import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.content_public.browser.WebContents;
++import org.chromium.ui.base.WindowAndroid;
+ 
+ /** A client to provide dark mode information for a given WebContents. */
+ @NullMarked
+@@ -20,25 +24,21 @@ public class WebContentsThemeClient {
+     @CalledByNative
+     public static boolean isNightModeEnabled(
+             @JniType("content::WebContents*") WebContents webContents) {
+-        // De-Googled build: answer from the browser's own night mode rather than from a
+-        // Context's configuration.
+-        //
+-        // This decides the colour the renderer fills with before a page paints its own
+-        // background. Reading it from a Context means reading whichever configuration that
+-        // Context carries, and the one reachable from a WebContents is not always the activity's,
+-        // so a browser set to dark while the system is light was told light and filled white. The
+-        // result was a white rectangle where the page was about to be, on every navigation.
+-        //
+-        // The global state has no such ambiguity: it is what the user chose, and it needs no
+-        // Context to read.
+-        if (webContents == null) return false;
+-        return GlobalNightModeStateProviderHolder.getInstance().isInNightMode();
++        return webContents != null
++                && NightModeUtils.isNightModeActiveForActivity(getActivity(webContents));
+     }
+ 
+     @CalledByNative
+     public static boolean isAmoledModeEnabled(
+             @JniType("content::WebContents*") WebContents webContents) {
+-        return isNightModeEnabled(webContents) && NightModeUtils.isAmoledActive(true);
++        return webContents != null
++                && NightModeUtils.isAmoledActiveForActivity(
++                        getActivity(webContents), isNightModeEnabled(webContents));
++    }
++
++    private static @Nullable Activity getActivity(WebContents webContents) {
++        WindowAndroid window = webContents.getTopLevelNativeWindow();
++        return window == null ? null : window.getActivity().get();
+     }
+ 
+     @CalledByNative
+@@ -48,7 +48,8 @@ public class WebContentsThemeClient {
+         if (ChromeFeatureList.isEnabled(ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE)) {
+             return true;
+         }
+-        if (!ChromeFeatureList.isEnabled(
++        boolean amoled = isAmoledModeEnabled(webContents);
++        if (!amoled && !ChromeFeatureList.isEnabled(
+                 ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)) {
+             return false;
+         }
+@@ -57,6 +58,6 @@ public class WebContentsThemeClient {
+ 
+         return isNightModeEnabled(webContents)
+                 && WebContentsDarkModeController.isEnabledForUrl(
+-                        profile, webContents.getVisibleUrl());
++                        profile, webContents.getVisibleUrl(), amoled);
+     }
+ }
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClientUnitTest.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClientUnitTest.java
+index ddaca9d3f6201e2208299fd813e793382f20631f..4325400327cf11203076a8c93072ce7c862b2850 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClientUnitTest.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClientUnitTest.java
+@@ -9,7 +9,7 @@ import static org.junit.Assert.assertTrue;
+ import static org.mockito.ArgumentMatchers.eq;
+ import static org.mockito.Mockito.when;
+ 
+-import android.content.Context;
++import android.app.Activity;
+ 
+ import org.junit.Before;
+ import org.junit.Rule;
+@@ -26,7 +26,6 @@ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.profiles.Profile;
+ import org.chromium.content_public.browser.WebContents;
+ import org.chromium.ui.base.WindowAndroid;
+-import org.chromium.ui.util.ColorUtils;
+ import org.chromium.url.GURL;
+ import org.chromium.url.JUnitTestGURLs;
+ 
+@@ -39,16 +38,21 @@ public class WebContentsThemeClientUnitTest {
+ 
+     @Mock private WebContents mWebContents;
+     @Mock private WindowAndroid mWindowAndroid;
+-    @Mock private Context mContext;
++    @Mock private NightModeStateProvider mBrowserNightMode;
++    @Mock private TestWebappActivity mWebappActivity;
+     @Mock private Profile mProfile;
+     @Mock private WebContentsDarkModeController.Impl mWebContentsDarkModeControllerImpl;
+ 
+     private final GURL mGurl = JUnitTestGURLs.URL_1;
+ 
++    private abstract static class TestWebappActivity extends Activity
++            implements NightModeUtils.ActivityThemeOverride {}
++
+     @Before
+     public void setup() {
+         when(mWebContents.getTopLevelNativeWindow()).thenReturn(mWindowAndroid);
+-        when(mWindowAndroid.getContext()).thenReturn(new WeakReference<>(mContext));
++        when(mWindowAndroid.getActivity()).thenReturn(new WeakReference<>(null));
++        GlobalNightModeStateProviderHolder.setInstanceForTesting(mBrowserNightMode);
+         when(mWebContents.getVisibleUrl()).thenReturn(mGurl);
+ 
+         Profile.setProfileFromWebContentsForTesting(mProfile);
+@@ -61,26 +65,44 @@ public class WebContentsThemeClientUnitTest {
+     }
+ 
+     @Test
+-    public void testIsNightModeEnabled_NullWindowAndroid() {
++    public void testIsNightModeEnabled_NullWindowInheritsBrowser() {
+         when(mWebContents.getTopLevelNativeWindow()).thenReturn(null);
+-        assertFalse(WebContentsThemeClient.isNightModeEnabled(mWebContents));
++        when(mBrowserNightMode.isInNightMode()).thenReturn(true);
++        assertTrue(WebContentsThemeClient.isNightModeEnabled(mWebContents));
+     }
+ 
+     @Test
+-    public void testIsNightModeEnabled_NullContext() {
+-        when(mWindowAndroid.getContext()).thenReturn(new WeakReference<>(null));
++    public void testPwaLightOverridesDarkBrowser() {
++        when(mBrowserNightMode.isInNightMode()).thenReturn(true);
++        when(mWindowAndroid.getActivity()).thenReturn(new WeakReference<>(mWebappActivity));
++        when(mWebappActivity.getActivityThemeSetting()).thenReturn(ThemeType.LIGHT);
+         assertFalse(WebContentsThemeClient.isNightModeEnabled(mWebContents));
++        assertFalse(WebContentsThemeClient.isAmoledModeEnabled(mWebContents));
++    }
++
++    @Test
++    @DisableFeatures({
++        ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE,
++        ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING
++    })
++    public void testPwaAmoledUsesSiteSettingInLightBrowser() {
++        when(mWindowAndroid.getActivity()).thenReturn(new WeakReference<>(mWebappActivity));
++        when(mWebappActivity.getActivityThemeSetting()).thenReturn(ThemeType.DARK_AMOLED);
++        when(mWebContentsDarkModeControllerImpl.isEnabledForUrl(mProfile, mGurl, true))
++                .thenReturn(true);
++        assertTrue(WebContentsThemeClient.isNightModeEnabled(mWebContents));
++        assertTrue(WebContentsThemeClient.isAmoledModeEnabled(mWebContents));
++        assertTrue(WebContentsThemeClient.isForceDarkWebContentEnabled(mWebContents));
+     }
+ 
+     @Test
+     public void testIsNightModeEnabled_NightModeOn() {
+-        ColorUtils.setInNightModeForTesting(true);
++        when(mBrowserNightMode.isInNightMode()).thenReturn(true);
+         assertTrue(WebContentsThemeClient.isNightModeEnabled(mWebContents));
+     }
+ 
+     @Test
+     public void testIsNightModeEnabled_NightModeOff() {
+-        ColorUtils.setInNightModeForTesting(false);
+         assertFalse(WebContentsThemeClient.isNightModeEnabled(mWebContents));
+     }
+ 
+@@ -108,7 +130,6 @@ public class WebContentsThemeClientUnitTest {
+     @DisableFeatures(ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE)
+     @EnableFeatures(ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)
+     public void testIsForceDarkWebContentEnabled_NightModeOff() {
+-        ColorUtils.setInNightModeForTesting(false);
+         assertFalse(WebContentsThemeClient.isForceDarkWebContentEnabled(mWebContents));
+     }
+ 
+@@ -116,7 +137,7 @@ public class WebContentsThemeClientUnitTest {
+     @DisableFeatures(ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE)
+     @EnableFeatures(ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)
+     public void testIsForceDarkWebContentEnabled_EnabledForUrl() {
+-        ColorUtils.setInNightModeForTesting(true);
++        when(mBrowserNightMode.isInNightMode()).thenReturn(true);
+         when(mWebContentsDarkModeControllerImpl.isEnabledForUrl(eq(mProfile), eq(mGurl)))
+                 .thenReturn(true);
+         assertTrue(WebContentsThemeClient.isForceDarkWebContentEnabled(mWebContents));
+@@ -126,7 +147,7 @@ public class WebContentsThemeClientUnitTest {
+     @DisableFeatures(ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE)
+     @EnableFeatures(ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)
+     public void testIsForceDarkWebContentEnabled_DisabledForUrl() {
+-        ColorUtils.setInNightModeForTesting(true);
++        when(mBrowserNightMode.isInNightMode()).thenReturn(true);
+         when(mWebContentsDarkModeControllerImpl.isEnabledForUrl(eq(mProfile), eq(mGurl)))
+                 .thenReturn(false);
+         assertFalse(WebContentsThemeClient.isForceDarkWebContentEnabled(mWebContents));
+diff --git a/components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/WebsitePreferenceBridge.java b/components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/WebsitePreferenceBridge.java
+index fa514f1b36157c29341e5971b3de31cc5a136af0..7f0cdff16b62ebe24d2b4df6aec7889eb70dbebd 100644
+--- a/components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/WebsitePreferenceBridge.java
++++ b/components/browser_ui/site_settings/android/java/src/org/chromium/components/browser_ui/site_settings/WebsitePreferenceBridge.java
+@@ -423,6 +423,13 @@ public class WebsitePreferenceBridge {
+                         browserContextHandle, contentSettingType, primaryUrl, secondaryUrl);
+     }
+ 
++    /** Applies the AMOLED default while honoring explicit and managed site rules. */
++    public static boolean isAutoDarkeningAllowedInAmoled(
++            BrowserContextHandle browserContextHandle, GURL url) {
++        return WebsitePreferenceBridgeJni.get()
++                .isAutoDarkeningAllowedInAmoled(browserContextHandle, url);
++    }
++
+     /** Returns the GeolocationSetting for a specific site. */
+     public static GeolocationSetting getGeolocationSettingForOrigin(
+             BrowserContextHandle browserContextHandle, String origin, String embedder) {
+@@ -722,6 +729,9 @@ public class WebsitePreferenceBridge {
+                 GURL primaryUrl,
+                 GURL secondaryUrl);
+ 
++        boolean isAutoDarkeningAllowedInAmoled(
++                BrowserContextHandle browserContextHandle, GURL url);
++
+         boolean isContentSettingGlobal(
+                 BrowserContextHandle browserContextHandle,
+                 @ContentSettingsType.EnumType int contentSettingType,
+diff --git a/components/browser_ui/site_settings/android/website_preference_bridge.cc b/components/browser_ui/site_settings/android/website_preference_bridge.cc
+index 53659a6139fed12de13c6d58c7fb9044986b5b40..53a9779cca16b9347c0066fd1dbb89e93ea7eaa5 100644
+--- a/components/browser_ui/site_settings/android/website_preference_bridge.cc
++++ b/components/browser_ui/site_settings/android/website_preference_bridge.cc
+@@ -1187,6 +1187,25 @@ static int JNI_WebsitePreferenceBridge_GetContentSetting(
+           static_cast<ContentSettingsType>(content_settings_type));
+ }
+ 
++static bool JNI_WebsitePreferenceBridge_IsAutoDarkeningAllowedInAmoled(
++    JNIEnv* env,
++    const JavaRef<jobject>& jbrowser_context_handle,
++    const JavaRef<jobject>& jurl) {
++  const GURL url = url::GURLAndroid::ToNativeGURL(env, jurl);
++  content_settings::SettingInfo info;
++  const auto setting =
++      GetHostContentSettingsMap(jbrowser_context_handle)->GetContentSetting(
++          url, url, ContentSettingsType::AUTO_DARK_WEB_CONTENT, &info);
++  if (setting != CONTENT_SETTING_BLOCK) {
++    return true;
++  }
++  const auto wildcard = ContentSettingsPattern::Wildcard();
++  return url.SchemeIsHTTPOrHTTPS() &&
++         (info.source == content_settings::SettingSource::kUser ||
++          info.source == content_settings::SettingSource::kNone) &&
++         info.primary_pattern == wildcard && info.secondary_pattern == wildcard;
++}
++
+ static bool JNI_WebsitePreferenceBridge_IsContentSettingGlobal(
+     JNIEnv* env,
+     const JavaRef<jobject>& jbrowser_context_handle,
+diff --git a/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc b/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
+index 9f889da1ec09c22f92ccb7e661304cc8434ea99e..f3bcbf46ccce7a534d622ead1c542c5f2929a5c1 100644
+--- a/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
++++ b/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
+@@ -2680,11 +2680,11 @@ void ApplyColorSchemeValue(StyleResolverState& state,
+   }
+ 
+   state.StyleBuilder().SetColorScheme(std::move(color_schemes));
++  state.StyleBuilder().SetAmoledDarkBackgrounds(
++      document.GetStyleEngine().GetAmoledDarkBackgroundsEnabled());
+   state.StyleBuilder().SetUsedColorScheme(
+       flags, document.GetStyleEngine().GetPreferredColorScheme(),
+       document.GetStyleEngine().GetForceDarkModeEnabled());
+-  state.StyleBuilder().SetAmoledDarkBackgrounds(
+-      document.GetStyleEngine().GetAmoledDarkBackgroundsEnabled());
+ 
+   if (flags & static_cast<ColorSchemeFlags>(ColorSchemeFlag::kDark)) {
+     // Record kColorSchemeDarkSupportedOnRoot if dark is present (though dark
+diff --git a/third_party/blink/renderer/core/css/resolver/style_resolver.cc b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
+index 27a29c745b1cf80f1eefbb3ac056570f4ebfd848..d11786872fbc5d4a853ef143279cbc5e3f6eaf8f 100644
+--- a/third_party/blink/renderer/core/css/resolver/style_resolver.cc
++++ b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
+@@ -2621,10 +2621,10 @@ ComputedStyleBuilder StyleResolver::InitialStyleBuilderForElement() const {
+   builder.SetTapHighlightColor(
+       ComputedStyleInitialValues::InitialTapHighlightColor());
+ 
++  builder.SetAmoledDarkBackgrounds(engine.GetAmoledDarkBackgroundsEnabled());
+   builder.SetUsedColorScheme(engine.GetPageColorSchemes(),
+                              engine.GetPreferredColorScheme(),
+                              engine.GetForceDarkModeEnabled());
+-  builder.SetAmoledDarkBackgrounds(engine.GetAmoledDarkBackgroundsEnabled());
+ 
+   FontDescription document_font_description = builder.GetFontDescription();
+   document_font_description.SetLocale(
+diff --git a/third_party/blink/renderer/core/style/computed_style.cc b/third_party/blink/renderer/core/style/computed_style.cc
+index f7d508bf02d075fc709871ae56d717ddc4720d1b..cfe41c8e08cfdaf46b43795cb9821fcddd1a4399 100644
+--- a/third_party/blink/renderer/core/style/computed_style.cc
++++ b/third_party/blink/renderer/core/style/computed_style.cc
+@@ -3267,7 +3267,8 @@ void ComputedStyleBuilder::SetUsedColorScheme(
+       (has_dark && !has_light) ||
+       // Dark scheme because we have a dark color-scheme override for forced
+       // darkening and no 'only' which opts out.
+-      (force_dark && !has_only) ||
++      // The user can explicitly request AMOLED darkening for light-only sites.
++      (force_dark && (!has_only || (!has_dark && AmoledDarkBackgrounds()))) ||
+       // Typically, forced darkening should be used with a dark preferred
+       // color-scheme. This is to support the FORCE_DARK_ONLY behavior from
+       // WebView where this combination is passed to the renderer.

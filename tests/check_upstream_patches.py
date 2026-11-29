@@ -36,7 +36,9 @@ import apply_exit as explicit_exit
 import apply_user_agent as user_agent
 import apply_homepage as homepage
 import apply_external_navigation as external_navigation
+import apply_pwa_appearance as pwa_appearance
 from android_upstream_regressions import verify_upstream as verify_android_regressions
+from pwa_appearance_flow import verify_upstream as verify_pwa_appearance
 from test_dark_theme_prepaint import run_prepaint_flow
 from browsing_data_period_flow import verify_upstream as verify_deletion_period_flow
 from test_modulemap import verify_pinned_generator
@@ -140,6 +142,8 @@ BASE_PATHS += tuple(path for path in (*external_navigation.INPUT_PATHS, *externa
 LINKER_HEADER = Path("base/android/linker/linker_jni.h")
 BASE_PATHS += (LINKER_HEADER,)
 BASE_PATHS += tuple(path for path in IDENTITY_PATHS if path not in BASE_PATHS)
+BASE_PATHS += tuple(path for path in pwa_appearance.INPUT_PATHS
+                    if not str(path).startswith("titanium/") and path not in BASE_PATHS)
 ANDROID_PATCHES = (
     ROOT / "patches/argon-android-ui.patch",
     ROOT / "patches/argon-pwa-auto-darkening.patch",
@@ -745,6 +749,14 @@ def main():
                              if before.get(path) != after.get(path))
             raise ValueError("Argon patch is not idempotent on the pinned upstream: "
                              + ", ".join(changed))
+        pwa_appearance.apply(src)
+        pwa_snapshot = {
+            path: (src / path).read_bytes() for path in pwa_appearance.INPUT_PATHS
+        }
+        pwa_appearance.apply(src)
+        if any((src / path).read_bytes() != data for path, data in pwa_snapshot.items()):
+            raise ValueError("The PWA appearance overlay is not idempotent")
+        print(verify_pwa_appearance(src))
         gn = obtain_pinned_gn(src, values["DEPS"])
         verify_locale_configuration(src, baseline_locales, gn)
     print(f'PASS: Chromium {lock["chromium_version"]}, dependency pins, '

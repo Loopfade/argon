@@ -1,0 +1,89 @@
+#include <cassert>
+
+struct JNIEnv {};
+using jobject = bool;
+template <typename T> using JavaRef = T;
+struct GURL {
+  bool http;
+  bool SchemeIsHTTPOrHTTPS() const { return http; }
+};
+namespace url {
+struct GURLAndroid {
+  static GURL ToNativeGURL(JNIEnv*, bool http) { return {http}; }
+};
+}
+
+struct ContentSettingsPattern {
+  bool wildcard;
+  static ContentSettingsPattern Wildcard() { return {true}; }
+  bool operator==(const ContentSettingsPattern&) const = default;
+};
+namespace content_settings {
+enum class SettingSource { kUser, kNone, kPolicy };
+struct SettingInfo {
+  SettingSource source = SettingSource::kUser;
+  ContentSettingsPattern primary_pattern{true};
+  ContentSettingsPattern secondary_pattern{true};
+};
+}
+enum class ContentSettingsType { AUTO_DARK_WEB_CONTENT };
+enum ContentSetting { CONTENT_SETTING_BLOCK, CONTENT_SETTING_ALLOW };
+struct Settings {
+  content_settings::SettingInfo info;
+  ContentSetting setting = CONTENT_SETTING_BLOCK;
+  ContentSetting GetContentSetting(
+      GURL, GURL, ContentSettingsType type, content_settings::SettingInfo* result) {
+    assert(type == ContentSettingsType::AUTO_DARK_WEB_CONTENT);
+    *result = info;
+    return setting;
+  }
+} settings;
+
+static Settings* GetHostContentSettingsMap(jobject) { return &settings; }
+
+/* DARK_SETTING */
+
+namespace mojom::blink {
+enum class PreferredColorScheme { kLight, kDark };
+}
+using ColorSchemeFlags = unsigned;
+enum class ColorSchemeFlag : unsigned { kNormal = 0, kLight = 1, kDark = 2, kOnly = 4 };
+struct ComputedStyleBuilder {
+  bool amoled = false;
+  bool dark = false;
+  bool forced = false;
+  bool AmoledDarkBackgrounds() const { return amoled; }
+  void SetDarkColorScheme(bool value) { dark = value; }
+  void SetColorSchemeForced(bool value) { forced = value; }
+  void SetColorSchemeFlagsIsNormal(bool) {}
+  void SetUsedColorScheme(ColorSchemeFlags, mojom::blink::PreferredColorScheme, bool);
+};
+
+/* COLOR_SCHEME */
+
+int main() {
+  const auto allowed = [](bool http) {
+    return JNI_WebsitePreferenceBridge_IsAutoDarkeningAllowedInAmoled(nullptr, true, http);
+  };
+  assert(allowed(true));
+  assert(!allowed(false));
+  settings.info.primary_pattern = {false};
+  assert(!allowed(true));
+  settings.info.primary_pattern = {true};
+  settings.info.source = content_settings::SettingSource::kPolicy;
+  assert(!allowed(true));
+  settings.setting = CONTENT_SETTING_ALLOW;
+  assert(allowed(true));
+
+  ComputedStyleBuilder style;
+  const auto only_light = static_cast<unsigned>(ColorSchemeFlag::kLight)
+                        | static_cast<unsigned>(ColorSchemeFlag::kOnly);
+  constexpr auto dark = mojom::blink::PreferredColorScheme::kDark;
+  style.SetUsedColorScheme(only_light, dark, true);
+  assert(!style.dark && !style.forced);
+  style.amoled = true;
+  style.SetUsedColorScheme(only_light, dark, true);
+  assert(style.dark && style.forced);
+  style.SetUsedColorScheme(only_light, dark, false);
+  assert(!style.dark && !style.forced);
+}
