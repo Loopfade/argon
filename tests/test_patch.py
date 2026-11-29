@@ -97,6 +97,24 @@ class PatchTests(unittest.TestCase):
         self.assertIn("titanium_permitted_dns_names", value)
         self.assertIn("IsTitaniumRussianRoot", value)
 
+    def test_verifier_applies_chain_policy_to_pinned_root_and_issuers(self):
+        value = patch.patch_verifier(
+            '#include "net/cert/time_conversions.h"\n' + patch.VERIFIER_ANCHOR
+        )
+        self.assertIn("RequiresTitaniumRussianRootConstraints(certs)", value)
+        self.assertIn("CheckTitaniumRussianRootConstraints(", value)
+        header = (ROOT / "chromium_overlay/net/cert/titanium_ru_constraints.h").read_text()
+        self.assertIn("certificates.size() != 3", header)
+        self.assertIn("!IsTitaniumRussianRoot(*certificates.back())", header)
+        self.assertIn("!IsArgonRussianIntermediate(*certificates[1])", header)
+        self.assertIn("kDistrustedByTrustStore", header)
+        bad = value.replace(
+            "RequiresTitaniumRussianRootConstraints(certs)",
+            "IsTitaniumRussianRoot(*root_cert)",
+        )
+        with self.assertRaises(ValueError):
+            patch.patch_verifier(bad)
+
     def test_android_settings_integration_is_scoped_to_titanium_extensions(self):
         java = patch.patch_titanium_chrome_java_sources(
             '  "java/src/org/chromium/chrome/browser/privacy/settings/'
@@ -214,6 +232,44 @@ class PatchTests(unittest.TestCase):
             (ROOT / "chromium_overlay/net/cert/titanium_ru_root.h").read_text(),
             patch.root_header(patch.load_root()),
         )
+
+    def test_intermediates_are_only_chain_building_hints(self):
+        value = patch.patch_profile(self.profile())
+        self.assertEqual(value.count("all_certificates.push_back("), 2)
+        for symbol in ("kArgonRussianSub2022Der", "kArgonRussianSub2024Der"):
+            self.assertIn(
+                "all_certificates.push_back(\n        base::ToVector(base::span(net::"
+                + symbol + ")))",
+                value,
+            )
+        self.assertEqual(value.count("trust_anchors_with_additional_constraints.push_back("), 1)
+        self.assertNotIn("trust_anchors_with_enforced_constraints", value)
+        self.assertNotIn("trust_anchors.push_back", value)
+
+    def test_intermediate_header_has_reviewed_bytes(self):
+        patch.validate_intermediate_header()
+
+    def test_modified_intermediate_is_rejected(self):
+        for name, _ in patch.INTERMEDIATE_CERTIFICATES:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                (directory / "certificates").mkdir()
+                for filename in ["ministry-ca-lock.json"] + [
+                    file for file, _ in patch.INTERMEDIATE_CERTIFICATES
+                ]:
+                    data = (ROOT / "certificates" / filename).read_text()
+                    if filename == name:
+                        lines = data.splitlines()
+                        lines[1] = ("A" if lines[1][0] != "A" else "B") + lines[1][1:]
+                        data = "\n".join(lines) + "\n"
+                    (directory / "certificates" / filename).write_text(data)
+                original = patch.ROOT
+                try:
+                    patch.ROOT = directory
+                    with self.assertRaises(ValueError):
+                        patch.load_intermediates()
+                finally:
+                    patch.ROOT = original
 
     def test_modified_root_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

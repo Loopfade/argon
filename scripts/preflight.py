@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from apply_scoped_ca import ROOT, load_root, root_header
+from apply_scoped_ca import ROOT, load_root, root_header, validate_intermediate_header
 from configure_build import TARGET_ABIS, render_gn_args, target_cpu
 
 
@@ -61,6 +61,7 @@ def validate_inputs(arch: str = "arm64") -> dict:
     der = load_root()
     if (ROOT / "chromium_overlay/net/cert/titanium_ru_root.h").read_text() != root_header(der):
         raise ValueError("Root header differs from the pinned certificate")
+    validate_intermediate_header()
     args = render_gn_args(cpu)
     for required in [f'target_cpu = "{cpu}"', 'target_os = "android"',
                      'enable_android_secondary_abi = false', 'is_desktop_android = true',

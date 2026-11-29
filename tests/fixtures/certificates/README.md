@@ -14,5 +14,12 @@ check before or after Argon's hostname check.
 `multi-san.pem` is a synthetic, self-signed leaf with `bank.ru`, `www.bank.ru`,
 `other.com` and the documentation IP `192.0.2.1`. No private key is retained in
 the repository. The test supplies a candidate path ending in the pinned root
-to exercise post-path trust restrictions; it does not claim that this test
-leaf was signed by that root or replace Chromium's path validation.
+to exercise post-path trust restrictions with each of the pinned 2022 and 2024
+issuing certificates; it does not claim that this test leaf was signed by either
+issuer or replace Chromium's path validation. Negative candidate paths exercise
+direct root issuance, changed issuer DER, extra intermediates, an intermediate
+used as a trust anchor, and a different root. The tests also retain domain,
+SAN, IP, pooling and existing path-error regressions. Intermediate expiry is
+exercised by preserving a validity error at the issuer index for each pinned
+issuer, with an independent allowed candidate through the other issuer. This
+is not an end-to-end date-shifted TLS handshake test.

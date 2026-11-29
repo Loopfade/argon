@@ -66,6 +66,11 @@ PROFILE_BLOCK = """
     russian_root->permitted_dns_names = std::move(argon_permitted_dns_names);
     additional_certificates->trust_anchors_with_additional_constraints.push_back(
         std::move(russian_root));
+    // These are chain-building hints, not additional trust anchors.
+    additional_certificates->all_certificates.push_back(
+        base::ToVector(base::span(net::kArgonRussianSub2022Der)));
+    additional_certificates->all_certificates.push_back(
+        base::ToVector(base::span(net::kArgonRussianSub2024Der)));
   }
 #endif
   // END TITANIUM_RU_SCOPED_ANCHOR"""
@@ -95,7 +100,7 @@ VERIFIER_ANCHOR = """    const std::shared_ptr<const bssl::ParsedCertificate> ro
 VERIFIER_BLOCK = """
     // BEGIN ARGON_RU_HOSTNAME_CONSTRAINTS
 #if BUILDFLAG(IS_ANDROID)
-    if (IsTitaniumRussianRoot(*root_cert)) {
+    if (RequiresTitaniumRussianRootConstraints(certs)) {
       bssl::Span<const std::string> titanium_permitted_dns_names;
       for (const auto& cert_with_constraints : *additional_constraints_) {
         if (cert_with_constraints.certificate &&
@@ -108,8 +113,9 @@ VERIFIER_BLOCK = """
       }
       CheckTitaniumRussianRootConstraints(
           certs, errors, hostname_, titanium_permitted_dns_names);
-      // The generic check below constrains every SAN. For this pinned root,
-      // profile rules instead authorize the hostname of this connection.
+      // The pinned Ministry path must contain an approved issuer and root.
+      // Profile rules authorize only the hostname of this connection, not
+      // every SAN as in the generic check below.
       return;
     }
 #endif
@@ -166,6 +172,63 @@ inline constexpr uint8_t kTitaniumRussianRootDer[] = {{
 """
 
 
+INTERMEDIATE_HEADER = ROOT / "chromium_overlay/net/cert/argon_ru_intermediates.h"
+INTERMEDIATE_CERTIFICATES = (
+    ("russian_trusted_sub_ca.pem", "kArgonRussianSub2022Der"),
+    ("russian_trusted_sub_ca_2024.pem", "kArgonRussianSub2024Der"),
+)
+
+
+def load_intermediates() -> list[bytes]:
+    lock = json.loads((ROOT / "certificates/ministry-ca-lock.json").read_text())
+    entries = lock["intermediates"]
+    if [entry["file"] for entry in entries] != [
+        name for name, _ in INTERMEDIATE_CERTIFICATES
+    ]:
+        raise ValueError("Unexpected Russian intermediate certificate list")
+    result = []
+    for entry in entries:
+        pem = (ROOT / "certificates" / entry["file"]).read_text("ascii")
+        match = re.fullmatch(
+            r"\s*-----BEGIN CERTIFICATE-----\s*([A-Za-z0-9+/=\s]+)"
+            r"-----END CERTIFICATE-----\s*", pem
+        )
+        if not match:
+            raise ValueError("Expected exactly one intermediate PEM certificate")
+        der = base64.b64decode("".join(match[1].split()), validate=True)
+        if hashlib.sha256(der).hexdigest() != entry["der_sha256"]:
+            raise ValueError("Russian intermediate CA fingerprint does not match the reviewed pin")
+        result.append(der)
+    return result
+
+
+def intermediates_header(certs: list[bytes]) -> str:
+    lines = [
+        "// Generated from certificates/ministry-ca-lock.json. Do not edit.",
+        "#ifndef NET_CERT_ARGON_RU_INTERMEDIATES_H_",
+        "#define NET_CERT_ARGON_RU_INTERMEDIATES_H_",
+        "#include <cstdint>",
+        "namespace net {",
+    ]
+    for (_, symbol), der in zip(INTERMEDIATE_CERTIFICATES, certs, strict=True):
+        lines.extend([
+            f"// DER SHA-256: {hashlib.sha256(der).hexdigest()}",
+            f"inline constexpr uint8_t {symbol}[] = {{",
+        ])
+        lines.extend(
+            "    " + ", ".join(f"0x{x:02x}" for x in der[i:i + 12]) + ","
+            for i in range(0, len(der), 12)
+        )
+        lines.append("};")
+    lines.extend(["}  // namespace net", "#endif  // NET_CERT_ARGON_RU_INTERMEDIATES_H_"])
+    return "\n".join(lines) + "\n"
+
+
+def validate_intermediate_header() -> None:
+    if INTERMEDIATE_HEADER.read_text() != intermediates_header(load_intermediates()):
+        raise ValueError("Intermediate CA header differs from the pinned certificates")
+
+
 def replace_once(text: str, before: str, after: str) -> str:
     if text.count(after) == 1:
         # Reject duplicated old anchors alongside an apparently applied patch.
@@ -197,7 +260,8 @@ def patch_profile(text: str) -> str:
         text,
         include,
         include + '\n#include "net/cert/titanium_ru_domain_policy.h"'
-        + '\n#include "net/cert/titanium_ru_root.h"',
+        + '\n#include "net/cert/titanium_ru_root.h"'
+        + '\n#include "net/cert/argon_ru_intermediates.h"',
     )
     text = replace_once(text, PROFILE_ANCHOR, PROFILE_ANCHOR + PROFILE_BLOCK)
     text = replace_once(
@@ -240,6 +304,7 @@ def patch_gn(text: str) -> str:
         text,
         anchor,
         anchor + '\n    "cert/titanium_ru_root.h",'
+        '\n    "cert/argon_ru_intermediates.h",'
         '\n    "cert/titanium_ru_constraints.h",'
         '\n    "cert/titanium_ru_domain_policy.h",'
         '\n    "cert/titanium_ru_domain_rules.h",',
@@ -626,6 +691,7 @@ def apply(src: Path, product_name: bool = True) -> None:
     generated = ROOT / "chromium_overlay/net/cert/titanium_ru_root.h"
     if generated.read_text() != root_header(der):
         raise ValueError("Generated CA header differs from the pinned certificate")
+    validate_intermediate_header()
     # Validate all inputs first. Never silently continue after a source change.
     writes = russian_translation_writes(src)
     writes.update({
@@ -698,6 +764,7 @@ def main() -> None:
     if args.generate_header:
         target = ROOT / "chromium_overlay/net/cert/titanium_ru_root.h"
         target.write_text(root_header(load_root()))
+        INTERMEDIATE_HEADER.write_text(intermediates_header(load_intermediates()))
     elif args.chromium_src:
         apply(args.chromium_src.resolve())
     else:

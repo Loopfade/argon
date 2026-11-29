@@ -8,6 +8,10 @@ from apply_browsing_data_period import method_source
 FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
 CHROME_JAVA = Path("chrome/android/java/src/org/chromium/chrome/browser")
 STATUS_BAR_PROVIDER = CHROME_JAVA / "customtabs/CustomTabStatusBarColorProvider.java"
+THEME_COLOR_PROVIDER = (
+    CHROME_JAVA / "customtabs/features/toolbar/BrowserServicesThemeColorProvider.java"
+)
+NAVIGATION_BAR_CONTROLLER = CHROME_JAVA / "customtabs/features/CustomTabNavigationBarController.java"
 APPEARANCE_SETTINGS = CHROME_JAVA / "appearance/settings/AppearanceSettingsFragment.java"
 MULTI_WINDOW_UTILS = CHROME_JAVA / "multiwindow/MultiWindowUtils.java"
 EXTENSION_SERVICE = Path("chrome/browser/extensions/extension_service.cc")
@@ -35,6 +39,21 @@ def verify_upstream(src):
         "    private static int getLastAccessedWindowIdInternal(",
     )
     status_bar_method = methods(src, STATUS_BAR_PROVIDER, "    int getBaseStatusBarColor(")
+    dark_bar_color = methods(
+        src, THEME_COLOR_PROVIDER, "    public static @Nullable Integer getDarkWebappSystemBarColor(",
+    )
+    navigation_bar_methods = methods(
+        src, NAVIGATION_BAR_CONTROLLER,
+        """    public static void update(
+            Window window,
+            BrowserServicesIntentDataProvider intentDataProvider,
+            Context context,
+            boolean isEdgeToEdge,
+            @Nullable EdgeToEdgeSystemBarColorHelper systemBarColorHelper,
+""",
+        "    private static void updateBarColor(",
+        "    public static @Nullable Integer getDividerColor(",
+    )
     swipe_method = methods(src, APPEARANCE_SETTINGS, "    private void initTabSwitcherSwipePref(")
     host_method = methods(
         src, EXTENSION_SERVICE, "void ExtensionService::OnExtensionHostRenderProcessGone(",
@@ -63,6 +82,8 @@ def verify_upstream(src):
         java.write_text(
             (FIXTURES / "UiRegressionFlow.java.in").read_text()
             .replace("/* STATUS_BAR_METHOD */", status_bar_method)
+            .replace("/* DARK_BAR_COLOR */", dark_bar_color)
+            .replace("/* NAVIGATION_BAR_METHODS */", navigation_bar_methods)
             .replace("/* WINDOW_METHODS */", window_methods)
             .replace("/* SWIPE_METHOD */", swipe_method)
         )
@@ -91,4 +112,4 @@ def verify_upstream(src):
             subprocess.run(["c++", "-std=c++20", str(cpp), "-o", str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
 
-    return "PASS: PWA status bar, legacy windows, toolbar swipe preference and extension recovery"
+    return "PASS: PWA system bars, legacy windows, toolbar swipe preference and extension recovery"
