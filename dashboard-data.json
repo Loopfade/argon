@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T13:01:46Z",
+  "generated_at": "2026-11-29T16:32:16Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -97894,32 +97894,32 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-29T13:01:11Z",
+      "updated_at": "2026-11-29T16:31:37Z",
       "merged_at": null,
-      "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
-      "merge_commit_sha": "67511b7992e41130056c32f6d44e3382eeb9f1c7",
+      "head_sha": "0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
+      "merge_commit_sha": "a26c868076c3eb43d58aa640766e2e776f76a99b",
       "author": "Loopfade",
-      "additions": 1094,
-      "deletions": 28,
-      "changed_files": 19,
-      "commits": 1,
+      "additions": 1825,
+      "deletions": 87,
+      "changed_files": 25,
+      "commits": 4,
       "comparison": {
         "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+        "head_sha": "0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
+        "commits": 4,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 19,
-        "additions": 1094,
-        "deletions": 28,
+        "changed_files": 25,
+        "additions": 1825,
+        "deletions": 87,
         "files": [
           {
             "filename": ".gitmodules",
             "previous_filename": null,
             "status": "modified",
-            "additions": 2,
+            "additions": 1,
             "deletions": 0
           },
           {
@@ -97968,7 +97968,7 @@
             "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
             "previous_filename": null,
             "status": "modified",
-            "additions": 37,
+            "additions": 54,
             "deletions": 1
           },
           {
@@ -97986,6 +97986,13 @@
             "deletions": 1
           },
           {
+            "filename": "docs/dark-themes.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 5
+          },
+          {
             "filename": "patch.sh",
             "previous_filename": null,
             "status": "modified",
@@ -97996,36 +98003,57 @@
             "filename": "patches/argon-android-ui.patch",
             "previous_filename": null,
             "status": "modified",
-            "additions": 172,
-            "deletions": 8
+            "additions": 318,
+            "deletions": 9
+          },
+          {
+            "filename": "patches/bare-dark-themes.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 212,
+            "deletions": 35
           },
           {
             "filename": "scripts/apply_scoped_ca.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 71,
+            "additions": 81,
             "deletions": 4
           },
           {
             "filename": "scripts/preflight.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 2,
-            "deletions": 1
+            "additions": 6,
+            "deletions": 5
+          },
+          {
+            "filename": "scripts/prepare_chromium.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 2
           },
           {
             "filename": "tests/android_upstream_regressions.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 22,
+            "additions": 36,
             "deletions": 1
           },
           {
             "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
             "previous_filename": null,
             "status": "modified",
-            "additions": 199,
-            "deletions": 2
+            "additions": 326,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/fixtures/android/website_theme.cc.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 120,
+            "deletions": 0
           },
           {
             "filename": "tests/fixtures/certificates/README.md",
@@ -98035,18 +98063,32 @@
             "deletions": 2
           },
           {
+            "filename": "tests/generate_scoped_ca_fixtures.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
             "filename": "tests/scoped_ca_test.cc",
             "previous_filename": null,
             "status": "modified",
-            "additions": 91,
+            "additions": 121,
             "deletions": 1
+          },
+          {
+            "filename": "tests/test_build_stages.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 3
           },
           {
             "filename": "tests/test_patch.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 56,
-            "deletions": 0
+            "additions": 71,
+            "deletions": 6
           }
         ]
       },
@@ -109198,26 +109240,29 @@
         }
       ]
     },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11": {
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+      "head_sha": "0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
+      "commits": 4,
       "commit_shas": [
-        "256855ec55cc412cbdfcf70619f65d7ab5aa6c11"
+        "0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
+        "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+        "6fa608d06eaef456052e30555bdbbd59ebe8096d",
+        "cb733fa59ec0d5d4d1940b2eda026e21c8c1bb61"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 19,
-      "additions": 1094,
-      "deletions": 28,
+      "changed_files": 25,
+      "additions": 1825,
+      "deletions": 87,
       "files": [
         {
           "filename": ".gitmodules",
           "previous_filename": null,
           "status": "modified",
-          "additions": 2,
+          "additions": 1,
           "deletions": 0
         },
         {
@@ -109266,7 +109311,7 @@
           "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
           "previous_filename": null,
           "status": "modified",
-          "additions": 37,
+          "additions": 54,
           "deletions": 1
         },
         {
@@ -109284,6 +109329,13 @@
           "deletions": 1
         },
         {
+          "filename": "docs/dark-themes.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 5
+        },
+        {
           "filename": "patch.sh",
           "previous_filename": null,
           "status": "modified",
@@ -109294,36 +109346,57 @@
           "filename": "patches/argon-android-ui.patch",
           "previous_filename": null,
           "status": "modified",
-          "additions": 172,
-          "deletions": 8
+          "additions": 318,
+          "deletions": 9
+        },
+        {
+          "filename": "patches/bare-dark-themes.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 212,
+          "deletions": 35
         },
         {
           "filename": "scripts/apply_scoped_ca.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 71,
+          "additions": 81,
           "deletions": 4
         },
         {
           "filename": "scripts/preflight.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 2,
-          "deletions": 1
+          "additions": 6,
+          "deletions": 5
+        },
+        {
+          "filename": "scripts/prepare_chromium.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 2
         },
         {
           "filename": "tests/android_upstream_regressions.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 22,
+          "additions": 36,
           "deletions": 1
         },
         {
           "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
           "previous_filename": null,
           "status": "modified",
-          "additions": 199,
-          "deletions": 2
+          "additions": 326,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/fixtures/android/website_theme.cc.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 120,
+          "deletions": 0
         },
         {
           "filename": "tests/fixtures/certificates/README.md",
@@ -109333,18 +109406,32 @@
           "deletions": 2
         },
         {
+          "filename": "tests/generate_scoped_ca_fixtures.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
           "filename": "tests/scoped_ca_test.cc",
           "previous_filename": null,
           "status": "modified",
-          "additions": 91,
+          "additions": 121,
           "deletions": 1
+        },
+        {
+          "filename": "tests/test_build_stages.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 3
         },
         {
           "filename": "tests/test_patch.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 56,
-          "deletions": 0
+          "additions": 71,
+          "deletions": 6
         }
       ]
     },
