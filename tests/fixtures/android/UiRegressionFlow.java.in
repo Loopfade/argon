@@ -8,6 +8,7 @@ public class UiRegressionFlow {
     private static final int INTENT_COLOR = 0xff4799b1;
     private static final int DARK_BACKGROUND = 0xff121212;
     private static final int DARK_BROWSER_COLOR = 0xff202124;
+    private static final int DARK_SITE_COLOR = 0xff16352c;
     private static final int LIGHT_NAVIGATION_COLOR = 0xfffafafa;
     private static final int DEFAULT_DIVIDER_COLOR = 0xffdedede;
     private static final int DEFAULT_STATUS_BAR_COLOR = 0x01000000;
@@ -16,6 +17,13 @@ public class UiRegressionFlow {
     private final BrowserServicesIntentDataProvider mIntentDataProvider =
             new BrowserServicesIntentDataProvider();
     private final boolean mUseTabThemeColor = false;
+    private Tab activityTab;
+
+    /* PWA_NAV_COLOR */
+
+    private Tab getActivityTab() {
+        return activityTab;
+    }
 
     /* STATUS_BAR_METHOD */
 
@@ -60,11 +68,79 @@ public class UiRegressionFlow {
 
         NightModeUtils.amoled = false;
         assert getBaseStatusBarColor(new Tab(nextPage)) == DARK_BROWSER_COLOR;
+        assert getBaseStatusBarColor(new Tab(nextPage, DARK_SITE_COLOR)) == DARK_SITE_COLOR;
+        mIntentDataProvider.canonicalDarkColor = DARK_SITE_COLOR;
+        assert getBaseStatusBarColor(new Tab(nextPage, Color.WHITE)) == DARK_SITE_COLOR;
+        NightModeUtils.amoled = true;
+        assert getBaseStatusBarColor(new Tab(nextPage, DARK_SITE_COLOR)) == Color.BLACK;
+        NightModeUtils.amoled = false;
         mIntentDataProvider.installed = false;
         assert getBaseStatusBarColor(new Tab(nextPage)) == INTENT_COLOR;
         mIntentDataProvider.installed = true;
         GlobalNightModeStateProviderHolder.nightMode = false;
         assert getBaseStatusBarColor(new Tab(nextPage)) == INTENT_COLOR;
+    }
+
+    private void verifyWebappNavigationColor() {
+        GlobalNightModeStateProviderHolder.nightMode = true;
+        NightModeUtils.amoled = true;
+        assert getWebappNavigationBarPageColor(true) == Color.BLACK;
+        var web = new WebContents();
+        activityTab = new Tab(web, DARK_SITE_COLOR);
+        web.backgroundColor = Color.WHITE;
+        assert getWebappNavigationBarPageColor(false) == DARK_SITE_COLOR;
+        assert getWebappNavigationBarPageColor(true) == Color.WHITE;
+        web.autoDarkenedBackgroundColor = Color.BLACK;
+        assert getWebappNavigationBarPageColor(true) == Color.BLACK;
+        web.destroyed = true;
+        assert getWebappNavigationBarPageColor(true) == Color.BLACK;
+        GlobalNightModeStateProviderHolder.nightMode = false;
+        NightModeUtils.amoled = false;
+    }
+
+    private static final class WebappSplashController {
+        final WebappInfo mWebappInfo = new WebappInfo();
+
+        /* SPLASH_VIEW */
+
+        private View buildSplashWithWebApkProvidedScreenshot(Context context, int color) {
+            View splash = new View();
+            splash.fromShell = true;
+            splash.color = color;
+            return splash;
+        }
+
+        private View buildSplashFromWebApkInfo(Context context, int color) {
+            View splash = new View();
+            splash.color = color;
+            return splash;
+        }
+
+        private void verify() {
+            assert buildSplashView().fromShell;
+            GlobalNightModeStateProviderHolder.nightMode = true;
+            assert buildSplashView().color == DARK_BROWSER_COLOR;
+            mWebappInfo.backgroundColor = DARK_SITE_COLOR;
+            assert buildSplashView().color == DARK_SITE_COLOR;
+            mWebappInfo.backgroundColor = Color.WHITE;
+            NightModeUtils.amoled = true;
+            View blackSplash = buildSplashView();
+            assert !blackSplash.fromShell && blackSplash.color == Color.BLACK;
+            GlobalNightModeStateProviderHolder.nightMode = false;
+            NightModeUtils.amoled = false;
+        }
+    }
+
+    private static final class WebappInfo {
+        int backgroundColor = Color.WHITE;
+
+        int backgroundColorFallbackToDefault() {
+            return backgroundColor;
+        }
+
+        boolean isSplashProvidedByWebApk() {
+            return true;
+        }
     }
 
     private static final class CustomTabNavigationBarController {
@@ -81,9 +157,11 @@ public class UiRegressionFlow {
             update(window, intent, context, false, helper, null);
             assert helper.color == DARK_BROWSER_COLOR && helper.divider == DARK_BROWSER_COLOR;
             assert !window.view.hasDarkNavigationIcons;
+            update(window, intent, context, false, helper, DARK_SITE_COLOR);
+            assert helper.color == DARK_SITE_COLOR && helper.divider == DARK_SITE_COLOR;
 
             NightModeUtils.amoled = true;
-            update(window, intent, context, false, null, null);
+            update(window, intent, context, false, null, DARK_SITE_COLOR);
             assert window.color == Color.BLACK && window.divider == Color.BLACK;
             assert !window.view.hasDarkNavigationIcons;
 
@@ -260,6 +338,25 @@ public class UiRegressionFlow {
         int themeSource = ThemeColorSource.INTENT;
         Integer navigationBarColor;
         Integer navigationBarDividerColor;
+        Integer canonicalDarkColor;
+
+        private record ColorProvider(Integer color) {
+            boolean hasCustomToolbarColor() {
+                return color != null;
+            }
+
+            int getToolbarColor() {
+                return color != null ? color : Color.BLACK;
+            }
+        }
+
+        ColorProvider getDarkColorProvider() {
+            return new ColorProvider(canonicalDarkColor);
+        }
+
+        ColorProvider getLightColorProvider() {
+            return new ColorProvider(navigationBarColor);
+        }
 
         boolean isWebappOrWebApkActivity() {
             return installed;
@@ -286,7 +383,19 @@ public class UiRegressionFlow {
         }
     }
 
-    private record Tab(WebContents contents) {
+    private record Tab(WebContents contents, int themeColor) {
+        Tab(WebContents contents) {
+            this(contents, Color.TRANSPARENT);
+        }
+
+        boolean isThemingAllowed() {
+            return true;
+        }
+
+        int getThemeColor() {
+            return themeColor;
+        }
+
         WebContents getWebContents() {
             return contents;
         }
@@ -294,6 +403,7 @@ public class UiRegressionFlow {
 
     private static final class WebContents {
         int autoDarkenedBackgroundColor;
+        int backgroundColor;
         boolean destroyed;
 
         boolean isDestroyed() {
@@ -303,6 +413,11 @@ public class UiRegressionFlow {
         int getAutoDarkenedPageBackgroundColor() {
             assert !destroyed;
             return autoDarkenedBackgroundColor;
+        }
+
+        int getBackgroundColor() {
+            assert !destroyed;
+            return backgroundColor;
         }
     }
 
@@ -318,7 +433,12 @@ public class UiRegressionFlow {
 
     private static final class ColorUtils {
         static boolean shouldUseLightForegroundOnBackground(int color) {
-            return color == DARK_BACKGROUND || color == DARK_BROWSER_COLOR || color == Color.BLACK;
+            return color == DARK_BACKGROUND || color == DARK_BROWSER_COLOR
+                    || color == DARK_SITE_COLOR || color == Color.BLACK;
+        }
+
+        static int getOpaqueColor(int color) {
+            return color | 0xff000000;
         }
 
         static int getDarkenedColorForStatusBar(int color) {
@@ -374,6 +494,8 @@ public class UiRegressionFlow {
 
     private static final class View {
         boolean hasDarkNavigationIcons;
+        boolean fromShell;
+        int color;
 
         View getRootView() {
             return this;
@@ -513,7 +635,10 @@ public class UiRegressionFlow {
     }
 
     public static void main(String[] args) {
-        new UiRegressionFlow().verifyStatusBar();
+        var flow = new UiRegressionFlow();
+        flow.verifyStatusBar();
+        flow.verifyWebappNavigationColor();
+        new WebappSplashController().verify();
         CustomTabNavigationBarController.verifyNavigationBar();
         MultiWindowUtils.verifySelection();
         Appearance.verify();

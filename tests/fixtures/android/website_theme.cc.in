@@ -1,0 +1,120 @@
+#include <cassert>
+
+struct GURL {
+  bool http = true;
+  bool SchemeIsHTTPOrHTTPS() const { return http; }
+};
+
+struct ContentSettingsPattern {
+  static ContentSettingsPattern Wildcard() { return {true}; }
+  bool operator==(const ContentSettingsPattern&) const = default;
+  bool wildcard;
+};
+
+namespace content_settings {
+enum class SettingSource { kNone, kUser, kPolicy };
+
+struct SettingInfo {
+  SettingSource source = SettingSource::kUser;
+  ContentSettingsPattern primary_pattern = ContentSettingsPattern::Wildcard();
+  ContentSettingsPattern secondary_pattern = ContentSettingsPattern::Wildcard();
+};
+}  // namespace content_settings
+
+enum class ContentSettingsType { AUTO_DARK_WEB_CONTENT };
+enum ContentSetting { CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK };
+
+namespace prefs {
+constexpr char kWebKitAmoledDarkBackgroundsEnabled[] = "amoled";
+}  // namespace prefs
+
+struct PrefService {
+  bool GetBoolean(const char*) const { return enabled; }
+  bool enabled = false;
+};
+
+struct HostContentSettingsMap {
+  ContentSetting GetContentSetting(const GURL&, const GURL&,
+                                   ContentSettingsType,
+                                   content_settings::SettingInfo* output) const {
+    *output = rule;
+    return setting;
+  }
+  content_settings::SettingInfo rule;
+  ContentSetting setting = CONTENT_SETTING_BLOCK;
+};
+
+struct Profile {
+  PrefService* GetPrefs() { return &prefs; }
+  PrefService prefs;
+  HostContentSettingsMap map;
+};
+
+struct HostContentSettingsMapFactory {
+  static HostContentSettingsMap* GetForProfile(Profile* profile) {
+    return &profile->map;
+  }
+};
+
+struct WebContents;
+
+namespace night_mode {
+struct WebContentsThemeClient {
+  static WebContentsThemeClient* FromWebContents(WebContents* contents);
+  bool IsForceDarkWebContentEnabled() const { return force_dark; }
+  bool IsAmoledModeEnabled() const { return amoled; }
+  bool force_dark = false;
+  bool amoled = false;
+};
+}  // namespace night_mode
+
+struct WebContents {
+  const GURL& GetVisibleURL() const { return url; }
+  GURL url;
+  night_mode::WebContentsThemeClient theme;
+};
+
+night_mode::WebContentsThemeClient*
+night_mode::WebContentsThemeClient::FromWebContents(WebContents* contents) {
+  return &contents->theme;
+}
+
+struct WebPreferences {
+  bool force_dark_mode_enabled = false;
+  bool amoled_dark_backgrounds_enabled = false;
+};
+
+/* WEB_THEME_METHOD */
+
+int main() {
+  WebContents contents;
+  Profile profile;
+  WebPreferences preferences;
+  assert(!ApplyAndroidWebTheme(&contents, &profile, &preferences));
+
+  contents.theme.amoled = true;
+  assert(ApplyAndroidWebTheme(&contents, &profile, &preferences));
+  assert(preferences.force_dark_mode_enabled &&
+         preferences.amoled_dark_backgrounds_enabled);
+  assert(!ApplyAndroidWebTheme(&contents, &profile, &preferences));
+
+  profile.map.rule.primary_pattern = {false};
+  assert(ApplyAndroidWebTheme(&contents, &profile, &preferences));
+  assert(!preferences.force_dark_mode_enabled &&
+         !preferences.amoled_dark_backgrounds_enabled);
+  profile.map.rule.primary_pattern = ContentSettingsPattern::Wildcard();
+  profile.map.rule.source = content_settings::SettingSource::kPolicy;
+  assert(!ApplyAndroidWebTheme(&contents, &profile, &preferences));
+  profile.map.rule.source = content_settings::SettingSource::kUser;
+  contents.url.http = false;
+  assert(!ApplyAndroidWebTheme(&contents, &profile, &preferences));
+
+  contents.theme.amoled = false;
+  contents.theme.force_dark = true;
+  assert(ApplyAndroidWebTheme(&contents, &profile, &preferences));
+  assert(preferences.force_dark_mode_enabled &&
+         !preferences.amoled_dark_backgrounds_enabled);
+  profile.prefs.enabled = true;
+  assert(ApplyAndroidWebTheme(&contents, &profile, &preferences));
+  assert(preferences.amoled_dark_backgrounds_enabled);
+}
