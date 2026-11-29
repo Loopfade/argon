@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T11:29:10Z",
+  "generated_at": "2026-11-29T13:01:46Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -97894,21 +97894,21 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-29T04:05:32Z",
+      "updated_at": "2026-11-29T13:01:11Z",
       "merged_at": null,
-      "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
-      "merge_commit_sha": "7656d1815b7d681c2e2e317f1185754c0b779e62",
+      "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+      "merge_commit_sha": "67511b7992e41130056c32f6d44e3382eeb9f1c7",
       "author": "Loopfade",
       "additions": 1094,
       "deletions": 28,
       "changed_files": 19,
-      "commits": 6,
+      "commits": 1,
       "comparison": {
         "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+        "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
-        "commits": 6,
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+        "commits": 1,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 19,
@@ -98057,7 +98057,7 @@
           "status": "completed",
           "conclusion": "success",
           "source_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
-          "current": true
+          "current": false
         }
       ]
     }
@@ -109194,6 +109194,156 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 7,
+          "deletions": 0
+        }
+      ]
+    },
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11": {
+      "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+      "head_sha": "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
+      "commits": 1,
+      "commit_shas": [
+        "256855ec55cc412cbdfcf70619f65d7ab5aa6c11"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 19,
+      "additions": 1094,
+      "deletions": 28,
+      "files": [
+        {
+          "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 3
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/ministry-ca-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 41,
+          "deletions": 0
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 317,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 172,
+          "deletions": 8
+        },
+        {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 71,
+          "deletions": 4
+        },
+        {
+          "filename": "scripts/preflight.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 199,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/fixtures/certificates/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/scoped_ca_test.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 91,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_patch.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 56,
           "deletions": 0
         }
       ]
