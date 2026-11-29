@@ -1,8 +1,12 @@
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 
 public class PwaAppearanceFlow {
     public static void main(String[] args) {
+        assert new PwaSettingsTransition().getAnimationType()
+                == SettingsFragment.AnimationType.PROPERTY;
         assert ArgonPwaAppearance.resolve("first").equals(ArgonPwaAppearance.INHERITED);
         ArgonPwaAppearance.setTheme(null, ThemeType.DARK);
         ArgonPwaAppearance.setSiteVersion(null, TabUserAgent.DESKTOP);
@@ -49,6 +53,7 @@ public class PwaAppearanceFlow {
 }
 
 @interface NullMarked {}
+@interface IntDef { long[] value(); }
 @interface Nullable {}
 @interface TabUserAgent {
     int DEFAULT = 0;
@@ -127,3 +132,9 @@ class NightModeUtils {
 }
 
 /* PREFERENCES */
+
+/* SETTINGS_API */
+
+class PwaSettingsTransition implements SettingsFragment {
+    /* TRANSITION */
+}

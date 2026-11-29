@@ -109,6 +109,11 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
         return mPageTitle;
     }
 
+    @Override
+    public @AnimationType int getAnimationType() {
+        return AnimationType.PROPERTY;
+    }
+
     private void addList(
             PreferenceCategory category,
             String key,

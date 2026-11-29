@@ -7,6 +7,7 @@ import tempfile
 
 from android_upstream_regressions import methods
 from apply_pwa_appearance import JAVA_SOURCES, TITANIUM_CHROME_JAVA_SOURCES
+from test_exit_android_api import SETTINGS_API
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
 CHROME = Path("chrome/android/java/src/org/chromium/chrome/browser")
@@ -20,11 +21,19 @@ COMPUTED_STYLE = Path("third_party/blink/renderer/core/style/computed_style.cc")
 
 
 def verify_upstream(src):
-    prefs = (src / TITANIUM_CHROME_JAVA_SOURCES.parent / JAVA_SOURCES[0]).read_text()
-    prefs = re.sub(r"^(?:package|import) [^;]+;\n", "", prefs, flags=re.MULTILINE)
+    overlay = TITANIUM_CHROME_JAVA_SOURCES.parent
+    declarations = re.compile(r"^(?:package|import) [^;]+;\n", re.MULTILINE)
+    prefs = declarations.sub("", (src / overlay / JAVA_SOURCES[0]).read_text())
     prefs = prefs.replace("public final class ArgonPwaAppearance", "final class ArgonPwaAppearance")
+    settings_api = declarations.sub("", (src / SETTINGS_API).read_text())
+    settings_api = settings_api.replace("public interface SettingsFragment", "interface SettingsFragment")
+    appearance_settings = overlay / JAVA_SOURCES[1]
     java = (FIXTURES / "PwaAppearanceFlow.java.in").read_text()
     java = java.replace("/* PREFERENCES */", prefs)
+    java = java.replace("/* SETTINGS_API */", settings_api)
+    java = java.replace("/* TRANSITION */", methods(
+        src, appearance_settings, "    public @AnimationType int getAnimationType(",
+    ))
     java = java.replace("/* USER_AGENT */", methods(
         src, TAB_UTILS, "    static @Nullable WebappActivity getWebappActivity(",
         "    static int getEffectiveUserAgent(",
@@ -54,4 +63,4 @@ def verify_upstream(src):
         binary = path / "pwa_amoled"
         subprocess.run(["c++", "-std=c++20", str(policy), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    return "PASS: PWA settings inheritance, tab scoping, theme isolation and AMOLED site rules"
+    return "PASS: PWA settings transition, inheritance, tab scoping and AMOLED site rules"
