@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import subprocess
@@ -67,6 +68,26 @@ class FullBuildTests(unittest.TestCase):
         shutil.copytree(ROOT, checkout, ignore=ignore)
         return checkout
 
+    def test_docker_copies_chromium_patch_scripts_before_running_them(self):
+        recipe = (ROOT / "docker/chromium/Dockerfile").read_text()
+        prepared = recipe.split("FROM tooling AS prepared\n", 1)[1]
+        before_patch, step, _ = prepared.partition("RUN bash scripts/prepare_chromium.sh patch")
+        self.assertTrue(step)
+        copied = {
+            source
+            for line in before_patch.replace("\\\n", " ").splitlines()
+            if line.startswith("COPY ")
+            for source in shlex.split(line)[1:-1]
+            if source.startswith("scripts/")
+        }
+        scripts = (
+            (ROOT / "scripts/prepare_chromium.sh").read_text()
+            + (ROOT / "patch.sh").read_text()
+        )
+        called = set(re.findall(r'\$SCRIPT_DIR/(scripts/apply_[^"\s]+\.py)"', scripts))
+        self.assertTrue(called)
+        self.assertEqual(called - copied, set())
+
     def test_prepared_image_ignores_docs_but_tracks_overlay_and_toolchain_recipe(self):
         checkout = self.checkout()
         before = pipeline.image_fingerprint(checkout)
@@ -76,7 +97,8 @@ class FullBuildTests(unittest.TestCase):
         overlay.write_text("new source")
         self.assertNotEqual(before, pipeline.image_fingerprint(checkout))
         overlay.unlink()
-        for name in ("apply_modulemap.py", "apply_browsing_data_period.py"):
+        for name in ("apply_modulemap.py", "apply_browsing_data_period.py",
+                     "apply_pwa_appearance.py"):
             source_patch = checkout / "scripts" / name
             original = source_patch.read_text()
             source_patch.write_text(original + "\n# changed source patch\n")
