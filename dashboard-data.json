@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T04:05:57Z",
+  "generated_at": "2026-11-29T09:19:54Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -10,6 +10,459 @@
     "partial": false
   },
   "builds": [
+    {
+      "kind": "test",
+      "run": {
+        "id": 46246836518,
+        "run_number": 19,
+        "event": "workflow_dispatch",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_branch": "main",
+        "path": ".github/workflows/build-test-branch.yml",
+        "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211619",
+        "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+        "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518",
+        "created_at": "2026-11-29T09:19:35Z",
+        "updated_at": "2026-11-29T09:19:40Z",
+        "run_started_at": "2026-11-29T09:19:35Z",
+        "run_attempt": 1,
+        "first_started_at": "2026-11-29T09:19:35Z",
+        "completed_at": null,
+        "duration_ms": 19000,
+        "runner_ms": 14000
+      },
+      "jobs": [
+        {
+          "id": 141295796419,
+          "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+          "status": "in_progress",
+          "conclusion": null,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518/job/141295796419",
+          "started_at": "2026-11-29T09:19:40Z",
+          "completed_at": null,
+          "run_attempt": 1,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-11-29T09:19:41Z",
+              "completed_at": "2026-11-29T09:19:42Z"
+            },
+            {
+              "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-11-29T09:19:42Z",
+              "completed_at": "2026-11-29T09:19:43Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-11-29T09:19:43Z",
+              "completed_at": "2026-11-29T09:19:47Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-11-29T09:19:47Z",
+              "completed_at": "2026-11-29T09:19:49Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-11-29T09:19:49Z",
+              "completed_at": "2026-11-29T09:19:51Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-11-29T09:19:51Z",
+              "completed_at": "2026-11-29T09:19:57Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 7,
+              "started_at": "2026-11-29T09:19:57Z",
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14,
+              "started_at": null,
+              "completed_at": null
+            }
+          ],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 141295796419,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518/job/141295796419",
+              "started_at": "2026-11-29T09:19:40Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-11-29T09:19:41Z",
+                  "completed_at": "2026-11-29T09:19:42Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-11-29T09:19:42Z",
+                  "completed_at": "2026-11-29T09:19:43Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-11-29T09:19:43Z",
+                  "completed_at": "2026-11-29T09:19:47Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-11-29T09:19:47Z",
+                  "completed_at": "2026-11-29T09:19:49Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-11-29T09:19:49Z",
+                  "completed_at": "2026-11-29T09:19:51Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-11-29T09:19:51Z",
+                  "completed_at": "2026-11-29T09:19:57Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 7,
+                  "started_at": "2026-11-29T09:19:57Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "run_started_at": "2026-11-29T09:19:35Z",
+          "conclusion": null,
+          "jobs": [
+            {
+              "id": 141295796419,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518/job/141295796419",
+              "started_at": "2026-11-29T09:19:40Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-11-29T09:19:41Z",
+                  "completed_at": "2026-11-29T09:19:42Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-11-29T09:19:42Z",
+                  "completed_at": "2026-11-29T09:19:43Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-11-29T09:19:43Z",
+                  "completed_at": "2026-11-29T09:19:47Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-11-29T09:19:47Z",
+                  "completed_at": "2026-11-29T09:19:49Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-11-29T09:19:49Z",
+                  "completed_at": "2026-11-29T09:19:51Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-11-29T09:19:51Z",
+                  "completed_at": "2026-11-29T09:19:57Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 7,
+                  "started_at": "2026-11-29T09:19:57Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 14,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15304935292,
+          "name": "argon-test-source",
+          "size_in_bytes": 325,
+          "expired": false,
+          "created_at": "2026-11-29T09:19:51Z",
+          "expires_at": "2026-12-29T09:19:49Z"
+        }
+      ],
+      "source_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+      "pr_number": 99,
+      "source_verified": true,
+      "release": null,
+      "pr_count": null,
+      "included_prs": [],
+      "comparison": {
+        "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+        "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
+        "commits": 6,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 19,
+        "additions": 1094,
+        "deletions": 28,
+        "files": [
+          {
+            "filename": ".gitmodules",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": "README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 3
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "certificates/ministry-ca-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 1
+          },
+          {
+            "filename": "certificates/russian_trusted_sub_ca.pem",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 41,
+            "deletions": 0
+          },
+          {
+            "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 317,
+            "deletions": 0
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 1
+          },
+          {
+            "filename": "patches/argon-android-ui.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 172,
+            "deletions": 8
+          },
+          {
+            "filename": "scripts/apply_scoped_ca.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 71,
+            "deletions": 4
+          },
+          {
+            "filename": "scripts/preflight.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/android_upstream_regressions.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 199,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/fixtures/certificates/README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/scoped_ca_test.cc",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 91,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_patch.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 56,
+            "deletions": 0
+          }
+        ]
+      },
+      "baseline_tag": "v158.0.8127.92-1"
+    },
     {
       "kind": "release",
       "run": {
@@ -94492,26 +94945,46 @@
     ]
   },
   "latest": {
-    "id": 46044169086,
+    "id": 46246836518,
     "run_number": 19,
     "event": "workflow_dispatch",
-    "status": "completed",
-    "conclusion": "success",
+    "status": "in_progress",
+    "conclusion": null,
     "head_branch": "main",
-    "path": ".github/workflows/build-all.yml",
-    "display_title": "\u0420\u0435\u043b\u0438\u0437\u043d\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u0438\u0437 main",
+    "path": ".github/workflows/build-test-branch.yml",
+    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211619",
     "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-    "html_url": "https://github.com/Loopfade/argon/actions/runs/46044169086",
-    "created_at": "2026-11-27T17:44:21Z",
-    "updated_at": "2026-11-27T19:17:46Z",
-    "run_started_at": "2026-11-27T17:44:21Z",
+    "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518",
+    "created_at": "2026-11-29T09:19:35Z",
+    "updated_at": "2026-11-29T09:19:40Z",
+    "run_started_at": "2026-11-29T09:19:35Z",
     "run_attempt": 1,
-    "first_started_at": "2026-11-27T17:44:21Z",
-    "completed_at": "2026-11-27T19:17:45Z",
-    "duration_ms": 5604000,
-    "runner_ms": 10064000
+    "first_started_at": "2026-11-29T09:19:35Z",
+    "completed_at": null,
+    "duration_ms": 19000,
+    "runner_ms": 14000
   },
   "runs": [
+    {
+      "id": 46246836518,
+      "run_number": 19,
+      "event": "workflow_dispatch",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_branch": "main",
+      "path": ".github/workflows/build-test-branch.yml",
+      "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u211699 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211619",
+      "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+      "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518",
+      "created_at": "2026-11-29T09:19:35Z",
+      "updated_at": "2026-11-29T09:19:40Z",
+      "run_started_at": "2026-11-29T09:19:35Z",
+      "run_attempt": 1,
+      "first_started_at": "2026-11-29T09:19:35Z",
+      "completed_at": null,
+      "duration_ms": 19000,
+      "runner_ms": 14000
+    },
     {
       "id": 46044169086,
       "run_number": 19,
@@ -95197,7 +95670,16 @@
           }
         ]
       },
-      "test_runs": []
+      "test_runs": [
+        {
+          "id": 46246836518,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518",
+          "status": "in_progress",
+          "conclusion": null,
+          "source_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+          "current": true
+        }
+      ]
     }
   ],
   "unreleased": {
@@ -95455,10 +95937,10 @@
     {
       "date": "2026-11-29",
       "release": 0,
-      "test": 0,
+      "test": 1,
       "legacy": 0,
       "failed": 0,
-      "builds": 0
+      "builds": 1
     }
   ],
   "comparison_cache": {
@@ -101744,6 +102226,161 @@
       "deletions": null,
       "files": []
     },
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b": {
+      "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+      "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
+      "commits": 6,
+      "commit_shas": [
+        "06923c798c7243aaa7e55be90721f97357921d53",
+        "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "c8df5872339308534f4b1952f9634731894c6e8b",
+        "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
+        "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5",
+        "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 19,
+      "additions": 1094,
+      "deletions": 28,
+      "files": [
+        {
+          "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 3
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/ministry-ca-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 41,
+          "deletions": 0
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 317,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 172,
+          "deletions": 8
+        },
+        {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 71,
+          "deletions": 4
+        },
+        {
+          "filename": "scripts/preflight.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 199,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/fixtures/certificates/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/scoped_ca_test.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 91,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_patch.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 56,
+          "deletions": 0
+        }
+      ]
+    },
     "c3b58816d23d0468473445f6b9e8ccdb56e865be...e8ef3d2ba61ca9f5201c915f4e98ed63f42bc243": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
       "head_sha": "e8ef3d2ba61ca9f5201c915f4e98ed63f42bc243",
@@ -106177,161 +106814,6 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 7,
-          "deletions": 0
-        }
-      ]
-    },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b": {
-      "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
-      "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
-      "commits": 6,
-      "commit_shas": [
-        "06923c798c7243aaa7e55be90721f97357921d53",
-        "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
-        "c8df5872339308534f4b1952f9634731894c6e8b",
-        "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
-        "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5",
-        "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c"
-      ],
-      "commits_complete": true,
-      "files_complete": true,
-      "changed_files": 19,
-      "additions": 1094,
-      "deletions": 28,
-      "files": [
-        {
-          "filename": ".gitmodules",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 2,
-          "deletions": 0
-        },
-        {
-          "filename": "README.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 15,
-          "deletions": 3
-        },
-        {
-          "filename": "build-lock.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "certificates/ministry-ca-lock.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 13,
-          "deletions": 1
-        },
-        {
-          "filename": "certificates/russian_trusted_sub_ca.pem",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 41,
-          "deletions": 0
-        },
-        {
-          "filename": "certificates/russian_trusted_sub_ca_2024.pem",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 39,
-          "deletions": 0
-        },
-        {
-          "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 317,
-          "deletions": 0
-        },
-        {
-          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 37,
-          "deletions": 1
-        },
-        {
-          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "patch.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 5,
-          "deletions": 1
-        },
-        {
-          "filename": "patches/argon-android-ui.patch",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 172,
-          "deletions": 8
-        },
-        {
-          "filename": "scripts/apply_scoped_ca.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 71,
-          "deletions": 4
-        },
-        {
-          "filename": "scripts/preflight.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 2,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/android_upstream_regressions.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 22,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 199,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/fixtures/certificates/README.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 9,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/scoped_ca_test.cc",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 91,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_patch.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 56,
           "deletions": 0
         }
       ]
