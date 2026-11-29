@@ -52,10 +52,10 @@ def validate_inputs(arch: str = "arm64") -> dict:
     ).strip()
     if actual != lock["vanadium_commit"]:
         raise ValueError("Vanadium submodule differs from build-lock.json")
-    version = re.search(
-        r'android_default_version_name = "([^"]+)"',
-        (ROOT / "vanadium/args.gn").read_text(),
-    )[1]
+    vanadium_args = subprocess.check_output(
+        ["git", "-C", str(ROOT / "vanadium"), "show", f"{actual}:args.gn"], text=True
+    )
+    version = re.search(r'android_default_version_name = "([^"]+)"', vanadium_args)[1]
     if version != lock["chromium_version"]:
         raise ValueError("Vanadium/Chromium versions differ")
     der = load_root()
