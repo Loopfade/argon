@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-29T04:03:04Z",
+  "generated_at": "2026-11-29T04:05:57Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -95036,31 +95036,31 @@
   "open_prs": [
     {
       "number": 99,
-      "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 PWA \u0432 \u0442\u0451\u043c\u043d\u043e\u0439 \u0442\u0435\u043c\u0435 \u0438 \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c Titanium",
+      "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 PWA, \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c Titanium \u0438 \u0443\u0441\u0438\u043b\u0438\u0442\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u0446\u0435\u043f\u043e\u0447\u0435\u043a \u041c\u0438\u043d\u0446\u0438\u0444\u0440\u044b",
       "html_url": "https://github.com/Loopfade/argon/pull/99",
       "state": "open",
       "draft": false,
       "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-29T04:03:02Z",
+      "updated_at": "2026-11-29T04:05:32Z",
       "merged_at": null,
-      "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
-      "merge_commit_sha": "4654502b7402d1d7f118da856e61b5416f3a011a",
+      "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
+      "merge_commit_sha": "7656d1815b7d681c2e2e317f1185754c0b779e62",
       "author": "Loopfade",
-      "additions": 1065,
-      "deletions": 25,
+      "additions": 1094,
+      "deletions": 28,
       "changed_files": 19,
-      "commits": 5,
+      "commits": 6,
       "comparison": {
         "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
+        "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53",
-        "commits": 5,
+        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
+        "commits": 6,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 19,
-        "additions": 1065,
-        "deletions": 25,
+        "additions": 1094,
+        "deletions": 28,
         "files": [
           {
             "filename": ".gitmodules",
@@ -95073,8 +95073,8 @@
             "filename": "README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 2,
-            "deletions": 0
+            "additions": 15,
+            "deletions": 3
           },
           {
             "filename": "build-lock.json",
@@ -95178,14 +95178,14 @@
             "filename": "tests/fixtures/certificates/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 6,
+            "additions": 9,
             "deletions": 2
           },
           {
             "filename": "tests/scoped_ca_test.cc",
             "previous_filename": null,
             "status": "modified",
-            "additions": 78,
+            "additions": 91,
             "deletions": 1
           },
           {
@@ -106181,15 +106181,16 @@
         }
       ]
     },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53": {
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "06923c798c7243aaa7e55be90721f97357921d53",
+      "head_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...06923c798c7243aaa7e55be90721f97357921d53",
-      "commits": 5,
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c8df5872339308534f4b1952f9634731894c6e8b",
+      "commits": 6,
       "commit_shas": [
         "06923c798c7243aaa7e55be90721f97357921d53",
         "19d5d43bdda6617b0af0e7fb2a7c422b35ac3cb6",
+        "c8df5872339308534f4b1952f9634731894c6e8b",
         "cd1c6979908c63e93b932ccfd06ec0b503ed8722",
         "cd9ca0c848e9c3c75875dd10fc08f77ba4a86ca5",
         "f1afd87de3a28ef783cd0a6b7315b19d2a5c720c"
@@ -106197,8 +106198,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 19,
-      "additions": 1065,
-      "deletions": 25,
+      "additions": 1094,
+      "deletions": 28,
       "files": [
         {
           "filename": ".gitmodules",
@@ -106211,8 +106212,8 @@
           "filename": "README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 2,
-          "deletions": 0
+          "additions": 15,
+          "deletions": 3
         },
         {
           "filename": "build-lock.json",
@@ -106316,14 +106317,14 @@
           "filename": "tests/fixtures/certificates/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 6,
+          "additions": 9,
           "deletions": 2
         },
         {
           "filename": "tests/scoped_ca_test.cc",
           "previous_filename": null,
           "status": "modified",
-          "additions": 78,
+          "additions": 91,
           "deletions": 1
         },
         {
