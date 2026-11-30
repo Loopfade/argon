@@ -49,16 +49,7 @@ class TitaniumRussianIntermediateTrustStore final
     : public bssl::TrustStoreCollection {
  public:
   bssl::CertificateTrust GetTrust(
-      const bssl::ParsedCertificate* certificate) override {
-    auto trust = bssl::TrustStoreCollection::GetTrust(certificate);
-    // The builder stops at trusted certificates. Keep these issuers in the
-    // path so it can reach the scoped root and verify each signature and date.
-    if ((trust.IsTrustAnchor() || trust.IsTrustLeaf()) &&
-        IsArgonRussianIntermediate(*certificate)) {
-      return bssl::CertificateTrust::ForUnspecified();
-    }
-    return trust;
-  }
+      const bssl::ParsedCertificate* certificate) override;
 };
 
 // A separately installed intermediate must not become an alternative trust

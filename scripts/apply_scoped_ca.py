@@ -315,6 +315,7 @@ def patch_gn(text: str) -> str:
         anchor,
         anchor + '\n    "cert/titanium_ru_root.h",'
         '\n    "cert/argon_ru_intermediates.h",'
+        '\n    "cert/titanium_ru_constraints.cc",'
         '\n    "cert/titanium_ru_constraints.h",'
         '\n    "cert/titanium_ru_domain_policy.h",'
         '\n    "cert/titanium_ru_domain_rules.h",',
