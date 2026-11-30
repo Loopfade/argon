@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-11-30T14:40:57Z",
+  "generated_at": "2026-11-30T16:20:36Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -111034,415 +111034,348 @@
       "runner_ms": 12051000
     }
   ],
-  "open_prs": [
-    {
-      "number": 99,
-      "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 PWA, \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c Titanium \u0438 \u0443\u0441\u0438\u043b\u0438\u0442\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u0446\u0435\u043f\u043e\u0447\u0435\u043a \u041c\u0438\u043d\u0446\u0438\u0444\u0440\u044b",
-      "html_url": "https://github.com/Loopfade/argon/pull/99",
-      "state": "open",
-      "draft": false,
-      "created_at": "2026-11-29T03:15:58Z",
-      "updated_at": "2026-11-30T14:40:05Z",
-      "merged_at": null,
-      "head_sha": "b79ca01b9d0fb518e7cccac046ba8be0cc490256",
-      "merge_commit_sha": "bbeefdf935c6616b9a2e0d81c93e5e731a8db31e",
-      "author": "Loopfade",
-      "additions": 4123,
-      "deletions": 92,
-      "changed_files": 44,
-      "commits": 11,
-      "comparison": {
-        "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-        "head_sha": "b79ca01b9d0fb518e7cccac046ba8be0cc490256",
-        "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...b79ca01b9d0fb518e7cccac046ba8be0cc490256",
-        "commits": 11,
-        "commits_complete": true,
-        "files_complete": true,
-        "changed_files": 44,
-        "additions": 4123,
-        "deletions": 92,
-        "files": [
-          {
-            "filename": ".github/ci/check-prepared-inputs.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 0
-          },
-          {
-            "filename": ".github/ci/test-domain-policy.sh",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 8,
-            "deletions": 1
-          },
-          {
-            "filename": ".gitmodules",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 0
-          },
-          {
-            "filename": "README.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 28,
-            "deletions": 4
-          },
-          {
-            "filename": "build-lock.json",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 1
-          },
-          {
-            "filename": "certificates/ministry-ca-lock.json",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 13,
-            "deletions": 1
-          },
-          {
-            "filename": "certificates/russian_trusted_sub_ca.pem",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 41,
-            "deletions": 0
-          },
-          {
-            "filename": "certificates/russian_trusted_sub_ca_2024.pem",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 39,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 317,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/net/cert/titanium_ru_constraints.cc",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 20,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 45,
-            "deletions": 1
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 1
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_pwa_appearance.xml",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 18,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 1
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_pwa_appearance.xml",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 18,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearance.java",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 79,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 220,
-            "deletions": 0
-          },
-          {
-            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaPermissions.java",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 88,
-            "deletions": 0
-          },
-          {
-            "filename": "docker/chromium/Dockerfile",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 2,
-            "deletions": 1
-          },
-          {
-            "filename": "docs/dark-themes.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 12,
-            "deletions": 5
-          },
-          {
-            "filename": "patch.sh",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 5,
-            "deletions": 1
-          },
-          {
-            "filename": "patches/argon-android-ui.patch",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 318,
-            "deletions": 9
-          },
-          {
-            "filename": "patches/argon-pwa-appearance.patch",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 1164,
-            "deletions": 0
-          },
-          {
-            "filename": "patches/argon-pwa-permissions.patch",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 160,
-            "deletions": 0
-          },
-          {
-            "filename": "patches/bare-dark-themes.patch",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 212,
-            "deletions": 35
-          },
-          {
-            "filename": "scripts/apply_pwa_appearance.py",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 79,
-            "deletions": 0
-          },
-          {
-            "filename": "scripts/apply_scoped_ca.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 82,
-            "deletions": 4
-          },
-          {
-            "filename": "scripts/preflight.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 6,
-            "deletions": 5
-          },
-          {
-            "filename": "scripts/prepare_chromium.sh",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 5,
-            "deletions": 2
-          },
-          {
-            "filename": "scripts/release_policy.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/CMakeLists.txt",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 3,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/android_upstream_regressions.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 36,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/check_upstream_patches.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 12,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/fixtures/android/PwaAppearanceFlow.java.in",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 230,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 326,
-            "deletions": 4
-          },
-          {
-            "filename": "tests/fixtures/android/pwa_amoled.cc.in",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 89,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/fixtures/android/website_theme.cc.in",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 120,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/fixtures/certificates/README.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 9,
-            "deletions": 2
-          },
-          {
-            "filename": "tests/generate_scoped_ca_fixtures.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 2,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/pwa_appearance_flow.py",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 72,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/scoped_ca_test.cc",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 121,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/test_build_stages.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 24,
-            "deletions": 3
-          },
-          {
-            "filename": "tests/test_full_build.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 23,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/test_patch.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 71,
-            "deletions": 6
-          }
-        ]
-      },
-      "test_runs": [
-        {
-          "id": 46413404475,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46413404475",
-          "status": "completed",
-          "conclusion": "success",
-          "source_sha": "5d8b9f0cd66f0d16cd24f95d3dcc78104cb1ea8d",
-          "current": false
-        },
-        {
-          "id": 46359430988,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46359430988",
-          "status": "completed",
-          "conclusion": "success",
-          "source_sha": "478a7271545cbc6a63e4be5d074730716ac9d2ec",
-          "current": false
-        },
-        {
-          "id": 46335663984,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46335663984",
-          "status": "completed",
-          "conclusion": "failure",
-          "source_sha": "5d93f19dff2ada61f2173d68d6e83c4820eed6ca",
-          "current": false
-        },
-        {
-          "id": 46298340947,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46298340947",
-          "status": "completed",
-          "conclusion": "failure",
-          "source_sha": "ef2c79fbf891b092478f21d2c9dea2e4d42d8a99",
-          "current": false
-        },
-        {
-          "id": 46290358208,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46290358208",
-          "status": "completed",
-          "conclusion": "failure",
-          "source_sha": "f1081bbed7a087592c3e5c94d7de8519434d5676",
-          "current": false
-        },
-        {
-          "id": 46246836518,
-          "html_url": "https://github.com/Loopfade/argon/actions/runs/46246836518",
-          "status": "completed",
-          "conclusion": "success",
-          "source_sha": "c8df5872339308534f4b1952f9634731894c6e8b",
-          "current": false
-        }
-      ]
-    }
-  ],
+  "open_prs": [],
   "unreleased": {
     "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-    "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
+    "head_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
     "comparison": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "status": "identical",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "commits": 0,
+      "head_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...588db1ea4c078c7064ef3a28b92dd90430243545",
+      "commits": 12,
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 0,
-      "additions": 0,
-      "deletions": 0,
-      "files": []
+      "changed_files": 44,
+      "additions": 4123,
+      "deletions": 92,
+      "files": [
+        {
+          "filename": ".github/ci/check-prepared-inputs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/test-domain-policy.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 1
+        },
+        {
+          "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "filename": "README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 28,
+          "deletions": 4
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/ministry-ca-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 1
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 41,
+          "deletions": 0
+        },
+        {
+          "filename": "certificates/russian_trusted_sub_ca_2024.pem",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/argon_ru_intermediates.h",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 317,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.cc",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 45,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_pwa_appearance.xml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 18,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_pwa_appearance.xml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 18,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearance.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 79,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 220,
+          "deletions": 0
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaPermissions.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 88,
+          "deletions": 0
+        },
+        {
+          "filename": "docker/chromium/Dockerfile",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/dark-themes.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 5
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 318,
+          "deletions": 9
+        },
+        {
+          "filename": "patches/argon-pwa-appearance.patch",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 1164,
+          "deletions": 0
+        },
+        {
+          "filename": "patches/argon-pwa-permissions.patch",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 160,
+          "deletions": 0
+        },
+        {
+          "filename": "patches/bare-dark-themes.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 212,
+          "deletions": 35
+        },
+        {
+          "filename": "scripts/apply_pwa_appearance.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 79,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 82,
+          "deletions": 4
+        },
+        {
+          "filename": "scripts/preflight.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 5
+        },
+        {
+          "filename": "scripts/prepare_chromium.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 2
+        },
+        {
+          "filename": "scripts/release_policy.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/CMakeLists.txt",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 36,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/check_upstream_patches.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/PwaAppearanceFlow.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 230,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 326,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/fixtures/android/pwa_amoled.cc.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 89,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/website_theme.cc.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 120,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/certificates/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/generate_scoped_ca_fixtures.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/pwa_appearance_flow.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 72,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/scoped_ca_test.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 121,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_build_stages.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_full_build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_patch.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 71,
+          "deletions": 6
+        }
+      ]
     },
-    "pr_count": 0,
-    "included_prs": []
+    "pr_count": 1,
+    "included_prs": [
+      {
+        "number": 99,
+        "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0441\u0438\u0441\u0442\u0435\u043c\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438 PWA, \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c Titanium \u0438 \u0443\u0441\u0438\u043b\u0438\u0442\u044c \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0443 \u0446\u0435\u043f\u043e\u0447\u0435\u043a \u041c\u0438\u043d\u0446\u0438\u0444\u0440\u044b",
+        "html_url": "https://github.com/Loopfade/argon/pull/99",
+        "state": "closed",
+        "draft": false,
+        "created_at": "2026-11-29T03:15:58Z",
+        "updated_at": "2026-11-30T16:20:11Z",
+        "merged_at": "2026-11-30T16:20:08Z",
+        "head_sha": "b79ca01b9d0fb518e7cccac046ba8be0cc490256",
+        "merge_commit_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
+        "author": "Loopfade"
+      }
+    ]
   },
   "days": [
     {
@@ -124074,17 +124007,18 @@
         }
       ]
     },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...b79ca01b9d0fb518e7cccac046ba8be0cc490256": {
+    "c3b58816d23d0468473445f6b9e8ccdb56e865be...588db1ea4c078c7064ef3a28b92dd90430243545": {
       "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "b79ca01b9d0fb518e7cccac046ba8be0cc490256",
+      "head_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...b79ca01b9d0fb518e7cccac046ba8be0cc490256",
-      "commits": 11,
+      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...588db1ea4c078c7064ef3a28b92dd90430243545",
+      "commits": 12,
       "commit_shas": [
         "0aab420cc157e8b9f3e0d2cd55627b3fcb65dd7d",
         "21d6bb11c0811c75ec6e2be9286429e557ae24dc",
         "256855ec55cc412cbdfcf70619f65d7ab5aa6c11",
         "478a7271545cbc6a63e4be5d074730716ac9d2ec",
+        "588db1ea4c078c7064ef3a28b92dd90430243545",
         "5d8b9f0cd66f0d16cd24f95d3dcc78104cb1ea8d",
         "5d93f19dff2ada61f2173d68d6e83c4820eed6ca",
         "6fa608d06eaef456052e30555bdbbd59ebe8096d",
@@ -124408,20 +124342,6 @@
           "deletions": 6
         }
       ]
-    },
-    "c3b58816d23d0468473445f6b9e8ccdb56e865be...c3b58816d23d0468473445f6b9e8ccdb56e865be": {
-      "base_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "head_sha": "c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "status": "identical",
-      "html_url": "https://github.com/Loopfade/argon/compare/c3b58816d23d0468473445f6b9e8ccdb56e865be...c3b58816d23d0468473445f6b9e8ccdb56e865be",
-      "commits": 0,
-      "commit_shas": [],
-      "commits_complete": true,
-      "files_complete": true,
-      "changed_files": 0,
-      "additions": 0,
-      "deletions": 0,
-      "files": []
     }
   }
 }
