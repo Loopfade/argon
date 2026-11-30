@@ -12,11 +12,13 @@
 #include <openssl/pool.h>
 #include <openssl/span.h>
 
+#include "net/cert/argon_ru_intermediates.h"
 #include "net/cert/titanium_ru_root.h"
 #include "third_party/boringssl/src/pki/cert_errors.h"
 #include "third_party/boringssl/src/pki/common_cert_errors.h"
 #include "third_party/boringssl/src/pki/name_constraints.h"
 #include "third_party/boringssl/src/pki/parsed_certificate.h"
+#include "third_party/boringssl/src/pki/trust_store_collection.h"
 
 namespace net {
 
@@ -30,6 +32,38 @@ inline bool IsTitaniumRussianRoot(const CRYPTO_BUFFER* certificate) {
 
 inline bool IsTitaniumRussianRoot(const bssl::ParsedCertificate& certificate) {
   return IsTitaniumRussianRoot(certificate.cert_buffer());
+}
+
+// Compare the entire pinned DER, not just the subject name or public key.
+inline bool IsArgonRussianIntermediate(
+    const bssl::ParsedCertificate& certificate) {
+  const bssl::der::Input der(CRYPTO_BUFFER_data(certificate.cert_buffer()),
+                            CRYPTO_BUFFER_len(certificate.cert_buffer()));
+  return der == bssl::der::Input(kArgonRussianSub2022Der,
+                                 sizeof(kArgonRussianSub2022Der)) ||
+         der == bssl::der::Input(kArgonRussianSub2024Der,
+                                 sizeof(kArgonRussianSub2024Der));
+}
+
+class TitaniumRussianIntermediateTrustStore final
+    : public bssl::TrustStoreCollection {
+ public:
+  bssl::CertificateTrust GetTrust(
+      const bssl::ParsedCertificate* certificate) override;
+};
+
+// A separately installed intermediate must not become an alternative trust
+// anchor. Also reject alternative paths containing a pinned Ministry cert
+// but terminating at a different root. Leave unrelated authorities alone.
+inline bool RequiresTitaniumRussianRootConstraints(
+    const bssl::ParsedCertificateList& certificates) {
+  for (const auto& certificate : certificates) {
+    if (IsTitaniumRussianRoot(*certificate) ||
+        IsArgonRussianIntermediate(*certificate)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // HTTP/2 and HTTP/3 pooling does not run certificate verification for the new
@@ -66,7 +100,17 @@ inline void CheckTitaniumRussianRootConstraints(
     bssl::CertPathErrors* errors,
     std::string_view hostname,
     bssl::Span<const std::string> permitted_dns_names) {
-  if (certificates.empty() || !IsTitaniumRussianRoot(*certificates.back())) {
+  if (!RequiresTitaniumRussianRootConstraints(certificates)) {
+    return;
+  }
+  // The two pinned issuing CAs have pathLenConstraint=0. Require exactly
+  // leaf -> approved issuing CA -> pinned root. Never treat a Sub CA as an
+  // independent anchor, even when it is installed in Android.
+  if (certificates.size() != 3 ||
+      !IsTitaniumRussianRoot(*certificates.back()) ||
+      !IsArgonRussianIntermediate(*certificates[1])) {
+    errors->GetErrorsForCert(0)->AddError(
+        bssl::cert_errors::kDistrustedByTrustStore);
     return;
   }
   // Empty means disabled, including when the exact root is installed in the

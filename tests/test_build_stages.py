@@ -40,8 +40,22 @@ class BuildStageTests(unittest.TestCase):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / name, root / name)
             (root / ".gclient").touch()
-            (root / "vanadium/patches").mkdir(parents=True)
-            (root / "vanadium/patches/fixture.patch").touch()
+            vanadium = root / "vanadium"
+            (vanadium / "patches").mkdir(parents=True)
+            pinned_patch = vanadium / "patches/fixture.patch"
+            pinned_patch.write_text("reviewed patch\n")
+            git = shutil.which("git")
+            for args in (
+                ["init", "-q"], ["add", "patches/fixture.patch"],
+                ["-c", "user.name=Build fixture", "-c", "user.email=build@example.test",
+                 "commit", "-qm", "Pin Vanadium fixture"],
+                ["tag", "pinned"],
+            ):
+                subprocess.run([git, *args], cwd=vanadium, check=True, capture_output=True)
+            pinned_patch.write_text("local changes\n")
+            stale_patch = root / ".build/vanadium-patches/removed.patch"
+            stale_patch.parent.mkdir(parents=True)
+            stale_patch.write_text("patch from an earlier preparation\n")
             (root / "patch.sh").write_text(":\n")
             # Stub external work, retaining the real build.sh control flow.
             # The prepared-image branch still has to execute CTest and GN.
@@ -51,7 +65,9 @@ if [[ "$*" == *--print-cpu* ]]; then echo arm64
 elif [[ "${1:-}" == -c ]]; then echo pinned
 fi''')
             executable(root / "bin/git", '''
-if [[ "$*" == *rev-parse* ]]; then
+if [[ "$*" == "-C vanadium archive "* ]]; then
+  exec "$REAL_GIT" "$@"
+elif [[ "$*" == *rev-parse* ]]; then
   echo pinned
 elif [[ "$*" == 'init depot_tools' ]]; then
   mkdir -p depot_tools/python-bin
@@ -76,6 +92,7 @@ touch "$2/apks/ChromePublic.apk"''')
             env = {**os.environ, "PATH": f"{root / 'bin'}:{os.environ['PATH']}",
                    "BUILD_MODE": mode, "SIGNING_MODE": "test",
                    "STAGE_LOG": str(root / "stages"), "FIXTURE_ROOT": str(root),
+                   "REAL_GIT": git,
                    "COMPILER_ARGS": str(root / "compiler"),
                    "COMPILER_STATUS": str(compiler_status)}
             env.pop("CCACHE_DIR", None)
@@ -87,6 +104,10 @@ touch "$2/apks/ChromePublic.apk"''')
                 env["CCACHE_DIR"] = str(root / "cache")
             result = subprocess.run(["bash", root / "build.sh", "arm64"], env=env,
                                     capture_output=True, text=True)
+            prepared_patch = root / ".build/vanadium-patches/fixture.patch"
+            if prepared_patch.exists():
+                self.assertEqual(prepared_patch.read_text(), "reviewed patch\n")
+                self.assertFalse(stale_patch.exists())
             compiler = root / "compiler"
             return (result, (root / "stages").read_text().splitlines(),
                     compiler.read_text().splitlines() if compiler.exists() else None)

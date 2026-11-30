@@ -10,7 +10,9 @@ add_subdirectory("${BORINGSSL_SOURCE_DIR}" boringssl EXCLUDE_FROM_ALL)
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include/third_party/boringssl")
 file(CREATE_LINK "${BORINGSSL_SOURCE_DIR}"
      "${CMAKE_CURRENT_BINARY_DIR}/include/third_party/boringssl/src" SYMBOLIC)
-add_executable(scoped_ca_test scoped_ca_test.cc)
+add_executable(scoped_ca_test
+  scoped_ca_test.cc
+  ../chromium_overlay/net/cert/titanium_ru_constraints.cc)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 execute_process(
   COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/generate_scoped_ca_fixtures.py"

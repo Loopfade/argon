@@ -13,9 +13,9 @@ case "${1:-}" in
     [[ ! -e chromium/src && ! -e depot_tools ]] || {
       echo 'Source preparation requires a fresh checkout.' >&2; exit 1;
     }
+    VANADIUM_REVISION=$(python3 -c 'import json; print(json.load(open("build-lock.json"))["vanadium_commit"])')
     # Docker uses an independent checkout rather than a dangling submodule .git file.
     if [[ ${ARGON_FETCH_VANADIUM:-0} == 1 ]]; then
-      VANADIUM_REVISION=$(python3 -c 'import json; print(json.load(open("build-lock.json"))["vanadium_commit"])')
       git init vanadium
       git -C vanadium remote add origin https://github.com/GrapheneOS/Vanadium.git
       git -C vanadium fetch --depth=1 origin "$VANADIUM_REVISION"
@@ -46,8 +46,10 @@ case "${1:-}" in
     export GIT_COMMITTER_NAME='Argon Build'
     export GIT_COMMITTER_EMAIL='argon-build@users.noreply.github.com'
     mkdir -p chromium/src .build/vanadium-patches
+    find .build/vanadium-patches -maxdepth 1 -name '*.patch' -delete
     cp .gclient chromium/.gclient
-    cp vanadium/patches/*.patch .build/vanadium-patches/
+    git -C vanadium archive "$VANADIUM_REVISION" -- ':(glob)patches/*.patch' |
+      tar -x --strip-components=1 -C .build/vanadium-patches
 
     # Preserve Titanium's patch selection without mutating the pinned submodule.
     for pattern in '*trichrome-apk-build-targets.patch' '*trichrome-browser-apk-targets.patch' \
@@ -90,6 +92,7 @@ case "${1:-}" in
     python3 "$SCRIPT_DIR/scripts/apply_background_playback.py" --chromium-src "$PWD"
     python3 "$SCRIPT_DIR/scripts/apply_exit.py" --chromium-src "$PWD"
     python3 "$SCRIPT_DIR/scripts/apply_external_navigation.py" --chromium-src "$PWD"
+    python3 "$SCRIPT_DIR/scripts/apply_pwa_appearance.py" --chromium-src "$PWD"
     touch "$SCRIPT_DIR/.build/argon-patched"
     ;;
   validate)

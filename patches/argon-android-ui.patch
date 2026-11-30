@@ -82,6 +82,29 @@ index b77b5de1b74e8460b71bf1ed56625effca918a31..c07b6990d77fb79d27d194fe7ab44b4d
      private void initBookmarkBarPref() {
          if (!shouldShowBookmarkPref(getContext())) {
              removePreference(PREF_BOOKMARK_BAR);
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java b/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
+index 0ad8ab781cd1a9cb57530dbbeb662cfb6d0049b0..0cf41dae33cfc37f249b624a63962eb4d67dd88d 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/browserservices/ui/splashscreen/webapps/WebappSplashController.java
+@@ -28,6 +28,7 @@ import org.chromium.chrome.browser.browserservices.intents.WebappInfo;
+ import org.chromium.chrome.browser.browserservices.ui.splashscreen.SplashController;
+ import org.chromium.chrome.browser.browserservices.ui.splashscreen.SplashDelegate;
+ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
++import org.chromium.chrome.browser.customtabs.features.toolbar.BrowserServicesThemeColorProvider;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.webapps.WebApkSplashNetworkErrorObserver;
+ import org.chromium.chrome.browser.webapps.WebappDataStorage;
+@@ -72,6 +73,10 @@ public class WebappSplashController implements SplashDelegate {
+         Context appContext = ContextUtils.getApplicationContext();
+         int backgroundColor =
+                 ColorUtils.getOpaqueColor(mWebappInfo.backgroundColorFallbackToDefault());
++        Integer darkColor =
++                BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(backgroundColor);
++        // A WebAPK screenshot uses the shell's palette, which may differ from the app theme.
++        if (darkColor != null) return buildSplashFromWebApkInfo(appContext, darkColor);
+         if (mWebappInfo.isSplashProvidedByWebApk()) {
+             return buildSplashWithWebApkProvidedScreenshot(appContext, backgroundColor);
+         }
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
 index e83d8ce2d6258953118b278a007877dd58bb0063..f610d523821ea955b3c973d5d9dff5eba737061a 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChrome.java
@@ -110,10 +133,28 @@ index e83d8ce2d6258953118b278a007877dd58bb0063..f610d523821ea955b3c973d5d9dff5eb
  
          /** Opens the tab switcher in response to a toolbar swipe. */
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
-index 62ed84b70331dcbad872c3d4cee07b3918a7657c..d1da432077cd0a5a63530e8951c88abcf9da7427 100644
+index 62ed84b70331dcbad872c3d4cee07b3918a7657c..589329fe3e7589b302b5a2158893a6d166ed1d14 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/BaseCustomTabActivity.java
-@@ -573,6 +573,38 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+@@ -14,6 +14,7 @@ import static org.chromium.chrome.browser.customtabs.content.CustomTabActivityNa
+ 
+ import android.app.Activity;
+ import android.content.Intent;
++import android.graphics.Color;
+ import android.os.Build;
+ import android.os.Bundle;
+ import android.text.format.DateUtils;
+@@ -115,7 +116,9 @@ import org.chromium.chrome.browser.fullscreen.FullscreenManager.Observer;
+ import org.chromium.chrome.browser.fullscreen.FullscreenOptions;
+ import org.chromium.chrome.browser.init.ActivityProfileProvider;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
++import org.chromium.chrome.browser.lifecycle.DestroyObserver;
+ import org.chromium.chrome.browser.metrics.UmaSessionStats;
++import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
+ import org.chromium.chrome.browser.night_mode.NightModeStateProvider;
+ import org.chromium.chrome.browser.profiles.OtrProfileId;
+ import org.chromium.chrome.browser.profiles.Profile;
+@@ -573,6 +576,48 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
                  this, getSplashController(), getTabObserverRegistrar(), mIntentDataProvider);
          getSharedActivityCoordinator();
  
@@ -144,7 +185,17 @@ index 62ed84b70331dcbad872c3d4cee07b3918a7657c..d1da432077cd0a5a63530e8951c88abc
 +
 +                                @Override
 +                                public void onAutoDarkenedBackgroundColorChanged(Tab tab) {
-+                                    statusBarColorController.updateStatusBarColor();
++                                    updateWebappSystemBarColors();
++                                }
++
++                                @Override
++                                public void onBackgroundColorChanged(Tab tab, int color) {
++                                    updateNavigationBarColor();
++                                }
++
++                                @Override
++                                public void onDidChangeThemeColor(Tab tab, int color) {
++                                    updateNavigationBarColor();
 +                                }
 +                            });
 +        }
@@ -152,7 +203,44 @@ index 62ed84b70331dcbad872c3d4cee07b3918a7657c..d1da432077cd0a5a63530e8951c88abc
          if (mIntentDataProvider.isWebApkActivity()) initializeForWebApk();
      }
  
-@@ -1131,6 +1163,14 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+@@ -785,6 +830,11 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+ 
+         super.performPreInflationStartup();
+ 
++        if (intentDataProvider.isWebappOrWebApkActivity()
++                && BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(null) != null) {
++            updateWebappSystemBarColors();
++        }
++
+         mCustomTabToolbarColorController =
+                 new CustomTabToolbarColorController(
+                         this,
+@@ -1110,11 +1160,8 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+             getCustomTabActivityTabController().finishNativeInitialization();
+         }
+         if (isWebappOrWebApk || isShortEdgesCutoutModeEnabledForApp(mIntentDataProvider)) {
+-            // Installed web apps color the navigation bar from the manifest theme color: WebAPK
+-            // activities never reach the CCT path that applies it
+-            // (CustomTabActivity#performPreInflationStartup), and short-edges cutout apps must
+-            // also follow the edge-to-edge state. This runs post-native because the color depends
+-            // on a feature flag.
++            // The manifest color used by light web apps depends on a native feature flag.
++            // Refresh the fitted or edge-to-edge bar once native is ready.
+             updateNavigationBarColor();
+             // In edge-to-edge the navigation buttons render over page content; follow dynamic
+             // page theme-color changes and edge-to-edge transitions so the buttons stay
+@@ -1127,13 +1174,32 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+                         .addSyncObserver(drawingEdgeToEdge -> updateNavigationBarColor());
+             }
+         }
++        if (isWebappOrWebApk) {
++            var nightMode = GlobalNightModeStateProviderHolder.getInstance();
++            NightModeStateProvider.Observer observer = this::updateWebappSystemBarColors;
++            nightMode.addObserver(observer);
++            getLifecycleDispatcher()
++                    .register((DestroyObserver) () -> nightMode.removeObserver(observer));
++        }
+ 
          super.finishNativeInitialization();
      }
  
@@ -160,15 +248,67 @@ index 62ed84b70331dcbad872c3d4cee07b3918a7657c..d1da432077cd0a5a63530e8951c88abc
 +    public void onResumeWithNative() {
 +        super.onResumeWithNative();
 +        if (mIntentDataProvider != null && mIntentDataProvider.isWebappOrWebApkActivity()) {
-+            mRootUiCoordinator.getStatusBarColorController().updateStatusBarColor();
++            updateWebappSystemBarColors();
 +        }
 +    }
 +
++    private void updateWebappSystemBarColors() {
++        mRootUiCoordinator.getStatusBarColorController().updateStatusBarColor();
++        updateNavigationBarColor();
++    }
++
      /**
-      * Applies the navigation bar color (and divider) for the current activity based on the intent /
-      * manifest theme color and the current edge-to-edge state.
+-     * Applies the navigation bar color (and divider) for the current activity based on the intent /
+-     * manifest theme color and the current edge-to-edge state.
++     * Applies the navigation bar and divider colors for the current theme and edge-to-edge state.
+      */
+     protected void updateNavigationBarColor() {
+         // Installed web apps draw content behind the navigation bar only while the webapp insets
+@@ -1150,15 +1216,34 @@ public abstract class BaseCustomTabActivity extends ChromeActivity {
+                 getEdgeToEdgeManager() != null
+                         ? getEdgeToEdgeManager().getEdgeToEdgeSystemBarColorHelper()
+                         : null;
+-        Integer edgeToEdgeContentColor =
+-                drawEdgeToEdge ? getBrowserServicesThemeColorProvider().getThemeColor() : null;
++        var intentDataProvider = assertNonNull(getIntentDataProvider());
++        Integer pageColor =
++                intentDataProvider.isWebappOrWebApkActivity()
++                        ? getWebappNavigationBarPageColor(drawEdgeToEdge)
++                        : null;
++        if (drawEdgeToEdge && pageColor == null) {
++            pageColor = getBrowserServicesThemeColorProvider().getThemeColor();
++        }
+         CustomTabNavigationBarController.update(
+-                getWindow(),
+-                assertNonNull(getIntentDataProvider()),
+-                this,
+-                drawEdgeToEdge,
+-                systemBarColorHelper,
+-                edgeToEdgeContentColor);
++                getWindow(), intentDataProvider, this, drawEdgeToEdge, systemBarColorHelper,
++                pageColor);
++    }
++
++    private @Nullable Integer getWebappNavigationBarPageColor(boolean drawEdgeToEdge) {
++        Tab tab = getActivityTab();
++        if (!drawEdgeToEdge) {
++            return tab != null && tab.isThemingAllowed() ? tab.getThemeColor() : null;
++        }
++        if (tab != null) {
++            var contents = tab.getWebContents();
++            if (contents != null && !contents.isDestroyed()) {
++                int color = contents.getAutoDarkenedPageBackgroundColor();
++                if (Color.alpha(color) == 255) return color;
++                color = contents.getBackgroundColor();
++                if (Color.alpha(color) == 255) return color;
++            }
++        }
++        return BrowserServicesThemeColorProvider.getDarkWebappSurfaceColor(null);
+     }
+ 
+     @Override
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
-index e0cc996614a17416ef6cab50dec6a93b529307cc..bf065919249543f6d38dd6d9fec3f7114cfd939e 100644
+index e0cc996614a17416ef6cab50dec6a93b529307cc..c7d60cbaa754c8a3e2a2962ba240b28019c9db64 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabStatusBarColorProvider.java
 @@ -7,6 +7,8 @@ package org.chromium.chrome.browser.customtabs;
@@ -189,10 +329,21 @@ index e0cc996614a17416ef6cab50dec6a93b529307cc..bf065919249543f6d38dd6d9fec3f711
  
  /** Manages the status bar color for a CustomTabActivity. */
  @NullMarked
-@@ -42,6 +46,17 @@ public class CustomTabStatusBarColorProvider {
+@@ -42,6 +46,28 @@ public class CustomTabStatusBarColorProvider {
      }
  
      int getBaseStatusBarColor(@Nullable Tab tab) {
++        Integer pageColor =
++                mIntentDataProvider.isWebappOrWebApkActivity()
++                                && tab != null
++                                && tab.isThemingAllowed()
++                        ? tab.getThemeColor()
++                        : null;
++        Integer darkWebappColor =
++                BrowserServicesThemeColorProvider.getDarkWebappSystemBarColor(
++                        mIntentDataProvider, pageColor);
++        if (darkWebappColor != null) return darkWebappColor;
++
 +        if (mIntentDataProvider.isWebappOrWebApkActivity() && tab != null) {
 +            WebContents webContents = tab.getWebContents();
 +            if (webContents != null && !webContents.isDestroyed()) {
@@ -207,6 +358,164 @@ index e0cc996614a17416ef6cab50dec6a93b529307cc..bf065919249543f6d38dd6d9fec3f711
          @ThemeColorSource
          int toolbarColorType =
                  BrowserServicesThemeColorProvider.computeColorSource(
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
+index 45d0a3b8b90551dfa0a8958e3a1ca14499f3f8fb..f0dacd8326ff302f4ae8d97027f909a6c548d187 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
+@@ -13,7 +13,9 @@ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
+ import org.chromium.chrome.browser.browserservices.intents.BrowserServicesIntentDataProvider;
+ import org.chromium.chrome.browser.customtabs.CustomTabsConnection;
++import org.chromium.chrome.browser.customtabs.features.toolbar.BrowserServicesThemeColorProvider;
+ import org.chromium.chrome.browser.ui.google_bottom_bar.GoogleBottomBarCoordinator;
++import org.chromium.components.browser_ui.styles.SemanticColorUtils;
+ import org.chromium.ui.UiUtils;
+ import org.chromium.ui.edge_to_edge.EdgeToEdgeSystemBarColorHelper;
+ import org.chromium.ui.util.ColorUtils;
+@@ -51,16 +53,15 @@ public class CustomTabNavigationBarController {
+                 context,
+                 isEdgeToEdge,
+                 systemBarColorHelper,
+-                /* edgeToEdgeContentColor= */ null);
++                /* pageColor= */ null);
+     }
+ 
+     /**
+      * Sets the navigation bar color and navigation divider color according to intent extras, or
+      * transparent when drawing edge-to-edge.
+      *
+-     * @param edgeToEdgeContentColor The color of the page content rendered behind the transparent
+-     *     navigation bar when drawing edge-to-edge, e.g. the page theme color. Used to keep the
+-     *     navigation button appearance readable over the content; light buttons are used when null.
++     * @param pageColor The background behind a transparent bar, or the page theme color used by
++     *     a fitted dark web app. With a transparent bar, a null color uses light buttons.
+      */
+     public static void update(
+             Window window,
+@@ -68,14 +69,14 @@ public class CustomTabNavigationBarController {
+             Context context,
+             boolean isEdgeToEdge,
+             @Nullable EdgeToEdgeSystemBarColorHelper systemBarColorHelper,
+-            @Nullable Integer edgeToEdgeContentColor) {
++            @Nullable Integer pageColor) {
+         // When drawing edge to edge, always use transparent color for the navigation bar. The
+         // buttons render over page content, so their appearance follows the content color.
+         if (isEdgeToEdge) {
+             boolean needsDarkButtons =
+-                    edgeToEdgeContentColor != null
++                    pageColor != null
+                             && !ColorUtils.shouldUseLightForegroundOnBackground(
+-                                    edgeToEdgeContentColor);
++                                    pageColor);
+             updateBarColor(
+                     window,
+                     Color.TRANSPARENT,
+@@ -92,12 +93,25 @@ public class CustomTabNavigationBarController {
+             return;
+         }
+ 
+-        Integer navigationBarColor = intentDataProvider.getColorProvider().getNavigationBarColor();
+-        Integer navigationBarDividerColor =
+-                intentDataProvider.getColorProvider().getNavigationBarDividerColor();
++        boolean isWebapp = intentDataProvider.isWebappOrWebApkActivity();
++        Integer darkWebappColor =
++                BrowserServicesThemeColorProvider.getDarkWebappSystemBarColor(intentDataProvider, pageColor);
++        Integer navigationBarColor = darkWebappColor;
++        Integer navigationBarDividerColor = darkWebappColor;
++        if (darkWebappColor == null) {
++            var colors = intentDataProvider.getColorProvider();
++            navigationBarColor = colors.getNavigationBarColor();
++            navigationBarDividerColor = colors.getNavigationBarDividerColor();
++            if (navigationBarColor == null && isWebapp) {
++                // Restore the window's default colors after leaving dark mode or edge-to-edge.
++                navigationBarColor = SemanticColorUtils.getBottomSystemNavColor(context);
++                navigationBarDividerColor = SemanticColorUtils.getBottomSystemNavDividerColor(context);
++            }
++        }
+         // TODO(crbug.com/465719853): Pass the CCT Top Bar Color in AGSA intent after Google Bottom Bar is
+         // launched
+-        if (GoogleBottomBarCoordinator.isFeatureEnabled()
++        if (darkWebappColor == null
++                && GoogleBottomBarCoordinator.isFeatureEnabled()
+                 && CustomTabsConnection.getInstance()
+                         .shouldEnableGoogleBottomBarForIntent(intentDataProvider)) {
+             navigationBarColor = context.getColor(R.color.google_bottom_bar_background_color);
+@@ -121,6 +135,9 @@ public class CustomTabNavigationBarController {
+         Integer dividerColor =
+                 getDividerColor(
+                         context, navigationBarColor, navigationBarDividerColor, needsDarkButtons);
++        if (dividerColor == null && isWebapp) {
++            dividerColor = SemanticColorUtils.getBottomSystemNavDividerColor(context);
++        }
+ 
+         if (dividerColor != null) {
+             if (systemBarColorHelper != null) {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
+index 70f022d241d0d8306ee91e7ad2901100f3f1e9ec..d2369f41b16ba883af35c0da49cde0f03469de46 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
+@@ -8,20 +8,25 @@ import static org.chromium.chrome.browser.flags.CustomTabProfileType.INCOGNITO;
+ 
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.Color;
+ 
+ import androidx.annotation.ColorInt;
+ import androidx.annotation.IntDef;
+ import androidx.annotation.VisibleForTesting;
+ 
++import org.chromium.base.ContextUtils;
+ import org.chromium.blink.mojom.DisplayMode;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
++import org.chromium.chrome.R;
+ import org.chromium.chrome.browser.browserservices.intents.BrowserServicesIntentDataProvider;
+ import org.chromium.chrome.browser.browserservices.intents.WebappExtras;
+ import org.chromium.chrome.browser.customtabs.content.CustomTabActivityTabProvider;
+ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
+ import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
+ import org.chromium.chrome.browser.lifecycle.TopResumedActivityChangedObserver;
++import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
++import org.chromium.chrome.browser.night_mode.NightModeUtils;
+ import org.chromium.chrome.browser.omnibox.styles.OmniboxResourceProvider;
+ import org.chromium.chrome.browser.tab.Tab;
+ import org.chromium.chrome.browser.theme.ThemeColorProvider;
+@@ -59,6 +64,35 @@ public class BrowserServicesThemeColorProvider extends ThemeColorProvider
+         int INTENT = 2;
+     }
+ 
++    /** Resolves the system bar color for an installed web app in Argon's dark themes. */
++    public static @Nullable Integer getDarkWebappSystemBarColor(
++            BrowserServicesIntentDataProvider intentDataProvider, @Nullable Integer pageColor) {
++        if (!intentDataProvider.isWebappOrWebApkActivity()) return null;
++        if (isOpaqueDarkColor(pageColor)) return getDarkWebappSurfaceColor(pageColor);
++
++        var darkColors = intentDataProvider.getDarkColorProvider();
++        if (darkColors.hasCustomToolbarColor() && isOpaqueDarkColor(darkColors.getToolbarColor())) {
++            return getDarkWebappSurfaceColor(darkColors.getToolbarColor());
++        }
++        var lightColors = intentDataProvider.getLightColorProvider();
++        return getDarkWebappSurfaceColor(
++                lightColors.hasCustomToolbarColor() ? lightColors.getToolbarColor() : null);
++    }
++
++    /** Returns a dark-theme surface override for an installed app's bars or splash. */
++    public static @Nullable Integer getDarkWebappSurfaceColor(@Nullable Integer siteColor) {
++        if (!GlobalNightModeStateProviderHolder.getInstance().isInNightMode()) return null;
++        if (NightModeUtils.isAmoledActive(true)) return Color.BLACK;
++        if (isOpaqueDarkColor(siteColor)) return siteColor;
++        return ContextUtils.getApplicationContext().getColor(R.color.default_bg_color_dark);
++    }
++
++    private static boolean isOpaqueDarkColor(@Nullable Integer color) {
++        return color != null
++                && Color.alpha(color) == 255
++                && ColorUtils.shouldUseLightForegroundOnBackground(color);
++    }
++
+     /** Represents browser service theme */
+     public static final class BrowserServiceTheme {
+         public final @ColorInt int color;
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
 index c108bbbe0bd3b581e38dac7756373b0bd863dd4d..3d268b757270009238e385c19413f458fd0270d2 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java

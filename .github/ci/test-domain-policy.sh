@@ -37,8 +37,14 @@ rds_observer_object=obj/chrome/browser/content_settings/impl/request_desktop_sit
 # Compile the translation units for NTP state decoding and initial navigation.
 session_restore_object=obj/components/sessions/sessions/content_serialized_navigation_builder.o
 navigation_controller_object=obj/content/browser/browser/navigation_controller_impl.o
-# Exercise the production Mojom/JNI bridge and extension recovery loaders.
+# Exercise production certificate verification, permission decisions, Mojom/JNI
+# and extension recovery.
 android_regression_objects=(
+  obj/net/net/cert_verify_proc_builtin.o
+  obj/net/net/spdy_session.o
+  obj/net/net/titanium_ru_constraints.o
+  obj/chrome/browser/permissions/permissions/chrome_permissions_client.o
+  obj/components/permissions/permissions/permission_manager.o
   obj/third_party/blink/renderer/core/core/web_frame_widget_impl.o
   obj/content/browser/browser/render_frame_host_impl.o
   obj/content/browser/browser/page_impl.o
@@ -117,6 +123,7 @@ echo "PASS: RDS observer compiled against pinned Chromium native headers"
 echo "PASS: native Argon exit compiled against Chromium 158 per-profile archive API"
 echo "PASS: User-Agent navigation, scale restoration, subresources, renderer flags, JNI and browser Java compiled"
 echo "PASS: PWA color signals and extension recovery compiled"
+echo "PASS: PWA permission decisions and change subscriptions compiled"
 
 # Use this PR's header/tests even when the image predates the PR.
 mkdir -p "$src/argon_tests" "$src/net/cert" "$src/chrome/browser/net"

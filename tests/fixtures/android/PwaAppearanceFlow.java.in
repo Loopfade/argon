@@ -1,0 +1,230 @@
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+public class PwaAppearanceFlow {
+    public static void main(String[] args) {
+        assert new PwaSettingsTransition().getAnimationType()
+                == SettingsFragment.AnimationType.PROPERTY;
+        assert ArgonPwaAppearance.resolve("first").equals(ArgonPwaAppearance.INHERITED);
+        ArgonPwaAppearance.setTheme(null, ThemeType.DARK);
+        ArgonPwaAppearance.setSiteVersion(null, TabUserAgent.DESKTOP);
+        ArgonPwaAppearance.setTheme("first", ThemeType.DARK_AMOLED);
+        ArgonPwaAppearance.setSiteVersion("first", TabUserAgent.MOBILE);
+
+        var first = ArgonPwaAppearance.resolve("first");
+        var second = ArgonPwaAppearance.resolve("second");
+        assert first.theme() == ThemeType.DARK_AMOLED;
+        assert first.siteVersion() == TabUserAgent.MOBILE;
+        assert second.theme() == ThemeType.DARK;
+        assert second.siteVersion() == TabUserAgent.DESKTOP;
+
+        ArgonPwaAppearance.setTheme(null, ThemeType.LIGHT);
+        assert ArgonPwaAppearance.resolve("first").equals(first);
+        assert ArgonPwaAppearance.resolve("second").theme() == ThemeType.LIGHT;
+        ArgonPwaAppearance.setSiteVersion("first", TabUserAgent.DEFAULT);
+        assert ArgonPwaAppearance.resolve("first").siteVersion() == TabUserAgent.DESKTOP;
+        ArgonPwaAppearance.setTheme("first", ThemeType.SYSTEM_DEFAULT);
+        assert ArgonPwaAppearance.resolve("first").theme() == ThemeType.LIGHT;
+
+        var app = new WebappActivity(first);
+        var tab = new Tab(TabUserAgent.DESKTOP, new WindowAndroid(app));
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.MOBILE;
+        tab.window = new WindowAndroid(new Activity());
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.DESKTOP;
+        tab.window = null;
+        assert TabUtils.getEffectiveUserAgent(tab) == TabUserAgent.DESKTOP;
+
+        var browser = GlobalNightModeStateProviderHolder.getInstance();
+        assert !NightModeUtils.isNightModeActiveForActivity(null);
+        assert NightModeUtils.isNightModeActiveForActivity(app);
+        assert NightModeUtils.isAmoledActiveForActivity(app, true);
+        browser.dark = true;
+        NightModeUtils.browserAmoled = true;
+        assert NightModeUtils.isAmoledActiveForActivity(null, true);
+        var dark = new WebappActivity(second);
+        assert NightModeUtils.isNightModeActiveForActivity(dark);
+        assert !NightModeUtils.isAmoledActiveForActivity(dark, true);
+        var light = new WebappActivity(ArgonPwaAppearance.resolve("second"));
+        assert !NightModeUtils.isNightModeActiveForActivity(light);
+        assert !NightModeUtils.isAmoledActiveForActivity(light, true);
+
+        verifyPermissions(app, dark);
+    }
+
+    private static void verifyPermissions(WebappActivity first, WebappActivity second) {
+        first.provider = new BrowserServicesIntentDataProvider("first", true);
+        second.provider = new BrowserServicesIntentDataProvider("second", true);
+        var profile = new Profile();
+        var firstPage = new WebContents(new WindowAndroid(first), false, false);
+        var secondPage = new WebContents(new WindowAndroid(second), false, false);
+        var regularTab = new WebContents(new WindowAndroid(new Activity()), false, false);
+        int camera = ContentSettingsType.MEDIASTREAM_CAMERA;
+        int microphone = ContentSettingsType.MEDIASTREAM_MIC;
+        int location = ContentSettingsType.GEOLOCATION;
+        int locationWithOptions = ContentSettingsType.GEOLOCATION_WITH_OPTIONS;
+
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, true);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, true);
+        assert ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, microphone);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(secondPage, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(regularTab, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(null, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(firstPage.window(), false, true), camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(firstPage.window(), true, false), camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(null, false, false), camera);
+        first.provider = new BrowserServicesIntentDataProvider("first", false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = null;
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = new BrowserServicesIntentDataProvider("", true);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = new BrowserServicesIntentDataProvider("first", true);
+
+        ArgonPwaPermissions.setBlocked(profile, "second", location, true);
+        assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
+        assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, locationWithOptions);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, location);
+        ArgonPwaPermissions.setBlocked(profile, "second", locationWithOptions, false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        assert ArgonPwaPermissionsJni.changes.equals(List.of(
+                camera, location, locationWithOptions, camera));
+    }
+}
+
+@interface CalledByNative {}
+@interface JniType { String value(); }
+@interface NativeMethods {}
+@interface NullMarked {}
+@interface IntDef { long[] value(); }
+@interface Nullable {}
+@interface TabUserAgent {
+    int DEFAULT = 0;
+    int MOBILE = 1;
+    int DESKTOP = 2;
+}
+@interface ThemeType {
+    int SYSTEM_DEFAULT = 0;
+    int LIGHT = 1;
+    int DARK = 2;
+    int DARK_AMOLED = 3;
+}
+
+class Context {
+    static final int MODE_PRIVATE = 0;
+    final HashMap<String, SharedPreferences> prefs = new HashMap<>();
+    SharedPreferences getSharedPreferences(String name, int mode) {
+        return prefs.computeIfAbsent(name, unused -> new SharedPreferences());
+    }
+}
+
+class ContextUtils {
+    static final Context CONTEXT = new Context();
+    static Context getApplicationContext() { return CONTEXT; }
+}
+
+class SharedPreferences {
+    final HashMap<String, Object> values = new HashMap<>();
+    int getInt(String key, int fallback) { return (int) values.getOrDefault(key, fallback); }
+    boolean getBoolean(String key, boolean fallback) {
+        return (boolean) values.getOrDefault(key, fallback);
+    }
+    Editor edit() { return new Editor(); }
+    class Editor {
+        void putInt(String key, int value) { values.put(key, value); }
+        void putBoolean(String key, boolean value) { values.put(key, value); }
+        void remove(String key) { values.remove(key); }
+        void apply() {}
+    }
+}
+
+class Activity {}
+
+class WindowAndroid {
+    final Activity activity;
+    WindowAndroid(Activity activity) { this.activity = activity; }
+    WeakReference<Activity> getActivity() { return new WeakReference<>(activity); }
+}
+
+class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOverride {
+    final ArgonPwaAppearance.Selection appearance;
+    BrowserServicesIntentDataProvider provider;
+    WebappActivity(ArgonPwaAppearance.Selection appearance) { this.appearance = appearance; }
+    public int getActivityThemeSetting() { return appearance.theme(); }
+    int getSiteVersion() { return appearance.siteVersion(); }
+    BrowserServicesIntentDataProvider getIntentDataProvider() { return provider; }
+}
+
+record BrowserServicesIntentDataProvider(String id, boolean isWebappOrWebApkActivity) {}
+
+record WebappInfo(String id) {
+    static WebappInfo create(BrowserServicesIntentDataProvider provider) {
+        return new WebappInfo(provider.id());
+    }
+}
+
+record WebContents(WindowAndroid window, boolean isIncognito, boolean isDestroyed) {
+    WindowAndroid getTopLevelNativeWindow() { return window; }
+}
+
+class ContentSettingsType {
+    @interface EnumType {}
+    static final int MEDIASTREAM_CAMERA = 1;
+    static final int MEDIASTREAM_MIC = 2;
+    static final int GEOLOCATION = 3;
+    static final int GEOLOCATION_WITH_OPTIONS = 4;
+}
+
+class Profile {}
+
+class ArgonPwaPermissionsJni {
+    static final List<Integer> changes = new ArrayList<>();
+    static ArgonPwaPermissions.Natives get() { return (profile, type) -> changes.add(type); }
+}
+
+class Tab {
+    final int mode;
+    WindowAndroid window;
+    Tab(int mode, WindowAndroid window) { this.mode = mode; this.window = window; }
+    int getUserAgent() { return mode; }
+    WindowAndroid getWindowAndroid() { return window; }
+}
+
+class TabUtils {
+    /* USER_AGENT */
+}
+
+class GlobalNightModeStateProviderHolder {
+    private static final GlobalNightModeStateProviderHolder INSTANCE =
+            new GlobalNightModeStateProviderHolder();
+    boolean dark;
+    static GlobalNightModeStateProviderHolder getInstance() { return INSTANCE; }
+    boolean isInNightMode() { return dark; }
+}
+
+class NightModeUtils {
+    static boolean browserAmoled;
+    static boolean isNightModeSupported() { return true; }
+    static boolean isAmoledActive(boolean nightMode) { return browserAmoled && nightMode; }
+    /* THEME */
+}
+
+/* PREFERENCES */
+
+/* PERMISSIONS */
+
+/* SETTINGS_API */
+
+class PwaSettingsTransition implements SettingsFragment {
+    /* TRANSITION */
+}

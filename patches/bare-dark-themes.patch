@@ -275,10 +275,86 @@ diff --git a/chrome/browser/android/tab_android.cc b/chrome/browser/android/tab_
  
    if (!base::FeatureList::IsEnabled(
            chrome::android::kClankStartupTabOptimizations)) {
+diff --git a/chrome/browser/android/web_contents_theme_client.cc b/chrome/browser/android/web_contents_theme_client.cc
+index bf35fea..dc76967 100644
+--- a/chrome/browser/android/web_contents_theme_client.cc
++++ b/chrome/browser/android/web_contents_theme_client.cc
+@@ -46,6 +46,11 @@ void WebContentsThemeClient::SetIsNightModeEnabledForTesting(
+   GetTestingMap()[web_contents] = enabled;
+ }
+ 
++bool WebContentsThemeClient::IsAmoledModeEnabled() {
++  JNIEnv* env = base::android::AttachCurrentThread();
++  return Java_WebContentsThemeClient_isAmoledModeEnabled(env, &GetWebContents());
++}
++
+ bool WebContentsThemeClient::IsForceDarkWebContentEnabled() {
+   JNIEnv* env = base::android::AttachCurrentThread();
+   return Java_WebContentsThemeClient_isForceDarkWebContentEnabled(env,
+diff --git a/chrome/browser/android/web_contents_theme_client.h b/chrome/browser/android/web_contents_theme_client.h
+index 7f011de..5d2e803 100644
+--- a/chrome/browser/android/web_contents_theme_client.h
++++ b/chrome/browser/android/web_contents_theme_client.h
+@@ -22,6 +22,7 @@ class WebContentsThemeClient
+     : public content::WebContentsUserData<WebContentsThemeClient> {
+  public:
+   bool IsNightModeEnabled();
++  bool IsAmoledModeEnabled();
+   bool IsForceDarkWebContentEnabled();
+ 
+   static void SetIsNightModeEnabledForTesting(
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 565bd58..6def434 100644
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -4731,6 +4731,8 @@
+@@ -4079,7 +4079,45 @@ std::tuple<bool, bool> GetForcedColorsForWebContent(WebContents* web_contents,
+           is_forced_colors_disabled};
+ }
+ 
+-#if !BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(IS_ANDROID)
++bool ApplyAndroidWebTheme(WebContents* web_contents,
++                         Profile* profile,
++                         WebPreferences* web_prefs) {
++  auto* theme_client =
++      night_mode::WebContentsThemeClient::FromWebContents(web_contents);
++  if (!theme_client) {
++    return false;
++  }
++
++  bool force_dark = theme_client->IsForceDarkWebContentEnabled();
++  const bool amoled = theme_client->IsAmoledModeEnabled();
++  const GURL& url = web_contents->GetVisibleURL();
++  if (amoled && !force_dark && url.SchemeIsHTTPOrHTTPS()) {
++    content_settings::SettingInfo info;
++    const auto setting =
++        HostContentSettingsMapFactory::GetForProfile(profile)->GetContentSetting(
++            url, url, ContentSettingsType::AUTO_DARK_WEB_CONTENT, &info);
++    // Selecting AMOLED opts websites into auto-dark by default. Preserve more
++    // specific site exceptions and settings supplied by a managed provider.
++    const auto wildcard = ContentSettingsPattern::Wildcard();
++    const bool uses_user_default =
++        (info.source == content_settings::SettingSource::kUser ||
++         info.source == content_settings::SettingSource::kNone) &&
++        info.primary_pattern == wildcard && info.secondary_pattern == wildcard;
++    force_dark = setting != CONTENT_SETTING_BLOCK || uses_user_default;
++  }
++
++  const bool black_backgrounds =
++      profile->GetPrefs()->GetBoolean(prefs::kWebKitAmoledDarkBackgroundsEnabled) ||
++      (amoled && force_dark);
++  const bool changed =
++      web_prefs->force_dark_mode_enabled != force_dark ||
++      web_prefs->amoled_dark_backgrounds_enabled != black_backgrounds;
++  web_prefs->force_dark_mode_enabled = force_dark;
++  web_prefs->amoled_dark_backgrounds_enabled = black_backgrounds;
++  return changed;
++}
++#else
+ blink::mojom::PreferredColorScheme ToBlinkPreferredColorScheme(
+     ui::NativeTheme::PreferredColorScheme native_theme_scheme) {
+   // Web content treats "no preference" as light mode.
+@@ -4815,6 +4853,8 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
  #endif
    web_prefs->force_dark_mode_enabled =
        prefs->GetBoolean(prefs::kWebKitForceDarkModeEnabled);
@@ -287,6 +363,35 @@ diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/ch
  
  #if BUILDFLAG(IS_CHROMEOS)
    web_prefs->always_show_focus =
+@@ -4895,11 +4935,7 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
+       web_prefs->dynamic_safe_area_insets_enabled =
+           delegate->IsDynamicSafeAreaInsetsEnabled();
+     }
+-    if (auto* theme_client =
+-            night_mode::WebContentsThemeClient::FromWebContents(web_contents)) {
+-      web_prefs->force_dark_mode_enabled =
+-          theme_client->IsForceDarkWebContentEnabled();
+-    }
++    ApplyAndroidWebTheme(web_contents, profile, web_prefs);
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+     // web_app_scope value is platform specific.
+@@ -5174,14 +5210,7 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
+           old_preferred_root_scrollbar_color_scheme;
+ 
+ #if BUILDFLAG(IS_ANDROID)
+-  if (auto* theme_client =
+-          night_mode::WebContentsThemeClient::FromWebContents(web_contents)) {
+-    bool force_dark_mode_new_state =
+-        theme_client->IsForceDarkWebContentEnabled();
+-    prefs_changed |=
+-        (web_prefs->force_dark_mode_enabled != force_dark_mode_new_state);
+-    web_prefs->force_dark_mode_enabled = force_dark_mode_new_state;
+-  }
++  prefs_changed |= ApplyAndroidWebTheme(web_contents, profile, web_prefs);
+   if (blink::IsSupportedImageMimeType(web_contents->GetContentsMimeType())) {
+     // Ensure images can zoom out and will scale to fit the viewport width.
+     prefs_changed |= (web_prefs->default_minimum_page_scale_factor !=
 diff --git a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 --- a/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
 +++ b/chrome/browser/preferences/android/java/src/org/chromium/chrome/browser/preferences/ChromePreferenceKeys.java
@@ -308,6 +413,18 @@ diff --git a/chrome/browser/preferences/android/java/src/org/chromium/chrome/bro
                  AUTOFILL_ASSISTANT_FIRST_TIME_LITE_SCRIPT_USER,
                  AUTOFILL_ASSISTANT_PROACTIVE_HELP_ENABLED,
                  AUTOFILL_THIRD_PARTY_MODE_STATE,
+diff --git a/chrome/browser/themes/theme_service_android.cc b/chrome/browser/themes/theme_service_android.cc
+--- a/chrome/browser/themes/theme_service_android.cc
++++ b/chrome/browser/themes/theme_service_android.cc
+@@ -73,7 +73,7 @@
+ ThemeService::BrowserColorScheme ThemeServiceAndroid::GetBrowserColorScheme()
+     const {
+   return static_cast<BrowserColorScheme>(
+-      NightModeUtilsJni::getThemeSetting(jni_zero::AttachCurrentThread()));
++      NightModeUtilsJni::getThemeSettingForNative(jni_zero::AttachCurrentThread()));
+ }
+ 
+ namespace night_mode {
 diff --git a/chrome/browser/ui/android/night_mode/BUILD.gn b/chrome/browser/ui/android/night_mode/BUILD.gn
 --- a/chrome/browser/ui/android/night_mode/BUILD.gn
 +++ b/chrome/browser/ui/android/night_mode/BUILD.gn
@@ -359,6 +476,7 @@ diff --git a/chrome/browser/ui/android/night_mode/java/res/xml/theme_preferences
  </PreferenceScreen>
 \ No newline at end of file
 diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/GlobalNightModeStateController.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/GlobalNightModeStateController.java
+index eb03167..aaca114 100644
 --- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/GlobalNightModeStateController.java
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/GlobalNightModeStateController.java
 @@ -4,6 +4,7 @@
@@ -369,7 +487,15 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
  import static org.chromium.chrome.browser.preferences.ChromePreferenceKeys.UI_THEME_SETTING;
  
  import android.content.SharedPreferences;
-@@ -35,6 +36,8 @@
+@@ -17,6 +18,7 @@ import org.jni_zero.NativeMethods;
+ import org.chromium.base.ApplicationState;
+ import org.chromium.base.ApplicationStatus;
+ import org.chromium.base.ContextUtils;
++import org.chromium.base.library_loader.LibraryLoader;
+ import org.chromium.base.ObserverList;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+@@ -35,6 +37,8 @@ class GlobalNightModeStateController
       * initialized yet.
       */
      private Boolean mNightModeOn;
@@ -378,7 +504,7 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
  
      /** The last observed theme setting. If null, it has not been read yet. */
      private @ThemeType @Nullable Integer mThemeSetting;
-@@ -51,7 +54,10 @@
+@@ -51,7 +55,10 @@ class GlobalNightModeStateController
      GlobalNightModeStateController() {
          mPreferenceListener =
                  (prefs, key) -> {
@@ -390,7 +516,7 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
                  };
  
          updateNightMode();
-@@ -132,13 +138,19 @@
+@@ -132,19 +139,27 @@ class GlobalNightModeStateController
          final boolean newNightModeOn =
                  (theme == ThemeType.SYSTEM_DEFAULT
                                  && SystemNightModeMonitor.getInstance().isSystemNightModeOn())
@@ -400,7 +526,8 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
 +                        || theme == ThemeType.DARK_AMOLED;
 +        final boolean newAmoledOn = NightModeUtils.isAmoledActive(newNightModeOn);
 +        final boolean nightModeChanged = mNightModeOn == null || newNightModeOn != mNightModeOn;
-+        if (nightModeChanged || mAmoledOn == null || newAmoledOn != mAmoledOn) {
++        final boolean amoledChanged = mAmoledOn != null && newAmoledOn != mAmoledOn;
++        if (nightModeChanged || mAmoledOn == null || amoledChanged) {
              mNightModeOn = newNightModeOn;
 -            AppCompatDelegate.setDefaultNightMode(
 -                    mNightModeOn
@@ -416,6 +543,14 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
              for (Observer observer : mObservers) observer.onNightModeStateChanged();
  
              NightModeMetrics.recordNightModeState(mNightModeOn);
+         }
+ 
+-        if (themeSettingChanged) {
++        if (themeSettingChanged
++                || (amoledChanged && LibraryLoader.getInstance().isInitialized())) {
+             GlobalNightModeStateControllerJni.get().onThemeSettingChanged();
+         }
+     }
 diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
 --- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/NightModeUtils.java
@@ -503,18 +638,19 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
 +    int NUM_ENTRIES = 4;
  }
 diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
+index bda8d2b..0024752 100644
 --- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
-@@ -3,8 +3,6 @@
- // found in the LICENSE file.
+@@ -4,8 +4,6 @@
  
  package org.chromium.chrome.browser.night_mode;
--
--import android.content.Context;
  
+-import android.content.Context;
+-
  import org.jni_zero.CalledByNative;
  import org.jni_zero.JNINamespace;
-@@ -14,8 +12,6 @@
+ import org.jni_zero.JniType;
+@@ -14,8 +12,6 @@ import org.chromium.build.annotations.NullMarked;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
  import org.chromium.chrome.browser.profiles.Profile;
  import org.chromium.content_public.browser.WebContents;
@@ -523,7 +659,7 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
  
  /** A client to provide dark mode information for a given WebContents. */
  @NullMarked
-@@ -24,12 +20,19 @@
+@@ -24,12 +20,25 @@ public class WebContentsThemeClient {
      @CalledByNative
      public static boolean isNightModeEnabled(
              @JniType("content::WebContents*") WebContents webContents) {
@@ -545,6 +681,12 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
 -        if (context == null) return false;
 -        return ColorUtils.inNightMode(context);
 +        return GlobalNightModeStateProviderHolder.getInstance().isInNightMode();
++    }
++
++    @CalledByNative
++    public static boolean isAmoledModeEnabled(
++            @JniType("content::WebContents*") WebContents webContents) {
++        return isNightModeEnabled(webContents) && NightModeUtils.isAmoledActive(true);
      }
  
      @CalledByNative
@@ -758,9 +900,44 @@ diff --git a/chrome/browser/ui/prefs/pref_watcher.cc b/chrome/browser/ui/prefs/p
      prefs::kWebKitJavascriptEnabled,
      prefs::kWebKitLoadsImagesAutomatically,
 diff --git a/chrome/browser/ui/prefs/prefs_tab_helper.cc b/chrome/browser/ui/prefs/prefs_tab_helper.cc
+index 2b807ae..03af197 100644
 --- a/chrome/browser/ui/prefs/prefs_tab_helper.cc
 +++ b/chrome/browser/ui/prefs/prefs_tab_helper.cc
-@@ -411,6 +411,8 @@
+@@ -58,7 +58,7 @@
+ #include "chrome/browser/ui/zoom/chrome_zoom_level_prefs.h"
+ #endif
+ 
+-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_ANDROID)
++#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC))
+ #include "chrome/browser/themes/theme_service.h"
+ #include "chrome/browser/themes/theme_service_factory.h"
+ #endif
+@@ -368,16 +368,20 @@ PrefsTabHelper::PrefsTabHelper(WebContents* contents)
+       GetWebContents().GetMutableRendererPrefs();
+   renderer_preferences_util::UpdateFromSystemSettings(render_prefs, profile_);
+ 
+-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_ANDROID)
+-  ThemeServiceFactory::GetForProfile(profile_)->AddObserver(this);
++#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC))
++  if (auto* theme_service = ThemeServiceFactory::GetForProfile(profile_)) {
++    theme_service->AddObserver(this);
++  }
+ #endif
+ }
+ 
+ PrefsTabHelper::~PrefsTabHelper() {
+   PrefWatcher::Get(profile_)->UnregisterHelper(this);
+ 
+-#if BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC) && !BUILDFLAG(IS_ANDROID)
+-  ThemeServiceFactory::GetForProfile(profile_)->RemoveObserver(this);
++#if BUILDFLAG(IS_ANDROID) || (BUILDFLAG(IS_POSIX) && !BUILDFLAG(IS_MAC))
++  if (auto* theme_service = ThemeServiceFactory::GetForProfile(profile_)) {
++    theme_service->RemoveObserver(this);
++  }
+ #endif
+ }
+ 
+@@ -431,6 +435,8 @@ void PrefsTabHelper::RegisterProfilePrefs(
            : pref_defaults.force_dark_mode_enabled;
    registry->RegisterBooleanPref(prefs::kWebKitForceDarkModeEnabled,
                                  force_dark_mode_enabled);
@@ -769,6 +946,18 @@ diff --git a/chrome/browser/ui/prefs/prefs_tab_helper.cc b/chrome/browser/ui/pre
    registry->RegisterStringPref(prefs::kDefaultCharset,
                                 l10n_util::GetStringUTF8(IDS_DEFAULT_ENCODING),
                                 user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+@@ -496,7 +502,11 @@ void PrefsTabHelper::GetServiceInstance() {
+ }
+ 
+ void PrefsTabHelper::OnThemeChanged() {
++#if BUILDFLAG(IS_ANDROID)
++  GetWebContents().OnWebPreferencesChanged();
++#else
+   UpdateRendererPreferences();
++#endif
+ }
+ 
+ void PrefsTabHelper::UpdateWebPreferences() {
 diff --git a/chrome/common/pref_names.h b/chrome/common/pref_names.h
 --- a/chrome/common/pref_names.h
 +++ b/chrome/common/pref_names.h
@@ -919,6 +1108,17 @@ diff --git a/components/browser_ui/styles/android/java/src/org/chromium/componen
                  : SemanticColorUtils.getColorSurfaceContainerLow(context);
      }
  
+diff --git a/components/browser_ui/theme/android/java/res/values-night/colors.xml b/components/browser_ui/theme/android/java/res/values-night/colors.xml
+--- a/components/browser_ui/theme/android/java/res/values-night/colors.xml
++++ b/components/browser_ui/theme/android/java/res/values-night/colors.xml
+@@ -8,5 +8,6 @@
+ <resources>
+     <!-- This points to a system color resource in API 31+. However, it's unclear what its value is
+          on devices that don't support dynamic colors. -->
+-    <color name="splash_screen_bg">@color/system_neutral1_900</color>
++    <!-- Matches the light variant: see the note there. -->
++    <color name="splash_screen_bg">#FF000000</color>
+ </resources>
 diff --git a/components/browser_ui/theme/android/java/res/values/colors.xml b/components/browser_ui/theme/android/java/res/values/colors.xml
 --- a/components/browser_ui/theme/android/java/res/values/colors.xml
 +++ b/components/browser_ui/theme/android/java/res/values/colors.xml
@@ -939,17 +1139,6 @@ diff --git a/components/browser_ui/theme/android/java/res/values/colors.xml b/co
 +      So it is fixed rather than adaptive. The cost is a dark splash ahead of the light theme,
 +      which is a far smaller jolt than a white one at night, and the blue mark reads on both.
 +    -->
-+    <color name="splash_screen_bg">#FF000000</color>
- </resources>
-diff --git a/components/browser_ui/theme/android/java/res/values-night/colors.xml b/components/browser_ui/theme/android/java/res/values-night/colors.xml
---- a/components/browser_ui/theme/android/java/res/values-night/colors.xml
-+++ b/components/browser_ui/theme/android/java/res/values-night/colors.xml
-@@ -8,5 +8,6 @@
- <resources>
-     <!-- This points to a system color resource in API 31+. However, it's unclear what its value is
-          on devices that don't support dynamic colors. -->
--    <color name="splash_screen_bg">@color/system_neutral1_900</color>
-+    <!-- Matches the light variant: see the note there. -->
 +    <color name="splash_screen_bg">#FF000000</color>
  </resources>
 diff --git a/components/content_settings/core/common/features.cc b/components/content_settings/core/common/features.cc
@@ -1541,15 +1730,3 @@ diff --git a/third_party/blink/renderer/platform/graphics/graphics_context.h b/t
  };
  
  struct ImageAutoDarkMode : AutoDarkMode {
-diff --git a/chrome/browser/themes/theme_service_android.cc b/chrome/browser/themes/theme_service_android.cc
---- a/chrome/browser/themes/theme_service_android.cc
-+++ b/chrome/browser/themes/theme_service_android.cc
-@@ -73,7 +73,7 @@
- ThemeService::BrowserColorScheme ThemeServiceAndroid::GetBrowserColorScheme()
-     const {
-   return static_cast<BrowserColorScheme>(
--      NightModeUtilsJni::getThemeSetting(jni_zero::AttachCurrentThread()));
-+      NightModeUtilsJni::getThemeSettingForNative(jni_zero::AttachCurrentThread()));
- }
- 
- namespace night_mode {

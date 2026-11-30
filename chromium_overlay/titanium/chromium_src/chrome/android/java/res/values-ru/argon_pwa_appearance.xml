@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="argon_pwa_settings">Настройки веб-приложений</string>
+    <string name="argon_pwa_appearance">Внешний вид</string>
+    <string name="argon_pwa_defaults">Общие настройки</string>
+    <string name="argon_pwa_installed_apps">Установленные веб-приложения</string>
+    <string name="argon_pwa_no_apps">Нет установленных веб-приложений</string>
+    <string name="argon_pwa_inherit_browser">Как в Argon</string>
+    <string name="argon_pwa_inherit">Как в общих настройках</string>
+    <string name="argon_pwa_site_version">Версия сайта</string>
+    <string name="argon_pwa_mobile">Мобильная</string>
+    <string name="argon_pwa_permissions">Разрешения</string>
+    <string name="argon_pwa_camera">Камера</string>
+    <string name="argon_pwa_microphone">Микрофон</string>
+    <string name="argon_pwa_location">Местоположение</string>
+    <string name="argon_pwa_use_site_permission">Как у сайта</string>
+    <string name="argon_pwa_block_permission">Запретить</string>
+</resources>
