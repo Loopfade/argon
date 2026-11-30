@@ -19,14 +19,17 @@ import org.chromium.chrome.R;
 import org.chromium.chrome.browser.night_mode.ThemeType;
 import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
 import org.chromium.chrome.browser.tab.TabUserAgent;
+import org.chromium.components.content_settings.ContentSettingsType;
 
 import java.util.function.IntConsumer;
 
-/** Default and per-app appearance options for installed web apps. */
+/** Appearance and permission settings for installed web apps. */
 @NullMarked
 public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment {
     private static final String APP_ID = "argon_pwa_app_id";
     private static final String APP_NAME = "argon_pwa_app_name";
+    private static final int INHERIT_PERMISSION = 0;
+    private static final int BLOCK_PERMISSION = 1;
 
     private final SettableMonotonicObservableSupplier<String> mPageTitle =
             ObservableSuppliers.createMonotonic();
@@ -48,7 +51,7 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
         String appName = args == null ? null : args.getString(APP_NAME);
         mPageTitle.set(
                 appName == null || appName.isEmpty()
-                        ? getString(R.string.argon_pwa_appearance)
+                        ? getString(R.string.argon_pwa_settings)
                         : appName);
 
         PreferenceScreen screen = getPreferenceManager().createPreferenceScreen(context);
@@ -87,6 +90,19 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
             apps.setTitle(R.string.argon_pwa_installed_apps);
             screen.addPreference(apps);
             mApps = apps;
+        } else {
+            PreferenceCategory permissions = new PreferenceCategory(context);
+            permissions.setTitle(R.string.argon_pwa_permissions);
+            screen.addPreference(permissions);
+            addPermission(
+                    permissions, appId, ContentSettingsType.MEDIASTREAM_CAMERA,
+                    R.string.argon_pwa_camera);
+            addPermission(
+                    permissions, appId, ContentSettingsType.MEDIASTREAM_MIC,
+                    R.string.argon_pwa_microphone);
+            addPermission(
+                    permissions, appId, ContentSettingsType.GEOLOCATION,
+                    R.string.argon_pwa_location);
         }
     }
 
@@ -112,6 +128,25 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
     @Override
     public @AnimationType int getAnimationType() {
         return AnimationType.PROPERTY;
+    }
+
+    private void addPermission(
+            PreferenceCategory category,
+            String appId,
+            @ContentSettingsType.EnumType int type,
+            @StringRes int title) {
+        addList(
+                category,
+                "argon_pwa_permission_" + type,
+                title,
+                new int[] {
+                    R.string.argon_pwa_use_site_permission, R.string.argon_pwa_block_permission
+                },
+                new int[] {INHERIT_PERMISSION, BLOCK_PERMISSION},
+                ArgonPwaPermissions.isBlocked(appId, type) ? BLOCK_PERMISSION : INHERIT_PERMISSION,
+                value ->
+                        ArgonPwaPermissions.setBlocked(
+                                getProfile(), appId, type, value == BLOCK_PERMISSION));
     }
 
     private void addList(

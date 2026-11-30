@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="argon_pwa_appearance">Web app appearance</string>
+    <string name="argon_pwa_settings">Web app settings</string>
+    <string name="argon_pwa_appearance">Appearance</string>
     <string name="argon_pwa_defaults">Defaults for web apps</string>
     <string name="argon_pwa_installed_apps">Installed web apps</string>
     <string name="argon_pwa_no_apps">No installed web apps</string>
@@ -8,4 +9,10 @@
     <string name="argon_pwa_inherit">Use web app default</string>
     <string name="argon_pwa_site_version">Site version</string>
     <string name="argon_pwa_mobile">Mobile</string>
+    <string name="argon_pwa_permissions">Permissions</string>
+    <string name="argon_pwa_camera">Camera</string>
+    <string name="argon_pwa_microphone">Microphone</string>
+    <string name="argon_pwa_location">Location</string>
+    <string name="argon_pwa_use_site_permission">Use site setting</string>
+    <string name="argon_pwa_block_permission">Block</string>
 </resources>

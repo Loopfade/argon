@@ -20,7 +20,7 @@ index a3b420cf309fda273bd4e885bf9c5e02ac8fa9d9..0cf8e4920e029586264e2e6ce58a9363
 +        android:fragment="org.chromium.chrome.browser.webapps.ArgonPwaAppearanceSettings"
 +        android:key="argon_pwa_appearance"
 +        android:order="20"
-+        android:title="@string/argon_pwa_appearance" />
++        android:title="@string/argon_pwa_settings" />
 +
  </PreferenceScreen>
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeBaseAppCompatActivity.java
@@ -184,7 +184,7 @@ index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147ac
 +                                    mContext,
 +                                    getAppMenuItemTheme(),
 +                                    R.id.argon_pwa_appearance_id,
-+                                    R.string.argon_pwa_appearance,
++                                    R.string.argon_pwa_settings,
 +                                    Resources.ID_NULL,
 +                                    isMenuIconAtStart())));
 +        }

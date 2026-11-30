@@ -1,7 +1,9 @@
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 
 public class PwaAppearanceFlow {
     public static void main(String[] args) {
@@ -49,9 +51,60 @@ public class PwaAppearanceFlow {
         var light = new WebappActivity(ArgonPwaAppearance.resolve("second"));
         assert !NightModeUtils.isNightModeActiveForActivity(light);
         assert !NightModeUtils.isAmoledActiveForActivity(light, true);
+
+        verifyPermissions(app, dark);
+    }
+
+    private static void verifyPermissions(WebappActivity first, WebappActivity second) {
+        first.provider = new BrowserServicesIntentDataProvider("first", true);
+        second.provider = new BrowserServicesIntentDataProvider("second", true);
+        var profile = new Profile();
+        var firstPage = new WebContents(new WindowAndroid(first), false, false);
+        var secondPage = new WebContents(new WindowAndroid(second), false, false);
+        var regularTab = new WebContents(new WindowAndroid(new Activity()), false, false);
+        int camera = ContentSettingsType.MEDIASTREAM_CAMERA;
+        int microphone = ContentSettingsType.MEDIASTREAM_MIC;
+        int location = ContentSettingsType.GEOLOCATION;
+        int locationWithOptions = ContentSettingsType.GEOLOCATION_WITH_OPTIONS;
+
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, true);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, true);
+        assert ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, microphone);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(secondPage, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(regularTab, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(null, camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(firstPage.window(), false, true), camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(firstPage.window(), true, false), camera);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(
+                new WebContents(null, false, false), camera);
+        first.provider = new BrowserServicesIntentDataProvider("first", false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = null;
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = new BrowserServicesIntentDataProvider("", true);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        first.provider = new BrowserServicesIntentDataProvider("first", true);
+
+        ArgonPwaPermissions.setBlocked(profile, "second", location, true);
+        assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
+        assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, locationWithOptions);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, location);
+        ArgonPwaPermissions.setBlocked(profile, "second", locationWithOptions, false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
+        ArgonPwaPermissions.setBlocked(profile, "first", camera, false);
+        assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, camera);
+        assert ArgonPwaPermissionsJni.changes.equals(List.of(
+                camera, location, locationWithOptions, camera));
     }
 }
 
+@interface CalledByNative {}
+@interface JniType { String value(); }
+@interface NativeMethods {}
 @interface NullMarked {}
 @interface IntDef { long[] value(); }
 @interface Nullable {}
@@ -69,8 +122,10 @@ public class PwaAppearanceFlow {
 
 class Context {
     static final int MODE_PRIVATE = 0;
-    final SharedPreferences prefs = new SharedPreferences();
-    SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
+    final HashMap<String, SharedPreferences> prefs = new HashMap<>();
+    SharedPreferences getSharedPreferences(String name, int mode) {
+        return prefs.computeIfAbsent(name, unused -> new SharedPreferences());
+    }
 }
 
 class ContextUtils {
@@ -79,11 +134,15 @@ class ContextUtils {
 }
 
 class SharedPreferences {
-    final HashMap<String, Integer> values = new HashMap<>();
-    int getInt(String key, int fallback) { return values.getOrDefault(key, fallback); }
+    final HashMap<String, Object> values = new HashMap<>();
+    int getInt(String key, int fallback) { return (int) values.getOrDefault(key, fallback); }
+    boolean getBoolean(String key, boolean fallback) {
+        return (boolean) values.getOrDefault(key, fallback);
+    }
     Editor edit() { return new Editor(); }
     class Editor {
         void putInt(String key, int value) { values.put(key, value); }
+        void putBoolean(String key, boolean value) { values.put(key, value); }
         void remove(String key) { values.remove(key); }
         void apply() {}
     }
@@ -99,9 +158,38 @@ class WindowAndroid {
 
 class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOverride {
     final ArgonPwaAppearance.Selection appearance;
+    BrowserServicesIntentDataProvider provider;
     WebappActivity(ArgonPwaAppearance.Selection appearance) { this.appearance = appearance; }
     public int getActivityThemeSetting() { return appearance.theme(); }
     int getSiteVersion() { return appearance.siteVersion(); }
+    BrowserServicesIntentDataProvider getIntentDataProvider() { return provider; }
+}
+
+record BrowserServicesIntentDataProvider(String id, boolean isWebappOrWebApkActivity) {}
+
+record WebappInfo(String id) {
+    static WebappInfo create(BrowserServicesIntentDataProvider provider) {
+        return new WebappInfo(provider.id());
+    }
+}
+
+record WebContents(WindowAndroid window, boolean isIncognito, boolean isDestroyed) {
+    WindowAndroid getTopLevelNativeWindow() { return window; }
+}
+
+class ContentSettingsType {
+    @interface EnumType {}
+    static final int MEDIASTREAM_CAMERA = 1;
+    static final int MEDIASTREAM_MIC = 2;
+    static final int GEOLOCATION = 3;
+    static final int GEOLOCATION_WITH_OPTIONS = 4;
+}
+
+class Profile {}
+
+class ArgonPwaPermissionsJni {
+    static final List<Integer> changes = new ArrayList<>();
+    static ArgonPwaPermissions.Natives get() { return (profile, type) -> changes.add(type); }
 }
 
 class Tab {
@@ -132,6 +220,8 @@ class NightModeUtils {
 }
 
 /* PREFERENCES */
+
+/* PERMISSIONS */
 
 /* SETTINGS_API */
 

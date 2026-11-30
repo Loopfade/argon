@@ -6,7 +6,9 @@ import subprocess
 import tempfile
 
 from android_upstream_regressions import methods
-from apply_pwa_appearance import JAVA_SOURCES, TITANIUM_CHROME_JAVA_SOURCES
+from apply_pwa_appearance import (
+    JAVA_SOURCES, PERMISSIONS_JAVA, TITANIUM_CHROME_JAVA_SOURCES,
+)
 from test_exit_android_api import SETTINGS_API
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
@@ -25,11 +27,15 @@ def verify_upstream(src):
     declarations = re.compile(r"^(?:package|import) [^;]+;\n", re.MULTILINE)
     prefs = declarations.sub("", (src / overlay / JAVA_SOURCES[0]).read_text())
     prefs = prefs.replace("public final class ArgonPwaAppearance", "final class ArgonPwaAppearance")
+    permissions = declarations.sub("", (src / overlay / PERMISSIONS_JAVA).read_text())
+    permissions = permissions.replace("private static boolean isBlockedForWebContents(",
+                                      "static boolean isBlockedForWebContents(")
     settings_api = declarations.sub("", (src / SETTINGS_API).read_text())
     settings_api = settings_api.replace("public interface SettingsFragment", "interface SettingsFragment")
     appearance_settings = overlay / JAVA_SOURCES[1]
     java = (FIXTURES / "PwaAppearanceFlow.java.in").read_text()
     java = java.replace("/* PREFERENCES */", prefs)
+    java = java.replace("/* PERMISSIONS */", permissions)
     java = java.replace("/* SETTINGS_API */", settings_api)
     java = java.replace("/* TRANSITION */", methods(
         src, appearance_settings, "    public @AnimationType int getAnimationType(",
@@ -63,4 +69,4 @@ def verify_upstream(src):
         binary = path / "pwa_amoled"
         subprocess.run(["c++", "-std=c++20", str(policy), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    return "PASS: PWA settings transition, inheritance, tab scoping and AMOLED site rules"
+    return "PASS: PWA settings transition, inheritance, app permissions and AMOLED site rules"
