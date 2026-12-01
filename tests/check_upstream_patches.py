@@ -38,7 +38,7 @@ import apply_homepage as homepage
 import apply_external_navigation as external_navigation
 import apply_pwa_appearance as pwa_appearance
 from android_upstream_regressions import verify_upstream as verify_android_regressions
-from pwa_appearance_flow import verify_upstream as verify_pwa_appearance
+from pwa_appearance_flow import COMPUTED_STYLE, verify_upstream as verify_pwa_appearance
 from test_dark_theme_prepaint import run_prepaint_flow
 from browsing_data_period_flow import verify_upstream as verify_deletion_period_flow
 from test_modulemap import verify_pinned_generator
@@ -70,6 +70,7 @@ from domain_settings_lists import (
 from app_identity_upstream import INPUT_PATHS as IDENTITY_PATHS, verify_upstream as verify_app_identity
 from external_navigation_flow import verify_upstream as verify_external_navigation
 from upstream_sources import chromium_url, download
+from vanadium_patches import pinned_vanadium_patches
 from generate_scoped_ca_fixtures import verify_upstream as verify_scoped_ca_fixture
 
 SEARCHBOX_PATH = Path("components/omnibox/browser/searchbox_utils.cc")
@@ -142,12 +143,14 @@ BASE_PATHS += tuple(path for path in (*external_navigation.INPUT_PATHS, *externa
 LINKER_HEADER = Path("base/android/linker/linker_jni.h")
 BASE_PATHS += (LINKER_HEADER,)
 BASE_PATHS += tuple(path for path in IDENTITY_PATHS if path not in BASE_PATHS)
+BASE_PATHS += (COMPUTED_STYLE,)
 BASE_PATHS += tuple(path for path in pwa_appearance.INPUT_PATHS
                     if not str(path).startswith("titanium/") and path not in BASE_PATHS)
 ANDROID_PATCHES = (
     ROOT / "patches/argon-android-ui.patch",
     ROOT / "patches/argon-pwa-auto-darkening.patch",
     ROOT / "patches/titanium-extension-recovery.patch",
+    ROOT / "patches/titanium-task-manager.patch",
 )
 ANDROID_PATCH_PATHS = (
     Path(path) for patch_file in ANDROID_PATCHES
@@ -637,18 +640,18 @@ def main():
         includes = [f"--include={path}" for path in paths]
         count = 0
         exclusions = vanadium_patch_exclusions((ROOT / "scripts/prepare_chromium.sh").read_text())
-        for source in sorted((ROOT / "vanadium/patches").glob("*.patch")):
-            if any(fnmatch.fnmatchcase(source.name, pattern)
+        for name, patch_data in pinned_vanadium_patches(ROOT):
+            if any(fnmatch.fnmatchcase(name, pattern)
                    for pattern in exclusions):
                 continue
-            data = source.read_text().replace("VANADIUM", "TITANIUM")
+            data = patch_data.replace("VANADIUM", "TITANIUM")
             data = data.replace("Vanadium", "Titanium").replace("vanadium", "titanium")
             if not any(f"diff --git a/{path} b/{path}" in data for path in paths):
                 continue
             result = subprocess.run(["git", "apply", "--whitespace=nowarn", *includes],
                                     cwd=src, input=data, text=True, capture_output=True)
             if result.returncode:
-                raise ValueError(f"{source.name}: {result.stderr}")
+                raise ValueError(f"{name}: {result.stderr}")
             count += 1
         # Validate the dialog after Vanadium patches, matching build.sh ordering:
         # Chromium checkout -> Vanadium patches -> Argon patch.sh.

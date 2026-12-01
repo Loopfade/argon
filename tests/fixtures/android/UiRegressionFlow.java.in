@@ -197,6 +197,7 @@ public class UiRegressionFlow {
         private static final int INVALID_WINDOW_ID = -1;
         private static final Integer sLastAccessedWindowIdForTesting = null;
         private static boolean multiInstanceEnabled = true;
+        private static int instanceLimit = 5;
         private static Map<Integer, Long> useTimes;
         private static Set<Integer> closedIds;
         private static Set<Integer> liveTasks;
@@ -221,6 +222,9 @@ public class UiRegressionFlow {
             // Archived legacy windows with regular tabs are restorable. A live legacy
             // window displaying private tabs, a deleted window and an empty one are skipped.
             assert getLastRegularWindowForIncognitoSwitch(1) == 2;
+            instanceLimit = liveTasks.size();
+            assert getLastRegularWindowForIncognitoSwitch(1) == 4;
+            instanceLimit = 5;
             assert getLastAccessedWindowId() == 7;
             assert getInstanceIdForViewIntent() == 7;
             liveTasks = Set.of(1, 4, 5);
@@ -256,6 +260,10 @@ public class UiRegressionFlow {
 
         private static Set<Integer> getAllAppTaskIds(Context context) {
             return liveTasks;
+        }
+
+        private static boolean isWithinInstanceLimit(Set<Integer> appTaskIds) {
+            return appTaskIds.size() < instanceLimit;
         }
 
         private static SparseIntArray getWindowIdsOfRunningTabbedActivities() {

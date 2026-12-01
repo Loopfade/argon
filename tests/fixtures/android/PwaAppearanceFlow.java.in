@@ -53,6 +53,40 @@ public class PwaAppearanceFlow {
         assert !NightModeUtils.isAmoledActiveForActivity(light, true);
 
         verifyPermissions(app, dark);
+        verifyResume();
+    }
+
+    private static void verifyResume() {
+        String id = "resumed";
+        ArgonPwaAppearance.setSiteVersion(null, TabUserAgent.DEFAULT);
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.MOBILE);
+        var app = new WebappActivity(id, ArgonPwaAppearance.resolve(id));
+        var window = new WindowAndroid(app);
+        app.tab = new Tab(TabUserAgent.DESKTOP, window);
+        app.tab.contents = new WebContents(window, false, false);
+        var navigation = app.tab.contents.getNavigationController();
+        navigation.desktop = true;
+
+        app.onResumeWithNative();
+        assert !navigation.desktop && navigation.reloads == 1;
+        assert app.tab.getUserAgent() == TabUserAgent.DESKTOP;
+        app.onResumeWithNative();
+        assert navigation.reloads == 1;
+
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DEFAULT);
+        ArgonPwaAppearance.setTheme(id, ThemeType.DARK);
+        app.onResumeWithNative();
+        assert navigation.desktop && navigation.reloads == 2;
+        assert app.themeChanges == 1;
+
+        var recreated = new WebappActivity(id, ArgonPwaAppearance.resolve(id));
+        recreated.tab = app.tab;
+        recreated.tab.window = new WindowAndroid(recreated);
+        recreated.onResumeWithNative();
+        assert navigation.reloads == 2 && recreated.themeChanges == 0;
+        ArgonPwaAppearance.setTheme(id, ThemeType.LIGHT);
+        recreated.onResumeWithNative();
+        assert navigation.reloads == 2 && recreated.themeChanges == 1;
     }
 
     private static void verifyPermissions(WebappActivity first, WebappActivity second) {
@@ -148,7 +182,9 @@ class SharedPreferences {
     }
 }
 
-class Activity {}
+class Activity extends Context {
+    public void onResumeWithNative() {}
+}
 
 class WindowAndroid {
     final Activity activity;
@@ -157,12 +193,26 @@ class WindowAndroid {
 }
 
 class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOverride {
-    final ArgonPwaAppearance.Selection appearance;
+    final String mAppearanceAppId;
+    ArgonPwaAppearance.Selection mAppearance;
     BrowserServicesIntentDataProvider provider;
-    WebappActivity(ArgonPwaAppearance.Selection appearance) { this.appearance = appearance; }
-    public int getActivityThemeSetting() { return appearance.theme(); }
-    int getSiteVersion() { return appearance.siteVersion(); }
+    Tab tab;
+    int themeChanges;
+    WebappActivity(ArgonPwaAppearance.Selection appearance) { this(null, appearance); }
+    WebappActivity(String id, ArgonPwaAppearance.Selection appearance) {
+        mAppearanceAppId = id;
+        mAppearance = appearance;
+    }
+    public int getActivityThemeSetting() { return mAppearance.theme(); }
+    int getSiteVersion() {
+        return mAppearanceAppId == null
+                ? mAppearance.siteVersion()
+                : ArgonPwaAppearance.resolve(mAppearanceAppId).siteVersion();
+    }
+    Tab getActivityTab() { return tab; }
+    void onNightModeStateChanged() { ++themeChanges; }
     BrowserServicesIntentDataProvider getIntentDataProvider() { return provider; }
+    /* RESUME */
 }
 
 record BrowserServicesIntentDataProvider(String id, boolean isWebappOrWebApkActivity) {}
@@ -173,8 +223,45 @@ record WebappInfo(String id) {
     }
 }
 
-record WebContents(WindowAndroid window, boolean isIncognito, boolean isDestroyed) {
+class WebContents {
+    final WindowAndroid window;
+    final boolean incognito;
+    final boolean destroyed;
+    final NavigationController navigation = new NavigationController();
+    WebContents(WindowAndroid window, boolean incognito, boolean destroyed) {
+        this.window = window;
+        this.incognito = incognito;
+        this.destroyed = destroyed;
+    }
+    WindowAndroid window() { return window; }
+    boolean isIncognito() { return incognito; }
+    boolean isDestroyed() { return destroyed; }
     WindowAndroid getTopLevelNativeWindow() { return window; }
+    GURL getLastCommittedUrl() { return new GURL("https://example.test/"); }
+    NavigationController getNavigationController() { return navigation; }
+}
+
+record GURL(String url) {
+    static boolean isEmptyOrInvalid(GURL url) { return url == null || url.url().isEmpty(); }
+}
+
+class NavigationController {
+    boolean desktop;
+    int reloads;
+    void setUseDesktopUserAgent(boolean enabled, boolean reloadOnChange, boolean skipInitial) {
+        if (reloadOnChange && desktop != enabled) ++reloads;
+        desktop = enabled;
+    }
+}
+
+class ContentUtils {
+    static void setUserAgentOverride(WebContents contents, boolean desktop) {}
+}
+
+class DesktopSiteUtils {
+    static boolean shouldOverrideDesktopSite(Profile profile, GURL url, Context context) {
+        return false;
+    }
 }
 
 class ContentSettingsType {
@@ -193,14 +280,23 @@ class ArgonPwaPermissionsJni {
 }
 
 class Tab {
-    final int mode;
+    int mode;
     WindowAndroid window;
+    WebContents contents;
     Tab(int mode, WindowAndroid window) { this.mode = mode; this.window = window; }
     int getUserAgent() { return mode; }
+    void setUserAgent(int mode) { this.mode = mode; }
     WindowAndroid getWindowAndroid() { return window; }
+    WebContents getWebContents() { return contents; }
+    Profile getProfile() { return new Profile(); }
+    Context getContext() { return window.activity; }
+    boolean isClosing() { return false; }
+    boolean isDestroyed() { return false; }
+    boolean isNativePage() { return false; }
 }
 
 class TabUtils {
+    static <T> T assumeNonNull(T value) { return java.util.Objects.requireNonNull(value); }
     /* USER_AGENT */
 }
 

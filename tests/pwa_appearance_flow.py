@@ -14,6 +14,7 @@ from test_exit_android_api import SETTINGS_API
 FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
 CHROME = Path("chrome/android/java/src/org/chromium/chrome/browser")
 TAB_UTILS = CHROME / "tab/TabUtils.java"
+WEBAPP_ACTIVITY = CHROME / "webapps/WebappActivity.java"
 NIGHT_UTILS = Path(
     "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode"
     "/NightModeUtils.java"
@@ -43,6 +44,12 @@ def verify_upstream(src):
     java = java.replace("/* USER_AGENT */", methods(
         src, TAB_UTILS, "    static @Nullable WebappActivity getWebappActivity(",
         "    static int getEffectiveUserAgent(",
+        "    static boolean shouldUseDesktopUserAgent(",
+        "    public static void reconcileWebAppUserAgent(",
+        "    public static void switchUserAgent(\n",
+    ))
+    java = java.replace("/* RESUME */", methods(
+        src, WEBAPP_ACTIVITY, "    public void onResumeWithNative(",
     ))
     java = java.replace("/* THEME */", methods(
         src, NIGHT_UTILS, "    public interface ActivityThemeOverride",
@@ -69,4 +76,4 @@ def verify_upstream(src):
         binary = path / "pwa_amoled"
         subprocess.run(["c++", "-std=c++20", str(policy), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    return "PASS: PWA settings transition, inheritance, app permissions and AMOLED site rules"
+    return "PASS: PWA settings transition, resume, inheritance, app permissions and AMOLED site rules"

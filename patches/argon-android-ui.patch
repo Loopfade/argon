@@ -520,16 +520,24 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/Mul
 index c108bbbe0bd3b581e38dac7756373b0bd863dd4d..3d268b757270009238e385c19413f458fd0270d2 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
-@@ -167,6 +167,16 @@ class MultiInstanceManagerApi31 extends MultiInstanceManagerImpl
+@@ -167,6 +167,24 @@ class MultiInstanceManagerApi31 extends MultiInstanceManagerImpl
  
      @Override
      public boolean handleMenuOrKeyboardAction(int id, boolean fromMenu) {
 +        if (id == R.id.incognito_toggle_menu_id) {
-+            int regularWindowId = MultiWindowUtils.getLastRegularWindowForIncognitoSwitch(mInstanceId);
-+            if (regularWindowId == INVALID_WINDOW_ID) {
++            if (!MultiWindowUtils.canSwitchFromIncognitoWindow(mActivity)
++                    || IncognitoUtils.isIncognitoModeForced(getProfile())) {
++                return false;
++            }
++            int regularWindowId =
++                    MultiWindowUtils.getLastRegularWindowForIncognitoSwitch(mInstanceId);
++            if (regularWindowId != INVALID_WINDOW_ID) {
++                openWindow(regularWindowId, NewWindowAppSource.WINDOW_MANAGER);
++            } else if (MultiWindowUtils.isWithinInstanceLimit(
++                    MultiWindowUtils.getAllAppTaskIds(mActivity))) {
 +                openNewWindow(false);
 +            } else {
-+                openWindow(regularWindowId, NewWindowAppSource.WINDOW_MANAGER);
++                MultiWindowUtils.showInstanceCreationLimitToast(mActivity);
 +            }
 +            return true;
 +        }
@@ -550,7 +558,7 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
      }
  
      /**
-@@ -1250,26 +1250,55 @@ public class MultiWindowUtils implements ActivityStateListener {
+@@ -1250,26 +1250,66 @@ public class MultiWindowUtils implements ActivityStateListener {
          return getLastAccessedWindowIdInternal(
                  /* includeRunningActivitiesOnly= */ false,
                  /* idToExclude= */ INVALID_WINDOW_ID,
@@ -575,6 +583,12 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
 +                () -> getUsableInstanceIds(targetInstanceType));
 +    }
 +
++    public static boolean canSwitchFromIncognitoWindow(Context context) {
++        return isMultiInstanceApi31Enabled()
++                && ContextUtils.activityFromContext(context) instanceof ChromeTabbedActivity activity
++                && activity.isIncognitoWindow();
++    }
++
 +    /* package */ static int getLastRegularWindowForIncognitoSwitch(int currentInstanceId) {
 +        return getLastAccessedWindowIdInternal(
 +                /* includeRunningActivitiesOnly= */ false,
@@ -585,9 +599,15 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
 +    private static Set<Integer> getUsableRegularWindows() {
 +        Set<Integer> candidates = getUsableInstanceIds(PersistedInstanceType.ANY);
 +        Set<Integer> appTaskIds = getAllAppTaskIds(ContextUtils.getApplicationContext());
++        boolean canRestoreArchivedWindow = isWithinInstanceLimit(appTaskIds);
 +        candidates.removeIf(
 +                id -> {
-+                    if (!isRestorableInstance(appTaskIds, id)) return true;
++                    boolean hasTask =
++                            appTaskIds.contains(ChromeMultiInstancePersistentStore.readTaskId(id));
++                    if ((!hasTask && !canRestoreArchivedWindow)
++                            || !isRestorableInstance(appTaskIds, id)) {
++                        return true;
++                    }
 +                    int profileType = ChromeMultiInstancePersistentStore.readProfileType(id);
 +                    if (profileType == SupportedProfileType.REGULAR) return false;
 +
@@ -596,8 +616,7 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
 +                            || ChromeMultiInstancePersistentStore.readNormalTabCount(id) == 0) {
 +                        return true;
 +                    }
-+                    return appTaskIds.contains(ChromeMultiInstancePersistentStore.readTaskId(id))
-+                            && ChromeMultiInstancePersistentStore.readIncognitoSelected(id);
++                    return hasTask && ChromeMultiInstancePersistentStore.readIncognitoSelected(id);
 +                });
 +        return candidates;
      }
@@ -610,7 +629,7 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
          if (sLastAccessedWindowIdForTesting != null) return sLastAccessedWindowIdForTesting;
  
          int lastAccessedWindowId = INVALID_WINDOW_ID;
-@@ -1282,9 +1311,7 @@ public class MultiWindowUtils implements ActivityStateListener {
+@@ -1282,9 +1322,7 @@ public class MultiWindowUtils implements ActivityStateListener {
              windowIdsOfRunningTabbedActivities = getWindowIdsOfRunningTabbedActivities();
          }
  
@@ -661,3 +680,56 @@ index 147bfb57ce389bf0ab0fde28b935f4c4c5c91652..526c2313c124f8f17123594d6430fb15
        <message name="IDS_BOOKMARK_BAR_SETTINGS_TITLE" desc="Title for the bookmarks bar settings page.">
          Bookmarks bar
        </message>
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -389,6 +389,8 @@
+         // Move to other window
+         if (shouldShowMoveToOtherWindow()) modelList.add(buildMoveToOtherWindowItem());
+ 
++        maybeAddIncognitoSwitchItem(modelList, isIncognitoForced);
++
+         // Manage windows
+         if (MultiWindowUtils.shouldShowManageWindowsMenu()) modelList.add(buildManageWindowsItem());
+ 
+@@ -619,6 +621,8 @@
+         if (shouldShowMoveToOtherWindow()) {
+             modelList.add(buildMoveToOtherWindowItem());
+         }
++
++        maybeAddIncognitoSwitchItem(modelList, isIncognitoForced);
+ 
+         // Manage windows
+         if (MultiWindowUtils.shouldShowManageWindowsMenu()) {
+@@ -925,6 +929,20 @@
+         model.set(
+                 AppMenuItemProperties.ENABLED, isIncognitoEnabled() && !isIncognitoReauthShowing());
+         return new ListItem(TabbedAppMenuItemType.NEW_INCOGNITO, model);
++    }
++
++    private void maybeAddIncognitoSwitchItem(ModelList modelList, boolean isIncognitoForced) {
++        if (isIncognitoForced || !MultiWindowUtils.canSwitchFromIncognitoWindow(mContext)) return;
++        modelList.add(
++                new ListItem(
++                        AppMenuHandler.AppMenuItemType.STANDARD,
++                        AppMenuItemUtils.buildModelForStandardMenuItem(
++                                mContext,
++                                getAppMenuItemTheme(),
++                                R.id.incognito_toggle_menu_id,
++                                R.string.accessibility_tabstrip_btn_incognito_toggle_incognito,
++                                R.drawable.ic_open_in_browser,
++                                false)));
+     }
+ 
+     private ListItem buildNewWindowItem(boolean isIncognitoForced) {
+diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -248,6 +248,7 @@
+     <item type="id" name="info_menu_id" />
+     <item type="id" name="lens_overlay_menu_id" />
+     <item type="id" name="listen_to_feed_id" />
++    <item type="id" name="incognito_toggle_menu_id" />
+     <item type="id" name="manage_all_windows_menu_id" />
+     <item type="id" name="manage_extensions_menu_id" />
+     <item type="id" name="managed_by_divider_line_id" />
