@@ -55,8 +55,10 @@ def validate_inputs(arch: str = "arm64") -> dict:
     vanadium_args = subprocess.check_output(
         ["git", "-C", str(ROOT / "vanadium"), "show", f"{actual}:args.gn"], text=True
     )
-    version = re.search(r'android_default_version_name = "([^"]+)"', vanadium_args)[1]
-    if version != lock["chromium_version"]:
+    # Recent Vanadium releases no longer set this GN argument. Source preparation
+    # validates the Chromium version tag and commit against the lock file.
+    version = re.search(r'android_default_version_name = "([^"]+)"', vanadium_args)
+    if version and version[1] != lock["chromium_version"]:
         raise ValueError("Vanadium/Chromium versions differ")
     der = load_root()
     if (ROOT / "chromium_overlay/net/cert/titanium_ru_root.h").read_text() != root_header(der):

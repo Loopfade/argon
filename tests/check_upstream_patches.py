@@ -149,6 +149,7 @@ BASE_PATHS += tuple(path for path in pwa_appearance.INPUT_PATHS
 ANDROID_PATCHES = (
     ROOT / "patches/argon-android-ui.patch",
     ROOT / "patches/argon-pwa-auto-darkening.patch",
+    ROOT / "patches/titanium-android-extensions.patch",
     ROOT / "patches/titanium-extension-recovery.patch",
     ROOT / "patches/titanium-task-manager.patch",
 )

@@ -38,7 +38,7 @@ rds_observer_object=obj/chrome/browser/content_settings/impl/request_desktop_sit
 session_restore_object=obj/components/sessions/sessions/content_serialized_navigation_builder.o
 navigation_controller_object=obj/content/browser/browser/navigation_controller_impl.o
 # Exercise production certificate verification, permission decisions, Mojom/JNI
-# and extension recovery.
+# and extension APIs.
 android_regression_objects=(
   obj/net/net/cert_verify_proc_builtin.o
   obj/net/net/spdy_session.o
@@ -56,6 +56,8 @@ android_regression_objects=(
   obj/content/browser/browser/web_contents_observer_proxy.o
   obj/chrome/browser/extensions/extensions/extension_service.o
   obj/chrome/browser/extensions/extensions/chrome_extension_registrar_delegate.o
+  obj/chrome/browser/extensions/api/keyed_service_factories/api_browser_context_keyed_service_factories.o
+  obj/chrome/browser/extensions/api/settings_overrides/settings_overrides/settings_overrides_api.o
   obj/extensions/browser/browser_sources/extension_registrar.o
   obj/extensions/browser/browser_sources/unpacked_installer.o
 )

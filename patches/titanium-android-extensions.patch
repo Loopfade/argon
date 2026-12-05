@@ -1,0 +1,160 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index eb3e578..50206e5 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -711,7 +711,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+     private @Nullable SendTabToSelfBackPressHandler mSendTabToSelfBackPressHandler;
+     private @Nullable MinimizeAppAndCloseTabBackPressHandler
+             mMinimizeAppAndCloseTabBackPressHandler;
+-    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker;
++    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker = new HomeSurfaceTracker();
+     private final TabSwitcherBackPressHandlerManager mDragHandlerManager =
+             new TabSwitcherBackPressHandlerManager();
+
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
+index 65b326b..1554a59 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
+@@ -932,8 +932,11 @@ public class TabPersistentStoreImpl implements TabPersistentStore {
+                 }
+             }
+             LoadUrlParams params = new LoadUrlParams(tabToRestore.url);
+-            params.setIsRendererInitiated(true);
+-            params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++            // Restore new tabs through the browser's NTP URL override path.
++            if (!UrlUtilities.isNtpUrl(tabToRestore.url)) {
++                params.setIsRendererInitiated(true);
++                params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++            }
+             tab =
+                     tabCreator.createNewTab(
+                             params, TabLaunchType.FROM_RESTORE, /* parent= */ null, restoredIndex);
+diff --git a/chrome/browser/about_flags.cc b/chrome/browser/about_flags.cc
+index 87ed47f..9764309 100644
+--- a/chrome/browser/about_flags.cc
++++ b/chrome/browser/about_flags.cc
+@@ -8495,9 +8495,6 @@ const FeatureEntry kFeatureEntries[] = {
+      FEATURE_VALUE_TYPE(features::kStrictOriginIsolation)},
+
+ #if BUILDFLAG(IS_ANDROID)
+-    {"load-all-tabs-at-startup", flag_descriptions::kLoadAllTabsAtStartupName,
+-     flag_descriptions::kLoadAllTabsAtStartupDescription, kOsAndroid,
+-     FEATURE_VALUE_TYPE(chrome::android::kLoadAllTabsAtStartup)},
+     {"lock-controls-on-tablets-v2",
+      flag_descriptions::kLockTopControlsOnLargeTabletsV2Name,
+      flag_descriptions::kLockTopControlsOnLargeTabletsV2Description, kOsAndroid,
+diff --git a/chrome/browser/extensions/api/BUILD.gn b/chrome/browser/extensions/api/BUILD.gn
+index 9245c22..8802edf 100644
+--- a/chrome/browser/extensions/api/BUILD.gn
++++ b/chrome/browser/extensions/api/BUILD.gn
+@@ -52,6 +52,7 @@ group("api_implementations") {
+     "//chrome/browser/extensions/api/reading_list",
+     "//chrome/browser/extensions/api/runtime",
+     "//chrome/browser/extensions/api/search",
++    "//chrome/browser/extensions/api/settings_overrides",
+     "//chrome/browser/extensions/api/side_panel",
+     "//chrome/browser/extensions/api/tab_capture",
+     "//chrome/browser/extensions/api/tab_groups",
+@@ -77,7 +78,6 @@ group("api_implementations") {
+       "//chrome/browser/extensions/api/passwords_private",
+       "//chrome/browser/extensions/api/resources_private",
+       "//chrome/browser/extensions/api/safe_browsing_private",
+-      "//chrome/browser/extensions/api/settings_overrides",
+       "//chrome/browser/extensions/api/webrtc_desktop_capture_private",
+     ]
+
+diff --git a/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc b/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
+index 9758702..f0dcac5 100644
+--- a/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
++++ b/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
+@@ -18,6 +18,7 @@
+ #include "chrome/browser/extensions/api/processes/processes_api.h"
+ #include "chrome/browser/extensions/api/reading_list/reading_list_event_router_factory.h"
+ #include "chrome/browser/extensions/api/sessions/sessions_api.h"
++#include "chrome/browser/extensions/api/settings_overrides/settings_overrides_api.h"
+ #include "chrome/browser/extensions/api/side_panel/side_panel_service.h"
+ #include "chrome/browser/extensions/api/tab_capture/tab_capture_registry.h"
+ #include "chrome/browser/extensions/api/tab_groups/tab_groups_event_router_factory.h"
+@@ -43,7 +44,6 @@
+ #include "chrome/browser/extensions/api/networking_private/networking_private_ui_delegate_factory_impl.h"
+ #include "chrome/browser/extensions/api/passwords_private/passwords_private_delegate_factory.h"
+ #include "chrome/browser/extensions/api/passwords_private/passwords_private_event_router_factory.h"
+-#include "chrome/browser/extensions/api/settings_overrides/settings_overrides_api.h"
+ #include "chrome/browser/extensions/api/settings_private/settings_private_event_router_factory.h"
+ #include "components/safe_browsing/buildflags.h"
+ #include "extensions/browser/api/networking_private/networking_private_delegate_factory.h"
+@@ -101,6 +101,7 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
+   extensions::ProcessesAPI::GetFactoryInstance();
+   extensions::ReadingListEventRouterFactory::GetInstance();
+   extensions::SessionsAPI::GetFactoryInstance();
++  extensions::SettingsOverridesAPI::GetFactoryInstance();
+   extensions::SidePanelService::GetFactoryInstance();
+   extensions::TabCaptureRegistry::GetFactoryInstance();
+   extensions::TabGroupsEventRouterFactory::GetInstance();
+@@ -139,7 +140,6 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
+   extensions::SafeBrowsingPrivateEventRouterFactory::GetInstance();
+ #endif
+   extensions::SettingsPrivateEventRouterFactory::GetInstance();
+-  extensions::SettingsOverridesAPI::GetFactoryInstance();
+ #if BUILDFLAG(IS_CHROMEOS)
+   extensions::TerminalPrivateAPI::GetFactoryInstance();
+   extensions::VerifyTrustApiService::GetFactoryInstance();
+diff --git a/chrome/browser/extensions/api/settings_overrides/BUILD.gn b/chrome/browser/extensions/api/settings_overrides/BUILD.gn
+index 140528b..31a8f3f 100644
+--- a/chrome/browser/extensions/api/settings_overrides/BUILD.gn
++++ b/chrome/browser/extensions/api/settings_overrides/BUILD.gn
+@@ -4,7 +4,7 @@
+
+ import("//extensions/buildflags/buildflags.gni")
+
+-assert(enable_extensions)
++assert(enable_extensions_core)
+
+ source_set("settings_overrides") {
+   sources = [
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+index 157f6a2..3225768 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+@@ -33,11 +33,13 @@ import org.chromium.components.thinwebview.internal.ThinWebViewContextMenuItemDe
+ import org.chromium.content_public.browser.WebContents;
+ import org.chromium.content_public.browser.selection.SelectionDropdownMenuDelegate;
+ import org.chromium.ui.base.ActivityWindowAndroid;
++import org.chromium.ui.base.SelectFileDialog;
+ import org.chromium.ui.base.ViewAndroidDelegate;
+ import org.chromium.ui.base.ViewUtils;
+ import org.chromium.ui.base.WindowAndroid;
+ import org.chromium.ui.base.WindowAndroid.KeyboardShortcutsDelegate;
+ import org.chromium.ui.modaldialog.ModalDialogManager;
++import org.chromium.ui.permissions.PermissionCallback;
+ import org.chromium.ui.widget.AnchoredPopupWindow;
+ import org.chromium.ui.widget.ViewRectProvider;
+
+@@ -126,6 +128,12 @@ class ExtensionActionPopup implements Destroyable {
+                         NullUtil.assumeNonNull(windowAndroid.getIntentRequestTracker()),
+                         /* insetObserver= */ null,
+                         /* occlusionTrackingAllowed= */ true) {
++                    @Override
++                    public void requestPermissions(
++                            String[] permissions, PermissionCallback callback) {
++                        windowAndroid.requestPermissions(permissions, callback);
++                    }
++
+                     @Override
+                     public @Nullable ModalDialogManager getModalDialogManager() {
+                         return windowAndroid.getModalDialogManager();
+@@ -157,7 +165,13 @@ class ExtensionActionPopup implements Destroyable {
+                                 activity.getWindow().getDecorView(),
+                                 new ColorDrawable(Color.WHITE),
+                                 () -> mThinWebView.getView(),
+-                                new ViewRectProvider(anchorView))
++                                new ViewRectProvider(anchorView) {
++                                    @Override
++                                    public boolean onPreDraw() {
++                                        return SelectFileDialog.isSelectingFile(mPopupWindowAndroid)
++                                                || super.onPreDraw();
++                                    }
++                                })
+                         .setHorizontalOverlapAnchor(true)
+                         // The popup should close on focus loss only if it's not being inspected.
+                         // Otherwise, opening the devtools window would automatically close the
