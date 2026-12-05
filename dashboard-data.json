@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-05T18:56:14Z",
+  "generated_at": "2026-12-05T23:29:08Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
-    "start": "2026-11-06",
-    "end": "2026-12-05",
+    "start": "2026-11-07",
+    "end": "2026-12-06",
     "timezone": "Europe/Moscow",
     "partial": false
   },
@@ -114864,14 +114864,6 @@
   },
   "days": [
     {
-      "date": "2026-11-06",
-      "release": 0,
-      "test": 0,
-      "legacy": 0,
-      "failed": 0,
-      "builds": 0
-    },
-    {
       "date": "2026-11-07",
       "release": 1,
       "test": 0,
@@ -115102,6 +115094,14 @@
       "legacy": 0,
       "failed": 0,
       "builds": 2
+    },
+    {
+      "date": "2026-12-06",
+      "release": 0,
+      "test": 0,
+      "legacy": 0,
+      "failed": 0,
+      "builds": 0
     }
   ],
   "comparison_cache": {
