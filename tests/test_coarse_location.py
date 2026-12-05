@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 import unittest
 
+from vanadium_patches import pinned_vanadium_patches
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "org/chromium/device/geolocation/"
 TARGET = ("titanium/chromium_src/services/downstream/device/geolocation/android/java/src/"
@@ -14,10 +16,11 @@ TARGET = ("titanium/chromium_src/services/downstream/device/geolocation/android/
 @unittest.skipUnless(shutil.which("java"), "JDK required for the location API regression")
 class CoarseLocationTests(unittest.TestCase):
     def test_legacy_android_is_not_sent_to_api_31_and_supported_requests_still_work(self):
-        patches = list((ROOT / "vanadium/patches").glob("*coarse-location*.patch"))
+        patches = list(pinned_vanadium_patches(ROOT, "*coarse-location*.patch"))
         self.assertEqual(len(patches), 1)
         marker = "+++ b/" + TARGET.replace("titanium/", "vanadium/", 1) + "\n"
-        source = patches[0].read_text().split(marker, 1)[1].split("diff --git ", 1)[0]
+        _, patch = patches[0]
+        source = patch.split(marker, 1)[1].split("diff --git ", 1)[0]
         source = "\n".join(line[1:] for line in source.splitlines()
                            if line.startswith("+") and not line.startswith("+++")) + "\n"
         source = source.replace("vanadium", "titanium")

@@ -576,7 +576,7 @@
     "catalog": "chrome/app/resources/chromium_strings_ru.xtb",
     "messages": {
       "IDS_SAFETY_CHECK_EXTENSIONS_POLICY_VIOLATION": {
-        "english": "This extension violates the Titanium Web Store policy, and might be unsafe. Remove it from Titanium so it can no longer see and change your data on sites you visit, including your personal info.",
+        "english": "This extension violates the Chrome Web Store policy, and might be unsafe. Remove it from Titanium so it can no longer see and change your data on sites you visit, including your personal info.",
         "meaning": "",
         "russian": "Это расширение нарушает правила Интернет-магазина Chrome и может быть небезопасным. Удалите его из Argon, чтобы оно больше не могло просматривать и изменять данные на посещаемых сайтах, включая личную информацию."
       }

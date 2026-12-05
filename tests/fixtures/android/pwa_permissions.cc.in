@@ -1,0 +1,235 @@
+#include <cassert>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#define BUILDFLAG(flag) 1
+#define DCHECK_CURRENTLY_ON(...) ((void)0)
+#define CHECK(condition, ...) assert(condition)
+
+enum class ContentSettingsType { MEDIASTREAM_CAMERA, MEDIASTREAM_MIC, GEOLOCATION };
+namespace blink::mojom {
+enum class PermissionStatus { GRANTED, DENIED };
+}
+using blink::mojom::PermissionStatus;
+
+namespace content {
+enum class PermissionStatusSource { UNSPECIFIED, WEB_APP_SETTINGS };
+struct PermissionResult {
+  PermissionStatus status;
+  PermissionStatusSource source = PermissionStatusSource::UNSPECIFIED;
+  std::optional<PermissionStatus> retrieved_permission_setting;
+};
+struct RenderFrameHost {
+  static RenderFrameHost* FromID(int id) {
+    static RenderFrameHost frame;
+    return id ? &frame : nullptr;
+  }
+};
+struct WebContents {
+  static WebContents* FromRenderFrameHost(RenderFrameHost* frame) {
+    static WebContents contents;
+    return frame ? &contents : nullptr;
+  }
+};
+}
+using content::PermissionResult;
+using content::PermissionStatusSource;
+
+namespace base {
+template <typename Method, typename Object, typename... Bound>
+auto BindOnce(Method method, Object* object, Bound... args) {
+  return [method, object, ...bound = std::move(args)](auto... pending) mutable {
+    return (object->*method)(std::move(bound)..., std::move(pending)...);
+  };
+}
+enum class NotFatalUntil { M161 };
+}
+
+namespace permissions {
+enum class PermissionDecision { kAllow, kAllowThisTime, kDeny };
+struct PermissionPromptDecision {
+  PermissionDecision overall_decision;
+  bool is_final;
+};
+enum class PermissionRepromptState { kNoNeed, kCannotShow, kShow };
+struct BrowserPermissionCallback {
+  std::function<void(PermissionResult)> callback;
+  void Run(PermissionResult result) && { callback(result); }
+};
+struct PermissionRequestData {
+  struct {
+    int global_render_frame_host_id() const { return 1; }
+    int ToString() const { return 1; }
+  } id;
+  int requesting_origin = 1;
+
+  bool IsEmbeddedPermissionElementInitiated() const { return false; }
+  PermissionRequestData Clone() const { return *this; }
+};
+
+struct TestState {
+  bool blocked_in_app = false;
+  PermissionRepromptState reprompt = PermissionRepromptState::kNoNeed;
+  std::vector<std::string_view> events;
+  std::optional<PermissionStatus> site_setting;
+  std::function<void(bool)> os_response;
+} state;
+
+class PermissionsClient {
+ public:
+  static PermissionsClient* Get() {
+    static PermissionsClient client;
+    return &client;
+  }
+  std::optional<PermissionResult> GetPermissionResultOverride(
+      content::RenderFrameHost*, int, ContentSettingsType) {
+    if (!state.blocked_in_app) return std::nullopt;
+    return PermissionResult{PermissionStatus::DENIED, PermissionStatusSource::WEB_APP_SETTINGS};
+  }
+};
+
+PermissionRepromptState ShouldRepromptUserForPermissions(
+    content::WebContents*, const std::vector<ContentSettingsType>&) {
+  state.events.push_back("check OS");
+  return state.reprompt;
+}
+
+class PermissionsRepromptControllerAndroid {
+ public:
+  static void CreateForWebContents(content::WebContents*) {}
+  static PermissionsRepromptControllerAndroid* FromWebContents(content::WebContents*) {
+    static PermissionsRepromptControllerAndroid controller;
+    return &controller;
+  }
+  void RepromptPermissionRequest(const std::vector<ContentSettingsType>&,
+                                 ContentSettingsType,
+                                 std::function<void(bool)> callback) {
+    state.events.push_back("prompt OS");
+    state.os_response = std::move(callback);
+  }
+};
+
+struct PermissionUmaUtil {
+  static void RecordPermissionsUsageSourceAndPolicyConfiguration(
+      ContentSettingsType, content::RenderFrameHost*) {}
+};
+
+class PermissionContextBase {
+ public:
+  explicit PermissionContextBase(ContentSettingsType type) : content_settings_type_(type) {}
+  void NotifyPermissionSet(const PermissionRequestData&, BrowserPermissionCallback,
+                           bool, const PermissionResult*, const PermissionPromptDecision&);
+
+ protected:
+  struct Request {
+    bool IsEmbeddedPermissionElementInitiated() const { return false; }
+    template <typename Callback>
+    void set_request_finished_callback(Callback) {}
+  };
+
+  PermissionResult ComputeNewPermissionResult(const PermissionRequestData&,
+                                               const PermissionPromptDecision& decision) {
+    const auto status = decision.overall_decision == PermissionDecision::kDeny
+                            ? PermissionStatus::DENIED : PermissionStatus::GRANTED;
+    return {status, PermissionStatusSource::UNSPECIFIED, status};
+  }
+  void UpdateSetting(const PermissionRequestData&, PermissionStatus setting, bool) {
+    state.events.push_back("write site");
+    state.site_setting = setting;
+  }
+  void UpdateTabContext(const PermissionRequestData&, bool) {}
+  Request* FindPermissionRequest(decltype(PermissionRequestData::id)) { return nullptr; }
+
+  const ContentSettingsType content_settings_type_;
+
+ private:
+  void CleanUpRequestEmbeddedPermissionElement(content::WebContents*,
+                                               decltype(PermissionRequestData::id),
+                                               BrowserPermissionCallback,
+                                               PermissionDecision, PermissionResult) {}
+  std::map<int, std::pair<Request*, int>> pending_requests_;
+  struct {
+    PermissionContextBase* instance;
+    PermissionContextBase* GetWeakPtr() const { return instance; }
+  } weak_factory_{this};
+};
+
+/* BASE_HANDLER */
+}  // namespace permissions
+
+using permissions::BrowserPermissionCallback;
+using permissions::PermissionDecision;
+using permissions::PermissionRepromptState;
+using permissions::state;
+using ContentSettingPermissionContextBase = permissions::PermissionContextBase;
+
+class MediaStreamDevicePermissionContext : public ContentSettingPermissionContextBase {
+ public:
+  using ContentSettingPermissionContextBase::ContentSettingPermissionContextBase;
+  void NotifyPermissionSet(const permissions::PermissionRequestData&, BrowserPermissionCallback,
+                           bool, const PermissionResult*,
+                           const permissions::PermissionPromptDecision&);
+
+ private:
+  void OnAndroidPermissionDecided(const permissions::PermissionRequestData&,
+                                  const PermissionResult&, BrowserPermissionCallback, bool);
+  struct {
+    MediaStreamDevicePermissionContext* instance;
+    MediaStreamDevicePermissionContext* GetWeakPtr() const { return instance; }
+  } weak_ptr_factory_{this};
+};
+
+/* MEDIA_HANDLERS */
+
+void VerifyMediaDecision(ContentSettingsType type) {
+  MediaStreamDevicePermissionContext context(type);
+  permissions::PermissionRequestData request;
+  const permissions::PermissionPromptDecision allow{PermissionDecision::kAllow, true};
+  std::optional<PermissionResult> result;
+  const auto reply = [&result](PermissionResult response) { result = response; };
+
+  state = {};
+  context.NotifyPermissionSet(request, {reply}, true, nullptr, allow);
+  assert(result && result->status == PermissionStatus::GRANTED);
+  assert(state.site_setting == PermissionStatus::GRANTED);
+  assert((state.events == std::vector<std::string_view>{"write site", "check OS"}));
+
+  // The app is blocked after the site asks for access, before the user answers.
+  state = {.blocked_in_app = true, .reprompt = PermissionRepromptState::kShow};
+  result.reset();
+  context.NotifyPermissionSet(request, {reply}, true, nullptr, allow);
+  assert(!state.site_setting && state.events.empty());
+  assert(result && result->status == PermissionStatus::DENIED);
+  assert(result->source == PermissionStatusSource::WEB_APP_SETTINGS);
+
+  // Android may deny a site grant without changing the saved site setting.
+  state = {.reprompt = PermissionRepromptState::kShow};
+  result.reset();
+  context.NotifyPermissionSet(request, {reply}, true, nullptr, allow);
+  assert(!result && state.site_setting == PermissionStatus::GRANTED);
+  std::exchange(state.os_response, {})(false);
+  assert(result && result->status == PermissionStatus::DENIED);
+  assert(result->source == PermissionStatusSource::UNSPECIFIED);
+  assert(state.site_setting == PermissionStatus::GRANTED);
+
+  // An OS prompt may still be open after a legitimate site grant was saved.
+  state = {.reprompt = PermissionRepromptState::kShow};
+  result.reset();
+  context.NotifyPermissionSet(request, {reply}, true, nullptr, allow);
+  assert(!result && state.site_setting == PermissionStatus::GRANTED);
+  assert((state.events == std::vector<std::string_view>{"write site", "check OS", "prompt OS"}));
+  state.blocked_in_app = true;
+  std::exchange(state.os_response, {})(true);
+  assert(result && result->status == PermissionStatus::DENIED);
+  assert(result->source == PermissionStatusSource::WEB_APP_SETTINGS);
+  assert(state.site_setting == PermissionStatus::GRANTED);
+}
+
+int main() {
+  VerifyMediaDecision(ContentSettingsType::MEDIASTREAM_CAMERA);
+  VerifyMediaDecision(ContentSettingsType::MEDIASTREAM_MIC);
+}

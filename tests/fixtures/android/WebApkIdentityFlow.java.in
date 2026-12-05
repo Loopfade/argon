@@ -1,0 +1,129 @@
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+public class WebApkIdentityFlow {
+    public static void main(String[] args) {
+        var context = new Context();
+        var hostReplies = new ArrayList<String>();
+        var backsReplies = new ArrayList<Boolean>();
+        WebApkIdentityServiceClient.CheckBrowserBacksWebApkCallback callback = (backs, host) -> {
+            hostReplies.add(host);
+            backsReplies.add(backs);
+        };
+
+        WebApkIdentityServiceClient.checkBrowserBacksWebApkOnce(context, "webapk.one", callback);
+        assert hostReplies.isEmpty();
+        context.connection.onServiceConnected(new ComponentName(), new IBinder("argon"));
+        assert hostReplies.isEmpty() && context.unbinds == 0;
+        PostTask.background.remove().run();
+        PostTask.ui.remove().run();
+        assert backsReplies.equals(List.of(true)) && context.unbinds == 1;
+        PostTask.delayed.remove().run();
+        assert hostReplies.equals(List.of("argon")) && context.unbinds == 1;
+
+        WebApkIdentityServiceClient.checkBrowserBacksWebApkOnce(context, "webapk.two", callback);
+        ServiceConnection late = context.connection;
+        PostTask.delayed.remove().run();
+        late.onServiceConnected(new ComponentName(), new IBinder("argon"));
+        assert hostReplies.size() == 2 && hostReplies.get(1) == null && context.unbinds == 2;
+        assert PostTask.background.isEmpty();
+
+        context.canBind = false;
+        WebApkIdentityServiceClient.checkBrowserBacksWebApkOnce(context, "webapk.three", callback);
+        assert hostReplies.size() == 3 && hostReplies.get(2) == null && context.unbinds == 3;
+        assert PostTask.delayed.isEmpty();
+
+        context.canBind = true;
+        WebApkIdentityServiceClient.checkBrowserBacksWebApkOnce(context, "webapk.two", callback);
+        context.connection.onServiceConnected(new ComponentName(), new IBinder("another.browser"));
+        PostTask.background.remove().run();
+        PostTask.ui.remove().run();
+        PostTask.delayed.remove().run();
+        assert hostReplies.size() == 4 && hostReplies.get(3).equals("another.browser");
+        assert backsReplies.equals(List.of(true, false, false, false)) && context.unbinds == 4;
+    }
+}
+
+@interface Nullable {}
+
+class WebApkIdentityServiceClient {
+    static final String ACTION_WEBAPK_IDENTITY_SERVICE = "org.webapk.IDENTITY_SERVICE_API";
+    static final String TAG = "WebApkIdentityService";
+    interface CheckBrowserBacksWebApkCallback {
+        void onChecked(boolean backs, String host);
+    }
+    /* IDENTITY_CLIENT */
+}
+
+record IBinder(String host) {}
+class ComponentName {}
+class RemoteException extends Exception {}
+
+interface IIdentityService {
+    String getRuntimeHostBrowserPackageName() throws RemoteException;
+    class Stub {
+        static IIdentityService asInterface(IBinder binder) { return binder::host; }
+    }
+}
+
+interface ServiceConnection {
+    void onServiceConnected(ComponentName name, IBinder binder);
+    void onServiceDisconnected(ComponentName name);
+    void onNullBinding(ComponentName name);
+    void onBindingDied(ComponentName name);
+}
+
+record Intent(String action) {
+    Intent setPackage(String name) { return this; }
+}
+
+class Context {
+    static final int BIND_AUTO_CREATE = 1;
+    static final int BIND_WAIVE_PRIORITY = 32;
+    boolean canBind = true;
+    ServiceConnection connection;
+    int unbinds;
+
+    boolean bindService(Intent intent, ServiceConnection service, int flags) {
+        assert connection == null;
+        connection = service;
+        return canBind;
+    }
+
+    void unbindService(ServiceConnection service) {
+        assert connection == service;
+        connection = null;
+        unbinds++;
+    }
+
+    String getPackageName() { return "argon"; }
+}
+
+class TextUtils {
+    static boolean equals(String a, String b) { return Objects.equals(a, b); }
+}
+
+class TaskTraits {
+    static final int UI_DEFAULT = 0;
+    static final int USER_VISIBLE_MAY_BLOCK = 1;
+}
+
+class PostTask {
+    static final ArrayDeque<Runnable> background = new ArrayDeque<>();
+    static final ArrayDeque<Runnable> ui = new ArrayDeque<>();
+    static final ArrayDeque<Runnable> delayed = new ArrayDeque<>();
+    static void postTask(int traits, Runnable callback) {
+        (traits == TaskTraits.UI_DEFAULT ? ui : background).add(callback);
+    }
+    static void postDelayedTask(int traits, Runnable callback, long delay) { delayed.add(callback); }
+}
+
+class ThreadUtils {
+    static void assertOnUiThread() {}
+}
+
+class Log {
+    static void w(String tag, String message) {}
+}

@@ -90,7 +90,15 @@ index bbfff3d18ee839a4beecc8f1d4e5713b7fe6bf04..0a482b4c76be4b66ce69034cda342efc
  #include "base/metrics/histogram_functions.h"
  #include "base/observer_list.h"
  #include "base/one_shot_event.h"
-@@ -797,15 +798,45 @@ void ExtensionService::OnExtensionHostRenderProcessGone(
+@@ -309,6 +310,7 @@ ExtensionService::~ExtensionService() {
+ }
+
+ void ExtensionService::Shutdown() {
++  host_registry_observation_.Reset();
+   delayed_install_manager_ = nullptr;
+   cws_info_service_observation_.Reset();
+   extension_install_policy_observation_.Reset();
+@@ -797,15 +799,45 @@ void ExtensionService::OnExtensionHostRenderProcessGone(
    CHECK(profile_->IsSameOrParent(Profile::FromBrowserContext(browser_context)),
          base::NotFatalUntil::M161);
  

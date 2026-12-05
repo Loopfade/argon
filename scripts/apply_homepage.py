@@ -169,7 +169,8 @@ STARTUP_AFTER = '''                boolean isTabWebUiNtp = UrlOverrideUtils.isWe
                 if (isTabNtp
                         && !currentTab.isNativePage()
                         && !isTabWebUiNtp
-                        && !isArgonHomeNtp) {'''
+                        && !isArgonHomeNtp
+                        && !UrlOverrideUtils.isNtpOverrideEnabled()) {'''
 
 STARTUP_FRAME_BEFORE = '''                } else {
                     mAppLaunchDrawBlocker.onActiveTabAvailable();

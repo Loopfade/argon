@@ -148,15 +148,7 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/Cust
 index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147aca8a7872b 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/CustomTabAppMenuPropertiesDelegate.java
-@@ -21,6 +21,7 @@ import androidx.appcompat.content.res.AppCompatResources;
- 
- import org.chromium.base.ContextUtils;
- import org.chromium.base.supplier.MonotonicObservableSupplier;
-+import org.chromium.base.ContextUtils;
- import org.chromium.base.supplier.NullableObservableSupplier;
- import org.chromium.build.annotations.NullMarked;
- import org.chromium.build.annotations.Nullable;
-@@ -41,6 +42,7 @@ import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
+@@ -41,6 +41,7 @@ import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
  import org.chromium.chrome.browser.readaloud.ReadAloudController;
  import org.chromium.chrome.browser.segmentation_platform.ContextualPageActionController;
  import org.chromium.chrome.browser.tab.Tab;
@@ -164,7 +156,7 @@ index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147ac
  import org.chromium.chrome.browser.tab.TabUserAgent;
  import org.chromium.chrome.browser.tabmodel.TabModelSelector;
  import org.chromium.chrome.browser.toolbar.ToolbarManager;
-@@ -149,6 +151,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+@@ -149,6 +150,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
  
          GURL url = currentTab.getUrl();
  
@@ -172,7 +164,7 @@ index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147ac
          boolean iconRowVisible = true;
          boolean findInPageVisible = true;
          boolean openInChromeItemVisible = true;
-@@ -311,6 +314,19 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+@@ -311,6 +313,19 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
                              AppMenuItemUtils.buildModelForDivider(R.id.divider_line_id)));
          }
  
@@ -192,7 +184,7 @@ index 069c76df7c6f4b350a1bd26ffa88170774dbce40..ab31b63f149bb149c0476b21dbc147ac
          // --- Open in browser ---
          if (openInChromeItemVisible) {
              addOpenInChrome(modelList);
-@@ -392,7 +408,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
+@@ -392,7 +407,7 @@ public class CustomTabAppMenuPropertiesDelegate extends AppMenuPropertiesDelegat
          }
  
          // --- Request Desktop Site ---
@@ -430,7 +422,14 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.jav
 index a1f03bcaed2de3da94197509e0fa9025bd7a986b..11d1b7c093a935ec976c6fd5566733a860dc47ee 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
-@@ -1956,6 +1956,7 @@ class TabImpl implements Tab, TabInternal {
+@@ -70,6 +70,5 @@
+ import org.chromium.chrome.browser.content.ContentUtils;
+ import org.chromium.chrome.browser.content.WebContentsFactory;
+-import org.chromium.chrome.browser.desktop_site.DesktopSiteUtils;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.native_page.NativePageAssassin;
+ import org.chromium.chrome.browser.native_page.NativePageFactory;
+@@ -1956,6 +1955,7 @@ class TabImpl implements Tab, TabInternal {
  
      void updateWindowAndroid(@Nullable WindowAndroid windowAndroid) {
          assert !getIsOffscreenRenderingSupplier().get();
@@ -438,7 +437,7 @@ index a1f03bcaed2de3da94197509e0fa9025bd7a986b..11d1b7c093a935ec976c6fd5566733a8
          if (mWindowAndroid != null) {
              mWindowAndroid.getOcclusionSupplier().removeObserver(mOcclusionCallback);
          }
-@@ -1969,6 +1970,11 @@ class TabImpl implements Tab, TabInternal {
+@@ -1969,6 +1969,11 @@ class TabImpl implements Tab, TabInternal {
          if (webContents != null) {
              assert mWindowAndroid != null;
              webContents.setTopLevelNativeWindow(mWindowAndroid);
@@ -450,20 +449,18 @@ index a1f03bcaed2de3da94197509e0fa9025bd7a986b..11d1b7c093a935ec976c6fd5566733a8
          }
  
          if (windowAndroid != null) {
-@@ -3356,9 +3362,10 @@ class TabImpl implements Tab, TabInternal {
+@@ -3356,9 +3361,5 @@ class TabImpl implements Tab, TabInternal {
  
          // Explicit per-tab choices take precedence over the domain default
          // when loading another URL or restoring the tab's persisted state.
-+        int effectiveUserAgent = getEffectiveUserAgent();
-         boolean shouldRequestDesktopSite =
+-        boolean shouldRequestDesktopSite =
 -                mUserAgent == TabUserAgent.DESKTOP
 -                || (mUserAgent != TabUserAgent.MOBILE
-+                effectiveUserAgent == TabUserAgent.DESKTOP
-+                || (effectiveUserAgent != TabUserAgent.MOBILE
-                         && DesktopSiteUtils.shouldOverrideDesktopSite(
-                                 mProfile, url, getContext()));
+-                        && DesktopSiteUtils.shouldOverrideDesktopSite(
+-                                mProfile, url, getContext()));
++        boolean shouldRequestDesktopSite = TabUtils.shouldUseDesktopUserAgent(this, url);
  
-@@ -3375,6 +3382,11 @@ class TabImpl implements Tab, TabInternal {
+@@ -3375,6 +3376,11 @@ class TabImpl implements Tab, TabInternal {
          return userAgentOverrideOption;
      }
  
@@ -487,7 +484,13 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
  import org.chromium.chrome.browser.tab_ui.TabCardThemeUtil;
  import org.chromium.chrome.browser.tasks.tab_management.TabUiThemeProvider;
  import org.chromium.components.browser_ui.styles.SemanticColorUtils;
-@@ -116,6 +117,22 @@ public class TabUtils {
+@@ -40,4 +41,5 @@
+ import org.chromium.ui.display.DisplayAndroidManager;
+ import org.chromium.ui.display.DisplayUtil;
++import org.chromium.url.GURL;
+ 
+ /** Collection of utility methods that operates on Tab. */
+@@ -116,6 +118,40 @@ public class TabUtils {
          switchUserAgent(tab, switchToDesktop, /* explicitSelection= */ true);
      }
  
@@ -507,10 +510,28 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
 +        return tab.getUserAgent();
 +    }
 +
++    static boolean shouldUseDesktopUserAgent(Tab tab, @Nullable GURL url) {
++        int mode = getEffectiveUserAgent(tab);
++        return mode == TabUserAgent.DESKTOP
++                || (mode != TabUserAgent.MOBILE
++                        && DesktopSiteUtils.shouldOverrideDesktopSite(
++                                tab.getProfile(), url, tab.getContext()));
++    }
++
++    public static void reconcileWebAppUserAgent(Tab tab) {
++        WebContents contents = tab.getWebContents();
++        if (contents == null || contents.isDestroyed() || tab.isClosing() || tab.isDestroyed()) {
++            return;
++        }
++        GURL url = contents.getLastCommittedUrl();
++        if (GURL.isEmptyOrInvalid(url)) return;
++        switchUserAgent(tab, shouldUseDesktopUserAgent(tab, url), /* explicitSelection= */ false);
++    }
++
      public static void resetUserAgent(Tab tab) {
          tab.setUserAgent(TabUserAgent.DEFAULT);
          boolean desktop = DesktopSiteUtils.shouldOverrideDesktopSite(
-@@ -129,11 +146,11 @@ public class TabUtils {
+@@ -129,11 +165,11 @@ public class TabUtils {
          if (explicitSelection) {
              // Keep a manual choice scoped to this tab, not the site's rule.
              tab.setUserAgent(switchToDesktop ? TabUserAgent.DESKTOP : TabUserAgent.MOBILE);
@@ -525,10 +546,19 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
              // the pinned mobile choice, even when an automatic caller supplies
              // the opposite mode after a redirect/reload.
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
-index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a49666579f0c0 100644
+index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..b2111240d3d69246ab34fd1741e2fd1d23388832 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
-@@ -28,16 +28,66 @@ import org.chromium.chrome.browser.browserservices.intents.WebappConstants;
+@@ -18,6 +18,8 @@
+ import org.chromium.base.IntentUtils;
+ import org.chromium.base.ResettersForTesting;
+ import org.chromium.base.metrics.RecordUserAction;
++import org.chromium.base.task.PostTask;
++import org.chromium.base.task.TaskTraits;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
+@@ -28,15 +30,161 @@
  import org.chromium.chrome.browser.browserservices.intents.WebappInfo;
  import org.chromium.chrome.browser.browserservices.intents.WebappIntentUtils;
  import org.chromium.chrome.browser.customtabs.BaseCustomTabActivity;
@@ -537,8 +567,13 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
 +import org.chromium.chrome.browser.night_mode.ThemeType;
 +import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
 +import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabObserver;
 +import org.chromium.chrome.browser.tab.TabUserAgent;
++import org.chromium.chrome.browser.tab.TabUtils;
  import org.chromium.components.browser_ui.util.motion.MotionEventInfo;
++import org.chromium.content_public.browser.NavigationHandle;
++import org.chromium.content_public.browser.WebContents;
++import org.chromium.ui.base.WindowAndroid;
  import org.chromium.ui.util.ColorUtils;
  
  /** Displays a webapp in a nearly UI-less Chrome (InfoBars still appear). */
@@ -550,6 +585,8 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
  
      private static @Nullable BrowserServicesIntentDataProvider sIntentDataProviderForTesting;
  
++    private final AppearanceNavigationObserver mAppearanceNavigationObserver =
++            new AppearanceNavigationObserver();
 +    private @Nullable String mAppearanceAppId;
 +    private ArgonPwaAppearance.Selection mAppearance = ArgonPwaAppearance.INHERITED;
 +
@@ -581,22 +618,110 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
 +    @Override
 +    public void onResumeWithNative() {
 +        super.onResumeWithNative();
-+        ArgonPwaAppearance.Selection appearance = ArgonPwaAppearance.resolve(mAppearanceAppId);
-+        if (appearance.theme() != mAppearance.theme()) {
-+            recreate();
++        updateAppearance();
++    }
++
++    @Override
++    public void onPauseWithNative() {
++        mAppearanceNavigationObserver.stopObserving();
++        super.onPauseWithNative();
++    }
++
++    @Override
++    protected void onDestroyInternal() {
++        mAppearanceNavigationObserver.stopObserving();
++        super.onDestroyInternal();
++    }
++
++    private void updateAppearance() {
++        if (isFinishing() || isDestroyed()) {
++            mAppearanceNavigationObserver.stopObserving();
 +            return;
 +        }
-+        if (appearance.siteVersion() != mAppearance.siteVersion()) {
-+            mAppearance = appearance;
-+            Tab tab = getActivityTab();
-+            if (tab != null && !tab.getUrl().isEmpty()) tab.reload();
++        ArgonPwaAppearance.Selection appearance = ArgonPwaAppearance.resolve(mAppearanceAppId);
++        // A newly installed app can reuse an already loaded browser tab.
++        boolean reconcileUserAgent =
++                appearance.siteVersion() != TabUserAgent.DEFAULT
++                        || appearance.siteVersion() != mAppearance.siteVersion();
++        boolean themeChanged = appearance.theme() != mAppearance.theme();
++        Tab tab = getActivityTab();
++        if (tab != null && (tab.isClosing() || tab.isDestroyed() || tab.isDetachedFromActivity())) {
++            tab = null;
++        }
++        if (tab != null && (reconcileUserAgent || themeChanged)) {
++            WebContents contents = tab.getWebContents();
++            // A UA reload or an activity recreation can replace a pending primary navigation.
++            if (contents != null
++                    && !contents.isDestroyed()
++                    && contents.hasUncommittedNavigationInPrimaryMainFrame()) {
++                mAppearanceNavigationObserver.observe(tab);
++                return;
++            }
++        }
++        mAppearanceNavigationObserver.stopObserving();
++        if (tab != null && reconcileUserAgent) TabUtils.reconcileWebAppUserAgent(tab);
++        if (themeChanged) {
++            onNightModeStateChanged();
++            return;
++        }
++        mAppearance = appearance;
++    }
++
++    private final class AppearanceNavigationObserver implements TabObserver {
++        private @Nullable Tab mTab;
++
++        void observe(Tab tab) {
++            if (mTab == tab) return;
++            stopObserving();
++            mTab = tab;
++            tab.addObserver(this);
++        }
++
++        void stopObserving() {
++            Tab tab = mTab;
++            if (tab == null) return;
++            mTab = null;
++            tab.removeObserver(this);
++        }
++
++        private void postUpdate(Tab tab) {
++            // Wait for Chromium to finish updating the current entry and clear its request.
++            PostTask.postTask(
++                    TaskTraits.UI_DEFAULT,
++                    () -> {
++                        if (mTab == tab) updateAppearance();
++                    });
++        }
++
++        @Override
++        public void onDidFinishNavigationInPrimaryMainFrame(Tab tab, NavigationHandle navigation) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onLoadStopped(Tab tab, boolean toDifferentDocument) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onContentChanged(Tab tab) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onActivityAttachmentChanged(Tab tab, @Nullable WindowAndroid window) {
++            if (window != getWindowAndroid()) stopObserving();
++        }
++
++        @Override
++        public void onDestroyed(Tab tab) {
++            stopObserving();
 +        }
 +    }
 +
      @Override
      protected @Nullable BrowserServicesIntentDataProvider buildIntentDataProvider(
-             Intent intent, @CustomTabsIntent.ColorScheme int colorScheme) {
-@@ -95,6 +145,17 @@ public class WebappActivity extends BaseCustomTabActivity {
+@@ -95,6 +243,17 @@
              boolean fromMenu,
              @Nullable Bundle menuItemData,
              @Nullable MotionEventInfo triggeringMotion) {
@@ -614,7 +739,7 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
          // Disable creating bookmark.
          if (id == R.id.bookmark_this_page_id) {
              return true;
-@@ -122,7 +183,9 @@ public class WebappActivity extends BaseCustomTabActivity {
+@@ -122,7 +281,9 @@
              if (webappInfo != null && intentDataProvider.getWebappExtras() != null) {
                  int backgroundColor =
                          ColorUtils.getOpaqueColor(webappInfo.backgroundColorFallbackToDefault());
@@ -646,14 +771,20 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappR
 index dd9fc7b2c2d28b4ecbbbcc9e4cadcba03634fd7e..ba1352f70e2b7dfe7739a187873ba6f17e06d2ac 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
-@@ -697,6 +697,12 @@ public class WebappRegistry {
+@@ -697,6 +697,18 @@ public class WebappRegistry {
          return null;
      }
  
-+    /** Returns a snapshot of the registered web apps. */
-+    List<WebappDataStorage> getStoragesForSettings() {
-+        ThreadUtils.assertOnUiThread();
-+        return List.copyOf(mStorages.values());
++    /** Reads the persisted registry, which can be populated before the startup cache is warm. */
++    List<WebappDataStorage> readStoragesForSettings() {
++        List<WebappDataStorage> storages = new ArrayList<>();
++        Set<String> ids = mPreferences.getStringSet(KEY_WEBAPP_SET, Collections.emptySet());
++        for (String id : ids) {
++            if (!TextUtils.isEmpty(id)) {
++                storages.add(WebappDataStorage.open(id));
++            }
++        }
++        return storages;
 +    }
 +
      /** Returns the list of web app IDs which are written to SharedPreferences. */
@@ -1114,51 +1245,3 @@ index 53659a6139fed12de13c6d58c7fb9044986b5b40..53a9779cca16b9347c0066fd1dbb89e9
  static bool JNI_WebsitePreferenceBridge_IsContentSettingGlobal(
      JNIEnv* env,
      const JavaRef<jobject>& jbrowser_context_handle,
-diff --git a/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc b/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
-index 9f889da1ec09c22f92ccb7e661304cc8434ea99e..f3bcbf46ccce7a534d622ead1c542c5f2929a5c1 100644
---- a/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
-+++ b/third_party/blink/renderer/core/css/properties/longhands/longhands_custom.cc
-@@ -2680,11 +2680,11 @@ void ApplyColorSchemeValue(StyleResolverState& state,
-   }
- 
-   state.StyleBuilder().SetColorScheme(std::move(color_schemes));
-+  state.StyleBuilder().SetAmoledDarkBackgrounds(
-+      document.GetStyleEngine().GetAmoledDarkBackgroundsEnabled());
-   state.StyleBuilder().SetUsedColorScheme(
-       flags, document.GetStyleEngine().GetPreferredColorScheme(),
-       document.GetStyleEngine().GetForceDarkModeEnabled());
--  state.StyleBuilder().SetAmoledDarkBackgrounds(
--      document.GetStyleEngine().GetAmoledDarkBackgroundsEnabled());
- 
-   if (flags & static_cast<ColorSchemeFlags>(ColorSchemeFlag::kDark)) {
-     // Record kColorSchemeDarkSupportedOnRoot if dark is present (though dark
-diff --git a/third_party/blink/renderer/core/css/resolver/style_resolver.cc b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
-index 27a29c745b1cf80f1eefbb3ac056570f4ebfd848..d11786872fbc5d4a853ef143279cbc5e3f6eaf8f 100644
---- a/third_party/blink/renderer/core/css/resolver/style_resolver.cc
-+++ b/third_party/blink/renderer/core/css/resolver/style_resolver.cc
-@@ -2621,10 +2621,10 @@ ComputedStyleBuilder StyleResolver::InitialStyleBuilderForElement() const {
-   builder.SetTapHighlightColor(
-       ComputedStyleInitialValues::InitialTapHighlightColor());
- 
-+  builder.SetAmoledDarkBackgrounds(engine.GetAmoledDarkBackgroundsEnabled());
-   builder.SetUsedColorScheme(engine.GetPageColorSchemes(),
-                              engine.GetPreferredColorScheme(),
-                              engine.GetForceDarkModeEnabled());
--  builder.SetAmoledDarkBackgrounds(engine.GetAmoledDarkBackgroundsEnabled());
- 
-   FontDescription document_font_description = builder.GetFontDescription();
-   document_font_description.SetLocale(
-diff --git a/third_party/blink/renderer/core/style/computed_style.cc b/third_party/blink/renderer/core/style/computed_style.cc
-index f7d508bf02d075fc709871ae56d717ddc4720d1b..cfe41c8e08cfdaf46b43795cb9821fcddd1a4399 100644
---- a/third_party/blink/renderer/core/style/computed_style.cc
-+++ b/third_party/blink/renderer/core/style/computed_style.cc
-@@ -3267,7 +3267,8 @@ void ComputedStyleBuilder::SetUsedColorScheme(
-       (has_dark && !has_light) ||
-       // Dark scheme because we have a dark color-scheme override for forced
-       // darkening and no 'only' which opts out.
--      (force_dark && !has_only) ||
-+      // The user can explicitly request AMOLED darkening for light-only sites.
-+      (force_dark && (!has_only || (!has_dark && AmoledDarkBackgrounds()))) ||
-       // Typically, forced darkening should be used with a dark preferred
-       // color-scheme. This is to support the FORCE_DARK_ONLY behavior from
-       // WebView where this combination is passed to the renderer.

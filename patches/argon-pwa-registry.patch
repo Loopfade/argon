@@ -1,0 +1,154 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ShortcutHelper.java b/chrome/android/java/src/org/chromium/chrome/browser/ShortcutHelper.java
+index 153d6f5..67eab5f 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ShortcutHelper.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ShortcutHelper.java
+@@ -137,6 +137,7 @@ public class ShortcutHelper {
+ 
+             @Override
+             protected void onPostExecute(final Intent resultIntent) {
++                boolean launcherManaged = WebappsUtils.isRequestPinShortcutSupported();
+                 sDelegate.addShortcutToHomescreen(
+                         id, userTitle, icon, isIconAdaptive, resultIntent);
+ 
+@@ -145,6 +146,9 @@ public class ShortcutHelper {
+                         .register(
+                                 id,
+                                 storage -> {
++                                    if (launcherManaged) {
++                                        storage.markLauncherManagedShortcut();
++                                    }
+                                     BrowserServicesIntentDataProvider intentDataProvider =
+                                             WebappIntentDataProviderFactory.create(resultIntent);
+                                     assert intentDataProvider != null;
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
+index fc814af..4faaf11 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappDataStorage.java
+@@ -55,6 +55,7 @@ public class WebappDataStorage {
+     static final String KEY_SCOPE = "scope";
+     static final String KEY_ICON = "icon";
+     static final String KEY_NAME = "name";
++    private static final String KEY_LAUNCHER_MANAGED_SHORTCUT = "argon_launcher_managed_shortcut";
+     static final String KEY_SHORT_NAME = "short_name";
+     static final String KEY_DISPLAY_MODE = "display_mode";
+     static final String KEY_ORIENTATION = "orientation";
+@@ -371,6 +372,18 @@ public class WebappDataStorage {
+         mPreferences.edit().putInt(KEY_SOURCE, source).apply();
+     }
+ 
++    /** Returns whether the shortcut was created or observed through ShortcutManager. */
++    boolean isLauncherManagedShortcut() {
++        return mPreferences.getBoolean(KEY_LAUNCHER_MANAGED_SHORTCUT, false);
++    }
++
++    /** Keeps Android's pin state authoritative for this shortcut across restarts. */
++    public void markLauncherManagedShortcut() {
++        if (!isLauncherManagedShortcut()) {
++            mPreferences.edit().putBoolean(KEY_LAUNCHER_MANAGED_SHORTCUT, true).apply();
++        }
++    }
++
+     /** Returns the id stored in this object. */
+     public String getId() {
+         return mId;
+diff --git a/chrome/android/webapk/libs/client/src/org/chromium/webapk/lib/client/WebApkIdentityServiceClient.java b/chrome/android/webapk/libs/client/src/org/chromium/webapk/lib/client/WebApkIdentityServiceClient.java
+index 590b6b4..3c9d624 100644
+--- a/chrome/android/webapk/libs/client/src/org/chromium/webapk/lib/client/WebApkIdentityServiceClient.java
++++ b/chrome/android/webapk/libs/client/src/org/chromium/webapk/lib/client/WebApkIdentityServiceClient.java
+@@ -4,7 +4,10 @@
+ 
+ package org.chromium.webapk.lib.client;
+ 
++import android.content.ComponentName;
+ import android.content.Context;
++import android.content.Intent;
++import android.content.ServiceConnection;
+ import android.content.pm.ApplicationInfo;
+ import android.content.pm.PackageManager;
+ import android.os.Bundle;
+@@ -13,6 +16,8 @@ import android.os.RemoteException;
+ import android.text.TextUtils;
+ import android.util.Log;
+ 
++import org.chromium.base.ThreadUtils;
++import org.chromium.base.task.PostTask;
+ import org.chromium.base.task.TaskTraits;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+@@ -113,6 +118,76 @@ public class WebApkIdentityServiceClient {
+         mConnectionManager.connect(browserContext, webApkPackageName, connectionCallback);
+     }
+ 
++    /** Queries one installed WebAPK without keeping its process bound after the reply. */
++    public static void checkBrowserBacksWebApkOnce(
++            Context appContext, String webApkPackage, CheckBrowserBacksWebApkCallback callback) {
++        ThreadUtils.assertOnUiThread();
++        Intent intent = new Intent(ACTION_WEBAPK_IDENTITY_SERVICE).setPackage(webApkPackage);
++
++        class Query implements ServiceConnection {
++            private boolean mFinished;
++
++            void start() {
++                try {
++                    if (appContext.bindService(
++                            intent, this, Context.BIND_AUTO_CREATE | Context.BIND_WAIVE_PRIORITY)) {
++                        PostTask.postDelayedTask(TaskTraits.UI_DEFAULT, () -> finish(null), 3000);
++                        return;
++                    }
++                } catch (SecurityException e) {
++                    Log.w(TAG, "Could not bind to the WebAPK Identity service.");
++                }
++                finish(null);
++            }
++
++            @Override
++            public void onServiceConnected(ComponentName name, IBinder binder) {
++                if (mFinished) return;
++                PostTask.postTask(
++                        TaskTraits.USER_VISIBLE_MAY_BLOCK,
++                        () -> {
++                            String host = null;
++                            try {
++                                host = IIdentityService.Stub.asInterface(binder)
++                                        .getRuntimeHostBrowserPackageName();
++                            } catch (RemoteException e) {
++                                Log.w(TAG, "Failed to get runtime host from the Identity service.");
++                            }
++                            String resolvedHost = host;
++                            PostTask.postTask(TaskTraits.UI_DEFAULT, () -> finish(resolvedHost));
++                        });
++            }
++
++            @Override
++            public void onServiceDisconnected(ComponentName name) {
++                finish(null);
++            }
++
++            @Override
++            public void onNullBinding(ComponentName name) {
++                finish(null);
++            }
++
++            @Override
++            public void onBindingDied(ComponentName name) {
++                finish(null);
++            }
++
++            private void finish(@Nullable String host) {
++                if (mFinished) return;
++                mFinished = true;
++                try {
++                    appContext.unbindService(this);
++                } catch (IllegalArgumentException e) {
++                    // A failed bind may not have registered this connection.
++                }
++                onGotWebApkRuntimeHost(appContext.getPackageName(), host, callback);
++            }
++        }
++
++        new Query().start();
++    }
++
+     /**
+      * Called after fetching the WebAPK's backing browser.
+      *

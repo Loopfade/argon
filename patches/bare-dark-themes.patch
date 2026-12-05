@@ -693,7 +693,32 @@ index bda8d2b..0024752 100644
 diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/RadioButtonGroupThemePreference.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/RadioButtonGroupThemePreference.java
 --- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/RadioButtonGroupThemePreference.java
 +++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/settings/RadioButtonGroupThemePreference.java
-@@ -91,12 +91,15 @@
+@@ -46,6 +46,7 @@
+     // Additional view that darkens website contents.
+     private @MonotonicNonNull LinearLayout mCheckboxContainer;
+     private boolean mDarkenWebsitesEnabled;
++    private boolean mAmoledWhenSystemDark;
+     private @MonotonicNonNull CheckBox mCheckBox;
+ 
+     public RadioButtonGroupThemePreference(Context context, AttributeSet attrs) {
+@@ -64,6 +65,16 @@
+     public void initialize(@ThemeType int setting, boolean darkenWebsitesEnabled) {
+         mSetting = setting;
+         mDarkenWebsitesEnabled = darkenWebsitesEnabled;
++    }
++
++    static boolean usesAmoledTheme(@ThemeType int theme, boolean amoledWhenSystemDark) {
++        return theme == ThemeType.DARK_AMOLED
++                || (theme == ThemeType.SYSTEM_DEFAULT && amoledWhenSystemDark);
++    }
++
++    void setAmoledWhenSystemDark(boolean enabled) {
++        mAmoledWhenSystemDark = enabled;
++        if (mSettingRadioButton != null) positionCheckbox();
+     }
+ 
+     @EnsuresNonNull({"mSettingRadioButton", "mGroup", "mCheckboxContainer", "mCheckBox"})
+@@ -91,12 +102,15 @@
  
          mCheckBox.setChecked(mDarkenWebsitesEnabled);
  
@@ -710,14 +735,12 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
  
          final Context context = getContext();
          for (int theme = 0; theme < mButtons.size(); theme++) {
-@@ -113,7 +116,9 @@
+@@ -113,7 +127,7 @@
          assertBound();
          if (ChromeFeatureList.isEnabled(
                  ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)) {
 -            if (mSetting == ThemeType.SYSTEM_DEFAULT || mSetting == ThemeType.DARK) {
-+            if (mSetting == ThemeType.SYSTEM_DEFAULT
-+                    || mSetting == ThemeType.DARK
-+                    || mSetting == ThemeType.DARK_AMOLED) {
++            if (mSetting != ThemeType.LIGHT && !usesAmoledTheme(mSetting, mAmoledWhenSystemDark)) {
                  mGroup.attachAccessoryView(mCheckboxContainer, mSettingRadioButton);
                  mCheckboxContainer.setVisibility(View.VISIBLE);
              } else {
@@ -760,10 +783,14 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
  
      private boolean mWebContentsDarkModeEnabled;
  
-@@ -48,6 +57,40 @@
+@@ -46,8 +55,48 @@
+                 (RadioButtonGroupThemePreference) findPreference(PREF_UI_THEME_PREF);
+         mWebContentsDarkModeEnabled =
                  WebContentsDarkModeController.isGlobalUserSettingsEnabled(getProfile());
-         radioButtonGroupThemePreference.initialize(
-                 NightModeUtils.getThemeSetting(), mWebContentsDarkModeEnabled);
+-        radioButtonGroupThemePreference.initialize(
+-                NightModeUtils.getThemeSetting(), mWebContentsDarkModeEnabled);
++        @ThemeType int currentTheme = NightModeUtils.getThemeSetting();
++        radioButtonGroupThemePreference.initialize(currentTheme, mWebContentsDarkModeEnabled);
 +
 +        // Argon (from Bare): the deeper background treatment for sites the browser darkens
 +        // itself. It only means anything while the darken setting above is on, so it follows
@@ -791,17 +818,23 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
 +        var sharedPreferencesManager = ChromeSharedPreferences.getInstance();
 +        amoledWhenSystemDark.setChecked(
 +                sharedPreferencesManager.readBoolean(ARGON_AMOLED_WHEN_SYSTEM_DARK, false));
-+        amoledWhenSystemDark.setVisible(NightModeUtils.getThemeSetting() == ThemeType.SYSTEM_DEFAULT);
++        amoledWhenSystemDark.setVisible(currentTheme == ThemeType.SYSTEM_DEFAULT);
++        radioButtonGroupThemePreference.setAmoledWhenSystemDark(amoledWhenSystemDark.isChecked());
++        amoledBackgrounds.setVisible(
++                !RadioButtonGroupThemePreference.usesAmoledTheme(
++                        currentTheme, amoledWhenSystemDark.isChecked()));
 +        amoledWhenSystemDark.setOnPreferenceChangeListener(
 +                (preference, newValue) -> {
-+                    sharedPreferencesManager.writeBoolean(
-+                            ARGON_AMOLED_WHEN_SYSTEM_DARK, (boolean) newValue);
++                    boolean enabled = (boolean) newValue;
++                    sharedPreferencesManager.writeBoolean(ARGON_AMOLED_WHEN_SYSTEM_DARK, enabled);
++                    radioButtonGroupThemePreference.setAmoledWhenSystemDark(enabled);
++                    amoledBackgrounds.setVisible(!enabled);
 +                    return true;
 +                });
  
          radioButtonGroupThemePreference.setOnPreferenceChangeListener(
                  (preference, newValue) -> {
-@@ -59,9 +102,12 @@
+@@ -59,9 +108,15 @@
                                      radioButtonGroupThemePreference.isDarkenWebsitesEnabled();
                              WebContentsDarkModeController.setGlobalUserSettings(
                                      getProfile(), mWebContentsDarkModeEnabled);
@@ -809,13 +842,16 @@ diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/b
                          }
                      }
 -                    NightModeUtils.setThemeSetting((int) newValue);
-+                    int theme = (int) newValue;
++                    @ThemeType int theme = (int) newValue;
 +                    amoledWhenSystemDark.setVisible(theme == ThemeType.SYSTEM_DEFAULT);
++                    amoledBackgrounds.setVisible(
++                            !RadioButtonGroupThemePreference.usesAmoledTheme(
++                                    theme, amoledWhenSystemDark.isChecked()));
 +                    NightModeUtils.setThemeSetting(theme);
                      return true;
                  });
  
-@@ -127,6 +173,16 @@
+@@ -127,6 +182,16 @@
                              PREF_UI_THEME_PREF,
                              2,
                              darkTitle,
