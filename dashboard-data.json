@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-05T04:45:28Z",
+  "generated_at": "2026-12-05T05:16:40Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-05T04:44:43Z",
         "completed_at": null,
-        "duration_ms": 45000,
-        "runner_ms": 39000
+        "duration_ms": 1917000,
+        "runner_ms": 1911000
       },
       "jobs": [
         {
@@ -296,18 +296,18 @@
             },
             {
               "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 9,
               "started_at": "2026-12-05T04:45:34Z",
-              "completed_at": null
+              "completed_at": "2026-12-05T04:47:28Z"
             },
             {
               "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
-              "status": "pending",
+              "status": "in_progress",
               "conclusion": null,
               "number": 10,
-              "started_at": null,
+              "started_at": "2026-12-05T04:47:28Z",
               "completed_at": null
             },
             {
@@ -331,6 +331,14 @@
               "status": "pending",
               "conclusion": null,
               "number": 13,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+              "status": "pending",
+              "conclusion": null,
+              "number": 23,
               "started_at": null,
               "completed_at": null
             },
@@ -437,18 +445,18 @@
                 },
                 {
                   "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 9,
                   "started_at": "2026-12-05T04:45:34Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-05T04:47:28Z"
                 },
                 {
                   "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 10,
-                  "started_at": null,
+                  "started_at": "2026-12-05T04:47:28Z",
                   "completed_at": null
                 },
                 {
@@ -472,6 +480,14 @@
                   "status": "pending",
                   "conclusion": null,
                   "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 23,
                   "started_at": null,
                   "completed_at": null
                 },
@@ -678,18 +694,18 @@
                 },
                 {
                   "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 9,
                   "started_at": "2026-12-05T04:45:34Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-05T04:47:28Z"
                 },
                 {
                   "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 10,
-                  "started_at": null,
+                  "started_at": "2026-12-05T04:47:28Z",
                   "completed_at": null
                 },
                 {
@@ -713,6 +729,14 @@
                   "status": "pending",
                   "conclusion": null,
                   "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 23,
                   "started_at": null,
                   "completed_at": null
                 },
@@ -106919,8 +106943,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-05T04:44:43Z",
     "completed_at": null,
-    "duration_ms": 45000,
-    "runner_ms": 39000
+    "duration_ms": 1917000,
+    "runner_ms": 1911000
   },
   "runs": [
     {
@@ -106940,8 +106964,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-05T04:44:43Z",
       "completed_at": null,
-      "duration_ms": 45000,
-      "runner_ms": 39000
+      "duration_ms": 1917000,
+      "runner_ms": 1911000
     },
     {
       "id": 46594414045,
