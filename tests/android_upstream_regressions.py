@@ -16,6 +16,7 @@ BASE_CUSTOM_TAB = CHROME_JAVA / "customtabs/BaseCustomTabActivity.java"
 WEBAPP_SPLASH = CHROME_JAVA / "browserservices/ui/splashscreen/webapps/WebappSplashController.java"
 APPEARANCE_SETTINGS = CHROME_JAVA / "appearance/settings/AppearanceSettingsFragment.java"
 MULTI_WINDOW_UTILS = CHROME_JAVA / "multiwindow/MultiWindowUtils.java"
+MULTI_INSTANCE_MANAGER = CHROME_JAVA / "multiwindow/MultiInstanceManagerApi31.java"
 EXTENSION_SERVICE = Path("chrome/browser/extensions/extension_service.cc")
 EXTENSION_REGISTRAR = Path("extensions/browser/extension_registrar.cc")
 UNPACKED_INSTALLER = Path("extensions/browser/unpacked_installer.cc")
@@ -36,10 +37,14 @@ def verify_upstream(src):
         "    public static int getInstanceIdForViewIntent()",
         "    public static int getLastAccessedWindowId()",
         "static int getLastAccessedWindowIdExcludingSelf(",
+        "    public static boolean canSwitchFromIncognitoWindow(",
         "static int getLastRegularWindowForIncognitoSwitch(",
         "    private static Set<Integer> getUsableRegularWindows(",
         "    static boolean isRestorableInstance(",
         "    private static int getLastAccessedWindowIdInternal(",
+    )
+    incognito_switch = methods(
+        src, MULTI_INSTANCE_MANAGER, "        if (id == R.id.incognito_toggle_menu_id) {",
     )
     status_bar_method = methods(src, STATUS_BAR_PROVIDER, "    int getBaseStatusBarColor(")
     dark_bar_color = methods(
@@ -94,6 +99,7 @@ def verify_upstream(src):
             .replace("/* SPLASH_VIEW */", splash_view)
             .replace("/* NAVIGATION_BAR_METHODS */", navigation_bar_methods)
             .replace("/* WINDOW_METHODS */", window_methods)
+            .replace("/* INCOGNITO_SWITCH */", incognito_switch)
             .replace("/* SWIPE_METHOD */", swipe_method)
         )
         subprocess.run(["java", "-ea", str(java)], check=True)

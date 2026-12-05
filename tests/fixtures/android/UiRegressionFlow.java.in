@@ -197,6 +197,7 @@ public class UiRegressionFlow {
         private static final int INVALID_WINDOW_ID = -1;
         private static final Integer sLastAccessedWindowIdForTesting = null;
         private static boolean multiInstanceEnabled = true;
+        private static int instanceLimit = 5;
         private static Map<Integer, Long> useTimes;
         private static Set<Integer> closedIds;
         private static Set<Integer> liveTasks;
@@ -221,6 +222,9 @@ public class UiRegressionFlow {
             // Archived legacy windows with regular tabs are restorable. A live legacy
             // window displaying private tabs, a deleted window and an empty one are skipped.
             assert getLastRegularWindowForIncognitoSwitch(1) == 2;
+            instanceLimit = liveTasks.size();
+            assert getLastRegularWindowForIncognitoSwitch(1) == 4;
+            instanceLimit = 5;
             assert getLastAccessedWindowId() == 7;
             assert getInstanceIdForViewIntent() == 7;
             liveTasks = Set.of(1, 4, 5);
@@ -238,6 +242,45 @@ public class UiRegressionFlow {
                     == INVALID_WINDOW_ID;
             multiInstanceEnabled = false;
             assert getInstanceIdForViewIntent() == INVALID_WINDOW_ID;
+            multiInstanceEnabled = true;
+        }
+
+        private static void verifyIncognitoSwitch() {
+            var selector = new TabModelSelector();
+            selector.regularTabs = 1;
+            var mixed = new ChromeTabbedActivity(SupportedProfileType.MIXED, selector);
+            var action = new IncognitoSwitch(mixed);
+
+            assert canSwitchFromIncognitoWindow(mixed);
+            action.incognitoForced = true;
+            assert !action.handleMenuOrKeyboardAction(R.id.incognito_toggle_menu_id);
+            assert selector.isIncognitoSelected();
+
+            action.incognitoForced = false;
+            assert action.handleMenuOrKeyboardAction(R.id.incognito_toggle_menu_id);
+            assert !selector.isIncognitoSelected() && selector.regularTabs == 1;
+            assert !canSwitchFromIncognitoWindow(mixed);
+            assert action.openedWindow == INVALID_WINDOW_ID && !action.createdWindow;
+
+            selector.selectModel(true);
+            selector.regularTabs = 0;
+            assert action.handleMenuOrKeyboardAction(R.id.incognito_toggle_menu_id);
+            assert !selector.isIncognitoSelected() && selector.regularTabs == 1;
+            assert action.openedWindow == INVALID_WINDOW_ID && !action.createdWindow;
+
+            assert !canSwitchFromIncognitoWindow(
+                    new ChromeTabbedActivity(SupportedProfileType.MIXED, null));
+            assert !canSwitchFromIncognitoWindow(
+                    new ChromeTabbedActivity(SupportedProfileType.REGULAR, selector));
+
+            var offTheRecord = new ChromeTabbedActivity(
+                    SupportedProfileType.OFF_THE_RECORD, new TabModelSelector());
+            action = new IncognitoSwitch(offTheRecord);
+            closedIds = Set.of(2, 3, 5);
+            instanceLimit = liveTasks.size();
+            assert action.handleMenuOrKeyboardAction(R.id.incognito_toggle_menu_id);
+            assert action.openedWindow == 4 && !action.createdWindow;
+            assert offTheRecord.getTabModelSelector().isIncognitoSelected();
         }
 
         private static boolean isMultiInstanceApi31Enabled() {
@@ -256,6 +299,14 @@ public class UiRegressionFlow {
 
         private static Set<Integer> getAllAppTaskIds(Context context) {
             return liveTasks;
+        }
+
+        private static boolean isWithinInstanceLimit(Set<Integer> appTaskIds) {
+            return appTaskIds.size() < instanceLimit;
+        }
+
+        private static void showInstanceCreationLimitToast(Context context) {
+            throw new AssertionError("Unexpected attempt to create a window at the limit");
         }
 
         private static SparseIntArray getWindowIdsOfRunningTabbedActivities() {
@@ -293,7 +344,99 @@ public class UiRegressionFlow {
         }
     }
 
-    private static final class Context {
+    private static final class IncognitoSwitch {
+        private static final int INVALID_WINDOW_ID = MultiWindowUtils.INVALID_WINDOW_ID;
+        private final Context mActivity;
+        private final int mInstanceId = 1;
+        private boolean incognitoForced;
+        private int openedWindow = INVALID_WINDOW_ID;
+        private boolean createdWindow;
+
+        IncognitoSwitch(Context activity) {
+            mActivity = activity;
+        }
+
+        boolean handleMenuOrKeyboardAction(int id) {
+            /* INCOGNITO_SWITCH */
+            return false;
+        }
+
+        private boolean getProfile() {
+            return incognitoForced;
+        }
+
+        private void openWindow(int id, int source) {
+            openedWindow = id;
+        }
+
+        private void openNewWindow(boolean incognito) {
+            createdWindow = true;
+        }
+    }
+
+    private static final class IncognitoUtils {
+        static boolean isIncognitoModeForced(boolean profile) {
+            return profile;
+        }
+    }
+
+    private static final class TabModelSelector {
+        private boolean incognitoSelected = true;
+        private int regularTabs;
+
+        boolean isIncognitoSelected() {
+            return incognitoSelected;
+        }
+
+        void selectModel(boolean incognito) {
+            incognitoSelected = incognito;
+        }
+
+        TabModel getCurrentModel() {
+            return () -> incognitoSelected ? 1 : regularTabs;
+        }
+    }
+
+    private interface TabModel {
+        int getCount();
+    }
+
+    private interface TabCreator {
+        void launchNtp(int launchType);
+    }
+
+    private static final class ChromeTabbedActivity extends Context {
+        private final int profileType;
+        private final TabModelSelector selector;
+
+        ChromeTabbedActivity(int profileType, TabModelSelector selector) {
+            this.profileType = profileType;
+            this.selector = selector;
+        }
+
+        boolean isIncognitoWindow() {
+            return profileType == SupportedProfileType.OFF_THE_RECORD;
+        }
+
+        int getSupportedProfileType() {
+            return profileType;
+        }
+
+        Supplier<TabModelSelector> getTabModelSelectorSupplier() {
+            return () -> selector;
+        }
+
+        TabModelSelector getTabModelSelector() {
+            return selector;
+        }
+
+        TabCreator getTabCreator(boolean incognito) {
+            assert !incognito;
+            return launchType -> selector.regularTabs++;
+        }
+    }
+
+    private static class Context {
         int getColor(int id) {
             return id;
         }
@@ -303,12 +446,25 @@ public class UiRegressionFlow {
         static Context getApplicationContext() {
             return new Context();
         }
+
+        static Context activityFromContext(Context context) {
+            return context;
+        }
     }
 
     private @interface SupportedProfileType {
         int UNSET = 0;
         int REGULAR = 1;
         int OFF_THE_RECORD = 2;
+        int MIXED = 3;
+    }
+
+    private static final class TabLaunchType {
+        static final int FROM_CHROME_UI = 0;
+    }
+
+    private static final class NewWindowAppSource {
+        static final int WINDOW_MANAGER = 0;
     }
 
     private @interface Nullable {}
@@ -467,6 +623,10 @@ public class UiRegressionFlow {
     }
 
     private static final class R {
+        private static final class id {
+            static final int incognito_toggle_menu_id = 0;
+        }
+
         private static final class color {
             static final int default_bg_color_dark = DARK_BROWSER_COLOR;
             static final int google_bottom_bar_background_color = INTENT_COLOR;
@@ -641,6 +801,7 @@ public class UiRegressionFlow {
         new WebappSplashController().verify();
         CustomTabNavigationBarController.verifyNavigationBar();
         MultiWindowUtils.verifySelection();
+        MultiWindowUtils.verifyIncognitoSwitch();
         Appearance.verify();
     }
 }

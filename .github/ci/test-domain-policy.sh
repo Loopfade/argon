@@ -38,20 +38,28 @@ rds_observer_object=obj/chrome/browser/content_settings/impl/request_desktop_sit
 session_restore_object=obj/components/sessions/sessions/content_serialized_navigation_builder.o
 navigation_controller_object=obj/content/browser/browser/navigation_controller_impl.o
 # Exercise production certificate verification, permission decisions, Mojom/JNI
-# and extension recovery.
+# and extension APIs.
 android_regression_objects=(
   obj/net/net/cert_verify_proc_builtin.o
   obj/net/net/spdy_session.o
   obj/net/net/titanium_ru_constraints.o
   obj/chrome/browser/permissions/permissions/chrome_permissions_client.o
+  obj/chrome/browser/media/webrtc/webrtc/media_stream_device_permission_context.o
+  obj/components/permissions/permissions/permission_context_base.o
   obj/components/permissions/permissions/permission_manager.o
+  obj/components/permissions/permissions/permission_uma_util.o
+  obj/components/permissions/permissions/permission_util.o
+  obj/components/search_engines/search_engines/template_url_service_android.o
   obj/third_party/blink/renderer/core/core/web_frame_widget_impl.o
+  obj/content/browser/browser/media_stream_manager.o
   obj/content/browser/browser/render_frame_host_impl.o
   obj/content/browser/browser/page_impl.o
   obj/content/browser/browser/web_contents_android.o
   obj/content/browser/browser/web_contents_observer_proxy.o
   obj/chrome/browser/extensions/extensions/extension_service.o
   obj/chrome/browser/extensions/extensions/chrome_extension_registrar_delegate.o
+  obj/chrome/browser/extensions/api/keyed_service_factories/api_browser_context_keyed_service_factories.o
+  obj/chrome/browser/extensions/api/settings_overrides/settings_overrides/settings_overrides_api.o
   obj/extensions/browser/browser_sources/extension_registrar.o
   obj/extensions/browser/browser_sources/unpacked_installer.o
 )

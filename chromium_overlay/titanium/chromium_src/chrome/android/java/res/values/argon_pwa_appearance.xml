@@ -4,6 +4,7 @@
     <string name="argon_pwa_appearance">Appearance</string>
     <string name="argon_pwa_defaults">Defaults for web apps</string>
     <string name="argon_pwa_installed_apps">Installed web apps</string>
+    <string name="argon_pwa_loading_apps">Loading web apps…</string>
     <string name="argon_pwa_no_apps">No installed web apps</string>
     <string name="argon_pwa_inherit_browser">Same as Argon</string>
     <string name="argon_pwa_inherit">Use web app default</string>

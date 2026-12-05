@@ -26,14 +26,9 @@
 
 ## Закреплённые входы
 
-Актуальные версии и commit SHA задаются в `build-lock.json`:
-
-- Chromium: `157.0.8103.38`, commit
-  `a733b5afbb3ba618844ff8876b89ad1a774b2f18`;
-- Titanium: `8516166ece02309125af6edc9fd80dde7470df05`;
-- Vanadium: `99a6c8285bf88edf55d7614e8ceb247350620d52`;
-- BoringSSL: `5b83e5d1abf0ae0033ae52ab579d906b67633b2c`;
-- release revision: автоматически, отдельно для каждой версии Chromium.
+Актуальные версии и commit SHA Chromium, Titanium, Vanadium и BoringSSL
+заданы в [build-lock.json](build-lock.json). Номер релизной ревизии выделяется
+автоматически отдельно для каждой версии Chromium.
 
 Старое поле `argon_revision` в `build-lock.json` сохраняется для совместимости
 с уже подготовленными образами и больше не задаёт номер релизного тега.

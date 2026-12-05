@@ -105,7 +105,7 @@ touch "$2/apks/ChromePublic.apk"''')
             result = subprocess.run(["bash", root / "build.sh", "arm64"], env=env,
                                     capture_output=True, text=True)
             prepared_patch = root / ".build/vanadium-patches/fixture.patch"
-            if prepared_patch.exists():
+            if mode in ("prepare", "apk") and result.returncode in (0, 1):
                 self.assertEqual(prepared_patch.read_text(), "reviewed patch\n")
                 self.assertFalse(stale_patch.exists())
             compiler = root / "compiler"

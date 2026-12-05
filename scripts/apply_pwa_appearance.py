@@ -11,7 +11,7 @@ from apply_scoped_ca import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PATCHES = tuple(ROOT / "patches" / f"argon-pwa-{name}.patch"
-                for name in ("appearance", "permissions"))
+                for name in ("appearance", "permissions", "registry"))
 INPUT_PATHS = tuple(dict.fromkeys(
     [path for patch in PATCHES for path in sections(patch.read_text())]
     + [TITANIUM_CHROME_JAVA_SOURCES, TITANIUM_CHROME_RESOURCES, CHROME_ANDROID_GN]

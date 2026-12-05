@@ -1,0 +1,254 @@
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class PwaInstalledAppsFlow {
+    private static final int FIRST_SHELL_WITH_IDENTITY_SERVICE = 16;
+
+    public static void main(String[] args) {
+        var registry = WebappRegistry.getInstance();
+        registry.mPreferences.ids =
+                Set.of("legacy", "duplicate", "removed", "disabled", "metadata-only",
+                        "old-webapk-id", "disabled-webapk-id", "refused-pin", "");
+        WebappDataStorage.saved.put("legacy",
+                new WebappDataStorage("legacy", "Legacy", "https://legacy.test/", null));
+        WebappDataStorage.saved.put("duplicate",
+                new WebappDataStorage("duplicate", "Registered", "https://dup.test/", null));
+        WebappDataStorage.saved.put("removed", new WebappDataStorage(
+                "removed", "Removed", "https://removed.test/", "org.chromium.webapk.removed"));
+        WebappDataStorage.saved.put("disabled", new WebappDataStorage(
+                "disabled", "Disabled", "https://disabled.test/", null));
+        WebappDataStorage.saved.put("metadata-only", new WebappDataStorage(
+                "metadata-only", "Metadata Only", "https://metadata.test/", null));
+        WebappDataStorage.saved.put("old-webapk-id", new WebappDataStorage(
+                "old-webapk-id", "Before Upgrade", "https://old.test/", "ours"));
+        WebappDataStorage.saved.put("disabled-webapk-id", new WebappDataStorage(
+                "disabled-webapk-id", "Disabled WebAPK", "https://disabled.test/", "disabled-webapk"));
+        var refused = new WebappDataStorage("refused-pin", "Refused", "https://refused.test/", null);
+        refused.markLauncherManagedShortcut();
+        WebappDataStorage.saved.put("refused-pin", refused);
+
+        var context = new Context();
+        String ourPackage = context.getPackageName();
+        context.shortcuts.pinned = List.of(
+                pin("app", "App", WebappLauncherActivity.ACTION_START_WEBAPP),
+                pin("duplicate", "Duplicate", WebappLauncherActivity.ACTION_START_WEBAPP),
+                pin("plain", "Bookmark", "android.intent.action.VIEW"),
+                new ShortcutInfo("disabled", null, false, "Disabled"),
+                new ShortcutInfo("metadata-only", null, true, "Metadata Only"));
+        context.packages.apps = List.of(
+                new ApplicationInfo(ourPackage, true, null),
+                new ApplicationInfo("another.browser", true, null),
+                new ApplicationInfo("disabled.browser", false, null),
+                apk("ours", ourPackage, 5, true),
+                apk("other", "another.browser", 25, true),
+                apk("unsigned", ourPackage, 25, true),
+                apk("disabled-webapk", ourPackage, 25, false));
+
+        assert sortedApps(readInstalledApps(context).rows()).equals(List.of(
+                new InstalledApp("app", "App", "https://app.test/"),
+                new InstalledApp("legacy", "Legacy", "https://legacy.test/"),
+                new InstalledApp("metadata-only", "Metadata Only", "https://metadata.test/"),
+                new InstalledApp("webapk:ours", "ours", "https://ours.test/"),
+                new InstalledApp("duplicate", "Registered", "https://dup.test/")));
+
+        // A removed pin on a modern launcher disappears even if its registry data survived.
+        var savedPins = context.shortcuts.pinned;
+        context.shortcuts.pinned = List.of();
+        assert ids(context).equals(Set.of("legacy", "webapk:ours"));
+
+        // A locked profile cannot answer the launcher query. The saved apps still appear.
+        context.shortcuts.pinned = savedPins;
+        context.shortcuts.locked = true;
+        assert ids(context).equals(Set.of(
+                "legacy", "disabled", "metadata-only", "refused-pin", "webapk:ours", "duplicate"));
+        context.shortcuts.locked = false;
+
+        // Recover an app bound to this browser despite a different manifest host. The identity
+        // reply also supersedes stale saved records and older shell host preferences.
+        var installed = new ArrayList<>(context.packages.apps);
+        installed.addAll(List.of(
+                apk("unbound", null, 25, true),
+                apk("old-unbound", null, 5, true),
+                apk("removed-host", "removed.browser", 25, true),
+                apk("disabled-host", "disabled.browser", 25, true),
+                apk("stale", ourPackage, 25, true)));
+        context.packages.apps = installed;
+        InstalledApps snapshot = readInstalledApps(context);
+        assert snapshot.rows().keySet().equals(Set.of(
+                "app", "duplicate", "legacy", "metadata-only", "webapk:ours", "webapk:stale"));
+        assert snapshot.webApksToVerify().stream().map(WebApkCandidate::packageName).toList()
+                .equals(List.of("other", "unbound", "removed-host", "disabled-host", "stale"));
+        for (WebApkCandidate candidate : snapshot.webApksToVerify()) {
+            switch (candidate.packageName()) {
+                case "other", "unbound", "removed-host" -> {
+                    assert updateWebApkHost(snapshot.rows(), candidate.app(), true, ourPackage);
+                }
+                case "disabled-host" -> {
+                    assert !updateWebApkHost(snapshot.rows(), candidate.app(), false, null);
+                }
+                case "stale" -> {
+                    assert !updateWebApkHost(snapshot.rows(), candidate.app(), false, null);
+                    assert updateWebApkHost(snapshot.rows(), candidate.app(), false, "another.browser");
+                }
+                default -> throw new AssertionError(candidate);
+            }
+        }
+        assert snapshot.rows().keySet().equals(Set.of(
+                "app", "duplicate", "legacy", "metadata-only", "webapk:ours",
+                "webapk:other", "webapk:unbound", "webapk:removed-host"));
+    }
+
+    private static Set<String> ids(Context context) {
+        return readInstalledApps(context).rows().keySet();
+    }
+
+    private static ShortcutInfo pin(String id, String label, String action) {
+        return new ShortcutInfo(id, new Intent(action, id, "https://" + id + ".test/"), true, label);
+    }
+
+    private static ApplicationInfo apk(String name, String host, int shellVersion, boolean enabled) {
+        Map<String, Object> metadata = new HashMap<>();
+        if (host != null) metadata.put(WebApkMetaDataKeys.RUNTIME_HOST, host);
+        metadata.put(WebApkMetaDataKeys.START_URL, "https://" + name + ".test/");
+        metadata.put(WebApkMetaDataKeys.SHELL_APK_VERSION, shellVersion);
+        return new ApplicationInfo(name, enabled, metadata);
+    }
+
+    /* APP_LIST */
+}
+
+@interface Nullable {}
+
+class WebappRegistry {
+    private static final WebappRegistry INSTANCE = new WebappRegistry();
+    static final String KEY_WEBAPP_SET = "webapp_set";
+    final Preferences mPreferences = new Preferences();
+    static WebappRegistry getInstance() { return INSTANCE; }
+    /* REGISTRY */
+}
+
+class Preferences {
+    Set<String> ids;
+    Set<String> getStringSet(String key, Set<String> fallback) { return ids; }
+}
+
+class WebappDataStorage {
+    static final Map<String, WebappDataStorage> saved = new HashMap<>();
+    private static final String KEY_LAUNCHER_MANAGED_SHORTCUT = "argon_launcher_managed_shortcut";
+    final BooleanPreferences mPreferences = new BooleanPreferences();
+    private final String id;
+    private final String name;
+    private final String url;
+    private final String packageName;
+    WebappDataStorage(String id, String name, String url, String packageName) {
+        this.id = id;
+        this.name = name;
+        this.url = url;
+        this.packageName = packageName;
+    }
+    static WebappDataStorage open(String id) { return saved.get(id); }
+    String getId() { return id; }
+    String getNameForSettings() { return name; }
+    String getUrl() { return url; }
+    String getWebApkPackageName() { return packageName; }
+    /* STORAGE */
+}
+
+class BooleanPreferences {
+    boolean managed;
+    boolean getBoolean(String key, boolean fallback) { return managed; }
+    BooleanPreferences edit() { return this; }
+    BooleanPreferences putBoolean(String key, boolean value) { managed = value; return this; }
+    void apply() {}
+}
+
+class Context {
+    final PackageManager packages = new PackageManager();
+    final ShortcutManager shortcuts = new ShortcutManager();
+    PackageManager getPackageManager() { return packages; }
+    String getPackageName() { return "app.titaniumru.browser"; }
+    <T> T getSystemService(Class<T> type) { return type.cast(shortcuts); }
+}
+
+class ShortcutManager {
+    boolean locked;
+    List<ShortcutInfo> pinned;
+    List<ShortcutInfo> getPinnedShortcuts() {
+        if (locked) throw new IllegalStateException("profile is locked");
+        return pinned;
+    }
+}
+
+record ShortcutInfo(String id, Intent intent, boolean enabled, String label) {
+    String getId() { return id; }
+    Intent getIntent() { return intent; }
+    boolean isEnabled() { return enabled; }
+    String getShortLabel() { return label; }
+}
+
+record Intent(String action, String id, String url) {
+    String getAction() { return action; }
+}
+
+class PackageManager {
+    static final int GET_META_DATA = 128;
+    List<ApplicationInfo> apps;
+    List<ApplicationInfo> getInstalledApplications(int flags) { return apps; }
+}
+
+class ApplicationInfo {
+    final String packageName;
+    final Map<String, Object> metaData;
+    final boolean enabled;
+    ApplicationInfo(String packageName, boolean enabled, Map<String, Object> metaData) {
+        this.packageName = packageName;
+        this.enabled = enabled;
+        this.metaData = metaData;
+    }
+    String loadLabel(PackageManager packages) { return packageName; }
+}
+
+class WebappLauncherActivity {
+    static final String ACTION_START_WEBAPP = "start-webapp";
+    static final String ACTION_START_SECURE_WEBAPP = "start-secure-webapp";
+}
+
+class WebappIntentUtils {
+    static String getIdForHomescreenShortcut(Intent intent) { return intent.id(); }
+    static String getIdForWebApkPackage(String name) { return "webapk:" + name; }
+    static String getUrl(Intent intent) { return intent.url(); }
+}
+
+class WebApkMetaDataKeys {
+    static final String RUNTIME_HOST = "runtimeHost";
+    static final String START_URL = "startUrl";
+    static final String SHELL_APK_VERSION = "shellApkVersion";
+}
+
+class WebApkValidator {
+    static boolean isValidWebApk(Context context, String name) { return !name.equals("unsigned"); }
+}
+
+class IntentUtils {
+    static String safeGetString(Map<String, Object> data, String key) { return (String) data.get(key); }
+    static int safeGetInt(Map<String, Object> data, String key, int fallback) {
+        return (int) data.getOrDefault(key, fallback);
+    }
+}
+
+class TextUtils {
+    static boolean isEmpty(String value) { return value == null || value.isEmpty(); }
+}
+
+record GURL(String spec) {}
+
+class UrlUtilities {
+    static boolean isHttpOrHttps(GURL url) { return url.spec().startsWith("https://"); }
+}

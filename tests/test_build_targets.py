@@ -86,9 +86,11 @@ class BuildTargetsTests(unittest.TestCase):
 
     def test_local_network_gate_checks_the_result_of_vanadium_patches(self):
         script = (ROOT / "patch.sh").read_text()
-        gate = script.split(
+        after_marker = script.split(
             "# M158 local-network access permission gate, matching upstream Titanium.\n", 1
-        )[1].split("\n# crbug.com/406136787:", 1)[0]
+        )[1]
+        gate, terminator, _ = after_marker.partition("\nPY\n")
+        self.assertTrue(terminator, "Missing local network permission patch terminator")
         original = """class PermissionUtil {
     private static boolean isLocalNetworkAccessPermissionRequired() {
         return true;
@@ -101,7 +103,7 @@ class BuildTargetsTests(unittest.TestCase):
             path = root / ("components/permissions/android/java/src/org/chromium/"
                            "components/permissions/PermissionUtil.java")
             path.parent.mkdir(parents=True)
-            command = ["bash", "-euo", "pipefail", "-c", gate]
+            command = ["bash", "-euo", "pipefail", "-c", gate + terminator]
             path.write_text(original)
             for _ in range(2):
                 subprocess.run(command, cwd=root, check=True)

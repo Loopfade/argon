@@ -18,9 +18,11 @@ final class StartupDrawFlow {
     }
     static final class UrlOverrideUtils {
         static boolean webUi;
+        static boolean extension;
         static boolean isWebUiNtpOverrideEnabled() { return webUi; }
+        static boolean isNtpOverrideEnabled() { return extension; }
     }
-    static boolean isNtpOverrideEnabled() { return false; }
+    static boolean isNtpOverrideEnabled() { return UrlOverrideUtils.extension; }
     static boolean isWebUiNtpOverrideEnabled() { return UrlOverrideUtils.webUi; }
     static boolean isIncognitoNtpOverrideEnabled() { return false; }
     static boolean isBookmarksPageOverrideEnabled() { return false; }
@@ -143,6 +145,9 @@ final class StartupDrawFlow {
         nativeNtp.activeTab.contentChanged();
         check(!nativeNtp.mAppLaunchDrawBlocker.initial, "native NTP never became ready");
         check(nativeNtp.activeTab.observers.isEmpty(), "native observer was not removed");
+        UrlOverrideUtils.extension = true;
+        ready("chrome://new-tab-page/", false, false);
+        UrlOverrideUtils.extension = false;
         UrlOverrideUtils.webUi = true;
         ready("chrome://new-tab-page/", false, false);
 

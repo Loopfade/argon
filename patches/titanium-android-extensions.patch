@@ -1,0 +1,800 @@
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index eb3e578..50206e5 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -711,7 +711,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+     private @Nullable SendTabToSelfBackPressHandler mSendTabToSelfBackPressHandler;
+     private @Nullable MinimizeAppAndCloseTabBackPressHandler
+             mMinimizeAppAndCloseTabBackPressHandler;
+-    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker;
++    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker = new HomeSurfaceTracker();
+     private final TabSwitcherBackPressHandlerManager mDragHandlerManager =
+             new TabSwitcherBackPressHandlerManager();
+
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
+index 8f9a561..b762566 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
+@@ -95,6 +95,7 @@ import org.chromium.chrome.browser.ui.native_page.BeforeUnloadCallback;
+ import org.chromium.chrome.browser.ui.native_page.FrozenNativePage;
+ import org.chromium.chrome.browser.ui.native_page.NativePage;
+ import org.chromium.chrome.browser.ui.native_page.NativePage.SmoothTransitionDelegate;
++import org.chromium.chrome.browser.url_constants.UrlConstantResolver;
+ import org.chromium.chrome.browser.url_constants.UrlConstantResolverFactory;
+ import org.chromium.components.autofill.AutofillManagerWrapper;
+ import org.chromium.components.autofill.AutofillProvider;
+@@ -2918,10 +2919,17 @@ class TabImpl implements Tab, TabInternal {
+
+             if (!restored) {
+                 assumeNonNull(failedRestoreUrl);
++                String restoredNtpUrl =
++                        UrlConstantResolver.getRegularNtpFallbackUrl(
++                                failedRestoreUrl, isOffTheRecord());
+                 LoadUrlParams params =
+-                        new LoadUrlParams(failedRestoreUrl, PageTransition.GENERATED);
+-                params.setIsRendererInitiated(true);
+-                params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++                        new LoadUrlParams(
++                                restoredNtpUrl != null ? restoredNtpUrl : failedRestoreUrl,
++                                PageTransition.GENERATED);
++                if (restoredNtpUrl == null) {
++                    params.setIsRendererInitiated(true);
++                    params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++                }
+                 loadUrl(params);
+             }
+         } finally {
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
+index 65b326b..6c8926a 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
+@@ -62,6 +62,7 @@ import org.chromium.chrome.browser.tabpersistence.TabMetadataFileManager.TabMode
+ import org.chromium.chrome.browser.tabpersistence.TabStateDirectory;
+ import org.chromium.chrome.browser.tabpersistence.TabStateFileManager;
+ import org.chromium.chrome.browser.tabwindow.TabWindowManager;
++import org.chromium.chrome.browser.url_constants.UrlConstantResolver;
+ import org.chromium.components.browser_ui.util.ConversionUtils;
+ import org.chromium.components.embedder_support.util.UrlUtilities;
+ import org.chromium.content_public.browser.LoadUrlParams;
+@@ -931,9 +932,14 @@ public class TabPersistentStoreImpl implements TabPersistentStore {
+                     recordingTabCreator.recordFallbackTab(tabToRestore.id, tabToRestore.url);
+                 }
+             }
+-            LoadUrlParams params = new LoadUrlParams(tabToRestore.url);
+-            params.setIsRendererInitiated(true);
+-            params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++            String restoredNtpUrl =
++                    UrlConstantResolver.getRegularNtpFallbackUrl(tabToRestore.url, isIncognito);
++            LoadUrlParams params =
++                    new LoadUrlParams(restoredNtpUrl != null ? restoredNtpUrl : tabToRestore.url);
++            if (restoredNtpUrl == null && !UrlUtilities.isNtpUrl(tabToRestore.url)) {
++                params.setIsRendererInitiated(true);
++                params.setInitiatorOrigin(Origin.createOpaqueOrigin());
++            }
+             tab =
+                     tabCreator.createNewTab(
+                             params, TabLaunchType.FROM_RESTORE, /* parent= */ null, restoredIndex);
+diff --git a/chrome/browser/extensions/api/BUILD.gn b/chrome/browser/extensions/api/BUILD.gn
+index 9245c22..8802edf 100644
+--- a/chrome/browser/extensions/api/BUILD.gn
++++ b/chrome/browser/extensions/api/BUILD.gn
+@@ -52,6 +52,7 @@ group("api_implementations") {
+     "//chrome/browser/extensions/api/reading_list",
+     "//chrome/browser/extensions/api/runtime",
+     "//chrome/browser/extensions/api/search",
++    "//chrome/browser/extensions/api/settings_overrides",
+     "//chrome/browser/extensions/api/side_panel",
+     "//chrome/browser/extensions/api/tab_capture",
+     "//chrome/browser/extensions/api/tab_groups",
+@@ -77,7 +78,6 @@ group("api_implementations") {
+       "//chrome/browser/extensions/api/passwords_private",
+       "//chrome/browser/extensions/api/resources_private",
+       "//chrome/browser/extensions/api/safe_browsing_private",
+-      "//chrome/browser/extensions/api/settings_overrides",
+       "//chrome/browser/extensions/api/webrtc_desktop_capture_private",
+     ]
+
+diff --git a/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc b/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
+index 9758702..f0dcac5 100644
+--- a/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
++++ b/chrome/browser/extensions/api/api_browser_context_keyed_service_factories.cc
+@@ -18,6 +18,7 @@
+ #include "chrome/browser/extensions/api/processes/processes_api.h"
+ #include "chrome/browser/extensions/api/reading_list/reading_list_event_router_factory.h"
+ #include "chrome/browser/extensions/api/sessions/sessions_api.h"
++#include "chrome/browser/extensions/api/settings_overrides/settings_overrides_api.h"
+ #include "chrome/browser/extensions/api/side_panel/side_panel_service.h"
+ #include "chrome/browser/extensions/api/tab_capture/tab_capture_registry.h"
+ #include "chrome/browser/extensions/api/tab_groups/tab_groups_event_router_factory.h"
+@@ -43,7 +44,6 @@
+ #include "chrome/browser/extensions/api/networking_private/networking_private_ui_delegate_factory_impl.h"
+ #include "chrome/browser/extensions/api/passwords_private/passwords_private_delegate_factory.h"
+ #include "chrome/browser/extensions/api/passwords_private/passwords_private_event_router_factory.h"
+-#include "chrome/browser/extensions/api/settings_overrides/settings_overrides_api.h"
+ #include "chrome/browser/extensions/api/settings_private/settings_private_event_router_factory.h"
+ #include "components/safe_browsing/buildflags.h"
+ #include "extensions/browser/api/networking_private/networking_private_delegate_factory.h"
+@@ -101,6 +101,7 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
+   extensions::ProcessesAPI::GetFactoryInstance();
+   extensions::ReadingListEventRouterFactory::GetInstance();
+   extensions::SessionsAPI::GetFactoryInstance();
++  extensions::SettingsOverridesAPI::GetFactoryInstance();
+   extensions::SidePanelService::GetFactoryInstance();
+   extensions::TabCaptureRegistry::GetFactoryInstance();
+   extensions::TabGroupsEventRouterFactory::GetInstance();
+@@ -139,7 +140,6 @@ void EnsureApiBrowserContextKeyedServiceFactoriesBuilt() {
+   extensions::SafeBrowsingPrivateEventRouterFactory::GetInstance();
+ #endif
+   extensions::SettingsPrivateEventRouterFactory::GetInstance();
+-  extensions::SettingsOverridesAPI::GetFactoryInstance();
+ #if BUILDFLAG(IS_CHROMEOS)
+   extensions::TerminalPrivateAPI::GetFactoryInstance();
+   extensions::VerifyTrustApiService::GetFactoryInstance();
+diff --git a/chrome/browser/extensions/api/settings_overrides/BUILD.gn b/chrome/browser/extensions/api/settings_overrides/BUILD.gn
+index 140528b..31a8f3f 100644
+--- a/chrome/browser/extensions/api/settings_overrides/BUILD.gn
++++ b/chrome/browser/extensions/api/settings_overrides/BUILD.gn
+@@ -4,7 +4,7 @@
+
+ import("//extensions/buildflags/buildflags.gni")
+
+-assert(enable_extensions)
++assert(enable_extensions_core)
+
+ source_set("settings_overrides") {
+   sources = [
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+index 157f6a21a919023ea9aa73819c28218a28bbef4e..0ebbd57b53d135844873b92a8ce502b30ba69354 100644
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionPopup.java
+@@ -33,11 +33,13 @@ import org.chromium.components.thinwebview.internal.ThinWebViewContextMenuItemDe
+ import org.chromium.content_public.browser.WebContents;
+ import org.chromium.content_public.browser.selection.SelectionDropdownMenuDelegate;
+ import org.chromium.ui.base.ActivityWindowAndroid;
++import org.chromium.ui.base.SelectFileDialog;
+ import org.chromium.ui.base.ViewAndroidDelegate;
+ import org.chromium.ui.base.ViewUtils;
+ import org.chromium.ui.base.WindowAndroid;
+ import org.chromium.ui.base.WindowAndroid.KeyboardShortcutsDelegate;
+ import org.chromium.ui.modaldialog.ModalDialogManager;
++import org.chromium.ui.permissions.PermissionCallback;
+ import org.chromium.ui.widget.AnchoredPopupWindow;
+ import org.chromium.ui.widget.ViewRectProvider;
+
+@@ -69,6 +71,7 @@ class ExtensionActionPopup implements Destroyable {
+
+     /** The PopupWindow that is displayed on the screen, anchored to a view. */
+     private final AnchoredPopupWindow mPopupWindow;
++    private final ViewRectProvider mAnchorRectProvider;
+
+     /** The window of the popup. */
+     private final ActivityWindowAndroid mPopupWindowAndroid;
+@@ -78,6 +81,8 @@ class ExtensionActionPopup implements Destroyable {
+
+     private final TabModelSelector mTabModelSelector;
+     private final Callback<@Nullable Tab> mCurrentTabObserver;
++    private boolean mDestroyRequested;
++    private boolean mLayoutDeferred;
+
+     /**
+      * Constructs an ExtensionActionPopup.
+@@ -126,6 +131,23 @@ class ExtensionActionPopup implements Destroyable {
+                         NullUtil.assumeNonNull(windowAndroid.getIntentRequestTracker()),
+                         /* insetObserver= */ null,
+                         /* occlusionTrackingAllowed= */ true) {
++                    @Override
++                    public void requestPermissions(
++                            String[] permissions, PermissionCallback callback) {
++                        windowAndroid.requestPermissions(permissions, callback);
++                    }
++
++                    @Override
++                    public boolean tracksNativeFileSelection() {
++                        return true;
++                    }
++
++                    @Override
++                    protected void onActivityDestroyed() {
++                        super.onActivityDestroyed();
++                        SelectFileDialog.cancelForDestroyedActivity(this);
++                    }
++
+                     @Override
+                     public @Nullable ModalDialogManager getModalDialogManager() {
+                         return windowAndroid.getModalDialogManager();
+@@ -151,19 +173,21 @@ class ExtensionActionPopup implements Destroyable {
+                         .build());
+
+         Resources resources = mActivity.getResources();
++        mAnchorRectProvider = new ViewRectProvider(anchorView);
+         mPopupWindow =
+                 new AnchoredPopupWindow.Builder(
+                                 activity,
+                                 activity.getWindow().getDecorView(),
+                                 new ColorDrawable(Color.WHITE),
+                                 () -> mThinWebView.getView(),
+-                                new ViewRectProvider(anchorView))
++                                mAnchorRectProvider)
+                         .setHorizontalOverlapAnchor(true)
+                         // The popup should close on focus loss only if it's not being inspected.
+                         // Otherwise, opening the devtools window would automatically close the
+                         // popup.
+                         .setOutsideTouchable(!inspectWithDevTools)
+                         .setDismissOnScreenSizeChange(!inspectWithDevTools)
++                        .setDeferLayout(this::deferPopupLayout)
+                         .setAllowNonTouchableSize(true)
+                         .setElevation(
+                                 resources.getDimensionPixelSize(
+@@ -192,11 +216,42 @@ class ExtensionActionPopup implements Destroyable {
+         contents.setDelegate(new ContentsDelegate());
+     }
+
++    private boolean deferPopupLayout() {
++        if (mDestroyRequested || !mActivity.getWindow().getDecorView().isAttachedToWindow()) {
++            return false;
++        }
++        if (!mLayoutDeferred) {
++            mLayoutDeferred = SelectFileDialog.deferUntilFileSelectionEnds(
++                    mPopupWindowAndroid, this::restorePopupLayout);
++        }
++        return mLayoutDeferred;
++    }
++
++    private void restorePopupLayout() {
++        mLayoutDeferred = false;
++        if (mDestroyRequested || !mPopupWindow.isShowing()) return;
++        if (!mAnchorRectProvider.isViewShown()) {
++            mPopupWindow.dismiss();
++            return;
++        }
++        mAnchorRectProvider.onPreDraw();
++        mPopupWindow.onRectChanged();
++    }
++
+     /** Cleans up resources used by this popup. */
+     @Override
+     public void destroy() {
++        if (mDestroyRequested) return;
++        mDestroyRequested = true;
+         mTabModelSelector.getCurrentTabSupplier().removeObserver(mCurrentTabObserver);
+         mPopupWindow.dismiss();
++        if (!SelectFileDialog.deferUntilFileSelectionEnds(
++                mPopupWindowAndroid, this::destroyContents)) {
++            destroyContents();
++        }
++    }
++
++    private void destroyContents() {
+         mThinWebView.destroy();
+         mPopupWindowAndroid.destroy();
+         mContents.destroy();
+@@ -220,6 +275,7 @@ class ExtensionActionPopup implements Destroyable {
+     private class ContentsDelegate implements ExtensionActionPopupContents.Delegate {
+         @Override
+         public void resizeDueToAutoResize(int width, int height) {
++            if (mDestroyRequested) return;
+             if (Build.VERSION.SDK_INT >= 34) {
+                 // Disable transition animations for the popup window. On Android, {@link
+                 // onLoaded()} is called first, and then {@link resizeDueToAutoResize()} is called.
+@@ -254,6 +310,7 @@ class ExtensionActionPopup implements Destroyable {
+
+         @Override
+         public void onLoaded() {
++            if (mDestroyRequested) return;
+             mPopupWindow.show();
+             mContentView.requestFocus();
+         }
+diff --git a/chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolver.java b/chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolver.java
+index d75ebb0..e8511aa 100644
+--- a/chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolver.java
++++ b/chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolver.java
+@@ -146,6 +146,21 @@ public class UrlConstantResolver {
+         return UrlConstants.NTP_NON_NATIVE_URL;
+     }
+
++    /** Returns the browser-routed URL for a regular NTP restored without its saved page state. */
++    public static @Nullable String getRegularNtpFallbackUrl(
++            String savedUrl, boolean isOffTheRecord) {
++        if (isOffTheRecord) return null;
++        GURL url = new GURL(savedUrl);
++        if (!url.isValid() || !UrlConstants.NTP_HOST.equals(url.getHost())) return null;
++
++        String scheme = url.getScheme();
++        if (UrlConstants.CHROME_NATIVE_SCHEME.equals(scheme)) {
++            // Policy and extension overrides recognize the chrome:// alias.
++            return UrlConstants.CHROME_SCHEME + url.getSpec().substring(scheme.length());
++        }
++        return UrlConstants.CHROME_SCHEME.equals(scheme) ? url.getSpec() : null;
++    }
++
+     /**
+      * Returns the URL for the bookmarks page, ignoring any overrides. This should only be used when
+      * strictly needing the exact bookmarks URL, such as for string comparisons. Otherwise, prefer
+diff --git a/base/android/java/src/org/chromium/base/VirtualDocumentPath.java b/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
+index 5597fdda7b44554d5293d0fabfc7e2a00a4c7db0..fd600a2929da89cdb45b0f098d81685c0f1a0c9a 100644
+--- a/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
++++ b/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
+@@ -82,6 +82,7 @@ class VirtualDocumentPath {
+
+     private static final String VIRTUAL_PATH_MARKER = "SAF";
+     private static final String TREE_PATH = "tree";
++    private static final String EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents";
+
+     private final String mAuthority;
+     private final String mTreeId;
+@@ -228,21 +229,45 @@ class VirtualDocumentPath {
+         Uri tree = DocumentsContract.buildTreeDocumentUri(mAuthority, mTreeId);
+         String parentDocId = DocumentsContract.getDocumentId(parentDocumentUri);
+         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId);
+-        return queryDocument(tree, childrenUri, name);
++        ResolveResult exact = queryDocument(tree, childrenUri, name);
++        if (exact.status != FileError.FILE_ERROR_NOT_FOUND
++                || !EXTERNAL_STORAGE_AUTHORITY.equals(mAuthority)) {
++            return exact;
++        }
++
++        // Preserve paths saved on case-insensitive volumes. Require a unique child visible in
++        // the provider's listing, and let the provider verify that the requested case also works.
++        ResolveResult variant = queryDocument(tree, childrenUri, name, /* ignoreCase= */ true);
++        if (variant.status != FileError.FILE_OK) {
++            return exact;
++        }
++        String requestedDocId = parentDocId + (parentDocId.endsWith(":") ? "" : "/") + name;
++        Uri requestedUri = DocumentsContract.buildDocumentUriUsingTree(tree, requestedDocId);
++        ResolveResult requested = queryDocument(tree, requestedUri, null);
++        return requested.status == FileError.FILE_OK && requested.isDirectory == variant.isDirectory
++                ? variant
++                : exact;
+     }
+
+     private ResolveResult queryDocument(Uri tree, Uri queryUri, @Nullable String displayName) {
++        return queryDocument(tree, queryUri, displayName, /* ignoreCase= */ false);
++    }
++
++    private ResolveResult queryDocument(
++            Uri tree, Uri queryUri, @Nullable String displayName, boolean ignoreCase) {
+         String[] columns = {
+             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+             DocumentsContract.Document.COLUMN_MIME_TYPE,
+         };
+-        // Use a selection to match displayName, but don't trust that it actually works.
++        // Use a selection for exact names, but don't trust that it actually works. For a case
++        // variant a filtered cursor could hide other matches.
++        @Nullable String selectionName = ignoreCase ? null : displayName;
+         final String selection =
+-                displayName != null
++                selectionName != null
+                         ? DocumentsContract.Document.COLUMN_DISPLAY_NAME + " = ?"
+                         : null;
+-        String[] selectionArgs = displayName != null ? new String[] {displayName} : null;
++        String[] selectionArgs = selectionName != null ? new String[] {selectionName} : null;
+         try (Cursor c = mResolver.query(queryUri, columns, selection, selectionArgs, null)) {
+             if (c == null) {
+                 return new ResolveResult(FileError.FILE_ERROR_FAILED, null, false);
+@@ -261,9 +286,15 @@ class VirtualDocumentPath {
+                 if (c.isNull(documentIdIndex)) {
+                     continue;
+                 }
+-                if (displayName != null
+-                        && (c.isNull(nameIndex) || !displayName.equals(c.getString(nameIndex)))) {
+-                    continue;
++                if (displayName != null) {
++                    @Nullable String childName = c.getString(nameIndex);
++                    boolean matches =
++                            ignoreCase
++                                    ? displayName.equalsIgnoreCase(childName)
++                                    : displayName.equals(childName);
++                    if (!matches) {
++                        continue;
++                    }
+                 }
+                 if (matchedDocId != null) {
+                     return new ResolveResult(FileError.FILE_ERROR_INVALID_OPERATION, null, false);
+diff --git a/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SearchEngineAdapter.java b/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SearchEngineAdapter.java
+index fa020af6dadadd6426708e13065eee3da8955654..257396be06289e4c2f5f53a53e76472faa38e7df 100644
+--- a/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SearchEngineAdapter.java
++++ b/chrome/browser/search_engines/android/java/src/org/chromium/chrome/browser/search_engines/settings/SearchEngineAdapter.java
+@@ -554,12 +554,15 @@ public class SearchEngineAdapter extends BaseAdapter
+             return view;
+         }
+
+-        view.setOnClickListener(this);
++        boolean canSelectEngine = !templateUrlService.isDefaultSearchControlledByExtension();
++        view.setOnClickListener(canSelectEngine ? this : null);
++        view.setClickable(canSelectEngine);
+         view.setTag(position);
+
+         RadioButton radioButton = view.findViewById(R.id.radiobutton);
+         final boolean selected = position == mSelectedSearchEnginePosition;
+         radioButton.setChecked(selected);
++        radioButton.setEnabled(canSelectEngine);
+
+         TextView description = view.findViewById(R.id.name);
+
+@@ -635,12 +638,16 @@ public class SearchEngineAdapter extends BaseAdapter
+     }
+
+     private String searchEngineSelected(int position) {
+-        // Record the change in search engine.
++        TemplateUrlService templateUrlService = TemplateUrlServiceFactory.getForProfile(mProfile);
++        String keyword = toKeyword(position);
++        int previousPosition = mSelectedSearchEnginePosition;
++        // A successful native selection can synchronously refresh and reorder the list.
+         mSelectedSearchEnginePosition = position;
+-
+-        String keyword = toKeyword(mSelectedSearchEnginePosition);
+-        TemplateUrlServiceFactory.getForProfile(mProfile)
+-                .setSearchEngine(keyword, ChoiceMadeLocation.SEARCH_ENGINE_SETTINGS);
++        if (!templateUrlService.setSearchEngine(keyword, ChoiceMadeLocation.SEARCH_ENGINE_SETTINGS)) {
++            mSelectedSearchEnginePosition = previousPosition;
++            TemplateUrl defaultEngine = templateUrlService.getDefaultSearchEngineTemplateUrl();
++            return defaultEngine != null ? defaultEngine.getKeyword() : "";
++        }
+
+         // If the user has manually set the default search engine, disable auto switching.
+         boolean manualSwitch = mSelectedSearchEnginePosition != mInitialEnginePosition;
+diff --git a/components/search_engines/android/java/src/org/chromium/components/search_engines/TemplateUrlService.java b/components/search_engines/android/java/src/org/chromium/components/search_engines/TemplateUrlService.java
+index a36e41a02437a6d67323ed4a88a778218cbd4fa9..b9dd02155c274d37ae35ae2ecb75fddb3a2fe89d 100644
+--- a/components/search_engines/android/java/src/org/chromium/components/search_engines/TemplateUrlService.java
++++ b/components/search_engines/android/java/src/org/chromium/components/search_engines/TemplateUrlService.java
+@@ -172,9 +172,10 @@ public class TemplateUrlService {
+                 .getDisplayUrl(mNativeTemplateUrlServiceAndroid, templateUrl.getNativePtr());
+     }
+
+-    public void setSearchEngine(String selectedKeyword, @ChoiceMadeLocation int choiceLocation) {
++    /** Returns whether the requested selection was accepted. */
++    public boolean setSearchEngine(String selectedKeyword, @ChoiceMadeLocation int choiceLocation) {
+         ThreadUtils.assertOnUiThread();
+-        TemplateUrlServiceJni.get()
++        return TemplateUrlServiceJni.get()
+                 .setUserSelectedDefaultSearchProvider(
+                         mNativeTemplateUrlServiceAndroid, selectedKeyword, choiceLocation);
+     }
+@@ -196,6 +197,12 @@ public class TemplateUrlService {
+         return TemplateUrlServiceJni.get().isDefaultSearchManaged(mNativeTemplateUrlServiceAndroid);
+     }
+
++    /** Returns whether an extension controls the default search engine. */
++    public boolean isDefaultSearchControlledByExtension() {
++        return TemplateUrlServiceJni.get()
++                .isDefaultSearchControlledByExtension(mNativeTemplateUrlServiceAndroid);
++    }
++
+     /** @return Whether or not the default search engine has search by image support. */
+     public boolean isSearchByImageAvailable() {
+         ThreadUtils.assertOnUiThread();
+@@ -642,7 +649,7 @@ public class TemplateUrlService {
+
+         boolean isLoaded(long nativeTemplateUrlServiceAndroid);
+
+-        void setUserSelectedDefaultSearchProvider(
++        boolean setUserSelectedDefaultSearchProvider(
+                 long nativeTemplateUrlServiceAndroid, String selectedKeyword, int choiceLocation);
+
+         boolean removeSearchEngine(
+@@ -682,6 +689,8 @@ public class TemplateUrlService {
+
+         boolean isDefaultSearchManaged(long nativeTemplateUrlServiceAndroid);
+
++        boolean isDefaultSearchControlledByExtension(long nativeTemplateUrlServiceAndroid);
++
+         boolean isSearchResultsPageFromDefaultSearchProvider(
+                 long nativeTemplateUrlServiceAndroid, GURL url);
+
+diff --git a/components/search_engines/android/template_url_service_android.cc b/components/search_engines/android/template_url_service_android.cc
+index 8628ba9f55c47a19fb84a247eea2c800de463e38..c41db5d4048e3b3c61fc496533b677c48f8f1404 100644
+--- a/components/search_engines/android/template_url_service_android.cc
++++ b/components/search_engines/android/template_url_service_android.cc
+@@ -152,17 +152,26 @@ void TemplateUrlServiceAndroid::Load(JNIEnv* env) {
+   template_url_service_->Load();
+ }
+
+-void TemplateUrlServiceAndroid::SetUserSelectedDefaultSearchProvider(
++bool TemplateUrlServiceAndroid::SetUserSelectedDefaultSearchProvider(
+     JNIEnv* env,
+     const JavaRef<jstring>& jkeyword,
+     int32_t choice_made_location) {
++  if (!template_url_service_->CanDefaultSearchProviderBeModifiedByUser()) {
++    return false;
++  }
++
+   std::u16string keyword(
+       base::android::ConvertJavaStringToUTF16(env, jkeyword));
+   TemplateURL* template_url =
+       template_url_service_->GetTemplateURLForKeyword(keyword);
++  if (template_url && template_url->type() != TemplateURL::NORMAL) {
++    return false;
++  }
++
+   template_url_service_->SetUserSelectedDefaultSearchProvider(
+       template_url,
+       static_cast<search_engines::ChoiceMadeLocation>(choice_made_location));
++  return true;
+ }
+
+ bool TemplateUrlServiceAndroid::IsLoaded(JNIEnv* env) const {
+@@ -173,6 +182,11 @@ bool TemplateUrlServiceAndroid::IsDefaultSearchManaged(JNIEnv* env) {
+   return template_url_service_->is_default_search_managed();
+ }
+
++bool TemplateUrlServiceAndroid::IsDefaultSearchControlledByExtension(
++    JNIEnv* env) {
++  return template_url_service_->IsExtensionControlledDefaultSearch();
++}
++
+ bool TemplateUrlServiceAndroid::IsSearchByImageAvailable(JNIEnv* env) {
+   const TemplateURL* default_search_provider =
+       template_url_service_->GetDefaultSearchProvider();
+diff --git a/components/search_engines/android/template_url_service_android.h b/components/search_engines/android/template_url_service_android.h
+index f10a05e66c82c2120aeab4b3377fde48db3092c9..b597c89f7260f4127415f2f2b7a9a91b9de6c815 100644
+--- a/components/search_engines/android/template_url_service_android.h
++++ b/components/search_engines/android/template_url_service_android.h
+@@ -31,12 +31,13 @@ class TemplateUrlServiceAndroid : public TemplateURLServiceObserver {
+
+   base::android::ScopedJavaLocalRef<jobject> GetJavaObject();
+   void Load(JNIEnv* env);
+-  void SetUserSelectedDefaultSearchProvider(
++  bool SetUserSelectedDefaultSearchProvider(
+       JNIEnv* env,
+       const base::android::JavaRef<jstring>& jkeyword,
+       int32_t choice_made_location);
+   bool IsLoaded(JNIEnv* env) const;
+   bool IsDefaultSearchManaged(JNIEnv* env);
++  bool IsDefaultSearchControlledByExtension(JNIEnv* env);
+   bool IsSearchByImageAvailable(JNIEnv* env);
+   bool DoesDefaultSearchEngineHaveLogo(JNIEnv* env);
+   bool IsDefaultSearchEngineGoogle(JNIEnv* env);
+diff --git a/ui/android/java/src/org/chromium/ui/base/SelectFileDialog.java b/ui/android/java/src/org/chromium/ui/base/SelectFileDialog.java
+index 34b68ed6acfde1736e804cadfa3849d84e10d3bd..a4da0b8ac3cef075a3e560d7dcdb68e6a5f7c736 100644
+--- a/ui/android/java/src/org/chromium/ui/base/SelectFileDialog.java
++++ b/ui/android/java/src/org/chromium/ui/base/SelectFileDialog.java
+@@ -64,9 +64,9 @@ import java.nio.file.Path;
+ import java.nio.file.Paths;
+ import java.util.ArrayList;
+ import java.util.Arrays;
+-import java.util.HashSet;
++import java.util.HashMap;
+ import java.util.List;
+-import java.util.Set;
++import java.util.Map;
+ import java.util.concurrent.TimeUnit;
+
+ /**
+@@ -284,6 +284,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+      * #mWindowAndroid}, and is therefore the one responsible for unregistering it.
+      */
+     private boolean mIsSelectingFileForWindow;
++    private final List<Runnable> mFileSelectionEndCallbacks = new ArrayList<>();
+
+     /** Whether an Activity is available on the system to support capturing images (i.e. Camera). */
+     private boolean mSupportsImageCapture;
+@@ -310,8 +311,8 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+     /** The active photo picker, or null if none is active. */
+     private static @Nullable PhotoPicker sPhotoPicker;
+
+-    /** Set of {@link WindowAndroid}s that currently have a file selection dialog in progress. */
+-    private static final Set<WindowAndroid> sWindowsSelectingFile = new HashSet<>();
++    /** Tracks each window's active chooser. */
++    private static final Map<WindowAndroid, SelectFileDialog> sWindowsSelectingFile = new HashMap<>();
+
+     /**
+      * Returns whether a file picker dialog is currently active for the given {@link WindowAndroid}.
+@@ -321,10 +322,31 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+      */
+     public static boolean isSelectingFile(WindowAndroid window) {
+         ThreadUtils.assertOnUiThread();
+-        return sWindowsSelectingFile.contains(window);
++        return sWindowsSelectingFile.containsKey(window);
+     }
+
+-    /** Clears the set of windows with an active file selection dialog, for testing. */
++    /**
++     * Registers a callback for the window's current chooser after native result delivery.
++     * Returns false if there is no active chooser.
++     */
++    public static boolean deferUntilFileSelectionEnds(WindowAndroid window, Runnable callback) {
++        ThreadUtils.assertOnUiThread();
++        SelectFileDialog dialog = sWindowsSelectingFile.get(window);
++        if (dialog == null) return false;
++        dialog.mFileSelectionEndCallbacks.add(callback);
++        return true;
++    }
++
++    /** Ends a chooser whose activity has been destroyed and can no longer return a result. */
++    public static void cancelForDestroyedActivity(WindowAndroid window) {
++        ThreadUtils.assertOnUiThread();
++        SelectFileDialog dialog = sWindowsSelectingFile.get(window);
++        if (dialog == null) return;
++        window.removeIntentCallback(dialog);
++        dialog.onFileNotSelected();
++    }
++
++    /** Clears the windows with an active file selection dialog, for testing. */
+     public static void clearActiveDialogsForTesting() {
+         sWindowsSelectingFile.clear();
+         ResettersForTesting.register(sWindowsSelectingFile::clear);
+@@ -400,7 +422,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+         mAllowMultiple = multiple;
+         mWindowAndroid = (sWindowAndroidForTesting == null) ? window : sWindowAndroidForTesting;
+
+-        if (!sWindowsSelectingFile.add(mWindowAndroid)) {
++        if (sWindowsSelectingFile.putIfAbsent(mWindowAndroid, this) != null) {
+             onFileNotSelected();
+             return;
+         }
+@@ -552,6 +574,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+
+     /** Called to launch an intent to allow user to select files. */
+     private void launchSelectFileIntent() {
++        if (!mIsSelectingFileForWindow) return;
+         if (shouldBlockFilePicker(mWindowAndroid)) {
+             onFileNotSelected();
+             return;
+@@ -923,6 +946,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+                             (permissions, grantResults) -> {
+                                 if (grantResults.length == 0
+                                         || grantResults[0] == PackageManager.PERMISSION_DENIED) {
++                                    onFileNotSelected();
+                                     return;
+                                 }
+                                 assert grantResults.length == 1;
+@@ -970,6 +994,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+
+         @Override
+         protected void onPostExecute(@Nullable Uri result) {
++            if (!mIsSelectingFileForWindow) return;
+             if (shouldBlockFilePicker(mWindow)) {
+                 onFileNotSelected();
+                 return;
+@@ -1549,11 +1574,22 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+     }
+
+     private void onFileSelectionEnded() {
+-        // Guarded on ownership: a request that was rejected because the window was already busy
+-        // must not unregister the dialog that is still showing.
+-        if (mIsSelectingFileForWindow) {
+-            sWindowsSelectingFile.remove(mWindowAndroid);
+-            mIsSelectingFileForWindow = false;
++        if (!mIsSelectingFileForWindow) return;
++        sWindowsSelectingFile.remove(mWindowAndroid, this);
++        mIsSelectingFileForWindow = false;
++        for (Runnable callback : mFileSelectionEndCallbacks) {
++            // Destroying the popup can invalidate native objects still on the chooser's stack.
++            PostTask.postTask(TaskTraits.UI_DEFAULT, callback);
++        }
++        mFileSelectionEndCallbacks.clear();
++    }
++
++    private void onFileSelectionResult(
++            @Nullable JniRawPtr<NativeSelectFileDialogImpl> nativeSelectFileDialogImpl) {
++        if (mIsSelectingFileForWindow
++                && (nativeSelectFileDialogImpl == null
++                        || !mWindowAndroid.tracksNativeFileSelection())) {
++            onFileSelectionEnded();
+         }
+     }
+
+@@ -1561,7 +1597,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+             @Nullable JniRawPtr<NativeSelectFileDialogImpl> nativeSelectFileDialogImpl,
+             @Nullable String filePath,
+             @Nullable String displayName) {
+-        onFileSelectionEnded();
++        onFileSelectionResult(nativeSelectFileDialogImpl);
+         recordImageCountHistograms(new String[] {filePath});
+         if (nativeSelectFileDialogImpl != null) {
+             SelectFileDialogJni.get()
+@@ -1573,7 +1609,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+             @Nullable JniRawPtr<NativeSelectFileDialogImpl> nativeSelectFileDialogImpl,
+             String[] filePathArray,
+             String[] displayNameArray) {
+-        onFileSelectionEnded();
++        onFileSelectionResult(nativeSelectFileDialogImpl);
+         recordImageCountHistograms(filePathArray);
+         if (nativeSelectFileDialogImpl != null) {
+             SelectFileDialogJni.get()
+@@ -1584,7 +1620,7 @@ public class SelectFileDialog implements WindowAndroid.IntentCallback, PhotoPick
+
+     protected void onFileNotSelected(
+             @Nullable JniRawPtr<NativeSelectFileDialogImpl> nativeSelectFileDialogImpl) {
+-        onFileSelectionEnded();
++        onFileSelectionResult(nativeSelectFileDialogImpl);
+         recordImageCountHistograms(new String[] {});
+         if (nativeSelectFileDialogImpl != null) {
+             SelectFileDialogJni.get().onFileNotSelected(nativeSelectFileDialogImpl);
+diff --git a/ui/android/java/src/org/chromium/ui/base/WindowAndroid.java b/ui/android/java/src/org/chromium/ui/base/WindowAndroid.java
+index f4ee7f6072e1f4fff035d846980f604232caa61e..817e79c46c0d9034ecbbb073e2c5e3a525d514ff 100644
+--- a/ui/android/java/src/org/chromium/ui/base/WindowAndroid.java
++++ b/ui/android/java/src/org/chromium/ui/base/WindowAndroid.java
+@@ -674,6 +674,11 @@ public class WindowAndroid
+         return mIntentRequestTracker;
+     }
+
++    /** Whether a file picker on this window stays active until its native result is processed. */
++    public boolean tracksNativeFileSelection() {
++        return false;
++    }
++
+     /** Set the provider to pull the progress bar config from */
+     public final void setProgressBarConfigProvider(ProgressBarConfig.Provider provider) {
+         mProgressBarConfigProvider = provider;
+diff --git a/ui/android/java/src/org/chromium/ui/widget/AnchoredPopupWindow.java b/ui/android/java/src/org/chromium/ui/widget/AnchoredPopupWindow.java
+index f75559af2e67f929a01877968d22a19bebe54ff6..e5685902e9623b031a3554bd454e0a45c342aa4f 100644
+--- a/ui/android/java/src/org/chromium/ui/widget/AnchoredPopupWindow.java
++++ b/ui/android/java/src/org/chromium/ui/widget/AnchoredPopupWindow.java
+@@ -37,6 +37,7 @@ import org.chromium.ui.util.AttrUtils;
+
+ import java.lang.annotation.Retention;
+ import java.lang.annotation.RetentionPolicy;
++import java.util.function.BooleanSupplier;
+ import java.util.function.Supplier;
+
+ /**
+@@ -165,6 +166,7 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+
+     /** Provides the {@link Rect} to anchor the popup to in screen space. */
+     private final RectProvider mRectProvider;
++    private final BooleanSupplier mDeferLayout;
+
+     private final ViewBuilder mViewBuilder;
+
+@@ -286,6 +288,7 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+         private final ViewBuilder mViewBuilder;
+         private final RectProvider mAnchorRectProvider;
+         private final Drawable mBackground;
++        private BooleanSupplier mDeferLayout = () -> false;
+
+         private @Nullable RectProvider mViewportRectProvider;
+         private @Nullable OnDismissListener mOnDismissListener;
+@@ -496,6 +499,12 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+             return this;
+         }
+
++        /** Defers automatic anchor and bounds changes while the supplied condition holds. */
++        public Builder setDeferLayout(BooleanSupplier deferLayout) {
++            mDeferLayout = deferLayout;
++            return this;
++        }
++
+         /**
+          * @param overlap Whether the popup should vertically overlap the anchor.
+          */
+@@ -657,6 +666,7 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+         mPopupWindow = UiWidgetFactory.getInstance().createPopupWindow(mContext);
+         mHandler = new Handler();
+         mRectProvider = builder.mAnchorRectProvider;
++        mDeferLayout = builder.mDeferLayout;
+         mPopupSpec =
+                 new PopupSpec(
+                         new Rect(), new PopupPositionParams(0, 0, false, false, false, false));
+@@ -719,7 +729,8 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+         if (mPopupWindow.isShowing()) return;
+
+         if (mDismissOnScreenSizeChange) {
+-            mWindowBoundsChangeDetector = new WindowBoundsChangeDetector(mRootView, this::dismiss);
++            mWindowBoundsChangeDetector =
++                    new WindowBoundsChangeDetector(mRootView, this::dismissForLayout);
+         }
+
+         mRectProvider.startObserving(this);
+@@ -1137,7 +1148,11 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+
+     @Override
+     public void onRectHidden() {
+-        dismiss();
++        dismissForLayout();
++    }
++
++    private void dismissForLayout() {
++        if (!mDeferLayout.getAsBoolean()) dismiss();
+     }
+
+     // OnTouchListener implementation.
+@@ -1188,6 +1203,7 @@ public class AnchoredPopupWindow implements OnTouchListener, RectProvider.Observ
+         // IllegalArgumentException. Regardless, sizing the popup won't work properly so exit early.
+         // See https://crbug.com/1212602 for details.
+         if (!mRootView.isAttachedToWindow()) return;
++        if (mPopupWindow.isShowing() && mDeferLayout.getAsBoolean()) return;
+
+         mPopupWindow.getBackground().getPadding(mCachedPaddingRect);
+         int paddingX = mCachedPaddingRect.left + mCachedPaddingRect.right;
