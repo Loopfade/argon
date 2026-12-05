@@ -3,6 +3,7 @@
 import argparse
 import base64
 from datetime import datetime, timedelta, timezone
+import hashlib
 import io
 import json
 import os
@@ -431,6 +432,48 @@ def publish(repository, snapshot):
     api(f"repos/{repository}/actions/workflows/deploy-dashboard.yml/dispatches", "POST", {"ref": "main"})
 
 
+def compact_json(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+
+
+def summary_comparison(item):
+    comparison = item.get("comparison")
+    return {key: value for key, value in comparison.items() if key != "files"} if comparison else comparison
+
+
+def write_pages_data(snapshot, directory):
+    """Write the browser's overview and immutable build details into the Pages artifact."""
+    details_dir = directory / "build-details"
+    details_dir.mkdir(parents=True, exist_ok=True)
+    builds = []
+    for build in snapshot.get("builds") or []:
+        jobs = [job for job in build.get("jobs") or [] if job.get("conclusion") != "skipped"]
+        row = select(build, ("kind", "run", "source_sha", "source_verified", "pr_number", "pr_count", "baseline_tag"))
+        row["release"] = select(build["release"], ("tag_name",)) if build.get("release") else None
+        row["progress"] = {"finished": sum(job.get("status") == "completed" for job in jobs), "total": len(jobs)}
+        # All retry steps are already present in the aggregated jobs. Volatile
+        # run metadata stays in the overview so it cannot invalidate the detail URL.
+        details = compact_json({key: build.get(key) or [] for key in ("jobs", "artifacts")})
+        key = hashlib.sha256(details).hexdigest()
+        (details_dir / f"{key}.json").write_bytes(details)
+        row["details_key"] = key
+        builds.append(row)
+
+    releases = snapshot.get("releases")
+    if releases is None:
+        releases = [snapshot["release"]] if snapshot.get("release") else []
+    summary = select(snapshot, ("generated_at", "repository", "window", "days", "unreleased"))
+    summary.update(
+        schema_version=3,
+        builds=builds,
+        releases=[{**release, "comparison": summary_comparison(release),
+                   "included_prs": [select(pr, ("number", "title", "html_url")) for pr in release.get("included_prs") or []]}
+                  for release in releases],
+        open_prs=[{**pr, "comparison": summary_comparison(pr)} for pr in snapshot.get("open_prs") or []],
+    )
+    (directory / "dashboard-summary.json").write_bytes(compact_json(summary))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
@@ -445,7 +488,11 @@ def main():
             if not isinstance(snapshot, dict):
                 raise ValueError("Invalid published dashboard snapshot")
             target.write_text(json.dumps(snapshot, indent=2) + "\n")
-        # Before the first update, use the snapshot already checked out.
+        else:
+            # Before the first update, use the snapshot already checked out.
+            snapshot = json.loads(target.read_text())
+        # The Pages workflow copies the legacy snapshot alongside the split files.
+        write_pages_data(snapshot, Path("_site"))
         return
     if args.publish:
         publish(repository, json.loads(target.read_text()))
