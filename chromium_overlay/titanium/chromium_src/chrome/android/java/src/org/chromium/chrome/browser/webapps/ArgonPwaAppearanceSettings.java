@@ -1,7 +1,11 @@
 package org.chromium.chrome.browser.webapps;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.os.Bundle;
 
 import androidx.annotation.StringRes;
@@ -10,17 +14,31 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceScreen;
 
+import org.chromium.base.ContextUtils;
+import org.chromium.base.IntentUtils;
 import org.chromium.base.supplier.MonotonicObservableSupplier;
 import org.chromium.base.supplier.ObservableSuppliers;
 import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
+import org.chromium.base.task.PostTask;
+import org.chromium.base.task.TaskTraits;
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
 import org.chromium.chrome.R;
+import org.chromium.chrome.browser.browserservices.intents.WebappIntentUtils;
 import org.chromium.chrome.browser.night_mode.ThemeType;
 import org.chromium.chrome.browser.settings.ChromeBaseSettingsFragment;
 import org.chromium.chrome.browser.tab.TabUserAgent;
 import org.chromium.components.content_settings.ContentSettingsType;
+import org.chromium.components.embedder_support.util.UrlUtilities;
+import org.chromium.components.webapk.lib.client.WebApkValidator;
+import org.chromium.components.webapk.lib.common.WebApkMetaDataKeys;
+import org.chromium.url.GURL;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.IntConsumer;
 
 /** Appearance and permission settings for installed web apps. */
@@ -31,10 +49,13 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
     private static final int INHERIT_PERMISSION = 0;
     private static final int BLOCK_PERMISSION = 1;
 
+    private record InstalledApp(String id, String name, String url) {}
+
     private final SettableMonotonicObservableSupplier<String> mPageTitle =
             ObservableSuppliers.createMonotonic();
-    private final WebappRegistry.Observer mRegistryObserver = this::updateApps;
+    private final WebappRegistry.Observer mRegistryObserver = this::refreshApps;
     private @Nullable PreferenceCategory mApps;
+    private int mAppsRequest;
 
     static Bundle forApp(String id, String name) {
         Bundle args = new Bundle();
@@ -111,12 +132,13 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
         super.onStart();
         if (mApps == null) return;
         WebappRegistry.getInstance().registerObserver(mRegistryObserver);
-        updateApps();
+        refreshApps();
     }
 
     @Override
     public void onStop() {
         if (mApps != null) WebappRegistry.getInstance().unregisterObserver(mRegistryObserver);
+        ++mAppsRequest;
         super.onStop();
     }
 
@@ -179,42 +201,124 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
         category.addPreference(preference);
     }
 
-    private void updateApps() {
+    private void refreshApps() {
         PreferenceCategory apps = mApps;
         if (apps == null) return;
+        if (apps.getPreferenceCount() == 0) {
+            addListStatus(apps, R.string.argon_pwa_loading_apps);
+        }
+        int request = ++mAppsRequest;
+        Context context = ContextUtils.getApplicationContext();
+        PostTask.postTask(
+                TaskTraits.USER_VISIBLE_MAY_BLOCK,
+                () -> {
+                    List<InstalledApp> installed = readInstalledApps(context);
+                    PostTask.postTask(
+                            TaskTraits.UI_DEFAULT,
+                            () -> {
+                                if (request == mAppsRequest) showApps(apps, installed);
+                            });
+                });
+    }
+
+    private void showApps(PreferenceCategory apps, List<InstalledApp> installed) {
         apps.removeAll();
         Context context = requireContext();
-        for (WebappDataStorage storage : WebappRegistry.getInstance().getStoragesForSettings()) {
-            String url = storage.getUrl();
-            String id = storage.getId();
-            if (id.isEmpty()) continue;
+        for (InstalledApp app : installed) {
+            Preference row = new Preference(context);
+            row.setKey("argon_pwa_app_" + app.id());
+            row.setTitle(app.name());
+            if (!app.url().isEmpty()) row.setSummary(app.url());
+            row.setFragment(ArgonPwaAppearanceSettings.class.getName());
+            row.getExtras().putAll(forApp(app.id(), app.name()));
+            apps.addPreference(row);
+        }
+        if (installed.isEmpty()) addListStatus(apps, R.string.argon_pwa_no_apps);
+    }
+
+    private void addListStatus(PreferenceCategory apps, @StringRes int title) {
+        Preference status = new Preference(requireContext());
+        status.setTitle(title);
+        status.setSelectable(false);
+        apps.addPreference(status);
+    }
+
+    private static List<InstalledApp> readInstalledApps(Context context) {
+        Map<String, InstalledApp> apps = new LinkedHashMap<>();
+        PackageManager packages = context.getPackageManager();
+        for (WebappDataStorage storage : WebappRegistry.getInstance().readStoragesForSettings()) {
             String name = storage.getNameForSettings();
             String packageName = storage.getWebApkPackageName();
             if (packageName != null) {
-                PackageManager packages = context.getPackageManager();
                 try {
                     name = packages.getApplicationInfo(packageName, 0).loadLabel(packages).toString();
                 } catch (PackageManager.NameNotFoundException e) {
                     continue;
                 }
             }
-            if (name.isEmpty()) {
-                if (url.isEmpty()) continue;
-                name = url;
+            recordApp(apps, storage.getId(), name, storage.getUrl());
+        }
+        for (ShortcutInfo shortcut : getPinnedShortcuts(context)) {
+            Intent intent = shortcut.getIntent();
+            if (!shortcut.isEnabled() || intent == null) continue;
+            String action = intent.getAction();
+            if (!WebappLauncherActivity.ACTION_START_WEBAPP.equals(action)
+                    && !WebappLauncherActivity.ACTION_START_SECURE_WEBAPP.equals(action)) {
+                continue;
             }
+            var label = shortcut.getShortLabel();
+            recordApp(
+                    apps,
+                    WebappIntentUtils.getIdForHomescreenShortcut(intent),
+                    label == null ? "" : label.toString(),
+                    WebappIntentUtils.getUrl(intent));
+        }
+        addBoundWebApks(context, packages, apps);
+        List<InstalledApp> result = new ArrayList<>(apps.values());
+        result.sort(
+                Comparator.comparing(InstalledApp::name, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(InstalledApp::id));
+        return result;
+    }
 
-            Preference row = new Preference(context);
-            row.setTitle(name);
-            if (!url.isEmpty()) row.setSummary(url);
-            row.setFragment(ArgonPwaAppearanceSettings.class.getName());
-            row.getExtras().putAll(forApp(id, name));
-            apps.addPreference(row);
+    private static List<ShortcutInfo> getPinnedShortcuts(Context context) {
+        ShortcutManager manager = context.getSystemService(ShortcutManager.class);
+        if (manager == null) return List.of();
+        try {
+            return manager.getPinnedShortcuts();
+        } catch (IllegalStateException e) {
+            // The profile can be locked while Android is loading the shortcuts.
+            return List.of();
         }
-        if (apps.getPreferenceCount() == 0) {
-            Preference empty = new Preference(context);
-            empty.setTitle(R.string.argon_pwa_no_apps);
-            empty.setSelectable(false);
-            apps.addPreference(empty);
+    }
+
+    @SuppressWarnings("QueryPermissionsNeeded")
+    private static void addBoundWebApks(
+            Context context, PackageManager packages, Map<String, InstalledApp> apps) {
+        // A WebAPK may have been installed before its data was recorded by this profile.
+        for (ApplicationInfo info :
+                packages.getInstalledApplications(PackageManager.GET_META_DATA)) {
+            if (!info.enabled || info.metaData == null) continue;
+            String host = IntentUtils.safeGetString(info.metaData, WebApkMetaDataKeys.RUNTIME_HOST);
+            if (!context.getPackageName().equals(host)) continue;
+            String id = WebappIntentUtils.getIdForWebApkPackage(info.packageName);
+            if (apps.containsKey(id) || !WebApkValidator.isValidWebApk(context, info.packageName)) {
+                continue;
+            }
+            String url = IntentUtils.safeGetString(info.metaData, WebApkMetaDataKeys.START_URL);
+            recordApp(apps, id, info.loadLabel(packages).toString(), url);
         }
+    }
+
+    private static void recordApp(
+            Map<String, InstalledApp> apps,
+            @Nullable String id,
+            String name,
+            @Nullable String url) {
+        if (id == null || id.isEmpty()) return;
+        String webUrl = url != null && UrlUtilities.isHttpOrHttps(new GURL(url)) ? url : "";
+        if (name.isEmpty() && webUrl.isEmpty()) return;
+        String title = name.isEmpty() ? webUrl : name;
+        apps.putIfAbsent(id, new InstalledApp(id, title, webUrl));
     }
 }

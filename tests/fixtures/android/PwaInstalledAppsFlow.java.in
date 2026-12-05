@@ -1,0 +1,163 @@
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class PwaInstalledAppsFlow {
+    public static void main(String[] args) {
+        var registry = WebappRegistry.getInstance();
+        registry.mPreferences.ids = Set.of("legacy", "duplicate", "removed", "");
+        WebappDataStorage.saved.put("legacy",
+                new WebappDataStorage("legacy", "Legacy", "https://legacy.test/", null));
+        WebappDataStorage.saved.put("duplicate",
+                new WebappDataStorage("duplicate", "Registered", "https://dup.test/", null));
+        WebappDataStorage.saved.put("removed", new WebappDataStorage(
+                "removed", "Removed", "https://removed.test/", "org.chromium.webapk.removed"));
+
+        var context = new Context();
+        context.shortcuts.pinned = List.of(
+                pin("app", "App", WebappLauncherActivity.ACTION_START_WEBAPP),
+                pin("duplicate", "Duplicate", WebappLauncherActivity.ACTION_START_WEBAPP),
+                pin("plain", "Bookmark", "android.intent.action.VIEW"),
+                new ShortcutInfo(pin("disabled", "Disabled",
+                        WebappLauncherActivity.ACTION_START_SECURE_WEBAPP).intent(), false, "Disabled"));
+        context.packages.apps = List.of(
+                apk("ours", context.getPackageName()),
+                apk("other", "com.android.chrome"),
+                apk("unsigned", context.getPackageName()));
+
+        assert readInstalledApps(context).equals(List.of(
+                new InstalledApp("app", "App", "https://app.test/"),
+                new InstalledApp("legacy", "Legacy", "https://legacy.test/"),
+                new InstalledApp("webapk:ours", "ours", "https://ours.test/"),
+                new InstalledApp("duplicate", "Registered", "https://dup.test/")));
+
+        // A locked user profile cannot answer the launcher query. The saved apps still appear.
+        context.shortcuts.locked = true;
+        assert readInstalledApps(context).stream().map(InstalledApp::id).toList()
+                .equals(List.of("legacy", "webapk:ours", "duplicate"));
+    }
+
+    private static ShortcutInfo pin(String id, String label, String action) {
+        return new ShortcutInfo(new Intent(action, id, "https://" + id + ".test/"), true, label);
+    }
+
+    private static ApplicationInfo apk(String name, String host) {
+        return new ApplicationInfo(name, Map.of(
+                WebApkMetaDataKeys.RUNTIME_HOST, host,
+                WebApkMetaDataKeys.START_URL, "https://" + name + ".test/"));
+    }
+
+    /* APP_LIST */
+}
+
+@interface Nullable {}
+
+class WebappRegistry {
+    private static final WebappRegistry INSTANCE = new WebappRegistry();
+    static final String KEY_WEBAPP_SET = "webapp_set";
+    final Preferences mPreferences = new Preferences();
+    static WebappRegistry getInstance() { return INSTANCE; }
+    /* REGISTRY */
+}
+
+class Preferences {
+    Set<String> ids;
+    Set<String> getStringSet(String key, Set<String> fallback) { return ids; }
+}
+
+record WebappDataStorage(String id, String name, String url, String packageName) {
+    static final Map<String, WebappDataStorage> saved = new HashMap<>();
+    static WebappDataStorage open(String id) { return saved.get(id); }
+    String getId() { return id; }
+    String getNameForSettings() { return name; }
+    String getUrl() { return url; }
+    String getWebApkPackageName() { return packageName; }
+}
+
+class Context {
+    final PackageManager packages = new PackageManager();
+    final ShortcutManager shortcuts = new ShortcutManager();
+    PackageManager getPackageManager() { return packages; }
+    String getPackageName() { return "app.titaniumru.browser"; }
+    <T> T getSystemService(Class<T> type) { return type.cast(shortcuts); }
+}
+
+class ShortcutManager {
+    boolean locked;
+    List<ShortcutInfo> pinned;
+    List<ShortcutInfo> getPinnedShortcuts() {
+        if (locked) throw new IllegalStateException("profile is locked");
+        return pinned;
+    }
+}
+
+record ShortcutInfo(Intent intent, boolean enabled, String label) {
+    Intent getIntent() { return intent; }
+    boolean isEnabled() { return enabled; }
+    String getShortLabel() { return label; }
+}
+
+record Intent(String action, String id, String url) {
+    String getAction() { return action; }
+}
+
+class PackageManager {
+    static final int GET_META_DATA = 128;
+    static class NameNotFoundException extends Exception {}
+    List<ApplicationInfo> apps;
+    ApplicationInfo getApplicationInfo(String name, int flags) throws NameNotFoundException {
+        return apps.stream().filter(app -> name.equals(app.packageName)).findFirst()
+                .orElseThrow(NameNotFoundException::new);
+    }
+    List<ApplicationInfo> getInstalledApplications(int flags) { return apps; }
+}
+
+class ApplicationInfo {
+    final String packageName;
+    final Map<String, String> metaData;
+    final boolean enabled = true;
+    ApplicationInfo(String packageName, Map<String, String> metaData) {
+        this.packageName = packageName;
+        this.metaData = metaData;
+    }
+    String loadLabel(PackageManager packages) { return packageName; }
+}
+
+class WebappLauncherActivity {
+    static final String ACTION_START_WEBAPP = "start-webapp";
+    static final String ACTION_START_SECURE_WEBAPP = "start-secure-webapp";
+}
+
+class WebappIntentUtils {
+    static String getIdForHomescreenShortcut(Intent intent) { return intent.id(); }
+    static String getIdForWebApkPackage(String name) { return "webapk:" + name; }
+    static String getUrl(Intent intent) { return intent.url(); }
+}
+
+class WebApkMetaDataKeys {
+    static final String RUNTIME_HOST = "runtimeHost";
+    static final String START_URL = "startUrl";
+}
+
+class WebApkValidator {
+    static boolean isValidWebApk(Context context, String name) { return !name.equals("unsigned"); }
+}
+
+class IntentUtils {
+    static String safeGetString(Map<String, String> data, String key) { return data.get(key); }
+}
+
+class TextUtils {
+    static boolean isEmpty(String value) { return value == null || value.isEmpty(); }
+}
+
+record GURL(String spec) {}
+
+class UrlUtilities {
+    static boolean isHttpOrHttps(GURL url) { return url.spec().startsWith("https://"); }
+}

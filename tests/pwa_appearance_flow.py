@@ -15,6 +15,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures/android"
 CHROME = Path("chrome/android/java/src/org/chromium/chrome/browser")
 TAB_UTILS = CHROME / "tab/TabUtils.java"
 WEBAPP_ACTIVITY = CHROME / "webapps/WebappActivity.java"
+WEBAPP_REGISTRY = CHROME / "webapps/WebappRegistry.java"
 NIGHT_UTILS = Path(
     "chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode"
     "/NightModeUtils.java"
@@ -66,14 +67,28 @@ def verify_upstream(src):
         src, COMPUTED_STYLE, "void ComputedStyleBuilder::SetUsedColorScheme(",
     ))
 
+    apps = (FIXTURES / "PwaInstalledAppsFlow.java.in").read_text()
+    apps = apps.replace("/* REGISTRY */", methods(
+        src, WEBAPP_REGISTRY, "    List<WebappDataStorage> readStoragesForSettings(",
+    ))
+    apps = apps.replace("/* APP_LIST */", methods(
+        src, appearance_settings, "    private record InstalledApp(",
+        "    private static List<InstalledApp> readInstalledApps(",
+        "    private static List<ShortcutInfo> getPinnedShortcuts(",
+        "    private static void addBoundWebApks(", "    private static void recordApp(",
+    ))
+
     with tempfile.TemporaryDirectory(prefix="argon-pwa-appearance-") as directory:
         path = Path(directory)
         flow = path / "PwaAppearanceFlow.java"
         flow.write_text(java)
+        subprocess.run(["java", "-ea", str(flow)], check=True)
+        flow = path / "PwaInstalledAppsFlow.java"
+        flow.write_text(apps)
         subprocess.run(["java", "-ea", str(flow)], check=True)
         policy = path / "pwa_amoled.cc"
         policy.write_text(cpp)
         binary = path / "pwa_amoled"
         subprocess.run(["c++", "-std=c++20", str(policy), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    return "PASS: PWA settings transition, resume, inheritance, app permissions and AMOLED site rules"
+    return "PASS: PWA installed apps, settings transition, resume, permissions and AMOLED site rules"

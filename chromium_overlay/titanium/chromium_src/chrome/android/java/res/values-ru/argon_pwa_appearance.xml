@@ -4,6 +4,7 @@
     <string name="argon_pwa_appearance">Внешний вид</string>
     <string name="argon_pwa_defaults">Общие настройки</string>
     <string name="argon_pwa_installed_apps">Установленные веб-приложения</string>
+    <string name="argon_pwa_loading_apps">Загрузка списка веб-приложений…</string>
     <string name="argon_pwa_no_apps">Нет установленных веб-приложений</string>
     <string name="argon_pwa_inherit_browser">Как в Argon</string>
     <string name="argon_pwa_inherit">Как в общих настройках</string>

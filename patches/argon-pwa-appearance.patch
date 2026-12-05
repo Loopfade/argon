@@ -668,14 +668,20 @@ diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappR
 index dd9fc7b2c2d28b4ecbbbcc9e4cadcba03634fd7e..ba1352f70e2b7dfe7739a187873ba6f17e06d2ac 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappRegistry.java
-@@ -697,6 +697,12 @@ public class WebappRegistry {
+@@ -697,6 +697,18 @@ public class WebappRegistry {
          return null;
      }
  
-+    /** Returns a snapshot of the registered web apps. */
-+    List<WebappDataStorage> getStoragesForSettings() {
-+        ThreadUtils.assertOnUiThread();
-+        return List.copyOf(mStorages.values());
++    /** Reads the persisted registry, which can be populated before the startup cache is warm. */
++    List<WebappDataStorage> readStoragesForSettings() {
++        List<WebappDataStorage> storages = new ArrayList<>();
++        Set<String> ids = mPreferences.getStringSet(KEY_WEBAPP_SET, Collections.emptySet());
++        for (String id : ids) {
++            if (!TextUtils.isEmpty(id)) {
++                storages.add(WebappDataStorage.open(id));
++            }
++        }
++        return storages;
 +    }
 +
      /** Returns the list of web app IDs which are written to SharedPreferences. */
