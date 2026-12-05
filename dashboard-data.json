@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-05T03:28:07Z",
+  "generated_at": "2026-12-05T04:17:40Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -106510,32 +106510,32 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-01T02:14:40Z",
-      "updated_at": "2026-12-05T03:27:48Z",
+      "updated_at": "2026-12-05T04:17:27Z",
       "merged_at": null,
-      "head_sha": "d7491d84fb2b247f5906f76afda1872188a68176",
-      "merge_commit_sha": "d1bd530919bcd9df035c829c9c608f94ef5f582b",
+      "head_sha": "2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
+      "merge_commit_sha": "96baf9a9e0062ebc8dfff39e7ed7d6ac11d0d7b9",
       "author": "Loopfade",
-      "additions": 1092,
-      "deletions": 200,
-      "changed_files": 32,
-      "commits": 7,
+      "additions": 4123,
+      "deletions": 250,
+      "changed_files": 45,
+      "commits": 8,
       "comparison": {
         "base_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
-        "head_sha": "d7491d84fb2b247f5906f76afda1872188a68176",
+        "head_sha": "2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/588db1ea4c078c7064ef3a28b92dd90430243545...d7491d84fb2b247f5906f76afda1872188a68176",
-        "commits": 7,
+        "html_url": "https://github.com/Loopfade/argon/compare/588db1ea4c078c7064ef3a28b92dd90430243545...2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
+        "commits": 8,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 32,
-        "additions": 1092,
-        "deletions": 200,
+        "changed_files": 45,
+        "additions": 4123,
+        "deletions": 250,
         "files": [
           {
             "filename": ".github/ci/test-domain-policy.sh",
             "previous_filename": null,
             "status": "modified",
-            "additions": 7,
+            "additions": 9,
             "deletions": 1
           },
           {
@@ -106549,7 +106549,7 @@
             "filename": "build-lock.json",
             "previous_filename": null,
             "status": "modified",
-            "additions": 4,
+            "additions": 8,
             "deletions": 4
           },
           {
@@ -106570,8 +106570,15 @@
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
             "previous_filename": null,
             "status": "modified",
-            "additions": 126,
-            "deletions": 22
+            "additions": 252,
+            "deletions": 29
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaPermissions.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 5
           },
           {
             "filename": "docs/dark-themes.md",
@@ -106591,22 +106598,29 @@
             "filename": "patches/argon-android-ui.patch",
             "previous_filename": null,
             "status": "modified",
-            "additions": 81,
-            "deletions": 9
+            "additions": 99,
+            "deletions": 11
           },
           {
             "filename": "patches/argon-pwa-appearance.patch",
             "previous_filename": null,
             "status": "modified",
-            "additions": 66,
-            "deletions": 86
+            "additions": 171,
+            "deletions": 88
           },
           {
             "filename": "patches/argon-pwa-permissions.patch",
             "previous_filename": null,
             "status": "modified",
-            "additions": 124,
-            "deletions": 1
+            "additions": 297,
+            "deletions": 22
+          },
+          {
+            "filename": "patches/argon-pwa-registry.patch",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 154,
+            "deletions": 0
           },
           {
             "filename": "patches/bare-dark-themes.patch",
@@ -106619,7 +106633,7 @@
             "filename": "patches/titanium-android-extensions.patch",
             "previous_filename": null,
             "status": "added",
-            "additions": 160,
+            "additions": 800,
             "deletions": 0
           },
           {
@@ -106651,38 +106665,80 @@
             "deletions": 1
           },
           {
+            "filename": "scripts/apply_pwa_appearance.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "scripts/preflight.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 4,
-            "deletions": 2
+            "additions": 43,
+            "deletions": 12
+          },
+          {
+            "filename": "tests/android_upstream_regressions.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 0
           },
           {
             "filename": "tests/check_upstream_patches.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 9,
+            "additions": 13,
             "deletions": 5
+          },
+          {
+            "filename": "tests/extensions_android_flow.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 101,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/android/ExtensionsAndroidFlow.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 402,
+            "deletions": 0
           },
           {
             "filename": "tests/fixtures/android/PwaAppearanceFlow.java.in",
             "previous_filename": null,
             "status": "modified",
-            "additions": 103,
-            "deletions": 7
+            "additions": 311,
+            "deletions": 8
           },
           {
             "filename": "tests/fixtures/android/PwaInstalledAppsFlow.java.in",
             "previous_filename": null,
             "status": "added",
-            "additions": 163,
+            "additions": 254,
             "deletions": 0
           },
           {
             "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
             "previous_filename": null,
             "status": "modified",
-            "additions": 8,
+            "additions": 162,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/android/WebApkIdentityFlow.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 129,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/android/extension_search.cc.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 78,
             "deletions": 0
           },
           {
@@ -106691,6 +106747,13 @@
             "status": "modified",
             "additions": 1,
             "deletions": 4
+          },
+          {
+            "filename": "tests/fixtures/android/pwa_permissions.cc.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 235,
+            "deletions": 0
           },
           {
             "filename": "tests/fixtures/browsing_data_period.json",
@@ -106707,6 +106770,13 @@
             "deletions": 4
           },
           {
+            "filename": "tests/fixtures/homepage/HomeFallbackFlow.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 116,
+            "deletions": 0
+          },
+          {
             "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
             "previous_filename": null,
             "status": "modified",
@@ -106717,8 +106787,15 @@
             "filename": "tests/pwa_appearance_flow.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 23,
+            "additions": 52,
             "deletions": 1
+          },
+          {
+            "filename": "tests/pwa_permissions_flow.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 34,
+            "deletions": 0
           },
           {
             "filename": "tests/test_build_stages.py",
@@ -106740,6 +106817,20 @@
             "status": "modified",
             "additions": 5,
             "deletions": 2
+          },
+          {
+            "filename": "tests/test_homepage_fallback.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 48,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_preflight_vanadium.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 97,
+            "deletions": 0
           },
           {
             "filename": "tests/vanadium_patches.py",
@@ -115944,13 +116035,14 @@
         }
       ]
     },
-    "588db1ea4c078c7064ef3a28b92dd90430243545...d7491d84fb2b247f5906f76afda1872188a68176": {
+    "588db1ea4c078c7064ef3a28b92dd90430243545...2112fcd13b46af4a3cc71a3a9c44cf73390aed6c": {
       "base_sha": "588db1ea4c078c7064ef3a28b92dd90430243545",
-      "head_sha": "d7491d84fb2b247f5906f76afda1872188a68176",
+      "head_sha": "2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/588db1ea4c078c7064ef3a28b92dd90430243545...d7491d84fb2b247f5906f76afda1872188a68176",
-      "commits": 7,
+      "html_url": "https://github.com/Loopfade/argon/compare/588db1ea4c078c7064ef3a28b92dd90430243545...2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
+      "commits": 8,
       "commit_shas": [
+        "2112fcd13b46af4a3cc71a3a9c44cf73390aed6c",
         "2a3d2dfc7fb714cd29323d0df17a1b940b5c2c2d",
         "4c38403eb31f0d3c380182eac46d15bbb3f5781f",
         "7e9bb84eb8b3839266b144a8add124c666c06b28",
@@ -115961,15 +116053,15 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 32,
-      "additions": 1092,
-      "deletions": 200,
+      "changed_files": 45,
+      "additions": 4123,
+      "deletions": 250,
       "files": [
         {
           "filename": ".github/ci/test-domain-policy.sh",
           "previous_filename": null,
           "status": "modified",
-          "additions": 7,
+          "additions": 9,
           "deletions": 1
         },
         {
@@ -115983,7 +116075,7 @@
           "filename": "build-lock.json",
           "previous_filename": null,
           "status": "modified",
-          "additions": 4,
+          "additions": 8,
           "deletions": 4
         },
         {
@@ -116004,8 +116096,15 @@
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
           "previous_filename": null,
           "status": "modified",
-          "additions": 126,
-          "deletions": 22
+          "additions": 252,
+          "deletions": 29
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaPermissions.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 5
         },
         {
           "filename": "docs/dark-themes.md",
@@ -116025,22 +116124,29 @@
           "filename": "patches/argon-android-ui.patch",
           "previous_filename": null,
           "status": "modified",
-          "additions": 81,
-          "deletions": 9
+          "additions": 99,
+          "deletions": 11
         },
         {
           "filename": "patches/argon-pwa-appearance.patch",
           "previous_filename": null,
           "status": "modified",
-          "additions": 66,
-          "deletions": 86
+          "additions": 171,
+          "deletions": 88
         },
         {
           "filename": "patches/argon-pwa-permissions.patch",
           "previous_filename": null,
           "status": "modified",
-          "additions": 124,
-          "deletions": 1
+          "additions": 297,
+          "deletions": 22
+        },
+        {
+          "filename": "patches/argon-pwa-registry.patch",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 154,
+          "deletions": 0
         },
         {
           "filename": "patches/bare-dark-themes.patch",
@@ -116053,7 +116159,7 @@
           "filename": "patches/titanium-android-extensions.patch",
           "previous_filename": null,
           "status": "added",
-          "additions": 160,
+          "additions": 800,
           "deletions": 0
         },
         {
@@ -116085,38 +116191,80 @@
           "deletions": 1
         },
         {
+          "filename": "scripts/apply_pwa_appearance.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "scripts/preflight.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 4,
-          "deletions": 2
+          "additions": 43,
+          "deletions": 12
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
         },
         {
           "filename": "tests/check_upstream_patches.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 9,
+          "additions": 13,
           "deletions": 5
+        },
+        {
+          "filename": "tests/extensions_android_flow.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 101,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/ExtensionsAndroidFlow.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 402,
+          "deletions": 0
         },
         {
           "filename": "tests/fixtures/android/PwaAppearanceFlow.java.in",
           "previous_filename": null,
           "status": "modified",
-          "additions": 103,
-          "deletions": 7
+          "additions": 311,
+          "deletions": 8
         },
         {
           "filename": "tests/fixtures/android/PwaInstalledAppsFlow.java.in",
           "previous_filename": null,
           "status": "added",
-          "additions": 163,
+          "additions": 254,
           "deletions": 0
         },
         {
           "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
           "previous_filename": null,
           "status": "modified",
-          "additions": 8,
+          "additions": 162,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/android/WebApkIdentityFlow.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 129,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/extension_search.cc.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 78,
           "deletions": 0
         },
         {
@@ -116125,6 +116273,13 @@
           "status": "modified",
           "additions": 1,
           "deletions": 4
+        },
+        {
+          "filename": "tests/fixtures/android/pwa_permissions.cc.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 235,
+          "deletions": 0
         },
         {
           "filename": "tests/fixtures/browsing_data_period.json",
@@ -116141,6 +116296,13 @@
           "deletions": 4
         },
         {
+          "filename": "tests/fixtures/homepage/HomeFallbackFlow.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 116,
+          "deletions": 0
+        },
+        {
           "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
           "previous_filename": null,
           "status": "modified",
@@ -116151,8 +116313,15 @@
           "filename": "tests/pwa_appearance_flow.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 23,
+          "additions": 52,
           "deletions": 1
+        },
+        {
+          "filename": "tests/pwa_permissions_flow.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 34,
+          "deletions": 0
         },
         {
           "filename": "tests/test_build_stages.py",
@@ -116174,6 +116343,20 @@
           "status": "modified",
           "additions": 5,
           "deletions": 2
+        },
+        {
+          "filename": "tests/test_homepage_fallback.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 48,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_preflight_vanadium.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 97,
+          "deletions": 0
         },
         {
           "filename": "tests/vanadium_patches.py",
