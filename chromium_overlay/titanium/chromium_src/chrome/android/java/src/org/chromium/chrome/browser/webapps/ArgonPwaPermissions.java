@@ -16,11 +16,19 @@ import org.chromium.chrome.browser.browserservices.intents.WebappInfo;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.components.content_settings.ContentSettingsType;
 import org.chromium.content_public.browser.WebContents;
+import org.chromium.ui.base.WindowAndroid;
+
+import java.util.Objects;
 
 /** Additional permission restrictions for a standalone web app installation. */
 @NullMarked
-final class ArgonPwaPermissions {
+public final class ArgonPwaPermissions {
     private static final String PREFS_FILE = "argon_pwa_permissions";
+    private static final int[] APP_PERMISSIONS = {
+        ContentSettingsType.MEDIASTREAM_CAMERA,
+        ContentSettingsType.MEDIASTREAM_MIC,
+        ContentSettingsType.GEOLOCATION
+    };
 
     private ArgonPwaPermissions() {}
 
@@ -29,13 +37,33 @@ final class ArgonPwaPermissions {
             @JniType("content::WebContents*") @Nullable WebContents contents,
             @ContentSettingsType.EnumType int type) {
         if (contents == null || contents.isDestroyed() || contents.isIncognito()) return false;
-        var window = contents.getTopLevelNativeWindow();
+        String appId = getWebAppId(contents.getTopLevelNativeWindow());
+        return appId != null && isBlocked(appId, type);
+    }
+
+    /** Returns the permission scope of a standalone app window. */
+    public static @Nullable String getWebAppId(@Nullable WindowAndroid window) {
         if (window == null || !(window.getActivity().get() instanceof WebappActivity activity)) {
-            return false;
+            return null;
         }
         var provider = activity.getIntentDataProvider();
-        if (provider == null || !provider.isWebappOrWebApkActivity()) return false;
-        return isBlocked(WebappInfo.create(provider).id(), type);
+        if (provider == null || !provider.isWebappOrWebApkActivity()) return null;
+        return WebappInfo.create(provider).id();
+    }
+
+    /** Rechecks active permission subscriptions after a live tab changes windows. */
+    public static void onReparented(WebContents contents, @Nullable String previousAppId) {
+        if (contents.isDestroyed() || contents.isIncognito()) return;
+        String appId = getWebAppId(contents.getTopLevelNativeWindow());
+        if (Objects.equals(previousAppId, appId)) return;
+
+        for (int type : APP_PERMISSIONS) {
+            boolean wasBlocked = previousAppId != null && isBlocked(previousAppId, type);
+            boolean nowBlocked = appId != null && isBlocked(appId, type);
+            if (wasBlocked != nowBlocked) {
+                ArgonPwaPermissionsJni.get().onReparented(contents, type);
+            }
+        }
     }
 
     static boolean isBlocked(String appId, @ContentSettingsType.EnumType int type) {
@@ -84,5 +112,9 @@ final class ArgonPwaPermissions {
     interface Natives {
         void onSettingChanged(
                 @JniType("Profile*") Profile profile, @ContentSettingsType.EnumType int type);
+
+        void onReparented(
+                @JniType("content::WebContents*") WebContents contents,
+                @ContentSettingsType.EnumType int type);
     }
 }

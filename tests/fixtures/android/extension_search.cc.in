@@ -1,0 +1,78 @@
+#include <cassert>
+#include <cstdint>
+#include <string>
+
+class JNIEnv {};
+using jstring = std::u16string;
+
+template <typename T>
+using JavaRef = T;
+
+namespace base::android {
+std::u16string ConvertJavaStringToUTF16(JNIEnv*, const jstring& value) {
+  return value;
+}
+}  // namespace base::android
+
+namespace search_engines {
+enum class ChoiceMadeLocation : int32_t { kSearchEngineSettings };
+}  // namespace search_engines
+
+class TemplateURL {
+ public:
+  enum Type { NORMAL, NORMAL_CONTROLLED_BY_EXTENSION, OMNIBOX_API_EXTENSION };
+  explicit TemplateURL(Type type) : type_(type) {}
+  Type type() const { return type_; }
+
+ private:
+  Type type_;
+};
+
+struct TemplateURLService {
+  TemplateURL user{TemplateURL::NORMAL};
+  TemplateURL extension{TemplateURL::NORMAL_CONTROLLED_BY_EXTENSION};
+  TemplateURL keyword_extension{TemplateURL::OMNIBOX_API_EXTENSION};
+  bool default_is_modifiable = true;
+  TemplateURL* user_default = &user;
+
+  bool CanDefaultSearchProviderBeModifiedByUser() const {
+    return default_is_modifiable;
+  }
+  TemplateURL* GetTemplateURLForKeyword(const std::u16string& keyword) {
+    if (keyword == u"user") return &user;
+    if (keyword == u"extension") return &extension;
+    if (keyword == u"keyword-extension") return &keyword_extension;
+    return nullptr;
+  }
+  void SetUserSelectedDefaultSearchProvider(
+      TemplateURL* selected, search_engines::ChoiceMadeLocation) {
+    user_default = selected;
+  }
+};
+
+class TemplateUrlServiceAndroid {
+ public:
+  bool SetUserSelectedDefaultSearchProvider(JNIEnv*, const JavaRef<jstring>&,
+                                            int32_t);
+  TemplateURLService* template_url_service_;
+};
+
+/* NATIVE_METHOD */
+
+int main() {
+  TemplateURLService service;
+  TemplateUrlServiceAndroid android{&service};
+  service.default_is_modifiable = false;
+  assert(!android.SetUserSelectedDefaultSearchProvider(nullptr, u"extension", 0));
+  assert(!android.SetUserSelectedDefaultSearchProvider(nullptr, u"user", 0));
+  assert(service.user_default == &service.user);
+
+  service.default_is_modifiable = true;
+  assert(!android.SetUserSelectedDefaultSearchProvider(nullptr, u"extension", 0));
+  assert(!android.SetUserSelectedDefaultSearchProvider(nullptr, u"keyword-extension", 0));
+  assert(service.user_default == &service.user);
+  assert(android.SetUserSelectedDefaultSearchProvider(nullptr, u"user", 0));
+  assert(service.user_default == &service.user);
+  assert(android.SetUserSelectedDefaultSearchProvider(nullptr, u"", 0));
+  assert(service.user_default == nullptr);
+}

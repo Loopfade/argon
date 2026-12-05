@@ -490,7 +490,7 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
 +import org.chromium.url.GURL;
  
  /** Collection of utility methods that operates on Tab. */
-@@ -116,6 +118,38 @@ public class TabUtils {
+@@ -116,6 +118,40 @@ public class TabUtils {
          switchUserAgent(tab, switchToDesktop, /* explicitSelection= */ true);
      }
  
@@ -520,7 +520,9 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
 +
 +    public static void reconcileWebAppUserAgent(Tab tab) {
 +        WebContents contents = tab.getWebContents();
-+        if (contents == null || tab.isClosing() || tab.isDestroyed()) return;
++        if (contents == null || contents.isDestroyed() || tab.isClosing() || tab.isDestroyed()) {
++            return;
++        }
 +        GURL url = contents.getLastCommittedUrl();
 +        if (GURL.isEmptyOrInvalid(url)) return;
 +        switchUserAgent(tab, shouldUseDesktopUserAgent(tab, url), /* explicitSelection= */ false);
@@ -529,7 +531,7 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
      public static void resetUserAgent(Tab tab) {
          tab.setUserAgent(TabUserAgent.DEFAULT);
          boolean desktop = DesktopSiteUtils.shouldOverrideDesktopSite(
-@@ -129,11 +163,11 @@ public class TabUtils {
+@@ -129,11 +165,11 @@ public class TabUtils {
          if (explicitSelection) {
              // Keep a manual choice scoped to this tab, not the site's rule.
              tab.setUserAgent(switchToDesktop ? TabUserAgent.DESKTOP : TabUserAgent.MOBILE);
@@ -544,10 +546,19 @@ index f75026d405b35d31ec95b1ebb305cb363750af20..c10725aaff0c22d5a81d716449325b0a
              // the pinned mobile choice, even when an automatic caller supplies
              // the opposite mode after a redirect/reload.
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
-index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a49666579f0c0 100644
+index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..b2111240d3d69246ab34fd1741e2fd1d23388832 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/webapps/WebappActivity.java
-@@ -28,16 +28,69 @@ import org.chromium.chrome.browser.browserservices.intents.WebappConstants;
+@@ -18,6 +18,8 @@
+ import org.chromium.base.IntentUtils;
+ import org.chromium.base.ResettersForTesting;
+ import org.chromium.base.metrics.RecordUserAction;
++import org.chromium.base.task.PostTask;
++import org.chromium.base.task.TaskTraits;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
+ import org.chromium.chrome.R;
+@@ -28,15 +30,161 @@
  import org.chromium.chrome.browser.browserservices.intents.WebappInfo;
  import org.chromium.chrome.browser.browserservices.intents.WebappIntentUtils;
  import org.chromium.chrome.browser.customtabs.BaseCustomTabActivity;
@@ -556,9 +567,13 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
 +import org.chromium.chrome.browser.night_mode.ThemeType;
 +import org.chromium.chrome.browser.settings.SettingsNavigationFactory;
 +import org.chromium.chrome.browser.tab.Tab;
++import org.chromium.chrome.browser.tab.TabObserver;
 +import org.chromium.chrome.browser.tab.TabUserAgent;
 +import org.chromium.chrome.browser.tab.TabUtils;
  import org.chromium.components.browser_ui.util.motion.MotionEventInfo;
++import org.chromium.content_public.browser.NavigationHandle;
++import org.chromium.content_public.browser.WebContents;
++import org.chromium.ui.base.WindowAndroid;
  import org.chromium.ui.util.ColorUtils;
  
  /** Displays a webapp in a nearly UI-less Chrome (InfoBars still appear). */
@@ -570,6 +585,8 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
  
      private static @Nullable BrowserServicesIntentDataProvider sIntentDataProviderForTesting;
  
++    private final AppearanceNavigationObserver mAppearanceNavigationObserver =
++            new AppearanceNavigationObserver();
 +    private @Nullable String mAppearanceAppId;
 +    private ArgonPwaAppearance.Selection mAppearance = ArgonPwaAppearance.INHERITED;
 +
@@ -601,24 +618,110 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
 +    @Override
 +    public void onResumeWithNative() {
 +        super.onResumeWithNative();
++        updateAppearance();
++    }
++
++    @Override
++    public void onPauseWithNative() {
++        mAppearanceNavigationObserver.stopObserving();
++        super.onPauseWithNative();
++    }
++
++    @Override
++    protected void onDestroyInternal() {
++        mAppearanceNavigationObserver.stopObserving();
++        super.onDestroyInternal();
++    }
++
++    private void updateAppearance() {
++        if (isFinishing() || isDestroyed()) {
++            mAppearanceNavigationObserver.stopObserving();
++            return;
++        }
 +        ArgonPwaAppearance.Selection appearance = ArgonPwaAppearance.resolve(mAppearanceAppId);
 +        // A newly installed app can reuse an already loaded browser tab.
-+        if (appearance.siteVersion() != TabUserAgent.DEFAULT
-+                || appearance.siteVersion() != mAppearance.siteVersion()) {
-+            Tab tab = getActivityTab();
-+            if (tab != null) TabUtils.reconcileWebAppUserAgent(tab);
++        boolean reconcileUserAgent =
++                appearance.siteVersion() != TabUserAgent.DEFAULT
++                        || appearance.siteVersion() != mAppearance.siteVersion();
++        boolean themeChanged = appearance.theme() != mAppearance.theme();
++        Tab tab = getActivityTab();
++        if (tab != null && (tab.isClosing() || tab.isDestroyed() || tab.isDetachedFromActivity())) {
++            tab = null;
 +        }
-+        if (appearance.theme() != mAppearance.theme()) {
++        if (tab != null && (reconcileUserAgent || themeChanged)) {
++            WebContents contents = tab.getWebContents();
++            // A UA reload or an activity recreation can replace a pending primary navigation.
++            if (contents != null
++                    && !contents.isDestroyed()
++                    && contents.hasUncommittedNavigationInPrimaryMainFrame()) {
++                mAppearanceNavigationObserver.observe(tab);
++                return;
++            }
++        }
++        mAppearanceNavigationObserver.stopObserving();
++        if (tab != null && reconcileUserAgent) TabUtils.reconcileWebAppUserAgent(tab);
++        if (themeChanged) {
 +            onNightModeStateChanged();
 +            return;
 +        }
 +        mAppearance = appearance;
 +    }
 +
++    private final class AppearanceNavigationObserver implements TabObserver {
++        private @Nullable Tab mTab;
++
++        void observe(Tab tab) {
++            if (mTab == tab) return;
++            stopObserving();
++            mTab = tab;
++            tab.addObserver(this);
++        }
++
++        void stopObserving() {
++            Tab tab = mTab;
++            if (tab == null) return;
++            mTab = null;
++            tab.removeObserver(this);
++        }
++
++        private void postUpdate(Tab tab) {
++            // Wait for Chromium to finish updating the current entry and clear its request.
++            PostTask.postTask(
++                    TaskTraits.UI_DEFAULT,
++                    () -> {
++                        if (mTab == tab) updateAppearance();
++                    });
++        }
++
++        @Override
++        public void onDidFinishNavigationInPrimaryMainFrame(Tab tab, NavigationHandle navigation) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onLoadStopped(Tab tab, boolean toDifferentDocument) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onContentChanged(Tab tab) {
++            postUpdate(tab);
++        }
++
++        @Override
++        public void onActivityAttachmentChanged(Tab tab, @Nullable WindowAndroid window) {
++            if (window != getWindowAndroid()) stopObserving();
++        }
++
++        @Override
++        public void onDestroyed(Tab tab) {
++            stopObserving();
++        }
++    }
++
      @Override
      protected @Nullable BrowserServicesIntentDataProvider buildIntentDataProvider(
-             Intent intent, @CustomTabsIntent.ColorScheme int colorScheme) {
-@@ -95,6 +148,17 @@ public class WebappActivity extends BaseCustomTabActivity {
+@@ -95,6 +243,17 @@
              boolean fromMenu,
              @Nullable Bundle menuItemData,
              @Nullable MotionEventInfo triggeringMotion) {
@@ -636,7 +739,7 @@ index 6a5241cdeff6c820bd88340c75a815f9e6dc2a25..94ad500a000b65817356158bc24a4966
          // Disable creating bookmark.
          if (id == R.id.bookmark_this_page_id) {
              return true;
-@@ -122,7 +186,9 @@ public class WebappActivity extends BaseCustomTabActivity {
+@@ -122,7 +281,9 @@
              if (webappInfo != null && intentDataProvider.getWebappExtras() != null) {
                  int backgroundColor =
                          ColorUtils.getOpaqueColor(webappInfo.backgroundColorFallbackToDefault());

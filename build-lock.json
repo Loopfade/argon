@@ -2,6 +2,10 @@
   "titanium_commit": "b6a348897bff951d4990563c700856784b9f8e1e",
   "ruthenium_reference_commit": "6264df31e89f4f372bcccbeb976e699735007476",
   "vanadium_commit": "5e0db42336624b5bd95c3f1985c9dc722c528543",
+  "vanadium_release": {
+    "tag": "158.0.8127.107.0",
+    "commit": "5e0db42336624b5bd95c3f1985c9dc722c528543"
+  },
   "chromium_version": "158.0.8127.107",
   "chromium_commit": "03768130ff041b65ae5b9ec12e4f1902756ffb44",
   "boringssl_commit": "ea9f3a34c3977144c45d272be81842fd891a0bdb",

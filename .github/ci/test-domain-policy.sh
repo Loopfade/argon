@@ -44,10 +44,12 @@ android_regression_objects=(
   obj/net/net/spdy_session.o
   obj/net/net/titanium_ru_constraints.o
   obj/chrome/browser/permissions/permissions/chrome_permissions_client.o
+  obj/chrome/browser/media/webrtc/webrtc/media_stream_device_permission_context.o
   obj/components/permissions/permissions/permission_context_base.o
   obj/components/permissions/permissions/permission_manager.o
   obj/components/permissions/permissions/permission_uma_util.o
   obj/components/permissions/permissions/permission_util.o
+  obj/components/search_engines/search_engines/template_url_service_android.o
   obj/third_party/blink/renderer/core/core/web_frame_widget_impl.o
   obj/content/browser/browser/media_stream_manager.o
   obj/content/browser/browser/render_frame_host_impl.o

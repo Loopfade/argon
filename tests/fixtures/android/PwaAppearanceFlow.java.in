@@ -4,6 +4,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 public class PwaAppearanceFlow {
     public static void main(String[] args) {
@@ -54,6 +55,10 @@ public class PwaAppearanceFlow {
 
         verifyPermissions(app, dark);
         verifyResume();
+        verifyAdoptedNavigation();
+        verifyReplacedNavigation();
+        verifyCanceledNavigation();
+        verifyDeferredLifecycle();
     }
 
     private static void verifyResume() {
@@ -87,6 +92,107 @@ public class PwaAppearanceFlow {
         ArgonPwaAppearance.setTheme(id, ThemeType.LIGHT);
         recreated.onResumeWithNative();
         assert navigation.reloads == 2 && recreated.themeChanges == 1;
+    }
+
+    private static void verifyAdoptedNavigation() {
+        String id = "adopted";
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DESKTOP);
+        for (boolean pendingDesktop : new boolean[] {false, true}) {
+            var app = createAppTab(id, TabUserAgent.MOBILE);
+            var navigation = app.tab.contents.getNavigationController();
+            navigation.start("https://example.test/app/details", pendingDesktop);
+
+            app.onResumeWithNative();
+            app.onResumeWithNative();
+            assert navigation.reloads == 0 && navigation.pendingUrl != null;
+
+            app.tab.finishNavigation(true);
+            assert navigation.reloads == 0;
+            PostTask.drain();
+            assert navigation.desktop;
+            assert navigation.reloads == (pendingDesktop ? 0 : 1);
+            assert pendingDesktop || navigation.reloadUrl.equals(navigation.committedUrl);
+            assert navigation.committedUrl.endsWith("/details");
+            assert app.tab.getUserAgent() == TabUserAgent.MOBILE;
+        }
+    }
+
+    private static void verifyReplacedNavigation() {
+        String id = "replaced";
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DESKTOP);
+        var app = createAppTab(id, TabUserAgent.MOBILE);
+        var navigation = app.tab.contents.getNavigationController();
+        navigation.desktop = true;
+        navigation.start("https://example.test/app/first", true);
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DEFAULT);
+        ArgonPwaAppearance.setTheme(id, ThemeType.DARK);
+
+        app.onResumeWithNative();
+        assert navigation.pendingUrl.endsWith("/first") && app.themeChanges == 0;
+        app.tab.finishNavigation(false);
+        navigation.start("https://example.test/app/second", true);
+        PostTask.drain();
+        assert navigation.pendingUrl.endsWith("/second") && app.themeChanges == 0;
+        app.tab.finishNavigation(true);
+        PostTask.drain();
+        assert !navigation.desktop && navigation.reloads == 1;
+        assert navigation.reloadUrl.endsWith("/second") && app.themeChanges == 1;
+    }
+
+    private static void verifyCanceledNavigation() {
+        String id = "canceled";
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DESKTOP);
+        var app = createAppTab(id, TabUserAgent.DESKTOP);
+        var navigation = app.tab.contents.getNavigationController();
+        navigation.desktop = true;
+        navigation.start("https://example.test/app/discarded", true);
+
+        app.onResumeWithNative();
+        assert navigation.pendingUrl != null && navigation.reloads == 0;
+        app.tab.finishNavigation(false);
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.MOBILE);
+        PostTask.drain();
+        assert !navigation.desktop && navigation.reloads == 1;
+        assert navigation.reloadUrl.endsWith("/home") && app.tab.observers.isEmpty();
+    }
+
+    private static void verifyDeferredLifecycle() {
+        String id = "lifecycle";
+        ArgonPwaAppearance.setSiteVersion(id, TabUserAgent.DESKTOP);
+        var app = createAppTab(id, TabUserAgent.MOBILE);
+        var navigation = app.tab.contents.getNavigationController();
+        navigation.start("https://example.test/app/paused", false);
+
+        app.onResumeWithNative();
+        app.tab.finishNavigation(true);
+        app.onPauseWithNative();
+        PostTask.drain();
+        assert navigation.reloads == 0 && app.tab.observers.isEmpty();
+        app.onResumeWithNative();
+        assert navigation.reloads == 1 && navigation.reloadUrl.endsWith("/paused");
+
+        for (boolean destroy : new boolean[] {false, true}) {
+            var departingApp = createAppTab(id, TabUserAgent.MOBILE);
+            navigation = departingApp.tab.contents.getNavigationController();
+            navigation.start("https://example.test/app/departing", false);
+            departingApp.onResumeWithNative();
+            departingApp.tab.finishNavigation(true);
+            if (destroy) {
+                departingApp.onDestroyInternal();
+            } else {
+                departingApp.tab.attach(new WindowAndroid(new Activity()));
+            }
+            PostTask.drain();
+            assert navigation.reloads == 0 && departingApp.tab.observers.isEmpty();
+        }
+    }
+
+    private static WebappActivity createAppTab(String id, int tabMode) {
+        var app = new WebappActivity(id, ArgonPwaAppearance.resolve(id));
+        var window = new WindowAndroid(app);
+        app.tab = new Tab(tabMode, window);
+        app.tab.contents = new WebContents(window, false, false);
+        return app;
     }
 
     private static void verifyPermissions(WebappActivity first, WebappActivity second) {
@@ -127,6 +233,19 @@ public class PwaAppearanceFlow {
         assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
         assert ArgonPwaPermissions.isBlockedForWebContents(secondPage, locationWithOptions);
         assert !ArgonPwaPermissions.isBlockedForWebContents(firstPage, location);
+        String oldScope = ArgonPwaPermissions.getWebAppId(firstPage.window());
+        assert oldScope.equals("first");
+        ArgonPwaPermissions.onReparented(regularTab, null);
+        ArgonPwaPermissions.onReparented(firstPage, oldScope);
+        assert ArgonPwaPermissionsJni.reparented.isEmpty();
+        ArgonPwaPermissions.onReparented(regularTab, oldScope);
+        ArgonPwaPermissions.onReparented(firstPage, null);
+        ArgonPwaPermissions.onReparented(secondPage, oldScope);
+        assert ArgonPwaPermissionsJni.reparented.equals(List.of(
+                new ArgonPwaPermissionsJni.Refresh(regularTab, camera),
+                new ArgonPwaPermissionsJni.Refresh(firstPage, camera),
+                new ArgonPwaPermissionsJni.Refresh(secondPage, camera),
+                new ArgonPwaPermissionsJni.Refresh(secondPage, location)));
         ArgonPwaPermissions.setBlocked(profile, "second", locationWithOptions, false);
         assert !ArgonPwaPermissions.isBlockedForWebContents(secondPage, location);
         ArgonPwaPermissions.setBlocked(profile, "first", camera, false);
@@ -184,6 +303,10 @@ class SharedPreferences {
 
 class Activity extends Context {
     public void onResumeWithNative() {}
+    public void onPauseWithNative() {}
+    protected void onDestroyInternal() {}
+    boolean isFinishing() { return false; }
+    boolean isDestroyed() { return false; }
 }
 
 class WindowAndroid {
@@ -193,6 +316,8 @@ class WindowAndroid {
 }
 
 class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOverride {
+    final AppearanceNavigationObserver mAppearanceNavigationObserver =
+            new AppearanceNavigationObserver();
     final String mAppearanceAppId;
     ArgonPwaAppearance.Selection mAppearance;
     BrowserServicesIntentDataProvider provider;
@@ -210,6 +335,7 @@ class WebappActivity extends Activity implements NightModeUtils.ActivityThemeOve
                 : ArgonPwaAppearance.resolve(mAppearanceAppId).siteVersion();
     }
     Tab getActivityTab() { return tab; }
+    WindowAndroid getWindowAndroid() { return tab.contents.getTopLevelNativeWindow(); }
     void onNightModeStateChanged() { ++themeChanges; }
     BrowserServicesIntentDataProvider getIntentDataProvider() { return provider; }
     /* RESUME */
@@ -237,8 +363,9 @@ class WebContents {
     boolean isIncognito() { return incognito; }
     boolean isDestroyed() { return destroyed; }
     WindowAndroid getTopLevelNativeWindow() { return window; }
-    GURL getLastCommittedUrl() { return new GURL("https://example.test/"); }
+    GURL getLastCommittedUrl() { return new GURL(navigation.committedUrl); }
     NavigationController getNavigationController() { return navigation; }
+    boolean hasUncommittedNavigationInPrimaryMainFrame() { return navigation.pendingUrl != null; }
 }
 
 record GURL(String url) {
@@ -248,8 +375,31 @@ record GURL(String url) {
 class NavigationController {
     boolean desktop;
     int reloads;
+    String committedUrl = "https://example.test/app/home";
+    String pendingUrl;
+    boolean pendingDesktop;
+    String reloadUrl;
+
+    void start(String url, boolean desktop) {
+        pendingUrl = url;
+        pendingDesktop = desktop;
+    }
+
+    void finish(boolean committed) {
+        if (committed && pendingUrl != null) {
+            committedUrl = pendingUrl;
+            desktop = pendingDesktop;
+        }
+        pendingUrl = null;
+    }
+
     void setUseDesktopUserAgent(boolean enabled, boolean reloadOnChange, boolean skipInitial) {
-        if (reloadOnChange && desktop != enabled) ++reloads;
+        if (reloadOnChange
+                && (desktop != enabled || (pendingUrl != null && pendingDesktop != enabled))) {
+            ++reloads;
+            reloadUrl = committedUrl;
+            pendingUrl = null;
+        }
         desktop = enabled;
     }
 }
@@ -275,11 +425,26 @@ class ContentSettingsType {
 class Profile {}
 
 class ArgonPwaPermissionsJni {
+    record Refresh(WebContents contents, int type) {}
+
     static final List<Integer> changes = new ArrayList<>();
-    static ArgonPwaPermissions.Natives get() { return (profile, type) -> changes.add(type); }
+    static final List<Refresh> reparented = new ArrayList<>();
+
+    static ArgonPwaPermissions.Natives get() {
+        return new ArgonPwaPermissions.Natives() {
+            @Override
+            public void onSettingChanged(Profile profile, int type) { changes.add(type); }
+
+            @Override
+            public void onReparented(WebContents contents, int type) {
+                reparented.add(new Refresh(contents, type));
+            }
+        };
+    }
 }
 
 class Tab {
+    final List<TabObserver> observers = new ArrayList<>();
     int mode;
     WindowAndroid window;
     WebContents contents;
@@ -293,6 +458,48 @@ class Tab {
     boolean isClosing() { return false; }
     boolean isDestroyed() { return false; }
     boolean isNativePage() { return false; }
+    boolean isDetachedFromActivity() { return window == null; }
+    void addObserver(TabObserver observer) { observers.add(observer); }
+    void removeObserver(TabObserver observer) { observers.remove(observer); }
+
+    void finishNavigation(boolean committed) {
+        for (var observer : List.copyOf(observers)) {
+            observer.onDidFinishNavigationInPrimaryMainFrame(this, new NavigationHandle());
+        }
+        contents.navigation.finish(committed);
+        for (var observer : List.copyOf(observers)) observer.onLoadStopped(this, true);
+    }
+
+    void attach(WindowAndroid destination) {
+        window = destination;
+        for (var observer : List.copyOf(observers)) {
+            observer.onActivityAttachmentChanged(this, destination);
+        }
+    }
+}
+
+interface TabObserver {
+    default void onDidFinishNavigationInPrimaryMainFrame(Tab tab, NavigationHandle navigation) {}
+    default void onLoadStopped(Tab tab, boolean toDifferentDocument) {}
+    default void onContentChanged(Tab tab) {}
+    default void onActivityAttachmentChanged(Tab tab, WindowAndroid window) {}
+    default void onDestroyed(Tab tab) {}
+}
+
+class NavigationHandle {}
+
+class TaskTraits {
+    static final int UI_DEFAULT = 0;
+}
+
+class PostTask {
+    private static final List<Runnable> tasks = new ArrayList<>();
+    static void postTask(int traits, Runnable callback) { tasks.add(callback); }
+    static void drain() {
+        var callbacks = List.copyOf(tasks);
+        tasks.clear();
+        callbacks.forEach(Runnable::run);
+    }
 }
 
 class TabUtils {

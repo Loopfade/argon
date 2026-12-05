@@ -1,0 +1,402 @@
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+
+class ExtensionsAndroidFlow {
+    public static void main(String[] args) {
+        testPopupLayoutWhilePicking();
+        testPopupFileResult();
+        testClosedActivity();
+        testOrdinaryChooserCompletion();
+        testCaseCompatibleLookup();
+        testSearchSelection();
+    }
+
+    private static void testPopupLayoutWhilePicking() {
+        WindowAndroid window = new WindowAndroid(true);
+        ExtensionActionPopup popup = new ExtensionActionPopup(window);
+        SelectFileDialog dialog = new SelectFileDialog();
+        dialog.beginSelection(window);
+        popup.mPopupWindow.dismissForLayout();
+        popup.mPopupWindow.onRectHidden();
+        popup.mPopupWindow.onRectChanged();
+        assert popup.mPopupWindow.isShowing();
+        assert popup.mPopupWindow.layouts == 0;
+        dialog.onFileSelected(dialog.mNativeSelectFileDialog, "picked.txt", "picked.txt");
+        dialog.nativeDestroyed();
+        PostTask.runPending();
+        assert popup.mPopupWindow.isShowing();
+        assert popup.mPopupWindow.layouts == 1;
+        assert popup.mAnchorRectProvider.refreshes == 1;
+        assert popup.destroyedContents() == 0;
+
+        dialog = new SelectFileDialog();
+        dialog.beginSelection(window);
+        popup.mAnchorRectProvider.shown = false;
+        popup.mPopupWindow.onRectHidden();
+        assert popup.mPopupWindow.isShowing();
+        dialog.onFileNotSelected();
+        dialog.nativeDestroyed();
+        PostTask.runPending();
+        assert !popup.mPopupWindow.isShowing();
+        assert popup.destroyedContents() == 3;
+    }
+
+    private static void testPopupFileResult() {
+        WindowAndroid window = new WindowAndroid(true);
+        ExtensionActionPopup popup = new ExtensionActionPopup(window);
+        SelectFileDialog dialog = new SelectFileDialog();
+        dialog.beginSelection(window);
+        SelectFileDialog duplicate = new SelectFileDialog();
+        duplicate.beginSelection(window);
+        assert duplicate.nativeResult.equals("cancelled");
+        duplicate.nativeDestroyed();
+        assert SelectFileDialog.isSelectingFile(window);
+
+        popup.mPopupWindow.onRectHidden();
+        popup.destroy();
+        popup.destroy();
+        assert popup.mPopupWindow.dismissals == 1;
+        assert popup.destroyedContents() == 0;
+        dialog.onFileSelected(dialog.mNativeSelectFileDialog, "picked.txt", "picked.txt");
+        assert dialog.nativeResult.equals("picked.txt");
+        PostTask.runPending();
+        assert SelectFileDialog.isSelectingFile(window);
+        assert popup.destroyedContents() == 0 : "File result is still with the native helper";
+        dialog.nativeDestroyed();
+        assert !SelectFileDialog.isSelectingFile(window);
+        assert popup.destroyedContents() == 0 : "Popup teardown must not run inside JNI";
+        PostTask.runPending();
+        assert popup.destroyedContents() == 3;
+        assert popup.mPopupWindow.layouts == 0;
+        assert popup.mTabModelSelector.removals == 1;
+    }
+
+    private static void testClosedActivity() {
+        WindowAndroid idleWindow = new WindowAndroid(true);
+        ExtensionActionPopup idlePopup = new ExtensionActionPopup(idleWindow);
+        idlePopup.destroy();
+        assert idlePopup.destroyedContents() == 3;
+
+        WindowAndroid busyWindow = new WindowAndroid(true);
+        ExtensionActionPopup busyPopup = new ExtensionActionPopup(busyWindow);
+        SelectFileDialog dialog = new SelectFileDialog();
+        dialog.beginSelection(busyWindow);
+        busyPopup.destroy();
+        SelectFileDialog.cancelForDestroyedActivity(busyWindow);
+        assert dialog.nativeResult.equals("cancelled");
+        assert busyWindow.removedIntentCallbacks == 1;
+        dialog.nativeDestroyed();
+        PostTask.runPending();
+        assert busyPopup.destroyedContents() == 3;
+    }
+
+    private static void testOrdinaryChooserCompletion() {
+        WindowAndroid window = new WindowAndroid(false);
+        SelectFileDialog ordinary = new SelectFileDialog();
+        ordinary.beginSelection(window);
+        assert SelectFileDialog.isSelectingFile(window);
+        ordinary.onFileSelected(ordinary.mNativeSelectFileDialog, "picked.txt", "picked.txt");
+        assert !SelectFileDialog.isSelectingFile(window);
+        assert ordinary.nativeResult.equals("picked.txt");
+        SelectFileDialog next = new SelectFileDialog();
+        next.beginSelection(window);
+        ordinary.nativeDestroyed();
+        assert SelectFileDialog.isSelectingFile(window);
+        next.nativeDestroyed();
+    }
+
+    private static void testCaseCompatibleLookup() {
+        String external = "com.android.externalstorage.documents";
+        List<String> storedFiles = List.of("assets/Logo.svg");
+        assert lookup(external, true, storedFiles, "assets/Logo.svg").status == FileError.FILE_OK;
+        ResolveResult variant = lookup(external, true, storedFiles, "Assets/logo.svg");
+        assert variant.status == FileError.FILE_OK;
+        assert variant.contentUri.id.equals("ABCD-1234:Extensions/assets/Logo.svg");
+        assert lookup(external, false, storedFiles, "assets/logo.svg").status
+                == FileError.FILE_ERROR_NOT_FOUND;
+        assert lookup("third.party.documents", true, storedFiles, "assets/logo.svg").status
+                == FileError.FILE_ERROR_NOT_FOUND;
+        List<String> ambiguous = List.of("assets/Logo.svg", "assets/LOGO.svg");
+        assert lookup(external, true, ambiguous, "assets/Logo.svg").status == FileError.FILE_OK;
+        assert lookup(external, true, ambiguous, "assets/logo.svg").status
+                == FileError.FILE_ERROR_NOT_FOUND;
+        assert lookup(external, false, ambiguous, "assets/logo.svg").status
+                == FileError.FILE_ERROR_NOT_FOUND;
+        assert lookup(external, true, storedFiles, "assets/.hidden").status
+                == FileError.FILE_ERROR_NOT_FOUND;
+    }
+
+    private static ResolveResult lookup(
+            String authority, boolean fileSystemIgnoresCase, List<String> files, String path) {
+        return new VirtualDocumentPath(authority, path, fileSystemIgnoresCase, files)
+                .resolveDocument();
+    }
+
+    private static void testSearchSelection() {
+        SearchEngineAdapter adapter = new SearchEngineAdapter();
+        adapter.service.controlledByExtension = true;
+        assert adapter.searchEngineSelected(1).equals("default");
+        assert adapter.mSelectedSearchEnginePosition == 0;
+        assert adapter.notifications == 0;
+        assert adapter.manualSwitches == 0;
+        adapter.service.controlledByExtension = false;
+        adapter.service.onAcceptedSelection = () -> {
+            assert adapter.mSelectedSearchEnginePosition == 1;
+            adapter.mSelectedSearchEnginePosition = 3;
+        };
+        assert adapter.searchEngineSelected(1).equals("other");
+        assert adapter.mSelectedSearchEnginePosition == 3 : "Keep the synchronously reordered row";
+        assert adapter.notifications == 1;
+        assert adapter.manualSwitches == 1;
+    }
+
+    @interface Nullable {}
+    interface Destroyable { void destroy(); }
+    static void assumeNonNull(Object value) { assert value != null; }
+    static class RecordUserAction { static void record(String name) {} }
+    static class ChoiceMadeLocation { static final int SEARCH_ENGINE_SETTINGS = 0; }
+    record TemplateUrl(String keyword) { String getKeyword() { return keyword; } }
+
+    static class TemplateUrlService {
+        boolean controlledByExtension;
+        TemplateUrl defaultEngine = new TemplateUrl("default");
+        Runnable onAcceptedSelection = () -> {};
+
+        boolean setSearchEngine(String keyword, int location) {
+            if (controlledByExtension) return false;
+            defaultEngine = new TemplateUrl(keyword);
+            onAcceptedSelection.run();
+            return true;
+        }
+
+        TemplateUrl getDefaultSearchEngineTemplateUrl() { return defaultEngine; }
+    }
+
+    static class TemplateUrlServiceFactory {
+        static TemplateUrlService getForProfile(TemplateUrlService service) { return service; }
+    }
+
+    static class SearchEngineAdapter {
+        final TemplateUrlService service = new TemplateUrlService();
+        final TemplateUrlService mProfile = service;
+        final int mInitialEnginePosition = 0;
+        int mSelectedSearchEnginePosition;
+        int manualSwitches;
+        int notifications;
+        final Runnable mDisableAutoSwitchRunnable = () -> manualSwitches++;
+
+        String toKeyword(int position) { return position == 0 ? "default" : "other"; }
+        void notifyDataSetChanged() { notifications++; }
+/* ADAPTER_METHOD */
+    }
+
+    static class WindowAndroid extends Resource {
+        final boolean trackNative;
+        int removedIntentCallbacks;
+        WindowAndroid(boolean trackNative) { this.trackNative = trackNative; }
+        boolean tracksNativeFileSelection() { return trackNative; }
+        void removeIntentCallback(SelectFileDialog dialog) { removedIntentCallbacks++; }
+    }
+
+    static class ThreadUtils { static void assertOnUiThread() {} }
+    static class TaskTraits { static final int UI_DEFAULT = 0; }
+    static class PostTask {
+        static final List<Runnable> tasks = new ArrayList<>();
+        static void postTask(int priority, Runnable task) { tasks.add(task); }
+        static void runPending() {
+            while (!tasks.isEmpty()) tasks.remove(0).run();
+        }
+    }
+
+    static class JniRawPtr<T> {
+        final SelectFileDialog dialog;
+        JniRawPtr(SelectFileDialog dialog) { this.dialog = dialog; }
+        void release() {}
+    }
+    static class NativeSelectFileDialogImpl {}
+    static class SelectFileDialogJni {
+        static SelectFileDialogJni get() { return new SelectFileDialogJni(); }
+        void onFileSelected(
+                JniRawPtr<NativeSelectFileDialogImpl> impl, String path, String name) {
+            impl.dialog.nativeResult = path;
+        }
+        void onMultipleFilesSelected(
+                JniRawPtr<NativeSelectFileDialogImpl> impl, String[] paths, String[] names) {
+            impl.dialog.nativeResult = String.join(",", paths);
+        }
+        void onFileNotSelected(JniRawPtr<NativeSelectFileDialogImpl> impl) {
+            impl.dialog.nativeResult = "cancelled";
+        }
+    }
+
+    static class SelectFileDialog {
+        static final Map<WindowAndroid, SelectFileDialog> sWindowsSelectingFile = new HashMap<>();
+        static WindowAndroid sWindowAndroidForTesting;
+        WindowAndroid mWindowAndroid;
+        boolean mIsSelectingFileForWindow;
+        final List<Runnable> mFileSelectionEndCallbacks = new ArrayList<>();
+        JniRawPtr<NativeSelectFileDialogImpl> mNativeSelectFileDialog = new JniRawPtr<>(this);
+        String nativeResult;
+        void recordImageCountHistograms(String[] paths) {}
+
+        void beginSelection(WindowAndroid window) {
+/* BEGIN_SELECTION */
+        }
+/* SELECT_DIALOG_METHODS */
+    }
+
+    static class ExtensionActionPopup implements Destroyable {
+        final WindowAndroid mPopupWindowAndroid;
+        final Activity mActivity = new Activity();
+        final ViewRectProvider mAnchorRectProvider = new ViewRectProvider();
+        final Object mCurrentTabObserver = new Object();
+        final TabSupplier mTabModelSelector = new TabSupplier();
+        final AnchoredPopupWindow mPopupWindow = new AnchoredPopupWindow();
+        final Resource mThinWebView = new Resource();
+        final Resource mContents = new Resource();
+        boolean mDestroyRequested;
+        boolean mLayoutDeferred;
+
+        ExtensionActionPopup(WindowAndroid window) {
+            mPopupWindowAndroid = window;
+            mPopupWindow.mDeferLayout = this::deferPopupLayout;
+            mPopupWindow.onDismiss = this::destroy;
+        }
+        int destroyedContents() {
+            return mThinWebView.destroyed + mPopupWindowAndroid.destroyed + mContents.destroyed;
+        }
+/* POPUP_METHODS */
+    }
+
+    static class TabSupplier {
+        int removals;
+        TabSupplier getCurrentTabSupplier() { return this; }
+        void removeObserver(Object observer) { removals++; }
+    }
+    static class ViewRectProvider {
+        boolean shown = true;
+        int refreshes;
+        boolean isViewShown() { return shown; }
+        void onPreDraw() { refreshes++; }
+    }
+    static class View { boolean isAttachedToWindow() { return true; } }
+    static class Window { View getDecorView() { return new View(); } }
+    static class Activity { Window getWindow() { return new Window(); } }
+    interface RectObserver { void onRectHidden(); }
+    static class AnchoredPopupWindow implements RectObserver {
+        final AnchoredPopupWindow mPopupWindow = this;
+        final View mRootView = new View();
+        BooleanSupplier mDeferLayout;
+        Runnable onDismiss;
+        boolean showing = true;
+        int layouts;
+        int dismissals;
+
+        boolean isShowing() { return showing; }
+        void dismiss() {
+            if (!showing) return;
+            showing = false;
+            dismissals++;
+            onDismiss.run();
+        }
+        void onRectChanged() { updatePopupLayout(); }
+/* ANCHOR_METHODS */
+/* POPUP_LAYOUT_GUARD */
+            layouts++;
+        }
+    }
+    static class Resource {
+        int destroyed;
+        void destroy() { destroyed++; }
+    }
+
+    static class FileError {
+        static final int FILE_OK = 0, FILE_ERROR_FAILED = -1, FILE_ERROR_NOT_FOUND = -4,
+                FILE_ERROR_ACCESS_DENIED = -5, FILE_ERROR_NOT_A_DIRECTORY = -9,
+                FILE_ERROR_INVALID_OPERATION = -10;
+    }
+    record Uri(String id, boolean children) {}
+    record ResolveResult(int status, Uri contentUri, boolean isDirectory) {}
+    static class DocumentsContract {
+        static final String EXTRA_LOADING = "loading";
+        static Uri buildTreeDocumentUri(String authority, String id) {
+            return new Uri(id, false);
+        }
+        static Uri buildDocumentUriUsingTree(Uri tree, String id) {
+            return new Uri(id, false);
+        }
+        static Uri buildChildDocumentsUriUsingTree(Uri tree, String id) {
+            return new Uri(id, true);
+        }
+        static String getDocumentId(Uri uri) { return uri.id; }
+        static class Document {
+            static final String COLUMN_DISPLAY_NAME = "name", COLUMN_DOCUMENT_ID = "id",
+                    COLUMN_MIME_TYPE = "mime", MIME_TYPE_DIR = "directory";
+        }
+    }
+    static class Bundle {
+        boolean getBoolean(String name, boolean absent) { return absent; }
+    }
+    static class Cursor implements AutoCloseable {
+        final List<List<String>> rows;
+        int row = -1;
+        Cursor(List<List<String>> rows) { this.rows = rows; }
+        int getColumnIndex(String name) { return List.of("name", "id", "mime").indexOf(name); }
+        boolean moveToNext() { return ++row < rows.size(); }
+        boolean isNull(int col) { return getString(col) == null; }
+        String getString(int col) { return rows.get(row).get(col); }
+        Bundle getExtras() { return new Bundle(); }
+        public void close() {}
+    }
+
+    static class VirtualDocumentPath {
+        static final String EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents";
+        final String mAuthority;
+        final String mTreeId = "ABCD-1234:Extensions";
+        final String[] mRelativePath;
+        final Resolver mResolver;
+
+        VirtualDocumentPath(
+                String authority, String path, boolean fileSystemIgnoresCase, List<String> files) {
+            mAuthority = authority;
+            mRelativePath = path.split("/");
+            mResolver = new Resolver(mTreeId, fileSystemIgnoresCase, files);
+        }
+/* DOCUMENT_METHODS */
+    }
+
+    static class Resolver {
+        final String root;
+        final boolean ignoresCase;
+        final List<List<String>> rows = new ArrayList<>();
+
+        Resolver(String root, boolean ignoresCase, List<String> files) {
+            this.root = root;
+            this.ignoresCase = ignoresCase;
+            rows.add(List.of("Extensions", root, "directory"));
+            rows.add(List.of("assets", root + "/assets", "directory"));
+            for (String file : files) {
+                rows.add(List.of(file.substring(file.lastIndexOf('/') + 1), root + "/" + file,
+                                 "image/svg+xml"));
+            }
+            rows.add(List.of(".Hidden", root + "/assets/.Hidden", "image/svg+xml"));
+        }
+        Cursor query(Uri uri, String[] columns, String selection, String[] args, String order) {
+            if (uri.children) {
+                return new Cursor(rows.stream().filter(row -> {
+                    String id = row.get(1);
+                    return id.startsWith(uri.id + "/")
+                            && !id.substring(uri.id.length() + 1).contains("/")
+                            && !row.get(0).startsWith(".")
+                            && (selection == null || row.get(0).equals(args[0]));
+                }).toList());
+            }
+            return new Cursor(rows.stream().filter(row -> ignoresCase
+                    ? row.get(1).equalsIgnoreCase(uri.id)
+                    : row.get(1).equals(uri.id)).toList());
+        }
+    }
+}

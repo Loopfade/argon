@@ -1,0 +1,116 @@
+import java.net.URI;
+
+final class HomeFallbackFlow {
+    @interface Nullable {}
+
+    static final class GURL {
+        final URI uri;
+        GURL(String spec) { uri = URI.create(spec); }
+        boolean isValid() { return uri.getHost() != null; }
+        String getHost() { return uri.getHost(); }
+        String getScheme() { return uri.getScheme(); }
+        String getSpec() { return uri.toString(); }
+    }
+
+    static final class UrlConstants {
+        static final String CHROME_SCHEME = "chrome";
+        static final String CHROME_NATIVE_SCHEME = "chrome-native";
+        static final String NTP_HOST = "newtab";
+    }
+
+    static final class UrlConstantResolver {
+        @NTP_FALLBACK_HELPER@
+    }
+
+    static final class UrlUtilities {
+        static boolean isNtpUrl(String spec) {
+            GURL url = new GURL(spec);
+            return ("chrome".equals(url.getScheme()) || "chrome-native".equals(url.getScheme()))
+                    && ("newtab".equals(url.getHost()) || "new-tab-page".equals(url.getHost()));
+        }
+    }
+
+    static final class PageTransition {
+        static final int LINK = 0;
+        static final int GENERATED = 5;
+    }
+
+    static final class Origin {
+        static Origin createOpaqueOrigin() { return new Origin(); }
+    }
+
+    static final class LoadUrlParams {
+        final String url;
+        final int transition;
+        boolean rendererInitiated;
+        Origin initiatorOrigin;
+        LoadUrlParams(String url) { this(url, PageTransition.LINK); }
+        LoadUrlParams(String url, int transition) { this.url = url; this.transition = transition; }
+        void setIsRendererInitiated(boolean value) { rendererInitiated = value; }
+        void setInitiatorOrigin(Origin value) { initiatorOrigin = value; }
+    }
+
+    record TabRestoreDetails(String url) {}
+
+    static LoadUrlParams restoreFromMetadata(String url, boolean isIncognito) {
+        TabRestoreDetails tabToRestore = new TabRestoreDetails(url);
+        @METADATA_FALLBACK@
+        return params;
+    }
+
+    final boolean offTheRecord;
+    LoadUrlParams loaded;
+
+    HomeFallbackFlow(boolean offTheRecord) { this.offTheRecord = offTheRecord; }
+    boolean isOffTheRecord() { return offTheRecord; }
+    void loadUrl(LoadUrlParams params) { loaded = params; }
+    static void assumeNonNull(Object value) { if (value == null) throw new AssertionError(); }
+
+    void unfreezeContents(String failedRestoreUrl, boolean restored) {
+        @CONTENTS_FALLBACK@
+    }
+
+    static void checkLoad(LoadUrlParams params, String expectedUrl, int expectedTransition,
+            boolean rendererInitiated) {
+        if (!params.url.equals(expectedUrl)) {
+            throw new AssertionError("Expected " + expectedUrl + " but restored " + params.url);
+        }
+        if (params.rendererInitiated != rendererInitiated
+                || (params.initiatorOrigin != null) != rendererInitiated) {
+            throw new AssertionError("Changed initiator for " + expectedUrl);
+        }
+        if (params.transition != expectedTransition) {
+            throw new AssertionError("Changed transition for " + expectedUrl);
+        }
+    }
+
+    static void check(String saved, boolean privateTab, String expected,
+            boolean metadataRenderer, boolean contentsRenderer) {
+        checkLoad(restoreFromMetadata(saved, privateTab), expected, PageTransition.LINK,
+                metadataRenderer);
+        HomeFallbackFlow fixture = new HomeFallbackFlow(privateTab);
+        fixture.unfreezeContents(saved, false);
+        checkLoad(fixture.loaded, expected, PageTransition.GENERATED, contentsRenderer);
+    }
+
+    public static void main(String[] args) {
+        String nativeNtp = "chrome-native://newtab/";
+        String chromeNtp = "chrome://newtab/";
+        check(nativeNtp, false, chromeNtp, false, false);
+        check(nativeNtp + "?source=restore#top", false,
+                chromeNtp + "?source=restore#top", false, false);
+        check(chromeNtp, false, chromeNtp, false, false);
+        check(nativeNtp, true, nativeNtp, false, true);
+        check(chromeNtp, true, chromeNtp, false, true);
+        check("chrome://new-tab-page/", false, "chrome://new-tab-page/", false, true);
+        for (String url : new String[] {
+                "https://newtab/", "https://example.test/#item", "chrome-native://history/",
+                "chrome://argon/", "chrome-extension://example/newtab.html"}) {
+            check(url, false, url, true, true);
+            check(url, true, url, true, true);
+        }
+        HomeFallbackFlow successful = new HomeFallbackFlow(false);
+        successful.unfreezeContents(nativeNtp, true);
+        if (successful.loaded != null) throw new AssertionError("Replaced successful restoration");
+    }
+}

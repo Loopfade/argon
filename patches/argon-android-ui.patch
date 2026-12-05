@@ -517,17 +517,27 @@ index 70f022d241d0d8306ee91e7ad2901100f3f1e9ec..d2369f41b16ba883af35c0da49cde0f0
      public static final class BrowserServiceTheme {
          public final @ColorInt int color;
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
-index c108bbbe0bd3b581e38dac7756373b0bd863dd4d..3d268b757270009238e385c19413f458fd0270d2 100644
+index c108bbbe0bd3b581e38dac7756373b0bd863dd4d..9884f29eb2b9fc3fad3c51105036ffc6ac6e66eb 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiInstanceManagerApi31.java
-@@ -167,6 +167,24 @@ class MultiInstanceManagerApi31 extends MultiInstanceManagerImpl
+@@ -167,6 +167,34 @@ class MultiInstanceManagerApi31 extends MultiInstanceManagerImpl
  
      @Override
      public boolean handleMenuOrKeyboardAction(int id, boolean fromMenu) {
 +        if (id == R.id.incognito_toggle_menu_id) {
-+            if (!MultiWindowUtils.canSwitchFromIncognitoWindow(mActivity)
++            if (!(mActivity instanceof ChromeTabbedActivity activity)
++                    || !MultiWindowUtils.canSwitchFromIncognitoWindow(activity)
 +                    || IncognitoUtils.isIncognitoModeForced(getProfile())) {
 +                return false;
++            }
++            if (activity.getSupportedProfileType() == SupportedProfileType.MIXED) {
++                TabModelSelector selector = activity.getTabModelSelector();
++                selector.selectModel(/* incognito= */ false);
++                if (selector.getCurrentModel().getCount() == 0) {
++                    activity.getTabCreator(/* incognito= */ false)
++                            .launchNtp(TabLaunchType.FROM_CHROME_UI);
++                }
++                return true;
 +            }
 +            int regularWindowId =
 +                    MultiWindowUtils.getLastRegularWindowForIncognitoSwitch(mInstanceId);
@@ -546,7 +556,7 @@ index c108bbbe0bd3b581e38dac7756373b0bd863dd4d..3d268b757270009238e385c19413f458
              showInstanceSwitcherDialog();
  
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiWindowUtils.java b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiWindowUtils.java
-index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d80037ffc3510 100644
+index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..cb554752f63af3d83d5e8b0189d7f2ec4faa1656 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiWindowUtils.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/multiwindow/MultiWindowUtils.java
 @@ -1239,7 +1239,7 @@ public class MultiWindowUtils implements ActivityStateListener {
@@ -558,7 +568,7 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
      }
  
      /**
-@@ -1250,26 +1250,66 @@ public class MultiWindowUtils implements ActivityStateListener {
+@@ -1250,26 +1250,72 @@ public class MultiWindowUtils implements ActivityStateListener {
          return getLastAccessedWindowIdInternal(
                  /* includeRunningActivitiesOnly= */ false,
                  /* idToExclude= */ INVALID_WINDOW_ID,
@@ -584,9 +594,15 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
 +    }
 +
 +    public static boolean canSwitchFromIncognitoWindow(Context context) {
-+        return isMultiInstanceApi31Enabled()
-+                && ContextUtils.activityFromContext(context) instanceof ChromeTabbedActivity activity
-+                && activity.isIncognitoWindow();
++        if (!isMultiInstanceApi31Enabled()
++                || !(ContextUtils.activityFromContext(context)
++                        instanceof ChromeTabbedActivity activity)) {
++            return false;
++        }
++        if (activity.isIncognitoWindow()) return true;
++        if (activity.getSupportedProfileType() != SupportedProfileType.MIXED) return false;
++        TabModelSelector selector = activity.getTabModelSelectorSupplier().get();
++        return selector != null && selector.isIncognitoSelected();
 +    }
 +
 +    /* package */ static int getLastRegularWindowForIncognitoSwitch(int currentInstanceId) {
@@ -629,7 +645,7 @@ index 3519e4dfa5ad1cf8b1fcf8aa40717a16b75397bb..7318c8e325fe185bca8fe05b612d8003
          if (sLastAccessedWindowIdForTesting != null) return sLastAccessedWindowIdForTesting;
  
          int lastAccessedWindowId = INVALID_WINDOW_ID;
-@@ -1282,9 +1322,7 @@ public class MultiWindowUtils implements ActivityStateListener {
+@@ -1282,9 +1328,7 @@ public class MultiWindowUtils implements ActivityStateListener {
              windowIdsOfRunningTabbedActivities = getWindowIdsOfRunningTabbedActivities();
          }
  

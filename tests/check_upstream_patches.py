@@ -38,7 +38,9 @@ import apply_homepage as homepage
 import apply_external_navigation as external_navigation
 import apply_pwa_appearance as pwa_appearance
 from android_upstream_regressions import verify_upstream as verify_android_regressions
+from extensions_android_flow import verify_upstream as verify_extensions_android
 from pwa_appearance_flow import COMPUTED_STYLE, verify_upstream as verify_pwa_appearance
+from pwa_permissions_flow import verify_upstream as verify_pwa_permissions
 from test_dark_theme_prepaint import run_prepaint_flow
 from browsing_data_period_flow import verify_upstream as verify_deletion_period_flow
 from test_modulemap import verify_pinned_generator
@@ -663,6 +665,7 @@ def main():
         apply_and_verify_linker_reservation(src)
         for android_patch in ANDROID_PATCHES:
             subprocess.run(["git", "apply", str(android_patch)], cwd=src, check=True)
+        print(verify_extensions_android(src))
         modulemap.apply(src)
         verify_pinned_generator(src)
         deletion_period.apply(src)
@@ -761,6 +764,7 @@ def main():
         if any((src / path).read_bytes() != data for path, data in pwa_snapshot.items()):
             raise ValueError("The PWA appearance overlay is not idempotent")
         print(verify_pwa_appearance(src))
+        print(verify_pwa_permissions(src))
         gn = obtain_pinned_gn(src, values["DEPS"])
         verify_locale_configuration(src, baseline_locales, gn)
     print(f'PASS: Chromium {lock["chromium_version"]}, dependency pins, '
