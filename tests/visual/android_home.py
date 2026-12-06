@@ -165,10 +165,14 @@ def home_theme(a):
     theme(a, "dark")
     restart_for_saved_home_settings(a)
     expect(a.evaluate("document.documentElement.dataset.theme") == "dark", "Тема потерялась после перезапуска.")
+    fixture_url = "https://example.org/theme"
     first = a.tabs()[0]["id"]
-    add_shortcut(a, "Theme draft", "https://example.org/theme")
+    add_shortcut(a, "Theme draft", fixture_url)
     a.web_click("#edit-done")
-    second = native_new_tab(a)
+    before = {tab["id"] for tab in a.tabs()}
+    # Create an independent foreground WebContents via Android before opening the draft.
+    a.open(fixture_url)
+    second = wait_new_tab(a, before)
     a.home()
     if second == first:
         raise Unavailable("Не удалось подтвердить независимую вторую вкладку.")

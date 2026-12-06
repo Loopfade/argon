@@ -1,6 +1,6 @@
-name: Проверка восстановления фона Android
+name: Проверка 2 Android-кейсов
 
-run-name: Проверка восстановления фона Android · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Проверка 2 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -47,9 +47,11 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         include:
+          - group: home-theme
+            cases: HOME-002
           - group: restored-background
             cases: EXIT-005
     permissions:
@@ -185,7 +187,7 @@ jobs:
           exit 1
 
   summary:
-    name: Сводка восстановления фона Android
+    name: Сводка 2 Android-кейсов
     needs: regression
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
@@ -200,7 +202,7 @@ jobs:
       - name: Сверить отчёты с каталогом
         env:
           MATRIX_ROOT: ${{ runner.temp }}/argon-matrix
-          EXPECTED_CASES: EXIT-005
+          EXPECTED_CASES: HOME-002,EXIT-005
         run: |
           python3 - <<'PY'
           from collections import Counter
