@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T12:08:50Z",
+  "generated_at": "2026-12-06T12:16:22Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T12:08:23Z",
-      "updated_at": "2026-12-06T12:08:23Z",
+      "updated_at": "2026-12-06T12:15:38Z",
       "merged_at": null,
-      "head_sha": "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
-      "merge_commit_sha": "da7b75dc16b5a6ffd2d072aca34a2dda204e8763",
+      "head_sha": "ba3bf783197258b401012b344cd88b08548fe3f1",
+      "merge_commit_sha": "58c1d20e11f1e53ba34b46d2e9df9ad6037b554e",
       "author": "Loopfade",
-      "additions": 106,
-      "deletions": 103,
-      "changed_files": 11,
-      "commits": 1,
+      "additions": 118,
+      "deletions": 105,
+      "changed_files": 12,
+      "commits": 2,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
+        "head_sha": "ba3bf783197258b401012b344cd88b08548fe3f1",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
-        "commits": 5,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ba3bf783197258b401012b344cd88b08548fe3f1",
+        "commits": 6,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 51,
-        "additions": 5606,
+        "additions": 5616,
         "deletions": 48,
         "files": [
           {
@@ -114959,7 +114959,7 @@
             "filename": "tests/android/maestro/install-pwa.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 21,
+            "additions": 31,
             "deletions": 0
           },
           {
@@ -125272,15 +125272,16 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...e571f0c4ca54924bfda34bb428646c62e1ec3c2c": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...ba3bf783197258b401012b344cd88b08548fe3f1": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
+      "head_sha": "ba3bf783197258b401012b344cd88b08548fe3f1",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
-      "commits": 5,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ba3bf783197258b401012b344cd88b08548fe3f1",
+      "commits": 6,
       "commit_shas": [
         "711d019cda45b2109257aabdd268010536bd4924",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
+        "ba3bf783197258b401012b344cd88b08548fe3f1",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9"
@@ -125288,7 +125289,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 51,
-      "additions": 5606,
+      "additions": 5616,
       "deletions": 48,
       "files": [
         {
@@ -125379,7 +125380,7 @@
           "filename": "tests/android/maestro/install-pwa.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 21,
+          "additions": 31,
           "deletions": 0
         },
         {
