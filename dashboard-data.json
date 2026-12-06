@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T08:36:58Z",
+  "generated_at": "2026-12-06T08:52:26Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T08:35:48Z",
+      "updated_at": "2026-12-06T08:51:40Z",
       "merged_at": null,
-      "head_sha": "e3c60f34be21f7e203ebff374d7827007318dc60",
-      "merge_commit_sha": "733c4408e9575a184892d55f4f01680d9631bbc6",
+      "head_sha": "082fb497e5d74aba0851cde966662379109ed022",
+      "merge_commit_sha": "3727b6e8fb52efd8a332d94b2d690b5aa7cff3bc",
       "author": "Loopfade",
-      "additions": 3128,
+      "additions": 3461,
       "deletions": 47,
-      "changed_files": 33,
-      "commits": 22,
+      "changed_files": 36,
+      "commits": 23,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "e3c60f34be21f7e203ebff374d7827007318dc60",
+        "head_sha": "082fb497e5d74aba0851cde966662379109ed022",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3c60f34be21f7e203ebff374d7827007318dc60",
-        "commits": 22,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...082fb497e5d74aba0851cde966662379109ed022",
+        "commits": 23,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 33,
-        "additions": 3128,
+        "changed_files": 36,
+        "additions": 3461,
         "deletions": 47,
         "files": [
           {
@@ -114917,7 +114917,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 90,
+            "additions": 103,
             "deletions": 0
           },
           {
@@ -115050,7 +115050,14 @@
             "filename": "tests/test_visual_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 94,
+            "additions": 106,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_logs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 32,
             "deletions": 0
           },
           {
@@ -115061,17 +115068,31 @@
             "deletions": 5
           },
           {
+            "filename": "tests/visual/DIAGNOSTICS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 66,
+            "deletions": 0
+          },
+          {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 225,
+            "additions": 234,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 62,
+            "additions": 86,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/analyze_logs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 94,
             "deletions": 0
           },
           {
@@ -115085,21 +115106,21 @@
             "filename": "tests/visual/dashboard.html",
             "previous_filename": null,
             "status": "added",
-            "additions": 141,
+            "additions": 159,
             "deletions": 0
           },
           {
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 263,
+            "additions": 266,
             "deletions": 0
           },
           {
             "filename": "tests/visual/publish_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 200,
+            "additions": 262,
             "deletions": 0
           }
         ]
@@ -124761,13 +124782,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3c60f34be21f7e203ebff374d7827007318dc60": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...082fb497e5d74aba0851cde966662379109ed022": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "e3c60f34be21f7e203ebff374d7827007318dc60",
+      "head_sha": "082fb497e5d74aba0851cde966662379109ed022",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3c60f34be21f7e203ebff374d7827007318dc60",
-      "commits": 22,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...082fb497e5d74aba0851cde966662379109ed022",
+      "commits": 23,
       "commit_shas": [
+        "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
         "11b7c0ec847676abc0f3d4e51556213f253d4d40",
         "1b0a21503063153e5b6eb88cb998b131fe1474a4",
@@ -124793,8 +124815,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 33,
-      "additions": 3128,
+      "changed_files": 36,
+      "additions": 3461,
       "deletions": 47,
       "files": [
         {
@@ -124843,7 +124865,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 90,
+          "additions": 103,
           "deletions": 0
         },
         {
@@ -124976,7 +124998,14 @@
           "filename": "tests/test_visual_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 94,
+          "additions": 106,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_logs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 32,
           "deletions": 0
         },
         {
@@ -124987,17 +125016,31 @@
           "deletions": 5
         },
         {
+          "filename": "tests/visual/DIAGNOSTICS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 66,
+          "deletions": 0
+        },
+        {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 225,
+          "additions": 234,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 62,
+          "additions": 86,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/analyze_logs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 94,
           "deletions": 0
         },
         {
@@ -125011,21 +125054,21 @@
           "filename": "tests/visual/dashboard.html",
           "previous_filename": null,
           "status": "added",
-          "additions": 141,
+          "additions": 159,
           "deletions": 0
         },
         {
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 263,
+          "additions": 266,
           "deletions": 0
         },
         {
           "filename": "tests/visual/publish_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 200,
+          "additions": 262,
           "deletions": 0
         }
       ]
