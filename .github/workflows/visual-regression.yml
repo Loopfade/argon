@@ -178,6 +178,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Подтвердить результаты автоматизированных браузерных кейсов
+        if: steps.report.outputs.browser_failures != ''
+        env:
+          BROWSER_FAILURES: ${{ steps.report.outputs.browser_failures }}
+        run: |
+          echo "::error::Без PASS остались $BROWSER_FAILURES."
+          exit 1
+
   publish:
     name: Опубликовать проверенные JSON в дашборд
     needs: regression

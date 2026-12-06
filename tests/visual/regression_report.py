@@ -11,6 +11,7 @@ import subprocess
 from publish_dashboard import validate_report
 from analyze_logs import scan
 from analysis_summary import build_summary, target_hint, validate_summary
+from select_cases import ADAPTERS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -89,6 +90,20 @@ def evidence_index(folder, case, url, attempt):
             "run_url": url, "files": files[:250], "truncated": len(files) > 250}
 
 
+def browser_check_failures(summary):
+    results = {case["case_id"]: case["status"]
+               for target in summary["targets"] if target["target"] == "browser"
+               for case in target["cases"]}
+    failures = []
+    for case_id in summary["selected_ids"]:
+        if ADAPTERS.get(case_id) != "playwright":
+            continue
+        status = results.get(case_id, "NOT_RUN")
+        if status != "PASS":
+            failures.append(f"{case_id} ({status})")
+    return failures
+
+
 def generate(root, output):
     catalog, plan = read(ROOT / "tests/visual/cases.json"), read(ROOT / "tests/visual/plan.json")
     identity = read(root / "identity.json")
@@ -100,8 +115,7 @@ def generate(root, output):
     output.mkdir(parents=True, exist_ok=True)
     counts = {"PASS": 0, "FAIL": 0, "NOT_RUN": 0}
     summary_targets = []
-    lines = ["## Профиль регрессии: " + selection["mode"], "", "Статус workflow означает завершение процедуры, не прохождение всех кейсов.", "",
-             "| Кейс | Статус | Причина / наблюдение |", "|---|---|---|"]
+    lines = ["| Кейс | Статус | Причина / наблюдение |", "|---|---|---|"]
     by_id = {c["id"]: c for c in catalog["cases"]}
     ordered = [by_id[key] for s in plan["stages"] for key in s["case_ids"]]
     for target, tool in (("android", "maestro"), ("browser", "playwright")):
@@ -175,15 +189,23 @@ def generate(root, output):
                   "previous_report_ids": selection.get("previous_report_ids", []), "catalog": catalog, "plan": plan, "results": result, "diagnostics": diagnostics}
         validate_report(report, report_id)
         (output / (report_id + ".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-    lines.insert(2, f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался")
-    lines.insert(3, "")
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
-        stream.write("\n".join(lines) + "\n")
-    (output / "coverage.md").write_text("\n".join(lines) + "\n")
     summary = build_summary(identity, catalog_sha, selection, summary_targets, run_id, attempt, url)
+    failures = browser_check_failures(summary)
+    header = [
+        "## Профиль регрессии: " + selection["mode"], "",
+        f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался", "",
+        "Для успешного workflow все выбранные автоматизированные браузерные кейсы должны получить PASS.", "",
+    ]
+    if failures:
+        header.extend(["Без PASS остались " + ", ".join(failures) + ".", ""])
+    coverage = "\n".join(header + lines) + "\n"
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+        stream.write(coverage)
+    (output / "coverage.md").write_text(coverage)
     (output / "analysis-summary.json").write_text(json.dumps(summary, ensure_ascii=False, separators=(",", ":")) + "\n")
     with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
-        stream.write("ready=" + ("true" if (output / "analysis-summary.json").is_file() else "false") + "\n")
+        stream.write("browser_failures=" + ", ".join(failures) + "\n")
+        stream.write("ready=true\n")
 
 
 def publish(folder, source_sha, build_run_id, pr_number):

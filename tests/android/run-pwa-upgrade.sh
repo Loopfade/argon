@@ -7,6 +7,8 @@ flows="$ARGON_UI_DIR/maestro"
 reports="$ARGON_UI_DIR/reports"
 app_id=app.titaniumru.browser.test
 mkdir -p -- "$reports" "$flows"
+pending_webapk="$reports/pending-webapk.txt"
+rm -f -- "$pending_webapk"
 cp -- "$flow_source"/*.yml "$flows/"
 cd -- "$flows"
 
@@ -107,6 +109,7 @@ install_pwa() {
     local label="$1"
     local url="$2"
     local before
+    printf '%s\n' "$url" > "$pending_webapk"
     before="$(webapk_packages)"
     stage "install-$label" "Android установил один демонстрационный WebAPK"
     adb shell am start -W -a android.intent.action.VIEW -d "$url" -p "$app_id"
@@ -123,6 +126,7 @@ install_pwa() {
             fi
             demo_packages+=("$added")
             printf '%s\t%s\n' "$label" "$added" >> "$reports/demo-packages.tsv"
+            rm -- "$pending_webapk"
             return 0
         fi
         sleep 2

@@ -126,16 +126,16 @@ class Run:
                                               "org.chromium.webapk"], text=True).splitlines())
         if execute(["adb", "shell", "am", "start", "-W", "-a", "android.intent.action.VIEW",
                     "-d", url, "-p", APP], self.dir / "PWA-002" / f"{label}-open.log", timeout=40):
-            return False
+            return f"Не удалось открыть {url} для установки PWA."
         if self.flow("PWA-002", label, "install-pwa"):
-            return False
+            return f"Maestro не завершил установку PWA для {url}."
         for _ in range(60):
             after = set(subprocess.check_output(["adb", "shell", "pm", "list", "packages",
                                                  "org.chromium.webapk"], text=True).splitlines())
             if len(after - before) == 1:
-                return True
+                return None
             time.sleep(2)
-        return False
+        return f"Android не подтвердил появление одного нового WebAPK для {url}. Проверка списка PWA не началась."
 
     def site_probes(self, only):
         # Capture live HTTPS navigation without asserting certificate provenance
@@ -234,10 +234,15 @@ class Run:
                     self.begin_case(case)
                     self.marker(case, "STEP", 1)
                     launch = self.flow(case, "prepare-browser", "start-browser")
-                    prepared = launch == 0 and self.install_pwa("airhorner", "https://airhorner.com/") \
-                        and self.install_pwa("pwa-today", "https://whatpwacando.today/")
+                    setup_error = "Maestro не смог подготовить браузер для установки PWA." if launch else None
+                    if not launch:
+                        for label, url in (("airhorner", "https://airhorner.com/"),
+                                           ("pwa-today", "https://whatpwacando.today/")):
+                            setup_error = self.install_pwa(label, url)
+                            if setup_error:
+                                break
                     first = second = 125
-                    if prepared:
+                    if not setup_error:
                         self.marker(case, "STEP", 2)
                         first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
                                           "-e", "REOPEN_PWA_LIST=false")
@@ -250,7 +255,7 @@ class Run:
                     self.end_case(case, failed=second != 0)
                     self.record(case, "NOT_RUN",
                         "Maestro нашёл оба PWA и сравнил первый/повторный кадры; абсолютная корректность фона, отступов и скруглений требует визуального анализа."
-                        if second == 0 else "Подготовка PWA или проверка кадров не завершена; см. Maestro. Не классифицировано без разбора.",
+                        if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.",
                         (1, 2, 3) if second == 0 else (1, 2) if first == 0 else ())
                 if self.wanted("PWA-003"):
                     if self.identity.get("baseline"):
@@ -274,9 +279,16 @@ class Run:
                         if (work / "reports").is_dir():
                             shutil.copytree(work / "reports", self.dir / "PWA-003" / "upgrade-reports", dirs_exist_ok=True)
                         self.end_case("PWA-003", failed=status != 0)
+                        pending_webapk = work / "reports" / "pending-webapk.txt"
+                        if status == 0:
+                            actual = "Сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
+                        elif pending_webapk.is_file():
+                            url = pending_webapk.read_text(encoding="utf-8").strip()
+                            actual = f"Установка WebAPK для {url} на базовом APK не подтверждена. Проверка обновления не началась."
+                        else:
+                            actual = "Сценарий обновления не завершился. См. этапы и журналы."
                         self.record("PWA-003", "PASS" if status == 0 else "NOT_RUN",
-                                    "Исполняемый upgrade-сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
-                                    if status == 0 else "Upgrade-сценарий не завершён; требуется разбор этапов и логов.",
+                                    actual,
                                     (1, 2, 3, 4, 5) if status == 0 else ())
                     else:
                         self.record("PWA-003", "NOT_RUN", "Не указан или недоступен baseline_run_id.")
