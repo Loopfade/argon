@@ -6,6 +6,9 @@ import time
 from android_adapter import APP, Unavailable, bounds, expect
 
 
+MEDIA_LIMIT_MINUTES = (1, 120)
+
+
 NAMES = {
     "pwa": ("Web app settings", "Настройки веб-приложений"),
     "navigation": ("Switching to apps", "Переходы в приложения"),
@@ -290,12 +293,33 @@ def set_media_limit(a, minutes):
     raise Unavailable(f"Android не подтвердил точное значение лимита {minutes} мин.")
 
 
-def add_media(a, domain, *, minutes=None, enabled=True):
+def open_media_editor(a, domain):
     a.tap(r"Add site|Добавить сайт", scroll=True)
     a.tap(r"Site domain|Домен сайта", scroll=True)
     type_field(a, domain)
     a.tap(r"OK|Done|ОК|Готово")
+
+
+def check_media_limit_boundaries(a):
+    actual = []
+    for side in ("left", "right"):
+        left, top, right, bottom = bounds(a.find(resource="seekbar", scroll=True))
+        y = (top + bottom) // 2
+        edge = max(0, left - 8) if side == "left" else right + 8
+        a.shell("input", "swipe", (left + right) // 2, y, edge, y, 360)
+        value = a.find(resource="seekbar_value").get("text", "")
+        if not value.isdigit():
+            raise Unavailable("Android не сообщил значение лимита на краю шкалы.")
+        actual.append(int(value))
+    a.observe("media-limit-boundaries", {"min": actual[0], "max": actual[1]})
+    expect(tuple(actual) == MEDIA_LIMIT_MINUTES, "Границы лимита воспроизведения отличаются от 1 и 120 минут.")
+
+
+def add_media(a, domain, *, minutes=None, enabled=True, verify_limits=False):
+    open_media_editor(a, domain)
     switch(a, r"Allow in background|Разрешить в фоне", enabled)
+    if verify_limits:
+        check_media_limit_boundaries(a)
     if minutes is not None:
         set_media_limit(a, minutes)
     a.tap(r"Save|Сохранить", scroll=True)
@@ -381,7 +405,7 @@ def site_editor(a):
     a.step(1)
     settings_page(a, "media")
     switch(a, r"Enable feature|Включить функцию", True)
-    add_media(a, "example.org", minutes=3)
+    add_media(a, "example.org", minutes=3, verify_limits=True)
     a.capture("site-three-minute-limit")
     add_media(a, "sub.example.org", enabled=False)
     a.step(2)
@@ -392,10 +416,7 @@ def site_editor(a):
     a.capture("site-overlap")
     a.tap(resource="button1")
     a.key("KEYCODE_BACK")
-    a.tap(r"Add site|Добавить сайт", scroll=True)
-    a.tap(r"Site domain|Домен сайта", scroll=True)
-    type_field(a, "example.org")
-    a.tap(r"OK|Done|ОК|Готово")
+    open_media_editor(a, "example.org")
     duplicate = a.find(r"This site already has a rule\. Edit the existing rule\.|Для этого сайта уже есть правило.*",
                        scroll=True, required=False)
     save = a.find(r"Save|Сохранить", scroll=True)
@@ -403,7 +424,7 @@ def site_editor(a):
     a.capture("duplicate-rule-rejected")
     a.key("KEYCODE_BACK")
     a.step(3)
-    raise Unavailable("Редактор показал пересечение, лимит 3 мин. и запрет дубликата. Действие лимита требует медиастраницы с наблюдаемым воспроизведением.")
+    raise Unavailable("Редактор подтвердил границы 1–120 мин., лимит 3 мин., пересечение и запрет дубликата. Действие лимита требует управляемой HTTPS-медиастраницы.")
 
 
 CASES = {

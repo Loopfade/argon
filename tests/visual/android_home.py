@@ -8,6 +8,10 @@ import time
 from android_adapter import APP, Unavailable, bounds, expect
 
 
+SHORTCUT_SCALE_MIN = 50
+SHORTCUT_SCALE_MAX = 200
+
+
 def present(a, selector):
     return bool(a.evaluate(f"!!document.querySelector({json.dumps(selector)})?.getClientRects().length"))
 
@@ -150,17 +154,20 @@ def home_theme(a):
     restart_for_saved_home_settings(a)
     expect(a.evaluate("document.documentElement.dataset.theme") == "dark", "Тема потерялась после перезапуска.")
     first = a.tabs()[0]["id"]
-    a.use_tab(first)
     add_shortcut(a, "Theme draft", "https://example.org/theme")
+    a.web_click("#edit-done")
+    second = native_new_tab(a)
+    a.home()
+    if second == first:
+        raise Unavailable("Не удалось подтвердить независимую вторую вкладку.")
+    a.use_tab(first)
+    a.web_click("#edit-bookmarks")
     a.web_click('[data-item], [data-browser-bookmark]')
     a.web_click("#shortcut-edit, #native-edit")
     draft = "#shortcut-title" if present(a, "#shortcut-title") else "#native-title"
     a.web_value(draft, "Unsaved theme draft")
     a.step(3)
-    second = native_new_tab(a)
-    a.home()
-    if second == first:
-        raise Unavailable("Не удалось подтвердить независимую вторую вкладку.")
+    a.use_tab(second)
     theme(a, "light")
     a.use_tab(first)
     a.wait_web("document.documentElement.dataset.theme === 'light'")
@@ -194,18 +201,26 @@ def home_scale(a):
     a.web_click("#edit-done")
     open_panel(a, "#shortcut-settings")
     a.web_click('[data-shortcut-size="manual"]')
+    limits = a.evaluate("""(() => {
+        const scale = document.querySelector('#shortcut-scale');
+        return {min:Number(scale.min), max:Number(scale.max), step:Number(scale.step)};
+    })()""")
+    expect(limits == {"min": SHORTCUT_SCALE_MIN, "max": SHORTCUT_SCALE_MAX, "step": 1},
+           "Поле ручного масштаба объявляет неверный диапазон или шаг.")
     sizes = {}
-    for value in (50, 200):
+    for value in (SHORTCUT_SCALE_MIN, SHORTCUT_SCALE_MAX):
         set_scale(a, value)
         expect(scale_value(a) == str(value) and not present(a, "#shortcut-scale-error"),
                f"Валидный масштаб {value}% отклонён.")
         sizes[value] = a.evaluate("document.querySelector('.shortcut-icon')?.getBoundingClientRect().width")
-    for value in (49, 201):
+    for value in (SHORTCUT_SCALE_MIN - 1, SHORTCUT_SCALE_MAX + 1, SHORTCUT_SCALE_MIN + 0.5):
         set_scale(a, value)
         expect(present(a, "#shortcut-scale-error"), f"Масштаб {value}% принят без сообщения.")
         rendered = a.evaluate("document.querySelector('.shortcut-icon')?.getBoundingClientRect().width")
-        expect(rendered == sizes[200], f"Недопустимый масштаб {value}% изменил размер ярлыков.")
-    expect(sizes[50] and sizes[200] and sizes[50] < sizes[200], "Диапазон масштаба не меняет размеры ярлыков.")
+        expect(rendered == sizes[SHORTCUT_SCALE_MAX], f"Недопустимый масштаб {value}% изменил размер ярлыков.")
+    smallest, largest = sizes[SHORTCUT_SCALE_MIN], sizes[SHORTCUT_SCALE_MAX]
+    expect(smallest and largest and smallest < largest, "Диапазон масштаба не меняет размеры ярлыков.")
+    a.observe("shortcut-scale-boundaries", limits)
     a.observe("shortcut-sizes", sizes)
     a.step(2)
     set_scale(a, 125, submit=False)
@@ -221,7 +236,7 @@ def home_scale(a):
     a.home()
     open_panel(a, "#shortcut-settings")
     expect(scale_value(a) == "125", "Ручной масштаб потерян после рестарта.")
-    return "Границы 50% и 200% меняют ярлыки, 49% и 201% отклоняются, 125% сохранён после смены пресета и перезапуска."
+    return "Границы 50% и 200% меняют ярлыки. 49%, 201% и 50,5% отклонены. 125% сохранён после смены пресета и перезапуска."
 
 
 def background_panel(a):
@@ -540,8 +555,9 @@ def bookmarks_native(a):
     a.step(3)
     open_native_bookmarks(a)
     bookmark_menu(a, new_title)
-    a.tap(r"Delete|Remove|Удалить")
-    a.tap(r"Delete|Remove|Удалить", kind="Button", required=False)
+    delete = r"Delete(?: bookmarks?)?|Remove(?: bookmarks?)?|Удалить(?: закладки| закладку)?"
+    a.tap(delete)
+    a.tap(delete, kind="Button", required=False)
     a.launch()
     selector = json.dumps("[data-browser-bookmark=" + json.dumps(item["id"]) + "]")
     for target in (first, second):
