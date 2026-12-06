@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:05:44Z",
+  "generated_at": "2026-12-06T09:06:49Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:05:03Z",
+      "updated_at": "2026-12-06T09:06:13Z",
       "merged_at": null,
-      "head_sha": "c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
-      "merge_commit_sha": "25f35624d5b01ad8065817231c5676e6fd5485a3",
+      "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
+      "merge_commit_sha": "473b03e3f88762e269de557852a660d700acabc5",
       "author": "Loopfade",
-      "additions": 4287,
+      "additions": 4305,
       "deletions": 48,
       "changed_files": 42,
-      "commits": 26,
+      "commits": 27,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
+        "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
-        "commits": 26,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c",
+        "commits": 27,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 42,
-        "additions": 4287,
+        "additions": 4305,
         "deletions": 48,
         "files": [
           {
@@ -114917,7 +114917,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 177,
+            "additions": 178,
             "deletions": 0
           },
           {
@@ -115008,7 +115008,7 @@
             "filename": "tests/dashboard/ui-check.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 102,
+            "additions": 106,
             "deletions": 0
           },
           {
@@ -115148,14 +115148,14 @@
             "filename": "tests/visual/regression_report.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 149,
+            "additions": 153,
             "deletions": 0
           },
           {
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 229,
+            "additions": 238,
             "deletions": 0
           },
           {
@@ -124824,12 +124824,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c459b1a3ffd0a2a2ce39386ca79ce128b5d56389": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
+      "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
-      "commits": 26,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c",
+      "commits": 27,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
@@ -124850,6 +124850,7 @@
         "bbec77f25b749903a14ef753b33707730f49bded",
         "c0bda05b79579cac9d3a6e110c4ae32ba4244c53",
         "c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
+        "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
         "d5cdda8174b5fbdf9768ad40dae680a886525700",
         "df224803d034f95276c635839bec25738ded7ad8",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
@@ -124861,7 +124862,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 42,
-      "additions": 4287,
+      "additions": 4305,
       "deletions": 48,
       "files": [
         {
@@ -124910,7 +124911,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 177,
+          "additions": 178,
           "deletions": 0
         },
         {
@@ -125001,7 +125002,7 @@
           "filename": "tests/dashboard/ui-check.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 102,
+          "additions": 106,
           "deletions": 0
         },
         {
@@ -125141,14 +125142,14 @@
           "filename": "tests/visual/regression_report.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 149,
+          "additions": 153,
           "deletions": 0
         },
         {
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 229,
+          "additions": 238,
           "deletions": 0
         },
         {
