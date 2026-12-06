@@ -124,7 +124,8 @@ class DashboardRenderingTests(unittest.TestCase):
           document.getElementById=id => elements[id] ||= {innerHTML:"",textContent:"",hidden:false,
             querySelectorAll:()=>[],setAttribute:()=>{},classList:{add:()=>{},remove:()=>{}}};
         """
-        result = subprocess.run(["node", "-e", "global.document={getElementById:()=>({})};" + script + setup + code + "})();"],
+        test = "(async () => {\n" + code + "\n})().catch(error => {console.error(error);process.exitCode=1;});"
+        result = subprocess.run(["node", "-e", "global.document={getElementById:()=>({})};" + script + setup + test + "})();"],
                                 capture_output=True, text=True, check=True)
         return json.loads(result.stdout)
 
@@ -237,6 +238,67 @@ class DashboardRenderingTests(unittest.TestCase):
         """)
         self.assertTrue(data["open"])
         self.assertIn(' data-build-id="42" open',data["markup"])
+
+    def test_summary_revalidates_and_uses_legacy_snapshot_only_if_missing(self):
+        data = self.execute_view("""
+          const calls=[];
+          const statuses=[200,404,200,503];
+          global.fetch=async (url, options)=>{
+            const status=statuses.shift();
+            calls.push([url,options.cache]);
+            return {status,ok:status===200,json:async ()=>({url})};
+          };
+          const current=await requestSnapshot();
+          const old=await requestSnapshot();
+          const error=await requestSnapshot().catch(error=>error.message);
+          process.stdout.write(JSON.stringify({current,old,error,calls}));
+        """)
+        self.assertEqual(data["current"]["url"], "./dashboard-summary.json")
+        self.assertEqual(data["old"]["url"], "./dashboard-data.json")
+        self.assertEqual([url for url, mode in data["calls"]], [
+            "./dashboard-summary.json", "./dashboard-summary.json",
+            "./dashboard-data.json", "./dashboard-summary.json"])
+        self.assertTrue(all(mode == "no-cache" for url, mode in data["calls"]))
+        self.assertIn("503", data["error"])
+
+    def test_split_build_details_retry_and_share_successful_requests(self):
+        data = self.execute_view("""
+          const calls=[];
+          global.fetch=async (url,options)=>{
+            calls.push([url,options.cache]);
+            if(calls.length===1)return {ok:false,status:503};
+            return {ok:true,json:async ()=>({jobs:[],artifacts:[
+              {name:"Argon-Test-arm64-v8a",size_in_bytes:1024}]})};
+          };
+          const run={id:42,run_number:42,status:"completed",conclusion:"success",created_at:"2026-11-15T10:00:00Z"};
+          const details_key="a".repeat(64);
+          model=normalizeSnapshot({builds:[{kind:"test",run,details_key,progress:{finished:2,total:3}}]});
+          renderModel();
+          const folded=elements.history.innerHTML, beforeOpen=calls.length;
+          let retry;
+          const row=()=>{
+            const body={dataset:{},innerHTML:"",querySelector:()=>({addEventListener:(type,fn)=>retry=fn})};
+            return {dataset:{buildId:"42"},querySelector:()=>body,body};
+          };
+          const first=row();
+          const opening=loadBuildBody(first);
+          const loading=first.body.innerHTML;
+          await opening;
+          const failed=first.body.innerHTML;
+          const second=row();
+          retry();
+          await loadBuildBody(second);
+          const third=row();
+          await loadBuildBody(third);
+          process.stdout.write(JSON.stringify({folded,beforeOpen,loading,failed,resolved:third.body.innerHTML,calls}));
+        """)
+        self.assertEqual(data["beforeOpen"], 0)
+        self.assertIn("Завершено этапов: 2 / 3", data["folded"])
+        self.assertNotIn("APK этой сборки", data["folded"])
+        self.assertIn("Загрузка подробностей", data["loading"])
+        self.assertIn("Повторить", data["failed"])
+        self.assertIn("Argon-Test-arm64-v8a", data["resolved"])
+        self.assertEqual(data["calls"], [["./build-details/" + "a" * 64 + ".json", "force-cache"]] * 2)
 
     def test_release_and_pr_rows_are_closed_native_disclosures(self):
         data = self.execute_view("""

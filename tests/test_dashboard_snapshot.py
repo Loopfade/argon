@@ -3,6 +3,8 @@ import base64
 import copy
 import io
 import json
+from pathlib import Path
+import tempfile
 import zipfile
 from datetime import datetime, timedelta, timezone
 import unittest
@@ -46,7 +48,7 @@ def monthly_fixture(now=None, repository="fixture/argon"):
         f"{root}/actions/runs/42/attempts/2/jobs?per_page=100": {"jobs": [dated_job(3, "arm64", "10:00:00", "13:00:00"), dated_job(2, "arm", "01:00:00", "02:00:00"), dated_job(4, "publish", "13:00:00", "13:02:00")]},
         f"{root}/actions/runs/42/artifacts?per_page=100": {"artifacts": []},
         f"{root}/pulls?state=closed&base=main&per_page=100": [],
-        f"{root}/pulls?state=open&base=main&per_page=100": [],
+        f"{root}/pulls?state=open&per_page=100": [],
         f"{root}/git/ref/heads/main": {"object": {"sha": "a" * 40}},
         f"{root}/commits?sha={'a' * 40}&per_page=100": [{"sha": "a" * 40}],
         f"{root}/compare/{'a' * 40}...{'a' * 40}?per_page=100": {"status": "identical", "total_commits": 0, "commits": [], "files": []},
@@ -188,6 +190,22 @@ class DashboardSnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot["releases"][0]["total_pr_count"], 1)
         self.assertEqual(snapshot["unreleased"]["pr_count"], 0)
 
+    def test_open_pull_requests_include_all_base_branches_and_pages(self):
+        values = monthly_fixture(self.now)
+        pulls = "repos/fixture/argon/pulls"
+        app_pr = {"number": 102, "title": "Browser fix", "state": "open", "draft": True,
+                  "base": {"ref": "main"}, "head": {"sha": "a" * 40}}
+        dashboard_pr = {"number": 101, "title": "Dashboard update", "state": "open", "draft": False,
+                        "base": {"ref": "dashboard"}, "head": {"sha": "a" * 40}}
+        values[f"{pulls}?state=open&per_page=100"] = {"__pages__": [[app_pr], [dashboard_pr]]}
+        values[f"{pulls}/102"] = app_pr
+        values[f"{pulls}/101"] = dashboard_pr
+
+        snapshot = self.snapshot(values)
+        self.assertEqual([pr["number"] for pr in snapshot["open_prs"]], [102, 101])
+        self.assertTrue(snapshot["open_prs"][0]["draft"])
+        self.assertEqual(snapshot["unreleased"]["pr_count"], 0)
+
     def test_truncated_compare_never_claims_exact_file_or_pr_count(self):
         values = {"repos/x/compare/" + "a" * 40 + "..." + "b" * 40 + "?per_page=100": {"status": "ahead", "total_commits": 3, "commits": [{"sha": "c" * 40}], "files": [{"filename": f"f{i}"} for i in range(300)]}}
         with patch.object(dashboard, "api", side_effect=respond_with(values)):
@@ -195,6 +213,42 @@ class DashboardSnapshotTests(unittest.TestCase):
         self.assertFalse(comparison["files_complete"])
         self.assertFalse(comparison["commits_complete"])
         self.assertIsNone(dashboard.included_prs(comparison, []))
+
+    def test_pages_summary_preserves_build_rows_and_caches_unchanged_details(self):
+        snapshot = self.snapshot()
+        build = snapshot["builds"][0]
+        build["jobs"].append({"name": "Skipped", "status": "completed", "conclusion": "skipped"})
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            summary_path = site / "dashboard-summary.json"
+            dashboard.write_pages_data(snapshot, site)
+            summary = json.loads(summary_path.read_text())
+            self.assertNotIn("comparison_cache", summary)
+            self.assertNotIn("runs", summary)
+            self.assertEqual(summary["days"], snapshot["days"])
+            self.assertEqual(summary["unreleased"], snapshot["unreleased"])
+            self.assertNotIn("files", summary["releases"][0]["comparison"])
+            row = summary["builds"][0]
+            self.assertEqual(row["run"], build["run"])
+            self.assertEqual(row["progress"], {"finished": 3, "total": 3})
+            self.assertEqual(row["release"], {"tag_name": "v157-1"})
+            self.assertNotIn("jobs", row)
+            key = row["details_key"]
+            detail_file = site / "build-details" / f"{key}.json"
+            self.assertEqual(json.loads(detail_file.read_text()),
+                             {"jobs": build["jobs"], "artifacts": build["artifacts"]})
+            self.assertIn("files", snapshot["releases"][0]["comparison"])
+
+            snapshot["generated_at"] = "2026-10-05T14:01:00Z"
+            build["run"]["updated_at"] = snapshot["generated_at"]
+            dashboard.write_pages_data(snapshot, site)
+            self.assertEqual(json.loads(summary_path.read_text())["builds"][0]["details_key"], key)
+
+            build["jobs"][0]["steps"][0]["name"] = "Updated step"
+            dashboard.write_pages_data(snapshot, site)
+            new_key = json.loads(summary_path.read_text())["builds"][0]["details_key"]
+            self.assertNotEqual(new_key, key)
+            self.assertTrue((site / "build-details" / f"{new_key}.json").is_file())
 
     def test_timestamp_only_change_never_commits_or_dispatches(self):
         snapshot = {"generated_at": "now", "builds": [{"run": {"id": 42}}]}

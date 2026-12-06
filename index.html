@@ -228,7 +228,7 @@
 
 <script>
 (() => {
-  const DATA_URL = "./dashboard-data.json";
+  const buildDetailsByKey = new Map();
   let model = null;
 
   const $ = id => document.getElementById(id);
@@ -330,10 +330,32 @@
   }
 
   async function requestSnapshot() {
-    const separator = DATA_URL.includes("?") ? "&" : "?";
-    const response = await fetch(DATA_URL + separator + "t=" + Date.now(), { cache:"no-store" });
+    const options = {cache:"no-cache"};
+    let response = await fetch("./dashboard-summary.json", options);
+    if (response.status === 404) response = await fetch("./dashboard-data.json", options);
     if (!response.ok) throw new Error("Ошибка загрузки данных: " + response.status);
     return response.json();
+  }
+
+  function requestBuildDetails(key) {
+    if (!/^[a-f0-9]{64}$/.test(key)) throw new Error("Неверный адрес подробностей сборки");
+    if (!buildDetailsByKey.has(key)) {
+      const request = fetch("./build-details/" + key + ".json", {cache:"force-cache"})
+        .then(async response => {
+          if (!response.ok) throw new Error("Ошибка загрузки сборки: " + response.status, {cause:response.status});
+          const details = await response.json();
+          if (!Array.isArray(details?.jobs) || !Array.isArray(details.artifacts)) {
+            throw new Error("Неверный формат подробностей сборки");
+          }
+          return details;
+        })
+        .catch(error => {
+          if (buildDetailsByKey.get(key) === request) buildDetailsByKey.delete(key);
+          throw error;
+        });
+      buildDetailsByKey.set(key, request);
+    }
+    return buildDetailsByKey.get(key);
   }
 
   function findJobs(jobs) {
@@ -594,17 +616,21 @@
     return typeof sha === "string" && /^[a-f0-9]{40}$/.test(sha) ? sha : null;
   }
   function buildChromiumLabel(build) {
-    return "Chromium " + (build.chromium_version || (verifiedBuildSource(build) ? "определяется…" : "версия неизвестна"));
+    return "Chromium " + (build.chromium_version ||
+      (build.chromium_version === undefined && verifiedBuildSource(build) ? "определяется…" : "версия неизвестна"));
   }
   function buildReference(build) {
     if (build.release?.tag_name) return "Опубликованный релиз: " + build.release.tag_name;
     if (build.baseline_tag) return "Базовый релиз для сравнения: " + build.baseline_tag;
     return build.kind === "test" ? "Без публикации релиза" : "APK ещё не опубликован";
   }
-  async function hydrateChromiumVersions(snapshot) {
-    await Promise.all((snapshot.builds || []).map(async build => {
+  async function hydrateChromiumVersions() {
+    if (!model || !$("build-section").open) return;
+    const snapshot = model;
+    const builds = filteredBuilds().slice(0, filters.limit);
+    await Promise.all(builds.map(async build => {
       const sha = verifiedBuildSource(build);
-      if (!sha) { build.chromium_version = null; return; }
+      if (!sha || build.chromium_version !== undefined) return;
       if (!chromiumBySha.has(sha)) {
         const request = fetch("https://raw.githubusercontent.com/Loopfade/argon/" + sha + "/build-lock.json",
           {cache:"force-cache"})
@@ -618,7 +644,12 @@
       }
       build.chromium_version = await chromiumBySha.get(sha);
     }));
-    if (model === snapshot) renderModel();
+    if (model !== snapshot) return;
+    const byId = new Map(builds.map(build => [String(build.run.id), build]));
+    $("history").querySelectorAll("[data-build-version]").forEach(node => {
+      const build = byId.get(node.dataset.buildVersion);
+      if (build) node.textContent = buildChromiumLabel(build);
+    });
   }
   function translateStep(name) {
     const labels={"Build, sign and verify APK":"Собрать, подписать и проверить APK","Start one uninterrupted APK build":"Запустить непрерывную сборку APK","Collect actual build result":"Получить результат сборки","Restore compiler cache":"Восстановить кеш компиляции","Save compiler cache":"Сохранить кеш компиляции","Inspect compiler cache and stop compilation":"Проверить кеш и остановить компиляцию","Upload verified APK and provenance":"Загрузить APK и данные о сборке"};
@@ -628,32 +659,58 @@
       .replace(/^Drop cache superseded by checkpoint (\d+)$/,"Удалить старый снимок кеша $1");
   }
   function progress(build) {
-    const jobs=(build.jobs || []).filter(j=>j.conclusion!=="skipped");
-    const finished=jobs.filter(j=>j.status==="completed").length;
-    return {finished,total:jobs.length,percent:jobs.length?Math.round(finished/jobs.length*100):0};
+    let {finished, total} = build.progress || {};
+    if (!build.progress) {
+      const jobs = (build.jobs || []).filter(job => job.conclusion !== "skipped");
+      finished = jobs.filter(job => job.status === "completed").length;
+      total = jobs.length;
+    }
+    return {finished,total,percent:total?Math.round(finished/total*100):0};
   }
   function filteredBuilds() {return (model?.builds || []).filter(b=>(filters.kind==="all" || b.kind===filters.kind || (filters.kind==="active" && b.run.status!=="completed")) && (!filters.date || dayKey(b.run.created_at)===filters.date));}
   function disclosureState() {return model.disclosures ||= new Map();}
   function openBuilds() {$("build-section").open=true;disclosureState().set("builds",true);}
   function disclosureNodes(root=document) {return Array.from(root.querySelectorAll?.("details[data-fold]") || []);}
   function rememberDisclosures() {for(const node of disclosureNodes())disclosureState().set(node.dataset.fold,node.open);}
-  function loadBuildBody(node) {
+  async function loadBuildBody(node) {
     if(node.isConnected===false)return;
     const body=node.querySelector("[data-build-body]");
     const build=model.builds.find(b=>String(b.run.id)===node.dataset.buildId);
-    if(!body || !build || body.dataset.loaded)return;
-    body.innerHTML=buildDetails(build);body.dataset.loaded="true";restoreDisclosures(body);
+    if(!body || !build || body.dataset.loaded || body.dataset.loading)return;
+    let details = build;
+    if (build.details_key) {
+      body.dataset.loading = "true";
+      body.innerHTML = '<div class="empty" role="status">Загрузка подробностей сборки…</div>';
+      try {
+        const {jobs, artifacts} = await requestBuildDetails(build.details_key);
+        if (node.isConnected === false) return;
+        details = {...build, jobs, artifacts};
+      } catch (error) {
+        if (node.isConnected !== false) {
+          body.innerHTML = '<div class="empty" role="status">Не удалось загрузить подробности сборки. <button type="button">Повторить</button></div>';
+          body.querySelector("button").addEventListener("click", () => {
+            // A new Pages deployment can replace the overview's detail URLs.
+            if (error.cause === 404) void loadDashboard();
+            else void loadBuildBody(node);
+          });
+        }
+        return;
+      } finally {
+        delete body.dataset.loading;
+      }
+    }
+    body.innerHTML=buildDetails(details);body.dataset.loaded="true";restoreDisclosures(body);
   }
   function restoreDisclosures(root=document) {
     for(const node of disclosureNodes(root)){
       if(disclosureState().has(node.dataset.fold))node.open=disclosureState().get(node.dataset.fold);
-      if(node.open && node.dataset.buildId)loadBuildBody(node);
+      if(node.open && node.dataset.buildId && $("build-section").open)loadBuildBody(node);
       if(node.dataset.foldBound)continue;
       node.dataset.foldBound="true";
       node.addEventListener("toggle",()=>{
         if(node.isConnected===false)return;
         disclosureState().set(node.dataset.fold,node.open);
-        if(node.open && node.dataset.buildId)loadBuildBody(node);
+        if(node.open && node.dataset.buildId && $("build-section").open)loadBuildBody(node);
       });
     }
   }
@@ -682,7 +739,8 @@
     $("filters").querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",String(filters.kind===b.dataset.filter)));
     $("history").innerHTML=builds.slice(0,filters.limit).map(b=>{
       const r=b.run,p=progress(b),s=state(r),key="build/"+r.id,expanded=disclosureState().get(key)===true;
-      return '<details class="build-row" data-fold="'+esc(key)+'" data-build-id="'+esc(r.id)+'"'+(expanded?' open':'')+'><summary class="build-select" aria-label="'+esc(kindLabel(b)+" сборка №"+r.run_number+", "+s.label)+'"><div><div class="build-name"><span class="type-tag '+esc(b.kind)+'">'+esc(kindLabel(b))+'</span><span>№'+esc(r.run_number)+'</span>'+(b.pr_number?'<span>PR №'+esc(b.pr_number)+'</span>':'')+'</div><div class="build-sub"><span class="build-version">'+esc(buildChromiumLabel(b))+'</span> · '+esc(dateText(r.created_at))+'</div><div class="build-sub build-ref">'+esc(buildReference(b))+'</div></div><div class="build-progress"><div class="stage-count">'+(p.total?'Завершено этапов: '+p.finished+' / '+p.total:'Ожидание заданий')+'</div><div class="stage-meter" role="progressbar" aria-label="Завершённые этапы" aria-valuenow="'+p.finished+'" aria-valuemax="'+(p.total||1)+'"><span style="width:'+p.percent+'%"></span></div></div><div class="build-duration" data-live-run="'+esc(r.id)+'">'+esc(formatDuration(durationMs(r)))+'</div><div class="build-status '+statusTextClass(r)+'">'+esc(s.label)+'</div></summary><div class="build-body" data-build-body'+(expanded?' data-loaded="true"':'')+'>'+ (expanded?buildDetails(b):'') +'</div></details>';
+      const inline=expanded&&!b.details_key;
+      return '<details class="build-row" data-fold="'+esc(key)+'" data-build-id="'+esc(r.id)+'"'+(expanded?' open':'')+'><summary class="build-select" aria-label="'+esc(kindLabel(b)+" сборка №"+r.run_number+", "+s.label)+'"><div><div class="build-name"><span class="type-tag '+esc(b.kind)+'">'+esc(kindLabel(b))+'</span><span>№'+esc(r.run_number)+'</span>'+(b.pr_number?'<span>PR №'+esc(b.pr_number)+'</span>':'')+'</div><div class="build-sub"><span class="build-version" data-build-version="'+esc(r.id)+'">'+esc(buildChromiumLabel(b))+'</span> · '+esc(dateText(r.created_at))+'</div><div class="build-sub build-ref">'+esc(buildReference(b))+'</div></div><div class="build-progress"><div class="stage-count">'+(p.total?'Завершено этапов: '+p.finished+' / '+p.total:'Ожидание заданий')+'</div><div class="stage-meter" role="progressbar" aria-label="Завершённые этапы" aria-valuenow="'+p.finished+'" aria-valuemax="'+(p.total||1)+'"><span style="width:'+p.percent+'%"></span></div></div><div class="build-duration" data-live-run="'+esc(r.id)+'">'+esc(formatDuration(durationMs(r)))+'</div><div class="build-status '+statusTextClass(r)+'">'+esc(s.label)+'</div></summary><div class="build-body" data-build-body'+(inline?' data-loaded="true"':'')+'>'+ (inline?buildDetails(b):'') +'</div></details>';
     }).join("") || '<div class="empty">'+(filters.kind==="active"?'Сейчас нет активных сборок.':filters.date?'В этот день сборок не было.':'Сборок за выбранный период пока нет.')+'</div>';
     $("load-more").hidden=builds.length<=filters.limit;
   }
@@ -696,7 +754,7 @@
     const r=b.run,p=progress(b),s=state(r),prefix="build/"+r.id+"/";
     const metrics=metric("Вся сборка",formatDuration(durationMs(r)),"включая ожидание повторов",r.id)+metric("Работа исполнителей",formatDuration(r.runner_ms),"сумма заданий, без ожидания")+metric(b.kind==="test"?"PR для проверки":"Новых PR в APK",b.kind==="test"?(b.pr_number?'№'+b.pr_number:'—'):(b.pr_count ?? '—'),b.kind==="test"?'закреплённый коммит':b.baseline_tag || 'от предыдущего APK');
     const parts=findJobs(b.jobs||[]);
-    return '<div class="detail-panel"><div class="detail-heading"><div><h2>'+esc(kindLabel(b)+" сборка №"+r.run_number)+'</h2><div class="subtle">'+esc((b.pr_number?"PR №"+b.pr_number+" · ":"")+(b.kind==="test"?"Отдельное тестовое приложение Argon Test":"Релизное приложение Argon"))+'</div></div><div class="pill status-'+esc(s.key)+'"><span class="dot"></span><span>'+esc(s.label)+'</span></div></div><div class="detail-meta">'+link(r.html_url,"Журнал сборки в GitHub")+'<span>Начало: '+esc(dateText(r.first_started_at||r.created_at))+'</span><span>Исходники: '+(b.source_sha?link('https://github.com/'+model.repository+'/commit/'+b.source_sha,b.source_sha.slice(0,8)):'не установлены')+'</span><span>Повторных попыток: '+Math.max(0,(r.run_attempt||1)-1)+'</span><span>'+esc(buildChromiumLabel(b))+'</span><span>'+esc(buildReference(b))+'</span></div><div class="metrics">'+metrics+'</div><div class="pipeline">'+renderPipeline(r,b.jobs||[],b.kind==="test",null)+'</div><h3 class="section-title">Время этапов · завершено '+p.finished+' из '+p.total+'</h3><div class="timeline">'+renderTimeline(r,b.jobs||[],null)+'</div><h3 class="section-title">Архитектуры и попытки</h3><div class="architecture-grid">'+renderArchitecture("arm64-v8a",parts.arm64,prefix)+renderArchitecture("armeabi-v7a",parts.arm,prefix)+'</div><div class="card" style="margin-top:14px">'+renderArtifacts({artifacts:b.artifacts||[]},r,null)+'</div></div>';
+    return '<div class="detail-panel"><div class="detail-heading"><div><h2>'+esc(kindLabel(b)+" сборка №"+r.run_number)+'</h2><div class="subtle">'+esc((b.pr_number?"PR №"+b.pr_number+" · ":"")+(b.kind==="test"?"Отдельное тестовое приложение Argon Test":"Релизное приложение Argon"))+'</div></div><div class="pill status-'+esc(s.key)+'"><span class="dot"></span><span>'+esc(s.label)+'</span></div></div><div class="detail-meta">'+link(r.html_url,"Журнал сборки в GitHub")+'<span>Начало: '+esc(dateText(r.first_started_at||r.created_at))+'</span><span>Исходники: '+(b.source_sha?link('https://github.com/'+model.repository+'/commit/'+b.source_sha,b.source_sha.slice(0,8)):'не установлены')+'</span><span>Повторных попыток: '+Math.max(0,(r.run_attempt||1)-1)+'</span><span data-build-version="'+esc(r.id)+'">'+esc(buildChromiumLabel(b))+'</span><span>'+esc(buildReference(b))+'</span></div><div class="metrics">'+metrics+'</div><div class="pipeline">'+renderPipeline(r,b.jobs||[],b.kind==="test",null)+'</div><h3 class="section-title">Время этапов · завершено '+p.finished+' из '+p.total+'</h3><div class="timeline">'+renderTimeline(r,b.jobs||[],null)+'</div><h3 class="section-title">Архитектуры и попытки</h3><div class="architecture-grid">'+renderArchitecture("arm64-v8a",parts.arm64,prefix)+renderArchitecture("armeabi-v7a",parts.arm,prefix)+'</div><div class="card" style="margin-top:14px">'+renderArtifacts({artifacts:b.artifacts||[]},r,null)+'</div></div>';
   }
   function diffValues(diff) {
     if(!diff) return '<p class="subtle">Сравнение исходников пока недоступно.</p>';
@@ -714,24 +772,35 @@
     $("open-prs").innerHTML=(model.open_prs||[]).map(pr=>{
       const current=pr.test_runs?.find(t=>t.current),older=pr.test_runs?.length;
       return '<details class="pr-item" data-fold="pr/'+esc(pr.number)+'"><summary class="pr-summary"><h4>'+esc('#'+pr.number+' '+pr.title)+'</h4></summary><div class="pr-body"><span class="pr-state">'+(pr.draft?'Черновик':'Открыт')+' · '+esc(pr.author||'')+' · '+esc(timeAgo(pr.updated_at))+'</span><div class="diff-values"><span>'+esc(pr.changed_files??'—')+' файлов в PR</span><span class="add">+'+esc(pr.additions??'—')+'</span><span class="del">−'+esc(pr.deletions??'—')+'</span></div><p>'+(current?'Тест текущего коммита: '+link(current.html_url,state(current).label):older?'Есть тест предыдущего коммита. Текущий ещё не собран.':'Тестовая сборка текущего коммита ещё не найдена.')+'</p><p>От опубликованного APK до ветки PR:</p>'+diffValues(pr.comparison)+'<div class="pr-links">'+link(pr.html_url,'Открыть PR в GitHub')+link(pr.html_url+'/files','Только изменения PR')+(pr.comparison?.html_url?link(pr.comparison.html_url,'Diff от APK'):'')+'</div></div></details>';
-    }).join("") || '<div class="subtle">Открытых PR в main сейчас нет.</div>';
+    }).join("") || '<div class="subtle">Открытых PR сейчас нет.</div>';
   }
   function renderReleases() {
     $("releases").innerHTML=(model.releases||[]).map(r=>'<details class="release-item" data-fold="release/'+esc(r.id||r.tag_name)+'"><summary class="release-top"><div><div class="release-title">'+esc(r.tag_name||r.name)+'</div><div class="subtle">'+esc(dateText(r.published_at))+' · '+(r.source_sha?link('https://github.com/'+model.repository+'/commit/'+r.source_sha,r.source_sha.slice(0,8)):'исходники не установлены')+'</div></div><div class="pr-number">'+esc(r.pr_count??'—')+'<small>'+ (r.initial_release?'PR в истории':'новых PR') +'</small></div></summary><div class="release-body"><div class="subtle" style="margin-top:10px">Подтверждённых слияний PR в истории: '+esc(r.total_pr_count??'—')+' слитых PR. Новые PR считаются от предыдущего доступного APK.</div>'+diffValues(r.comparison)+'<div class="downloads">'+link(r.html_url,'Релиз в GitHub','download')+(r.assets||[]).filter(a=>a.name.endsWith('.apk')).map(a=>link(a.browser_download_url,a.name.includes('arm64')?'Скачать ARM64':'Скачать ARMv7','download')).join('')+(r.comparison?.html_url?link(r.comparison.html_url,'Все изменения','download'):'')+'</div>'+(r.included_prs?.length?'<details class="files" data-fold="release-prs/'+esc(r.id||r.tag_name)+'"><summary>Какие PR вошли в релиз</summary>'+prsList(r.included_prs)+'</details>':'')+'</div></details>').join('') || '<div class="card empty">Опубликованных релизов пока нет.</div>';
   }
-  function renderModel() {if(!model)return;rememberDisclosures();renderOverview();renderHistory();renderChanges();renderReleases();$("change-count").textContent=(model.unreleased?.pr_count ?? "—")+" PR в main · открытых PR: "+(model.open_prs||[]).length;$("release-count").textContent=(model.releases||[]).length+" "+plural((model.releases||[]).length,"релиз","релиза","релизов");restoreDisclosures();}
+  function renderModel() {
+    if(!model)return;
+    rememberDisclosures();renderOverview();renderHistory();renderChanges();renderReleases();
+    $("change-count").textContent=(model.unreleased?.pr_count ?? "—")+" PR в main · открытых PR: "+(model.open_prs||[]).length;
+    $("release-count").textContent=(model.releases||[]).length+" "+plural((model.releases||[]).length,"релиз","релиза","релизов");
+    restoreDisclosures();
+    void hydrateChromiumVersions();
+  }
   function normalizeSnapshot(snapshot) {
     const builds=(snapshot.builds||[]).map(b=>({...b,kind:b.kind||'release'}));
-    return {...snapshot,repository:snapshot.repository||'Loopfade/argon',builds,releases:snapshot.releases||(snapshot.release?[snapshot.release]:[]),days:snapshot.days||[],open_prs:snapshot.open_prs||[]};
+    const releases=snapshot.releases||(snapshot.release?[snapshot.release]:[]);
+    return {...snapshot,repository:snapshot.repository||'Loopfade/argon',builds,releases,
+      release:snapshot.release||releases[0]||null,days:snapshot.days||[],open_prs:snapshot.open_prs||[]};
   }
   async function loadDashboard() {
-    const refresh=$("refresh");refresh.disabled=true;refresh.textContent="Обновляется…";
+    const refresh=$("refresh");
+    if(refresh.disabled)return;
+    refresh.disabled=true;refresh.textContent="Обновляется…";
     try {
       const snapshot=normalizeSnapshot(await requestSnapshot());
+      const detailKeys=new Set(snapshot.builds.map(build=>build.details_key));
+      for(const key of buildDetailsByKey.keys())if(!detailKeys.has(key))buildDetailsByKey.delete(key);
       const disclosures=model?.disclosures || new Map();
       model={...snapshot,disclosures};renderModel();
-      // Refresh only the visual labels when the pinned source versions arrive.
-      void hydrateChromiumVersions(model);
       $("notice").classList.remove("error");
       $("notice").textContent='Данные обновлены '+timeAgo(snapshot.generated_at)+'. Завершённые этапы показывают ход задания, а не процент компиляции. Время исполнителей суммируется отдельно от длительности сборок.'+(snapshot.window?.partial?' История запусков получена не полностью.':'')+(!snapshot.schema_version?' История за 30 дней обновляется.':'');
     } catch(error) {
@@ -740,6 +809,12 @@
     } finally {refresh.disabled=false;refresh.textContent="Обновить";}
   }
   $("refresh").addEventListener("click",loadDashboard);
+  $("build-section").addEventListener("toggle", () => {
+    const section = $("build-section");
+    if (!section.open || !model) return;
+    restoreDisclosures(section);
+    void hydrateChromiumVersions();
+  });
   $("filters").querySelectorAll("[data-filter]").forEach(button=>button.addEventListener("click",()=>{filters.kind=button.dataset.filter;filters.limit=20;renderModel();}));
   $("date-reset").addEventListener("click",()=>{filters.date="";renderModel();});
   $("load-more").addEventListener("click",()=>{filters.limit+=20;renderModel();});
