@@ -1,0 +1,12 @@
+appId: ${ARGON_APP_ID}
+---
+- launchApp:
+    clearState: false
+- runFlow: open-pwa-settings.yml
+- extendedWaitUntil:
+    visible: 'No installed web apps'
+    timeout: 30000
+- takeScreenshot:
+    path: pwa-empty
+    cropOn:
+      id: '.*:id/recycler_view'

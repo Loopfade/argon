@@ -283,6 +283,10 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
 
     private void showApps(PreferenceCategory apps, List<InstalledApp> installed) {
         apps.removeAll();
+        if (installed.isEmpty()) {
+            addListStatus(apps, R.string.argon_pwa_no_apps);
+            return;
+        }
         Context context = requireContext();
         for (InstalledApp app : installed) {
             Preference row = new Preference(context);
@@ -293,7 +297,8 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
             row.getExtras().putAll(forApp(app.id(), app.name()));
             apps.addPreference(row);
         }
-        if (installed.isEmpty()) addListStatus(apps, R.string.argon_pwa_no_apps);
+        // The settings host caches card styles by row position.
+        notifyPreferencesUpdated();
     }
 
     private void addListStatus(PreferenceCategory apps, @StringRes int title) {
@@ -301,6 +306,7 @@ public final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment
         status.setTitle(title);
         status.setSelectable(false);
         apps.addPreference(status);
+        notifyPreferencesUpdated();
     }
 
     private static InstalledApps readInstalledApps(Context context) {

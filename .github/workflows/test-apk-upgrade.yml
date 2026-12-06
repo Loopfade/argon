@@ -1,0 +1,106 @@
+name: Проверка обновления Argon Test на Android
+
+run-name: Проверка PWA · сборки ${{ inputs.baseline_run_id }} и ${{ inputs.candidate_run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_run_id:
+        description: ID запуска с прежним рабочим APK Argon Test
+        type: string
+        required: true
+      candidate_run_id:
+        description: ID запуска с новым APK Argon Test из PR
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      baseline_run_id:
+        type: string
+        required: true
+      candidate_run_id:
+        type: string
+        required: true
+      candidate_source_sha:
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  pwa-upgrade:
+    name: Проверить установленные PWA после обновления APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Получить сценарии проверки
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Найти ARM64-артефакты сборок Argon Test
+        id: apks
+        env:
+          BASELINE_RUN_ID: ${{ inputs.baseline_run_id }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          CANDIDATE_SOURCE_SHA: ${{ inputs.candidate_source_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report_dir="$RUNNER_TEMP/argon-pwa-upgrade/reports"
+          mkdir -p "$report_dir"
+          printf 'ARGON_UI_DIR=%s/argon-pwa-upgrade\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          python3 .github/ci/select-apk-upgrade-artifacts.py
+          cp "$GITHUB_STEP_SUMMARY" "$report_dir/apk-sources.md"
+
+      - name: Скачать прежний APK
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ steps.apks.outputs.baseline }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.baseline_run_id }}
+          path: ${{ env.ARGON_UI_DIR }}/baseline
+          merge-multiple: true
+
+      - name: Скачать новый APK
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ steps.apks.outputs.candidate }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.candidate_run_id }}
+          path: ${{ env.ARGON_UI_DIR }}/candidate
+          merge-multiple: true
+
+      - name: Установить Maestro CLI
+        working-directory: ${{ runner.temp }}
+        env:
+          MAESTRO_VERSION: 2.13.0
+        run: |
+          set -euo pipefail
+          release="https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION"
+          curl --fail --location --silent --show-error --retry 3 --remote-name "$release/maestro.zip"
+          curl --fail --location --silent --show-error --retry 3 --remote-name "$release/checksums_sha256.txt"
+          sha256sum --check checksums_sha256.txt
+          unzip -q maestro.zip -d "$RUNNER_TEMP/maestro-cli"
+          printf '%s\n' "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Включить ускорение Android Emulator
+        run: |
+          test -c /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Выполнить сценарий обновления на Android 15
+        run: bash tests/android/run-on-emulator.sh bash tests/android/run-pwa-upgrade.sh
+
+      - name: Сохранить отчёты, скриншоты и logcat
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-PWA-upgrade-report
+          path: ${{ runner.temp }}/argon-pwa-upgrade/reports
+          if-no-files-found: warn

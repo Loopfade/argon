@@ -16,18 +16,25 @@ SPEC.loader.exec_module(scope)
 class ValidationScopeTests(unittest.TestCase):
     def test_documentation_only_changes_skip_expensive_steps(self):
         self.assertEqual(scope.classify(["README.md", "docs/build-pipeline.md"]),
-                         {"full": False, "domain": False})
+                         {"full": False, "domain": False, "dashboard": False})
 
     def test_workflow_names_still_get_unit_checks_without_android_builds(self):
         self.assertEqual(scope.classify([".github/workflows/build-test-branch.yml", "docs/build-pipeline.md"]),
-                         {"full": True, "domain": False})
+                         {"full": True, "domain": False, "dashboard": False})
+
+    def test_dashboard_changes_get_browser_checks_without_android_builds(self):
+        for path in ("index.html", ".github/ci/update-dashboard.py", "tests/dashboard/ui-check.mjs"):
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify([path]),
+                                 {"full": True, "domain": False, "dashboard": True})
 
     def test_unknown_paths_sources_and_the_validation_workflow_get_all_checks(self):
         for path in ("new-build-input", "chromium_overlay/file.cc", "tests/domain_policy/BUILD.gn",
                      ".github/ci/validation-scope.py", ".github/workflows/validate.yml",
                      "docker/chromium/Dockerfile", "build-lock.json"):
             with self.subTest(path=path):
-                self.assertEqual(scope.classify(["README.md", path]), {"full": True, "domain": True})
+                self.assertEqual(scope.classify(["README.md", path]),
+                                 {"full": True, "domain": True, "dashboard": False})
 
     def git(self, root, *args):
         return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
@@ -55,7 +62,7 @@ class ValidationScopeTests(unittest.TestCase):
             paths = scope.changed_paths(root, base, head)
             self.assertEqual(len(paths), 3003)
             self.assertIn("source.cc", paths)
-            self.assertEqual(scope.classify(paths), {"full": True, "domain": True})
+            self.assertEqual(scope.classify(paths), {"full": True, "domain": True, "dashboard": False})
             self.assertIsNone(scope.changed_paths(root, head, base))
 
     def test_invalid_event_commits_cannot_produce_a_skip(self):
@@ -66,12 +73,21 @@ class ValidationScopeTests(unittest.TestCase):
         with patch.object(scope, "changed_paths") as changed:
             for event in ("push", "workflow_dispatch"):
                 self.assertEqual(scope.select_checks(ROOT, event, "refs/heads/main"),
-                                 {"full": False, "domain": True})
+                                 {"full": False, "domain": True, "dashboard": False})
                 with self.assertRaises(ValueError):
                     scope.select_checks(ROOT, event, "refs/heads/topic")
             for event in ("pull_request_target", "workflow_run"):
                 with self.assertRaises(ValueError):
                     scope.select_checks(ROOT, event, "refs/heads/main")
+            changed.assert_not_called()
+
+    def test_explicit_manual_regression_runs_all_checks_on_selected_branch(self):
+        with patch.object(scope, "changed_paths") as changed:
+            for ref in ("refs/heads/main", "refs/heads/topic"):
+                self.assertEqual(
+                    scope.select_checks(ROOT, "workflow_dispatch", ref, full_regression=True),
+                    {"full": True, "domain": True, "dashboard": True},
+                )
             changed.assert_not_called()
 
     def test_cache_key_tracks_compiler_inputs_but_survives_argon_release_bumps(self):

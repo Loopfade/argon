@@ -1,0 +1,218 @@
+name: Полная визуальная регрессия Argon по PR
+
+run-name: Регрессия · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Профиль регрессии
+        type: choice
+        options: [full, p0, targeted, failed, changed]
+        default: full
+        required: true
+      case_ids:
+        description: ID кейсов через запятую (targeted)
+        type: string
+        required: false
+      previous_reports:
+        description: ID предыдущих отчётов через запятую (failed)
+        type: string
+        required: false
+      pr_number:
+        description: Номер PR в main (открытый, закрытый или слитый)
+        type: string
+        required: true
+      build_run_id:
+        description: ID сборки APK (пусто — последняя доступная проверяемая сборка PR)
+        type: string
+        required: false
+      baseline_run_id:
+        description: ID прежней сборки APK для проверки обновления (необязательно)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: argon-regression-${{ inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Выполнить доступные сценарии полного плана
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      source_sha: ${{ steps.select.outputs.sha }}
+      build_run_id: ${{ steps.select.outputs.run_id }}
+      ready: ${{ steps.report.outputs.ready }}
+    steps:
+      - name: Получить доверенные инструменты и каталог из main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Подготовить изолированный каталог проверки
+        run: printf 'ARGON_UI_DIR=%s/argon-full-regression\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Найти APK и подтвердить PR, исходный SHA и контрольную сумму
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr_number }}
+          RUN_ID: ${{ inputs.build_run_id }}
+          BASELINE_ID: ${{ inputs.baseline_run_id }}
+        run: |
+          set -euo pipefail
+          args=(--pr "$PR" --root "$ARGON_UI_DIR")
+          if [[ -n "$RUN_ID" }}; then args+=(--run-id "$RUN_ID"); fi
+          if [[ -n "$BASELINE_ID" }}; then args+=(--baseline-run-id "$BASELINE_ID"); fi
+          python3 tests/visual/select_pr_apk.py "${args[@]}"
+
+      - name: Выбрать кейсы по профилю
+        id: selection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          CASE_IDS: ${{ inputs.case_ids }}
+          PREVIOUS: ${{ inputs.previous_reports }}
+        run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
+
+      - name: Получить ресурсы точно проверяемой версии
+        id: source
+        if: steps.selection.outputs.browser == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.select.outputs.sha }}
+          path: _regression_source
+          persist-credentials: false
+        continue-on-error: true
+
+      - name: Настроить Node.js
+        if: steps.selection.outputs.browser == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+        continue-on-error: true
+
+      - name: Установить браузерный исполнитель
+        id: browser_setup
+        if: steps.selection.outputs.browser == 'true' && steps.source.outcome == 'success'
+        continue-on-error: true
+        run: |
+          npm install --prefix "$RUNNER_TEMP/argon-browser-ui" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/argon-browser-ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          printf 'ARGON_PLAYWRIGHT_MODULE=%s/argon-browser-ui/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+
+      - name: Выполнить браузерные кейсы
+        if: steps.browser_setup.outcome == 'success'
+        continue-on-error: true
+        run: python3 tests/visual/run_regression.py browser --root "$ARGON_UI_DIR" --source "$GITHUB_WORKSPACE/_regression_source"
+
+      - name: Установить Maestro
+        id: maestro
+        if: steps.selection.outputs.android == 'true'
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}
+        env:
+          MAESTRO_VERSION: 2.13.0
+        run: |
+          set -euo pipefail
+          release="https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION"
+          curl --fail --location --silent --show-error --retry 3 --remote-name "$release/maestro.zip"
+          curl --fail --location --silent --show-error --retry 3 --remote-name "$release/checksums_sha256.txt"
+          sha256sum --check checksums_sha256.txt
+          unzip -q maestro.zip -d "$RUNNER_TEMP/maestro-cli"
+          printf '%s\n' "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Включить ускорение Android Emulator
+        id: kvm
+        if: steps.maestro.outcome == 'success'
+        continue-on-error: true
+        run: |
+          test -c /dev/kvm
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Выполнить доступные Android-сценарии на выбранном APK
+        if: steps.kvm.outcome == 'success'
+        continue-on-error: true
+        run: bash tests/android/run-on-emulator.sh python3 tests/visual/run_regression.py android --root "$ARGON_UI_DIR"
+
+      - name: Сформировать полный отчёт и выделить события логов
+        id: report
+        if: always() && steps.selection.outcome == 'success'
+        run: python3 tests/visual/regression_report.py generate --root "$ARGON_UI_DIR" --output "$RUNNER_TEMP/regression-publish"
+
+      - name: Сохранить отчёты и диагностику
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/selection.json
+            ${{ env.ARGON_UI_DIR }}/android/
+            ${{ env.ARGON_UI_DIR }}/browser/
+            ${{ env.ARGON_UI_DIR }}/reports/
+            ${{ env.ARGON_UI_DIR }}/upgrade/reports/
+            ${{ runner.temp }}/regression-publish/coverage.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить компактную сводку для анализа в чате
+        if: always() && steps.report.outputs.ready == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-analysis-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/regression-publish/analysis-summary.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Передать только JSON отчёты для дашборда
+        if: always() && steps.report.outputs.ready == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-json-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/regression-publish/regression-*.json
+            ${{ runner.temp }}/regression-publish/analysis-summary.json
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Опубликовать проверенные JSON в дашборд
+    needs: regression
+    if: always() && !cancelled() && needs.regression.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Получить доверенные инструменты публикации
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Скачать JSON отчёты и сводку прогона
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: Argon-regression-json-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/regression-json
+      - name: Проверить идентичность отчётов и сохранить в dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.regression.outputs.source_sha }}
+          BUILD_RUN_ID: ${{ needs.regression.outputs.build_run_id }}
+          PR: ${{ inputs.pr_number }}
+        run: |
+          python3 tests/visual/regression_report.py publish --folder "$RUNNER_TEMP/regression-json" \
+            --source-sha "$SOURCE_SHA" --build-run-id "$BUILD_RUN_ID" --pr "$PR"

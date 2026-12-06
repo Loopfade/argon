@@ -48,7 +48,7 @@ class WorkflowWiringTests(unittest.TestCase):
                 self.assertNotIn("github.event_name == 'push'", body)
             else:
                 self.assertIn("github.ref == 'refs/heads/main'", body)
-                self.assertIn("lookup-only: ${{ github.event_name != 'pull_request' }}", body)
+                self.assertIn("lookup-only: ${{ github.event_name != 'pull_request' && !inputs.full_regression }}", body)
                 self.assertIn("steps.cache_plan.outputs.compile == 'true'", body)
                 self.assertIn('prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"', body)
 
@@ -69,15 +69,23 @@ class WorkflowWiringTests(unittest.TestCase):
         )
         self.assertNotIn("github.event_name == 'push'", cleanup)
 
+    def test_apk_regression_uses_actions_allowed_by_the_repository(self):
+        workflow = (ROOT / ".github/workflows/test-apk-upgrade.yml").read_text()
+        for action in re.findall(r"(?m)^\s+uses: (\S+)", workflow):
+            self.assertRegex(action, r"^(?:Loopfade|actions|docker)/[^@]+@[0-9a-f]{40}$")
+        self.assertIn("bash tests/android/run-on-emulator.sh bash tests/android/run-pwa-upgrade.sh", workflow)
+
     def test_pages_reads_service_data_without_changing_protected_main(self):
         deploy = (ROOT / ".github/workflows/deploy-dashboard.yml").read_text()
-        self.assertIn("branches: [dashboard]", deploy)
-        self.assertNotIn("branches: [main]", deploy)
+        self.assertIn("branches: [dashboard, main]", deploy)
+        self.assertIn("      - 'visual-reports/**'", deploy)
+        self.assertIn("      - 'tests/visual/**'", deploy)
         self.assertIn("          ref: dashboard\n", deploy)
         self.assertIn("if: github.event_name == 'push' && github.ref == 'refs/heads/dashboard'", deploy)
-        self.assertIn("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'", deploy)
+        self.assertIn("if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.event_name == 'schedule')", deploy)
         self.assertIn('deploy-dashboard.yml/dispatches" -f ref=main', deploy)
-        self.assertIn("group: argon-pages-${{ github.event_name }}", deploy)
+        self.assertIn("group: argon-pages-${{ github.ref == 'refs/heads/dashboard' && 'request' || 'deploy' }}", deploy)
+        self.assertIn("python3 _visual_source/tests/visual/publish_dashboard.py", deploy)
         self.assertIn("python3 .github/ci/update-dashboard.py --read-published", deploy)
         updater = (ROOT / ".github/workflows/update-dashboard.yml").read_text()
         self.assertIn("if: github.ref == 'refs/heads/main'", updater)

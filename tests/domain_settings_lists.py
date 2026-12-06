@@ -1,7 +1,7 @@
-"""Replay real domain-list builders against Chromium's positional card styling.
+"""Replay dynamic settings lists against Chromium's positional card styling.
 
 Android layout scheduling, JNI storage and theme dimensions use host adapters.
-The three list builders, visibility traversal, style calculation and notification
+The list builders, visibility traversal, style calculation and notification
 bridge are production code. This does not render an APK.
 """
 from pathlib import Path
@@ -20,6 +20,7 @@ PREFIX = "org/chromium/chrome/browser/"
 CERTIFICATE = PREFIX + "privacy/settings/ArgonCertificateDomainsSettings.java"
 BACKGROUND = PREFIX + "media/ArgonBackgroundPlaybackSettings.java"
 EXTERNAL = PREFIX + "externalnav/ArgonExternalNavigationSettings.java"
+PWA = PREFIX + "webapps/ArgonPwaAppearanceSettings.java"
 BASE = PREFIX + "settings/ChromeBaseSettingsFragment.java"
 UPSTREAM_BASE = Path("chrome/browser/settings/android/java/src") / BASE
 CONTROLLER = Path("components/browser_ui/widget/android/java/src/org/chromium/"
@@ -90,6 +91,8 @@ def compile_lists(directory, *, legacy=False, upstream=None):
     fixture = (FIXTURES / "containment_methods.java.in").read_text()
     upstream = upstream or {path: fixture for path in UPSTREAM_PATHS}
     adapters = dict(ADAPTERS)
+    adapters["androidx/annotation/StringRes.java"] = (
+        "package androidx.annotation; public @interface StringRes {}")
     # Reuse the existing editor services. Only JNI storage is substituted for CA.
     store = PREFIX + "media/ArgonBackgroundPlaybackStore.java"
     adapters[store] = BACKGROUND_ADAPTERS[store]
@@ -127,11 +130,17 @@ public class PreferenceScreen extends PreferenceGroup {
     if legacy:
         production = {name: source.replace("notifyPreferencesUpdated();", "")
                       for name, source in production.items()}
+    pwa = (OVERLAY / PWA).read_text()
+    if legacy:
+        pwa = pwa.replace("notifyPreferencesUpdated();", "")
     flow = (FIXTURES / "DomainListFlow.java.in").read_text()
     flow = flow.replace("@CONTROLLER_METHODS@", "\n".join(
         method(upstream[CONTROLLER], name) for name in CONTROLLER_METHODS))
     flow = flow.replace("@VISIBLE_METHODS@", "\n".join(
         method(upstream[UTILS], name) for name in UTIL_METHODS))
+    flow = flow.replace("@PWA_LIST_METHODS@", "\n".join(method(pwa, name) for name in (
+        "static Bundle forApp(", "private void showApps(", "private void addListStatus(",
+    )))
     adapters[PREFIX + "settings/DomainListFlow.java"] = flow
     adapters.update(production)
     adapters["org/chromium/chrome/R.java"] = resources_java(list(adapters.values()))
@@ -163,8 +172,8 @@ def verify_upstream(src):
                 raise ValueError(f"Review the pinned domain-list styling contract: {path}: {name}")
     with tempfile.TemporaryDirectory(prefix="argon-domain-lists-") as temporary:
         directory = compile_lists(Path(temporary), upstream=upstream)
-        for kind in ("certificates", "background", "external"):
+        for kind in ("certificates", "background", "external", "pwa"):
             result = run_lists(directory, kind)
             if result.returncode:
                 raise ValueError(result.stdout + result.stderr)
-    return "PASS: all three dynamic domain lists refresh Chromium card styling after growth and removal"
+    return "PASS: domain and PWA lists refresh Chromium card styling after growth and removal"

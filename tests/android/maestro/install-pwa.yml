@@ -1,0 +1,21 @@
+appId: ${ARGON_APP_ID}
+---
+- extendedWaitUntil:
+    visible:
+      id: '.*:id/menu_button'
+    timeout: 30000
+- tapOn:
+    id: '.*:id/menu_button'
+- scrollUntilVisible:
+    element:
+      text: '(?i)^(add to home screen|install app)$'
+    direction: DOWN
+- tapOn:
+    text: '(?i)^(add to home screen|install app)$'
+- extendedWaitUntil:
+    visible: 'Install'
+    timeout: 30000
+- tapOn: 'Install'
+- tapOn:
+    text: '^Install$'
+    optional: true

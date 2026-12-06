@@ -1,0 +1,16 @@
+appId: ${ARGON_APP_ID}
+---
+- tapOn:
+    id: '.*:id/menu_button'
+- scrollUntilVisible:
+    element: 'Settings'
+    direction: DOWN
+- tapOn: 'Settings'
+- scrollUntilVisible:
+    element: 'Appearance'
+    direction: DOWN
+- tapOn: 'Appearance'
+- scrollUntilVisible:
+    element: 'Web app settings'
+    direction: DOWN
+- tapOn: 'Web app settings'

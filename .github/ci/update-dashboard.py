@@ -361,7 +361,7 @@ def build_snapshot(repository, event="workflow_dispatch", trigger="", *, now=Non
                          included_prs=prs or [], comparison=public_comparison(diff))
             build["baseline_tag"] = (latest_release or {}).get("tag_name") if build["kind"] == "test" else catalog[prior]["tag_name"] if prior is not None else None
     open_prs = []
-    for item in collection(f"{root}/pulls?state=open&base=main&per_page=100"):
+    for item in collection(f"{root}/pulls?state=open&per_page=100"):
         pr = api(f"{root}/pulls/{item['number']}")
         summary = pr_summary(pr)
         summary.update(select(pr, ("additions", "deletions", "changed_files", "commits")))

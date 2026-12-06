@@ -9,8 +9,12 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC_FILES = {"README.md", "README.upstream.md", "VALIDATION.md", ".nojekyll"}
+DASHBOARD_FILES = {
+    "index.html", "dashboard-data.json", ".github/ci/update-dashboard.py",
+    ".github/workflows/deploy-dashboard.yml",
+}
 # These files change CI/release orchestration, without changing the Chromium
-# sources compiled by test-domain-policy.sh. Unknown paths always get all checks.
+# sources compiled by test-domain-policy.sh. Other paths require compiled checks.
 RUNTIME_FILES = {
     "index.html", "dashboard-data.json",
     "scripts/apk_identity.py", "scripts/release_policy.py",
@@ -24,18 +28,21 @@ RUNTIME_FILES = {
 
 
 def classify(paths):
-    full, domain = False, False
+    full, domain, dashboard = False, False, False
     for path in paths:
         if path in DOC_FILES or path.startswith("docs/"):
             continue
         full = True
+        dashboard |= path in DASHBOARD_FILES or path.startswith(("tests/dashboard/", "tests/visual/"))
         runtime = (path in RUNTIME_FILES
+                   or path.startswith("tests/dashboard/")
+                   or path.startswith("tests/visual/")
                    or path.startswith(".github/package-metadata/")
                    or path.startswith(".github/actions/compiler-checkpoint/")
                    or (path.startswith(".github/workflows/")
                        and path != ".github/workflows/validate.yml"))
         domain |= not runtime
-    return {"full": full, "domain": domain}
+    return {"full": full, "domain": domain, "dashboard": dashboard}
 
 
 def changed_paths(root, base, head):
@@ -67,23 +74,26 @@ def cache_prefix(root):
     return f"argon-ccache-validation-v2-{version}-{digest.hexdigest()}"
 
 
-def select_checks(root, event, ref, base="", head=""):
+def select_checks(root, event, ref, base="", head="", full_regression=False):
+    if event == "workflow_dispatch" and full_regression:
+        return {"full": True, "domain": True, "dashboard": True}
     if event in ("push", "workflow_dispatch") and ref == "refs/heads/main":
         # A trusted main run only seeds the shared compiler cache. It must not
         # repeat the required source/UI/integration checks already run in PR.
-        return {"full": False, "domain": True}
+        return {"full": False, "domain": True, "dashboard": False}
     if event != "pull_request":
         raise ValueError("Cache warmup must run on main")
     paths = changed_paths(root, base, head)
     if paths is None:
         print("::notice::Родители merge-коммита отличаются от события PR; выполняются все проверки.")
-        return {"full": True, "domain": True}
+        return {"full": True, "domain": True, "dashboard": True}
     return classify(paths)
 
 
 def main():
     selected = select_checks(ROOT, os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"],
-                             os.environ.get("PR_BASE_SHA", ""), os.environ.get("PR_HEAD_SHA", ""))
+                             os.environ.get("PR_BASE_SHA", ""), os.environ.get("PR_HEAD_SHA", ""),
+                             full_regression=os.environ.get("ARGON_FULL_REGRESSION") == "true")
     prefix = cache_prefix(ROOT)
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
         for key, value in selected.items():

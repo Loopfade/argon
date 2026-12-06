@@ -1,7 +1,12 @@
 package org.chromium.chrome.browser.settings;
 
+import android.content.Context;
+import android.os.Bundle;
+import androidx.annotation.StringRes;
 import androidx.preference.*;
 import java.util.*;
+import org.chromium.base.supplier.MonotonicObservableSupplier;
+import org.chromium.chrome.R;
 import org.chromium.chrome.browser.privacy.settings.ArgonCertificateDomainsSettings;
 import org.chromium.chrome.browser.privacy.settings.ArgonCertificateDomainsSettingsJni;
 import org.chromium.chrome.browser.media.*;
@@ -138,10 +143,53 @@ public final class DomainListFlow {
         }
     }
 
+    static final class ArgonPwaAppearanceSettings extends ChromeBaseSettingsFragment {
+        private static final String APP_ID = "argon_pwa_app_id", APP_NAME = "argon_pwa_app_name";
+        private record InstalledApp(String id, String name, String url) {}
+        private final PreferenceCategory apps = new PreferenceCategory(requireContext());
+
+        @Override public void onCreatePreferences(Bundle saved, String key) {
+            var screen = getPreferenceManager().createPreferenceScreen(requireContext());
+            screen.addPreference(apps);
+            setPreferenceScreen(screen);
+        }
+
+        @Override public MonotonicObservableSupplier<String> getPageTitle() { return null; }
+        @Override public int getAnimationType() { return 1; }
+
+        @PWA_LIST_METHODS@
+    }
+
+    static void checkPwaList(boolean dark, boolean wide) {
+        var page = new ArgonPwaAppearanceSettings();
+        page.onCreatePreferences(null, null);
+        page.addListStatus(page.apps, R.string.argon_pwa_loading_apps);
+        var decoration = new Decoration(page, dark, wide);
+        var installed = List.of(
+                new ArgonPwaAppearanceSettings.InstalledApp("a", "App A", "https://a.example/"),
+                new ArgonPwaAppearanceSettings.InstalledApp("b", "App B", "https://b.example/"),
+                new ArgonPwaAppearanceSettings.InstalledApp("c", "App C", "https://c.example/"));
+        page.showApps(page.apps, installed.subList(0, 2));
+        decoration.checkCurrent("first asynchronous PWA results");
+        page.showApps(page.apps, installed);
+        decoration.checkCurrent("additional WebAPK discovered");
+        page.apps.removeAll();
+        page.addListStatus(page.apps, R.string.argon_pwa_loading_apps);
+        decoration.checkCurrent("loading after refresh");
+        page.showApps(page.apps, installed);
+        decoration.checkCurrent("PWA list restored after refresh");
+        page.showApps(page.apps, List.of());
+        decoration.checkCurrent("no installed web apps");
+    }
+
     public static void main(String[] args) throws Exception {
         String kind = args[0];
         for (boolean dark : new boolean[] {false, true}) {
             for (boolean wide : new boolean[] {false, true}) {
+                if (kind.equals("pwa")) {
+                    checkPwaList(dark, wide);
+                    continue;
+                }
                 populate(kind, 0);
                 var page = create(kind);
                 page.onCreatePreferences(null, null);
@@ -170,6 +218,6 @@ public final class DomainListFlow {
                 new Decoration(recreated, dark, wide).checkCurrent("recreated fragment");
             }
         }
-        System.out.println("PASS: " + kind + " domain-list growth, removal, styling and recreation");
+        System.out.println("PASS: " + kind + " settings list updates and card styling");
     }
 }

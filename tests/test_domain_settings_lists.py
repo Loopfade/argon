@@ -1,4 +1,4 @@
-"""Regression for stale card backgrounds/corners after the third domain."""
+"""Regression for stale card backgrounds and corners after settings lists change."""
 from pathlib import Path
 import shutil
 import tempfile
@@ -21,10 +21,14 @@ class DomainSettingsListsTests(unittest.TestCase):
                 result = run_lists(self.directory, kind)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_pwa_cards_update_when_loading_finishes_on_first_open(self):
+        result = run_lists(self.directory, "pwa")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_previous_implementation_reproduces_stale_card_styles(self):
         with tempfile.TemporaryDirectory(prefix="argon-domain-lists-before-") as directory:
             compile_lists(Path(directory), legacy=True)
-            for kind in ("certificates", "background", "external"):
+            for kind in ("certificates", "background", "external", "pwa"):
                 with self.subTest(kind=kind):
                     result = run_lists(Path(directory), kind)
                     self.assertNotEqual(result.returncode, 0)
