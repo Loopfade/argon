@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from threading import Thread, Lock
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 PAGE = b"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Argon UA fixture</title><style>body{font:18px sans-serif;margin:12px;min-height:3200px}pre{white-space:pre-wrap;overflow-wrap:anywhere}#mode:after{content:'wide'}@media(max-width:600px){#mode:after{content:'narrow'}}</style>
@@ -44,8 +45,9 @@ class Fixture:
 
             def do_GET(self):
                 self.event()
-                self.send(PAGE if self.path in {"/", "/b"} else b"ok",
-                          "text/html; charset=utf-8" if self.path in {"/", "/b"} else "text/plain")
+                document = urlsplit(self.path).path in {"/", "/b"}
+                self.send(PAGE if document else b"ok",
+                          "text/html; charset=utf-8" if document else "text/plain")
 
             def do_POST(self):
                 if self.path != "/sample":

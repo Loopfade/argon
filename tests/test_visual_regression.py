@@ -1,12 +1,19 @@
 """Regression selection must not infer the source of a historical APK from main."""
 import importlib.util
 from pathlib import Path
+import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("select_pr_apk", ROOT / "tests/visual/select_pr_apk.py")
 mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
+
+sys.path.insert(0, str(ROOT / "tests/visual"))
+try:
+    from regression_report import browser_check_failures
+finally:
+    sys.path.pop(0)
 
 
 class RegressionSelectionTests(unittest.TestCase):
@@ -44,3 +51,30 @@ class RegressionSelectionTests(unittest.TestCase):
         self.assertNotIn("contents: write", read)
         self.assertIn("contents: write", write)
         self.assertNotIn("_regression_source", write)
+        self.assertLess(read.index("name: Argon-regression-json-"),
+                        read.index("if: steps.report.outputs.browser_failures != ''"))
+        self.assertIn("if: always() && !cancelled() && needs.regression.outputs.ready == 'true'", write)
+
+    def test_selected_automated_browser_cases_require_pass(self):
+        summary = {
+            "selected_ids": ["PWA-003", "HOME-001", "WEB-001", "WEB-002"],
+            "targets": [
+                {"target": "android", "cases": [
+                    {"case_id": "PWA-003", "status": "NOT_RUN"},
+                    {"case_id": "HOME-001", "status": "NOT_RUN"},
+                ]},
+                {"target": "browser", "cases": [
+                    {"case_id": "WEB-001", "status": "FAIL"},
+                    {"case_id": "WEB-002", "status": "PASS"},
+                ]},
+            ],
+        }
+        self.assertEqual(browser_check_failures(summary), ["WEB-001 (FAIL)"])
+        summary["targets"][1]["cases"][0]["status"] = "NOT_RUN"
+        self.assertEqual(browser_check_failures(summary), ["WEB-001 (NOT_RUN)"])
+        summary["targets"][1]["cases"][0]["status"] = "PASS"
+        self.assertEqual(browser_check_failures(summary), [])
+        summary["targets"].pop()
+        self.assertEqual(browser_check_failures(summary), ["WEB-001 (NOT_RUN)", "WEB-002 (NOT_RUN)"])
+        summary["selected_ids"] = ["PWA-003"]
+        self.assertEqual(browser_check_failures(summary), [])

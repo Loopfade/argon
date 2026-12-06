@@ -9,11 +9,13 @@ import re
 import subprocess
 
 from publish_dashboard import validate_report
+from android_cases import CASES as ANDROID_ADAPTERS
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTERS = {"PWA-001": "partial", "PWA-002": "partial", "PWA-003": "maestro",
+ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial", "PWA-003": "maestro",
             "WEB-001": "playwright", "WEB-002": "playwright",
-            "SITE-001": "partial", "CA-002": "partial", "CA-003": "partial", "UA-003": "partial"}
+            "SITE-001": "partial", "CA-002": "partial", "CA-003": "partial", "UA-003": "partial",
+            **dict.fromkeys(ANDROID_ADAPTERS, "android")}
 
 
 def tokens(value):
@@ -138,6 +140,12 @@ def main():
     previous = load_previous(tokens(a.previous), candidate["pr_number"]) if a.mode == "failed" else []
     changed = changed_paths(candidate, identity.get("baseline")) if a.mode == "changed" else []
     selected = select(catalog, plan, a.mode, tokens(a.cases), previous, changed)
+    if "SEARCH-003" in selected["case_ids"] and identity.get("baseline"):
+        try:
+            selected["search_upgrade_paths"] = changed if a.mode == "changed" else changed_paths(candidate, identity["baseline"])
+        except subprocess.CalledProcessError:
+            # APK selection and the other cases do not depend on an accessible compare endpoint.
+            selected["search_upgrade_paths"] = None
     (a.root / "selection.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write(f"\n## Профиль {a.mode}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")

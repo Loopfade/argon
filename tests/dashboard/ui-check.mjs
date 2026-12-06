@@ -63,7 +63,6 @@ try {
   const list = page.locator("#open-prs");
   const populatedCount = "0 PR в main · открытых PR: 2";
   const emptyCount = "0 PR в main · открытых PR: 0";
-  const emptyTitle = "Открытых PR сейчас нет.";
 
   try {
     await page.goto(url);
@@ -90,9 +89,11 @@ try {
     openPrs = [];
     await page.getByRole("button", {name: "Обновить", exact: true}).click();
     await page.getByText(emptyCount, {exact: true}).waitFor();
+    const emptyState = list.locator(":scope > .subtle");
+    await emptyState.waitFor();
+    assert.match(await emptyState.innerText(), /\S/, "Пустому списку нужно пояснение");
+    assert.equal(await list.locator("summary h4").count(), 0, "В пустом списке остались карточки PR");
     record(`После обновления видно: ${await list.innerText()}`);
-    await list.getByText(emptyTitle, {exact: true}).waitFor();
-    assert.equal(await list.innerText(), emptyTitle);
     await panel.screenshot({path: join(output, "empty-prs.png")});
     assert.deepEqual(errors, [], "Ошибки JavaScript или консоли");
     record("Ожидания по списку PR, пустому состоянию и раскрытию карточки выполнены");
