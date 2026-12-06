@@ -7,7 +7,7 @@ from threading import Thread
 import time
 
 from android_adapter import APP, Unavailable, expect
-from android_home import (background_panel, close_dialog, custom_background, fixture_file, native_add,
+from android_home import (background_image, background_panel, close_dialog, custom_background, fixture_file, native_add,
                           native_new_tab, open_panel, set_scale, theme, wait_bookmark, wait_new_tab)
 from android_settings import clear_period, settings_page, switch
 
@@ -20,6 +20,12 @@ DATA = (
     r"Autofill form data|Данные для автозаполнения",
     r"Saved passwords|Passwords|Сохранённые пароли",
 )
+
+READY_BACKGROUND = """(() => {
+    const layer = document.querySelector('#home-background');
+    return layer && !layer.hidden && document.body.classList.contains('has-background') &&
+        layer.style.backgroundImage;
+})()"""
 
 
 class FixturePage(BaseHTTPRequestHandler):
@@ -83,6 +89,7 @@ def seed_state(a, url):
     background_panel(a)
     name = fixture_file(a, "exit-background.png", custom_background(a, "image/png", "#583827"))
     a.file_input("#background-file", name)
+    background = a.wait_web(READY_BACKGROUND)
     a.home()
     open_panel(a, "#shortcut-settings")
     a.web_click('[data-shortcut-size="manual"]')
@@ -107,6 +114,7 @@ def seed_state(a, url):
     a.launch()
     a.use_tab(None)
     a.observe("before-exit-tabs", a.tabs())
+    return background
 
 
 def site_data(a):
@@ -136,14 +144,18 @@ def expect_restored_home(a):
         expect(url == "chrome://argon/", "После явного выхода восстановилась другая страница.")
 
 
-def preserved_home(a):
+def preserved_home(a, background):
     home = next((tab for tab in a.tabs() if tab["url"] in {"chrome://argon/", "chrome://newtab/"}), None)
     if home:
         a.use_tab(home["id"])
     a.home()
     wait_bookmark(a, "Argon adapter retained bookmark")
     expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Явный выход изменил сохранённую тему.", 2)
-    expect(a.evaluate("document.body.classList.contains('has-background')"), "Явный выход потерял фон главной страницы.", 2)
+    try:
+        actual = a.wait_web(READY_BACKGROUND)
+    except Unavailable:
+        actual = background_image(a)
+    expect(actual == background, "После явного выхода фоновое изображение отличается от исходного.", 2)
     open_panel(a, "#shortcut-settings")
     expect(a.evaluate("document.querySelector('#shortcut-scale')?.value") == "125", "Явный выход потерял масштаб ярлыков.", 2)
     a.capture("restored-home-settings")
@@ -172,7 +184,7 @@ def exit_matrix(a, selected, close_tabs):
         a.step(1)
         exit_settings(a, selected, close_tabs)
         a.step(2)
-        seed_state(a, url)
+        background = seed_state(a, url)
         a.navigate(url)
         a.wait_web("document.title === 'Argon adapter exit fixture'")
         a.key("KEYCODE_HOME")
@@ -193,7 +205,7 @@ def exit_matrix(a, selected, close_tabs):
         a.wait_web("document.title === 'Argon adapter exit fixture'")
         stored = 1 not in selected
         expect(site_data(a) == {"cookie": stored, "storage": stored}, "Очистка cookie и хранилища не соответствует выбору.")
-        preserved_home(a)
+        preserved_home(a, background)
         native_new_tab(a)
         a.wait_web("location.href === 'chrome://argon/'")
         if len(selected) == len(DATA):
@@ -223,7 +235,7 @@ def exit_active_home(a):
     with fixture(a) as url:
         a.step(1)
         exit_settings(a, set(), False)
-        seed_state(a, url)
+        background = seed_state(a, url)
         a.home()
         a.step(2)
         for selected in (set(), {0, 1, 2}):
@@ -239,7 +251,7 @@ def exit_active_home(a):
             expect_restored_home(a)
             a.capture("active-restored-home-" + str(len(selected)))
             a.step(4)
-            preserved_home(a)
+            preserved_home(a, background)
     raise Unavailable("Активная домашняя вкладка восстановилась в обоих вариантах. Для вспышки между заставкой и WebUI сохранено видео.")
 
 
@@ -247,7 +259,7 @@ def exit_background_only(a):
     with fixture(a) as url:
         a.step(1)
         exit_settings(a, set(range(len(DATA))), True)
-        seed_state(a, url)
+        background = seed_state(a, url)
         a.navigate(url)
         a.wait_web("document.title === 'Argon adapter exit fixture'")
         a.web_click("#data")
@@ -274,7 +286,7 @@ def exit_background_only(a):
         a.wait_web("document.title === 'Argon adapter exit fixture'")
         expect(site_data(a) == {"cookie": False, "storage": False},
                "Контрольные данные сохранились после явного Выхода.", 2)
-        preserved_home(a)
+        preserved_home(a, background)
     return "Сворачивание и выключение экрана сохранили данные. Явный Выход закрыл вкладки и очистил контрольные данные."
 
 
@@ -296,7 +308,7 @@ def exit_windows(a):
     with fixture(a) as url:
         a.step(1)
         exit_settings(a, set(), False)
-        seed_state(a, url)
+        background = seed_state(a, url)
         a.tap(resource="menu_button")
         if not a.tap(r"New window|Новое окно", scroll=True, required=False):
             raise Unavailable("На Android-воркере не доступно второе окно браузера.")
@@ -308,7 +320,7 @@ def exit_windows(a):
         explicit_exit(a)
         a.step(3)
         after_launch(a)
-        preserved_home(a)
+        preserved_home(a, background)
         raise Unavailable("Выход при нескольких окнах выполнен. Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры.")
 
 
