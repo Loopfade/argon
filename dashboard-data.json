@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:22:42Z",
+  "generated_at": "2026-12-06T09:24:06Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:22:01Z",
+      "updated_at": "2026-12-06T09:23:19Z",
       "merged_at": null,
-      "head_sha": "a6610d9966478a3b1e3cf41cc886b188154317e8",
-      "merge_commit_sha": "957a5ccc17951dc39350a03dc0db2654cc002df9",
+      "head_sha": "17b18fb79871aa4e318e94de12298f88c641f379",
+      "merge_commit_sha": "f08a197a0b125ffba9d6f14f9d45262ab6c6a79c",
       "author": "Loopfade",
-      "additions": 4943,
+      "additions": 5132,
       "deletions": 48,
-      "changed_files": 46,
-      "commits": 31,
+      "changed_files": 48,
+      "commits": 32,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "a6610d9966478a3b1e3cf41cc886b188154317e8",
+        "head_sha": "17b18fb79871aa4e318e94de12298f88c641f379",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a6610d9966478a3b1e3cf41cc886b188154317e8",
-        "commits": 31,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...17b18fb79871aa4e318e94de12298f88c641f379",
+        "commits": 32,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 46,
-        "additions": 4943,
+        "changed_files": 48,
+        "additions": 5132,
         "deletions": 48,
         "files": [
           {
@@ -114924,7 +114924,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 114,
+            "additions": 119,
             "deletions": 0
           },
           {
@@ -114988,6 +114988,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 20,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/toggle-desktop.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 10,
             "deletions": 0
           },
           {
@@ -115106,14 +115113,14 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 240,
+            "additions": 259,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 98,
+            "additions": 105,
             "deletions": 0
           },
           {
@@ -115148,7 +115155,7 @@
             "filename": "tests/visual/dashboard.html",
             "previous_filename": null,
             "status": "added",
-            "additions": 172,
+            "additions": 199,
             "deletions": 0
           },
           {
@@ -115176,7 +115183,7 @@
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 304,
+            "additions": 348,
             "deletions": 0
           },
           {
@@ -115191,6 +115198,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 192,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/ua_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 77,
             "deletions": 0
           }
         ]
@@ -124852,16 +124866,17 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a6610d9966478a3b1e3cf41cc886b188154317e8": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...17b18fb79871aa4e318e94de12298f88c641f379": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "a6610d9966478a3b1e3cf41cc886b188154317e8",
+      "head_sha": "17b18fb79871aa4e318e94de12298f88c641f379",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a6610d9966478a3b1e3cf41cc886b188154317e8",
-      "commits": 31,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...17b18fb79871aa4e318e94de12298f88c641f379",
+      "commits": 32,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
         "11b7c0ec847676abc0f3d4e51556213f253d4d40",
+        "17b18fb79871aa4e318e94de12298f88c641f379",
         "1b0a21503063153e5b6eb88cb998b131fe1474a4",
         "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
         "22edc238e6f8f3a73f83775f703c1cd4c2b15309",
@@ -124893,8 +124908,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 46,
-      "additions": 4943,
+      "changed_files": 48,
+      "additions": 5132,
       "deletions": 48,
       "files": [
         {
@@ -124950,7 +124965,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 114,
+          "additions": 119,
           "deletions": 0
         },
         {
@@ -125014,6 +125029,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/toggle-desktop.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 10,
           "deletions": 0
         },
         {
@@ -125132,14 +125154,14 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 240,
+          "additions": 259,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 98,
+          "additions": 105,
           "deletions": 0
         },
         {
@@ -125174,7 +125196,7 @@
           "filename": "tests/visual/dashboard.html",
           "previous_filename": null,
           "status": "added",
-          "additions": 172,
+          "additions": 199,
           "deletions": 0
         },
         {
@@ -125202,7 +125224,7 @@
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 304,
+          "additions": 348,
           "deletions": 0
         },
         {
@@ -125217,6 +125239,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 192,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/ua_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 77,
           "deletions": 0
         }
       ]
