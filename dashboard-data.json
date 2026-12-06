@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T07:24:15Z",
+  "generated_at": "2026-12-06T07:25:42Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,26 +114850,26 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T07:21:10Z",
+      "updated_at": "2026-12-06T07:25:23Z",
       "merged_at": null,
-      "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
-      "merge_commit_sha": "2cb801b08cb7ed716fb52a8d98475036f73a5e68",
+      "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
+      "merge_commit_sha": "7b9011f765f30d9f1622295b877fa3a7a586b799",
       "author": "Loopfade",
-      "additions": 842,
-      "deletions": 38,
-      "changed_files": 24,
-      "commits": 5,
+      "additions": 893,
+      "deletions": 39,
+      "changed_files": 25,
+      "commits": 6,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+        "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
-        "commits": 5,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded",
+        "commits": 6,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 24,
-        "additions": 842,
-        "deletions": 38,
+        "changed_files": 25,
+        "additions": 893,
+        "deletions": 39,
         "files": [
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -114896,15 +114896,15 @@
             "filename": ".github/workflows/test-apk-upgrade.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 113,
+            "additions": 106,
             "deletions": 0
           },
           {
             "filename": ".github/workflows/validate.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 60,
-            "deletions": 10
+            "additions": 61,
+            "deletions": 11
           },
           {
             "filename": "AGENTS.md",
@@ -114931,7 +114931,7 @@
             "filename": "docs/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 27,
+            "additions": 29,
             "deletions": 2
           },
           {
@@ -114974,6 +114974,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 20,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/run-on-emulator.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 49,
             "deletions": 0
           },
           {
@@ -115036,7 +115043,7 @@
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 7,
             "deletions": 1
           }
         ]
@@ -124698,24 +124705,25 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+      "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
-      "commits": 5,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded",
+      "commits": 6,
       "commit_shas": [
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
         "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "bbec77f25b749903a14ef753b33707730f49bded",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
         "ee7efc57e03efcc89a411fdfd6bd1a1f824ee57a"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 24,
-      "additions": 842,
-      "deletions": 38,
+      "changed_files": 25,
+      "additions": 893,
+      "deletions": 39,
       "files": [
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -124742,15 +124750,15 @@
           "filename": ".github/workflows/test-apk-upgrade.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 113,
+          "additions": 106,
           "deletions": 0
         },
         {
           "filename": ".github/workflows/validate.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 60,
-          "deletions": 10
+          "additions": 61,
+          "deletions": 11
         },
         {
           "filename": "AGENTS.md",
@@ -124777,7 +124785,7 @@
           "filename": "docs/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 27,
+          "additions": 29,
           "deletions": 2
         },
         {
@@ -124820,6 +124828,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/run-on-emulator.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 49,
           "deletions": 0
         },
         {
@@ -124882,7 +124897,7 @@
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
+          "additions": 7,
           "deletions": 1
         }
       ]
