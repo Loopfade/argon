@@ -7,7 +7,7 @@ from threading import Thread
 import time
 
 from android_adapter import APP, Unavailable, expect
-from android_home import (background_panel, custom_background, fixture_file, native_add,
+from android_home import (background_panel, close_dialog, custom_background, fixture_file, native_add,
                           native_new_tab, open_panel, set_scale, theme, wait_bookmark)
 from android_settings import clear_period, settings_page, switch
 
@@ -87,6 +87,7 @@ def seed_state(a, url):
     open_panel(a, "#shortcut-settings")
     a.web_click('[data-shortcut-size="manual"]')
     set_scale(a, 125)
+    close_dialog(a)
     home_tabs = [tab["id"] for tab in a.tabs() if tab["url"] == "chrome://argon/"]
     if not home_tabs:
         raise Unavailable("Не подтверждена исходная домашняя вкладка.")
@@ -134,6 +135,7 @@ def preserved_home(a):
     open_panel(a, "#shortcut-settings")
     expect(a.evaluate("document.querySelector('#shortcut-scale')?.value") == "125", "Явный выход потерял масштаб ярлыков.", 2)
     a.capture("restored-home-settings")
+    close_dialog(a)
 
 
 def check_history(a, expected):

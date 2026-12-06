@@ -269,7 +269,11 @@ def set_media_limit(a, minutes):
     samples = []
     while low <= high:
         point = (low + high) // 2
-        a.shell("input", "tap", left + point, (top + bottom) // 2)
+        y = (top + bottom) // 2
+        # A tap near the thumb leaves the old value in place. Move the thumb
+        # from a distant point so Android handles the interaction as a drag.
+        start = right - 1 if point < (right - left) // 2 else left
+        a.shell("input", "swipe", start, y, left + point, y, 360)
         reading = a.find(resource="seekbar_value").get("text", "")
         samples.append({"offset": point, "value": reading})
         if not reading.isdigit():
@@ -299,9 +303,10 @@ def add_media(a, domain, *, minutes=None, enabled=True):
 
 
 def remove_media(a, domain):
+    delete = r"Delete rule|Удалить правило"
     a.tap(exact(domain), scroll=True)
-    a.tap(r"Remove|Delete|Удалить", scroll=True)
-    a.tap(r"Remove|Delete|Удалить", required=False)
+    a.tap(delete, scroll=True)
+    a.tap(delete, resource="button1")
 
 
 def first_rule_cards(a):

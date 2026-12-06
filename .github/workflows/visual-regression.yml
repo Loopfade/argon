@@ -1,6 +1,6 @@
-name: Проверка 10 Android-кейсов
+name: Проверка 42 Android-кейсов
 
-run-name: Проверка 10 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Проверка 42 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: argon-regression-followup-${{ inputs.pr_number }}
+  group: argon-regression-${{ inputs.pr_number }}
   cancel-in-progress: false
 
 jobs:
@@ -47,23 +47,35 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 13
       matrix:
         include:
-          - group: home-theme
-            cases: HOME-002
-          - group: home-persistence
-            cases: HOME-003,HOME-004,HOME-008
+          - group: home-start
+            cases: HOME-001,HOME-008,HOME-009
+          - group: appearance
+            cases: THEME-001,HOME-002
+          - group: home-settings
+            cases: HOME-003,HOME-004,HOME-005,HOME-006,HOME-007
+          - group: bookmarks
+            cases: BM-001,BM-002,BM-003,BM-004,BM-005,EXT-001
           - group: settings-index
             cases: SEARCH-001
           - group: settings-keywords
             cases: SEARCH-002
           - group: settings-search
             cases: SEARCH-003
-          - group: media-limit
-            cases: MEDIA-002,MEDIA-003
-          - group: user-agent
-            cases: UA-001
+          - group: navigation-ua
+            cases: SITE-002,UA-004,UA-002,UA-001
+          - group: domain-lists
+            cases: LIST-001,CA-001,CA-004,CA-005
+          - group: link-and-media
+            cases: NAV-001,MEDIA-001,MEDIA-002
+          - group: media-and-pwa
+            cases: MEDIA-003,PWA-004,PWA-005
+          - group: session-a
+            cases: CLEAR-001,EXIT-002,EXIT-001,EXIT-003
+          - group: session-b
+            cases: EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008
     permissions:
       contents: read
       actions: read
@@ -197,7 +209,7 @@ jobs:
           exit 1
 
   summary:
-    name: Сводка 10 Android-кейсов
+    name: Сводка 42 Android-кейсов
     needs: regression
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
@@ -212,7 +224,7 @@ jobs:
       - name: Сверить отчёты с каталогом
         env:
           MATRIX_ROOT: ${{ runner.temp }}/argon-matrix
-          EXPECTED_CASES: HOME-002,HOME-003,HOME-004,UA-001,MEDIA-002,SEARCH-001,SEARCH-002,SEARCH-003,HOME-008,MEDIA-003
+          EXPECTED_CASES: PWA-004,PWA-005,HOME-001,HOME-002,HOME-003,HOME-004,HOME-005,HOME-006,HOME-007,BM-001,BM-002,BM-003,BM-004,BM-005,THEME-001,UA-001,UA-002,MEDIA-001,MEDIA-002,NAV-001,LIST-001,CA-001,CLEAR-001,EXIT-001,EXT-001,SEARCH-001,SEARCH-002,SEARCH-003,EXIT-002,EXIT-003,EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008,HOME-008,HOME-009,SITE-002,UA-004,CA-004,CA-005,MEDIA-003
         run: |
           python3 - <<'PY'
           from collections import Counter
@@ -260,7 +272,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: Argon-Android-retry-${{ github.run_attempt }}
+          name: Argon-Android-42-${{ github.run_attempt }}
           path: ${{ runner.temp }}/argon-matrix/android-results.json
           if-no-files-found: error
       - name: Подтвердить результаты Android-кейсов
