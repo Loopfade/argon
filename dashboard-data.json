@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T08:20:26Z",
+  "generated_at": "2026-12-06T08:28:54Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,26 +114850,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T08:19:32Z",
+      "updated_at": "2026-12-06T08:28:06Z",
       "merged_at": null,
-      "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
-      "merge_commit_sha": "6f72415a8fd4fc1abce689e45e3a0ff4c81573e9",
+      "head_sha": "aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
+      "merge_commit_sha": "117954869d25feed9d96d67061eb689e20ba9411",
       "author": "Loopfade",
-      "additions": 2480,
-      "deletions": 39,
-      "changed_files": 28,
-      "commits": 19,
+      "additions": 3028,
+      "deletions": 47,
+      "changed_files": 33,
+      "commits": 20,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
+        "head_sha": "aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7",
-        "commits": 19,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
+        "commits": 20,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 28,
-        "additions": 2480,
-        "deletions": 39,
+        "changed_files": 33,
+        "additions": 3028,
+        "deletions": 47,
         "files": [
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -114889,8 +114889,15 @@
             "filename": ".github/ci/validation-scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 16,
+            "additions": 17,
             "deletions": 7
+          },
+          {
+            "filename": ".github/workflows/deploy-dashboard.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 3
           },
           {
             "filename": ".github/workflows/test-apk-upgrade.yml",
@@ -114910,7 +114917,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 70,
+            "additions": 84,
             "deletions": 0
           },
           {
@@ -114938,8 +114945,8 @@
             "filename": "index.html",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
-            "deletions": 1
+            "additions": 2,
+            "deletions": 2
           },
           {
             "filename": "tests/android/maestro/install-pwa.yml",
@@ -115040,17 +115047,31 @@
             "deletions": 5
           },
           {
+            "filename": "tests/test_visual_dashboard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 94,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 7,
-            "deletions": 1
+            "additions": 13,
+            "deletions": 5
           },
           {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 161,
+            "additions": 170,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/REPORTS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 62,
             "deletions": 0
           },
           {
@@ -115061,10 +115082,24 @@
             "deletions": 0
           },
           {
+            "filename": "tests/visual/dashboard.html",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 141,
+            "deletions": 0
+          },
+          {
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "added",
             "additions": 257,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/publish_dashboard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 200,
             "deletions": 0
           }
         ]
@@ -124726,12 +124761,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...aecb2ffbbc3d7239708c4203ab6e28d8fba118c5": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
+      "head_sha": "aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7",
-      "commits": 19,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
+      "commits": 20,
       "commit_shas": [
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
         "11b7c0ec847676abc0f3d4e51556213f253d4d40",
@@ -124746,6 +124781,7 @@
         "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
         "a31c3826486c8e843ae942c5bef8b76265d18eb7",
         "aa7c2ea509259809c351b2673957379ee97d5923",
+        "aecb2ffbbc3d7239708c4203ab6e28d8fba118c5",
         "bbec77f25b749903a14ef753b33707730f49bded",
         "df224803d034f95276c635839bec25738ded7ad8",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
@@ -124755,9 +124791,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 28,
-      "additions": 2480,
-      "deletions": 39,
+      "changed_files": 33,
+      "additions": 3028,
+      "deletions": 47,
       "files": [
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -124777,8 +124813,15 @@
           "filename": ".github/ci/validation-scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 16,
+          "additions": 17,
           "deletions": 7
+        },
+        {
+          "filename": ".github/workflows/deploy-dashboard.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 3
         },
         {
           "filename": ".github/workflows/test-apk-upgrade.yml",
@@ -124798,7 +124841,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 70,
+          "additions": 84,
           "deletions": 0
         },
         {
@@ -124826,8 +124869,8 @@
           "filename": "index.html",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
-          "deletions": 1
+          "additions": 2,
+          "deletions": 2
         },
         {
           "filename": "tests/android/maestro/install-pwa.yml",
@@ -124928,17 +124971,31 @@
           "deletions": 5
         },
         {
+          "filename": "tests/test_visual_dashboard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 94,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 7,
-          "deletions": 1
+          "additions": 13,
+          "deletions": 5
         },
         {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 161,
+          "additions": 170,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/REPORTS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 62,
           "deletions": 0
         },
         {
@@ -124949,10 +125006,24 @@
           "deletions": 0
         },
         {
+          "filename": "tests/visual/dashboard.html",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 141,
+          "deletions": 0
+        },
+        {
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "added",
           "additions": 257,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/publish_dashboard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 200,
           "deletions": 0
         }
       ]
