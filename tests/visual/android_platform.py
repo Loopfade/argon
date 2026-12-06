@@ -111,7 +111,7 @@ def network_history(a):
 
 
 def desktop(a, enabled):
-    a.tap(resource="menu_button")
+    a.open_menu()
     item = a.find(r"Desktop site|Версия для ПК", scroll=True)
     description = item.get("content-desc", "").lower()
     if description.startswith(("turn on ", "включить ")):
@@ -505,14 +505,14 @@ def search_upgrade(a):
     baseline = a.run.identity.get("baseline")
     if not baseline or not b.is_file() or not c.is_file():
         raise Unavailable("Не выбрана проверенная пара baseline и candidate APK.")
-    source = ROOT / "_regression_source"
-    args = ["git", "-C", str(source), "diff", "--name-only", baseline["source_sha"],
-            a.run.identity["candidate"]["source_sha"]]
-    diff = subprocess.run(args, text=True, capture_output=True, check=False)
-    if diff.returncode:
-        raise Unavailable("Помеченные APK доступны, но полный diff названий настроек недоступен.")
-    if not any(path.endswith("_strings.xml") for path in diff.stdout.splitlines()):
-        raise Unavailable("Между APK нет выявленного нового или переименованного пункта для этого кейса.")
+    selection = json.loads((a.run.root / "selection.json").read_text())
+    paths = selection.get("search_upgrade_paths")
+    if paths is None or "__full_diff_required__" in paths:
+        raise Unavailable("Не получено полное сравнение исходников двух подтверждённых APK.")
+    a.observe("upgrade-source-diff", {"baseline": baseline["source_sha"],
+                                     "candidate": a.run.identity["candidate"]["source_sha"], "paths": paths})
+    if not any(path.endswith("_strings.xml") or "/settings/search/" in path for path in paths):
+        raise Unavailable("Diff двух APK не выявил новый или переименованный пункт глобального поиска.")
     a.step(1)
     a.adb("uninstall", APP, timeout=90)
     try:
