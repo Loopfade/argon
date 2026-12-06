@@ -382,10 +382,20 @@ def video_state(a):
 
 def start_media(a):
     a.wait_web("!!document.querySelector('video,audio')")
-    a.evaluate("document.querySelector('video,audio').play().then(()=>true).catch(()=>false)")
+    a.evaluate("""(() => {
+        document.querySelector('video,audio').play().catch(() => {});
+        return true;
+    })()""")
+    try:
+        a.wait_web("""(() => {
+            const media = document.querySelector('video,audio');
+            return media && !media.paused && media.currentTime > 0;
+        })()""", timeout=30)
+    except Unavailable as error:
+        raise Unavailable("Медиастраница загрузилась, но запуск воспроизведения на переднем плане не подтверждён.") from error
     state = video_state(a)
     if state is None or state["paused"]:
-        raise Unavailable("Медиастраница не подтвердила воспроизведение на переднем плане.")
+        raise Unavailable("Медиастраница остановила воспроизведение до замера.")
     return state
 
 

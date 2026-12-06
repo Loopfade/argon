@@ -8,7 +8,7 @@ import time
 
 from android_adapter import APP, Unavailable, expect
 from android_home import (background_panel, close_dialog, custom_background, fixture_file, native_add,
-                          native_new_tab, open_panel, set_scale, theme, wait_bookmark)
+                          native_new_tab, open_panel, set_scale, theme, wait_bookmark, wait_new_tab)
 from android_settings import clear_period, settings_page, switch
 
 
@@ -90,8 +90,9 @@ def seed_state(a, url):
     close_dialog(a)
     # DevTools can list the virtual new-tab URL while the document is Argon Home.
     a.wait_web("location.href === 'chrome://argon/'")
-    native_new_tab(a)
-    a.navigate(url)
+    before = {tab["id"] for tab in a.tabs()}
+    a.open(url)
+    wait_new_tab(a, before)
     a.wait_web("document.title === 'Argon adapter exit fixture'")
     a.web_click("#data")
     expect(site_data(a) == {"cookie": True, "storage": True}, "Контрольные cookie и хранилище не созданы.")

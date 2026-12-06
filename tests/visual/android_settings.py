@@ -415,7 +415,8 @@ def site_editor(a):
     a.find(r"(?s).*\bexample\.org\b.*", resource="message")
     a.capture("site-overlap")
     a.tap(resource="button1")
-    a.key("KEYCODE_BACK")
+    a.launch()
+    settings_page(a, "media")
     open_media_editor(a, "example.org")
     duplicate = a.find(r"This site already has a rule\. Edit the existing rule\.|Для этого сайта уже есть правило.*",
                        scroll=True, required=False)

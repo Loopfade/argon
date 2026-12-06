@@ -81,6 +81,10 @@ def native_new_tab(a, private=False):
     a.use_tab(None)
     if private:
         return None
+    return wait_new_tab(a, before)
+
+
+def wait_new_tab(a, before):
     until = time.monotonic() + 18
     while time.monotonic() < until:
         created = [tab["id"] for tab in a.tabs() if tab["id"] not in before]
