@@ -202,6 +202,7 @@ class Android:
         raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
 
     def open_menu(self):
+        self.hide_keyboard()
         if self.matches(self.tree(), resource="app_menu_list"):
             return
         for _ in range(2):
@@ -393,13 +394,22 @@ class Android:
         }})()""")
 
     def home(self):
-        tabs = self.tabs()
-        current = next((tab for tab in tabs if tab["id"] == self.target), None) if self.target else next(iter(tabs), None)
-        if (not current or current["url"] != "chrome://argon/") and self.navigate("chrome://argon/"):
+        ready = ("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
+                 "!document.documentElement.classList.contains('argon-home-starting') && "
+                 "!!document.querySelector('#settings-button')")
+        try:
+            self.wait_web(ready, timeout=4)
+            return
+        except Unavailable:
+            pass
+        if self.target is None:
+            # Use the real Home action for the foreground tab. Direct navigation to this
+            # WebUI can leave the native NTP toolbar in its fake address bar transition.
+            self.browser_toolbar()
+            self.tap(resource="home_button")
+        elif self.navigate("chrome://argon/"):
             raise Unavailable("Испытуемый APK не открыл chrome://argon/.")
-        self.wait_web("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
-                      "!document.documentElement.classList.contains('argon-home-starting') && "
-                      "!!document.querySelector('#settings-button')")
+        self.wait_web(ready)
 
     @contextmanager
     def reverse(self, port):

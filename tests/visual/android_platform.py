@@ -205,30 +205,45 @@ def user_agent_families(a):
 
 
 def user_agent_tab(a):
-    with Fixture(a.folder / "tab-traffic.jsonl") as port, a.reverse(port):
+    traffic = a.folder / "tab-traffic.jsonl"
+    with Fixture(traffic) as port, a.reverse(port):
         first, second = f"http://127.0.0.1:{port}/", f"http://localhost:{port}/b"
+
+        def loaded(url, after=None):
+            a.wait_web(f"location.href === {json.dumps(url)} && document.readyState === 'complete'"
+                       " && document.title === 'Argon UA fixture'"
+                       + (f" && performance.timeOrigin > {after}" if after is not None else ""))
+            return {**ua_measurement(a), "document_started": a.evaluate("performance.timeOrigin")}
+
         a.step(1)
-        a.open(first)
-        baseline = ua_measurement(a)
-        older = {tab["id"] for tab in a.tabs()}
+        original_tab = native_new_tab(a)
+        a.navigate(first)
+        baseline = loaded(first)
         native_new_tab(a)
-        created = [tab for tab in a.tabs() if tab["id"] not in older]
-        if len(created) != 1:
-            raise Unavailable("Отдельная вкладка для правила второго хоста не подтверждена.")
-        a.use_tab(created[0]["id"])
         a.navigate(second)
-        a.wait_web("location.pathname === '/b' && document.title === 'Argon UA fixture'")
-        independent = ua_measurement(a)
+        automatic = loaded(second)
         a.step(2)
         desktop(a, True)
-        selected = ua_measurement(a)
-        a.navigate(first)
+        selected = loaded(second, automatic["document_started"])
+        cross_host = first + "?manual=1"
+        a.navigate(cross_host)
+        arrived = loaded(cross_host)
         a.cdp("Page.reload")
-        a.wait_web("document.readyState === 'complete'")
-        expect(ua_measurement(a)["ua"] == selected["ua"], "Обновление сбросило ручной UA в текущей вкладке.")
-        a.use_tab(next(iter(older)))
-        expect(ua_measurement(a)["ua"] == baseline["ua"], "Ручной режим изменил независимую вкладку.")
-        a.observe("user-agent-tab-state", {"original": baseline, "other": independent, "overridden": selected})
+        reloaded = loaded(cross_host, arrived["document_started"])
+        a.use_tab(original_tab)
+        independent = loaded(first)
+        a.observe("user-agent-tab-state", {"original": baseline, "automatic": automatic,
+                  "overridden": selected, "cross_host": arrived, "reloaded": reloaded,
+                  "independent": independent})
+        expect(automatic["ua"] != selected["ua"], "Ручной выбор версии ПК не изменил UA после загрузки.")
+        expect(arrived["ua"] == selected["ua"] == reloaded["ua"],
+               "Новый документ после перехода или обновления получил другой UA.")
+        requests = [json.loads(row) for row in traffic.read_text().splitlines() if row.endswith("}")]
+        navigation = [row for row in requests if row["method"] == "GET" and row["path"] == "/?manual=1"]
+        if len(navigation) < 2:
+            raise Unavailable("HTTP-фикстура не записала оба запроса новой навигации и обновления.")
+        expect(all(row["ua"] == selected["ua"] for row in navigation), "HTTP UA сменился после перехода или обновления.")
+        expect(independent["ua"] == baseline["ua"], "Ручной режим изменил независимую вкладку.")
         a.step(3)
         a.capture("independent-tab")
     raise Unavailable("Изоляция вкладок и обновление измерены по HTTP. Для полного сценария нужны исключения двух HTTPS-хостов, дублирование и снятие ручного режима.")

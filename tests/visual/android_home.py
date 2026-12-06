@@ -5,7 +5,7 @@ import json
 import re
 import time
 
-from android_adapter import APP, Unavailable, expect
+from android_adapter import APP, Unavailable, bounds, expect
 
 
 def present(a, selector):
@@ -55,6 +55,7 @@ def restart(a):
 
 def native_new_tab(a, private=False):
     before = {tab["id"] for tab in a.tabs()} if not private else set()
+    a.hide_keyboard()
     a.browser_toolbar()
     plus = None if private else a.find(r"New tab|Новая вкладка", resource="optional_toolbar_button", required=False)
     if plus is not None:
@@ -475,14 +476,16 @@ def bookmark_menu(a, title):
     tree = a.tree()
     parents = {child: parent for parent in tree.iter() for child in parent}
     item = row = a.matches(tree, label)[-1]
+    _, top, _, bottom = bounds(item)
     while row in parents:
         row = parents[row]
         if row.get("scrollable") == "true" or row.get("resource-id", "").endswith(":id/recycler_view"):
             break
-        options = a.matches(row, r"More options.*|Ещё.*|Другие действия.*")
-        if options:
-            a.tap_node(options[-1])
-            return
+        for button in a.matches(row, r"More options.*|Ещё.*|Другие действия.*"):
+            _, y1, _, y2 = bounds(button)
+            if y1 < bottom and y2 > top:
+                a.tap_node(button)
+                return
     a.long_press(item)
 
 
@@ -671,6 +674,7 @@ def bookmarks_backup(a):
     a.file_input("#backup-file", backup)
     a.web_click("#confirm-restore")
     a.wait_web("!document.querySelector('#confirm-restore')")
+    open_panel(a, "#data-settings")
     second = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
     restored = json.loads(a.adb("exec-out", "cat", second))["state"]["browserBookmarks"]
     expect(sum(entry.get("url") == url for entry in restored) == 2, "Повторное восстановление изменило число ссылок.")
