@@ -132,21 +132,47 @@ def ua_measurement(a):
                           form:document.querySelector('input')?.value ?? null})""")
 
 
+def confirm_ua_restart(a):
+    previous = a.process_id()
+    a.tap(r"Restart|Перезапустить", resource="button1")
+    a.disconnect_devtools()
+    a.wait_process_replaced(previous)
+    a.browser_toolbar()
+
+
 def user_agent_families(a):
     readings = []
-    with Fixture(a.folder / "ua-traffic.jsonl") as port, a.reverse(port):
+    log = a.folder / "ua-traffic.jsonl"
+    with Fixture(log) as port, a.reverse(port):
         url = f"http://127.0.0.1:{port}/"
-        a.step(1)
-        a.open(url)
-        a.wait_web("document.readyState === 'complete'")
-        original = ua_measurement(a)["ua"]
-        for enabled in (False, True):
+
+        def measure(family, enabled, phase):
+            a.browser_toolbar()
+            a.navigate(url)
+            a.wait_web("document.title === 'Argon UA fixture' && document.readyState === 'complete'")
             desktop(a, enabled)
-            readings.append({"family": "Chrome", "desktop": enabled, **ua_measurement(a)})
+            unique_url = url + f"?measurement={len(readings)}"
+            a.navigate(unique_url)
+            a.wait_web(f"location.href === {json.dumps(unique_url)} && document.readyState === 'complete'")
+            reading = {"family": family, "desktop": enabled, "phase": phase, **ua_measurement(a)}
+            path = f"/?measurement={len(readings)}"
+            requests = [json.loads(row) for row in log.read_text().splitlines() if row.endswith("}")]
+            matches = [r for r in requests if r["path"] == path]
+            if not matches:
+                raise Unavailable("HTTP-фикстура не записала навигацию для измерения User-Agent.")
+            navigation = matches[-1]
+            expect(reading["ua"] == navigation["ua"], "User-Agent навигации и WebContents различаются.", 2)
+            reading["client_hints"] = navigation["client_hints"]
+            readings.append(reading)
+            a.observe("user-agent-matrix", readings)
+            return reading["ua"]
+
+        a.step(1)
+        original = {enabled: measure("Chrome", enabled, "initial") for enabled in (False, True)}
         a.step(2)
-        expected_before = original
+        active_family = "Chrome"
+        expected_before = original[False]
         for label in ("Firefox", "Yandex Browser", "Custom User-Agent"):
-            a.launch()
             settings_page(a, "ua")
             a.tap(re.escape(label))
             if label == "Custom User-Agent":
@@ -154,28 +180,28 @@ def user_agent_families(a):
                 a.tap(r"Save|OK|Сохранить|ОК")
             a.tap(r"Later|Позже")
             a.capture("ua-pending-" + label.replace(" ", "-"))
-            a.launch()
-            a.open(url)
-            pending = ua_measurement(a)
-            expect(pending["ua"] == expected_before, "Отложенное семейство User-Agent применилось преждевременно.", 3)
-            restart(a)
-            a.open(url)
+            pending = measure(active_family, False, "pending-" + label)
+            expect(pending == expected_before, "Отложенное семейство User-Agent применилось преждевременно.", 3)
+            a.settings(r"Privacy and security|Конфиденциальность и безопасность")
+            a.tap(r"Apply User-Agent|Применить User-Agent", scroll=True)
+            confirm_ua_restart(a)
             a.step(3)
-            for enabled in (False, True):
-                desktop(a, enabled)
-                readings.append({"family": label, "desktop": enabled, **ua_measurement(a)})
-            expected_before = readings[-1]["ua"]
-        a.observe("user-agent-matrix", readings)
+            mobile, desktop_ua = (measure(label, enabled, "active") for enabled in (False, True))
+            if label == "Custom User-Agent":
+                expect(mobile == desktop_ua == "ArgonVisualTest/1.0", "Пользовательская строка UA изменилась.", 2)
+            else:
+                token = "Firefox/" if label == "Firefox" else "YaBrowser/"
+                expect(token in mobile and "Android" in mobile and token in desktop_ua and "Windows" in desktop_ua,
+                       f"Мобильный или настольный User-Agent {label} не соответствует выбранному семейству.", 2)
+            expected_before, active_family = mobile, label
         a.step(4)
-        a.launch()
         settings_page(a, "ua")
         a.tap(r"Default \(Chrome\)|По умолчанию \(Chrome\)")
-        a.tap(r"Restart|Перезапустить")
-        a.port = a.target = None
-        a.open(url)
-        a.wait_web("document.readyState === 'complete'")
-        expect(ua_measurement(a)["ua"] == original, "При возврате штатное семейство Chrome не восстановилось.")
-    raise Unavailable("Матрица UA собрана на локальной HTTP-фикстуре. Для итоговой сверки нужны HTTPS, Client Hints и проверка сохранённых исключений сайтов.")
+        confirm_ua_restart(a)
+        for enabled in (False, True):
+            expect(measure("Chrome", enabled, "restored") == original[enabled],
+                   "При возврате штатное семейство Chrome не восстановилось.")
+    raise Unavailable("Матрица HTTP и восстановление Chrome подтверждены. Остались HTTPS, отмена ожидающего изменения и проверка сохранённых исключений сайтов.")
 
 
 def user_agent_tab(a):

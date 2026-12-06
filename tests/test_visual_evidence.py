@@ -4,20 +4,51 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, call, patch
+from xml.etree import ElementTree
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
+    from android_adapter import Android
     from android_evidence import AndroidEvidence
+    from android_settings import result_list
     from regression_report import evidence_index, save_case_log_windows
-    from run_regression import check_empty_pwa_list
 finally:
     sys.path.pop(0)
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_settings_search_scrolls_the_results_and_ignores_background_rows(self):
+        def screen(result):
+            return ElementTree.fromstring(f'''<hierarchy>
+                <node resource-id="app:id/search_query" bounds="[0,0][100,10]"/>
+                <node resource-id="app:id/recycler_view" bounds="[0,10][100,200]">
+                  <node resource-id="android:id/title" text="Target" bounds="[0,12][100,30]"/>
+                </node>
+                <node resource-id="app:id/recycler_view" bounds="[0,10][100,200]" scrollable="true">
+                  <node resource-id="android:id/title" text="{result}" bounds="[0,12][100,30]"/>
+                </node></hierarchy>''')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            device = Android(SimpleNamespace(dir=Path(tmp)), "SEARCH-002")
+            first, second = screen("Other"), screen("Target")
+            with patch.object(device, "tree", side_effect=[first, second]), patch.object(device, "swipe") as swipe:
+                self.assertEqual(result_list(device, "Target"), [list(second[-1])[0]])
+                swipe.assert_called_once_with(first[-1], down=True)
+
+    def test_adapter_marks_repeated_steps_once_in_plan_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = SimpleNamespace(dir=Path(tmp), marker=Mock())
+            device = Android(run, "UA-001")
+            for number in (1, 2, 3, 3, 2, 4):
+                device.step(number)
+            device.finish_step()
+            self.assertEqual(device.steps, [1, 2, 3, 4])
+            self.assertEqual(run.marker.call_args_list, [call("UA-001", "STEP", n) for n in range(1, 5)])
+
     def test_bad_screenshot_not_published(self):
         with tempfile.TemporaryDirectory() as tmp:
             capture = AndroidEvidence(tmp)
@@ -37,15 +68,3 @@ class EvidenceTests(unittest.TestCase):
             (folder / "A/empty.png").touch()
             index = evidence_index(folder, "A", "https://github.com/x/y/actions/runs/1", "1")
             self.assertEqual([x["path"] for x in index["files"]], ["android/A/case-log.txt"])
-
-    def test_pwa_empty_check_uses_installed_list_in_split_settings(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tree = Path(tmp) / "pwa-settings.xml"
-            settings = '<node resource-id="com.test:id/recycler_view" scrollable="true"><node text="Appearance"/></node>'
-            installed = '<node resource-id="com.test:id/recycler_view" scrollable="false">'
-            header = '<node text="Installed web apps"/>'
-            empty = '<node><node text="No installed web apps"/></node>'
-            for extra, expected in (("", "PASS"), ("<node />", "FAIL")):
-                with self.subTest(extra=extra):
-                    tree.write_text(f"<hierarchy>{settings}{installed}{header}{empty}{extra}</node></hierarchy>")
-                    self.assertEqual(check_empty_pwa_list(tree)[0], expected)

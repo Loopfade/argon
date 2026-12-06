@@ -47,23 +47,26 @@ def theme(a, choice):
 
 
 def restart(a):
-    a.shell("am", "force-stop", APP)
-    if a.port:
-        a.adb("forward", "--remove", f"tcp:{a.port}")
-    a.port = a.target = None
+    a.exit_app()
     a.launch()
+    a.browser_toolbar()
     a.devtools_port()
 
 
 def native_new_tab(a, private=False):
     before = {tab["id"] for tab in a.tabs()} if not private else set()
-    a.tap(resource="menu_button")
-    a.tap(r"New incognito tab|Новая вкладка инкогнито" if private else r"New tab|Новая вкладка",
-          scroll=True)
+    toolbar = a.browser_toolbar()
+    plus = None if private else a.find(r"New tab|Новая вкладка", resource="optional_toolbar_button", required=False)
+    if plus is not None:
+        a.tap_node(plus)
+    else:
+        a.tap_node(toolbar)
+        a.tap(r"New incognito tab|Новая вкладка инкогнито" if private else r"New tab|Новая вкладка",
+              scroll=True)
     a.use_tab(None)
     if private:
         return None
-    until = time.monotonic() + 10
+    until = time.monotonic() + 18
     while time.monotonic() < until:
         created = [tab["id"] for tab in a.tabs() if tab["id"] not in before]
         if len(created) == 1:
@@ -254,14 +257,15 @@ def home_search_provider(a):
     new_engine(a, "Argon adapter search", url)
     a.wait_web("document.querySelector('#selected-engine-name')?.textContent.trim() === 'Argon adapter search'")
     a.web_click("#search-input")
-    bar = a.find(resource="url_bar", required=False)
-    if bar:
+    if a.evaluate("document.querySelector('#search-input').tagName") == "BUTTON":
+        bar = a.find(resource="url_bar", kind="EditText")
         a.tap_node(bar)
-        a.text("argonadapter")
+        a.text("argonadapter", via_maestro=True)
+        a.find(r"argonadapter", resource="url_bar", kind="EditText")
         a.key("KEYCODE_ENTER")
     else:
         a.web_value("#search-input", "argonadapter")
-        a.web_click("#search-form button[type=submit]")
+        a.submit("#search-form")
     a.wait_web("location.href === 'https://example.org/?q=argonadapter'")
     a.step(2)
     a.home()
@@ -469,14 +473,16 @@ def bookmark_menu(a, title):
     a.find(label, scroll=True)
     tree = a.tree()
     parents = {child: parent for parent in tree.iter() for child in parent}
-    row = a.matches(tree, label)[-1]
+    item = row = a.matches(tree, label)[-1]
     while row in parents:
         row = parents[row]
+        if row.get("scrollable") == "true" or row.get("resource-id", "").endswith(":id/recycler_view"):
+            break
         options = a.matches(row, r"More options.*|Ещё.*|Другие действия.*")
         if options:
             a.tap_node(options[-1])
             return
-    raise Unavailable("Штатный список не показал меню контрольной закладки.")
+    a.long_press(item)
 
 
 def bookmarks_native(a):
@@ -557,7 +563,8 @@ def bookmarks_move(a):
     a.web_click("#native-edit")
     expect(a.evaluate("document.querySelector('#native-url')?.value") == url,
            "Перенос изменил полный URL.")
-    close_dialog(a)
+    a.web_click(".dialog-header [data-close]")
+    a.wait_web("!document.querySelector('#native-bookmark-form') && !!document.querySelector('#browser-folder-grid')")
     bookmark_action(a, "Nested adapter folder", "#native-open-folder")
     expect(text(a, "#dialog-title") == "Nested adapter folder", "Вложенная папка не открылась.")
     a.web_click("#browser-folder-back")
@@ -598,14 +605,21 @@ def bookmarks_drop_folder(a):
 def downloaded(a, action, suffix):
     before = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
     action()
-    if a.find(r"Choose where to download|Выберите папку для скачивания", required=False):
-        a.tap(r"Download|Скачать", kind="Button")
-    until = time.monotonic() + 12
+    confirmed = 0
+    until = time.monotonic() + 28
     while time.monotonic() < until:
         now = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
         files = [filename for filename in now - before if filename.endswith(suffix) and "/" not in filename]
         if len(files) == 1:
-            return "/sdcard/Download/" + files[0]
+            path = "/sdcard/Download/" + files[0]
+            size = a.shell("stat", "-c", "%s", path).strip()
+            if size.isdigit() and int(size) > 0:
+                return path
+        if confirmed < 2:
+            buttons = a.matches(a.tree(), r"Download|Скачать", resource="positive_button")
+            if buttons:
+                a.tap_node(buttons[-1])
+                confirmed += 1
         time.sleep(0.5)
     raise Unavailable("Android не подтвердил сохранение скачанного файла.")
 

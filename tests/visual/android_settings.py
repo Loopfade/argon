@@ -40,15 +40,24 @@ def settings_page(a, key):
 def locale(a, value):
     a.shell("cmd", "locale", "set-app-locales", APP, "--user", "current", "--locales", value)
     a.shell("am", "force-stop", APP)
+    a.disconnect_devtools()
     a.launch()
-    a.find(resource="menu_button")
+    a.browser_toolbar()
 
 
 def start_search(a):
-    a.settings()
-    if not a.tap(r"Search settings|Search|Поиск настроек|Поиск", required=False):
+    tree = a.tree()
+    if a.matches(tree, resource="search_query"):
+        return
+    buttons = a.matches(tree, r"Search settings|Поиск настроек")
+    if not buttons:
+        a.settings()
+        buttons = a.matches(a.tree(), r"Search settings|Поиск настроек")
+    if buttons:
+        a.tap_node(buttons[-1])
+    else:
         a.tap(resource="search")
-    a.find(kind="EditText")
+    a.find(resource="search_query", kind="EditText")
 
 
 def search(a, value):
@@ -56,26 +65,52 @@ def search(a, value):
     a.tap(resource="search_query", kind="EditText")
     if value:
         a.text(value)
+    a.hide_keyboard()
 
 
-def search_result(a, query, title, *, enter=False):
+def result_list(a, pattern):
+    """Read search results only, excluding the underlying list of preferences."""
+    previous = None
+    for _ in range(9):
+        tree = a.tree()
+        if not a.matches(tree, resource="search_query"):
+            raise Unavailable("Глобальное поле поиска настроек закрылось до проверки результата.")
+        lists = a.matches(tree, resource="recycler_view")
+        if len(lists) < 2:
+            if a.matches(tree, resource="empty_state_text_title"):
+                return []
+            time.sleep(0.3)
+            continue
+        results = lists[-1]
+        matches = a.matches(results, pattern, resource="title")
+        if matches:
+            return matches
+        position = [(n.get("text"), n.get("bounds")) for n in a.matches(results, resource="title")]
+        if position and position == previous:
+            return []
+        previous = position
+        if results.get("scrollable") == "true":
+            a.swipe(results, down=True)
+        else:
+            time.sleep(0.35)
+    if previous is None:
+        raise Unavailable("Android не показал область результатов поиска.")
+    return []
+
+
+def search_result(a, query, title, *, enter=False, destination=None):
     search(a, query)
     pattern = exact(title)
-    result = a.find(pattern, required=False)
-    expect(result is not None, f"По запросу «{query}» не найден пункт «{title}».")
-    tree = a.tree()
-    duplicates = a.matches(tree, pattern)
-    expect(len(duplicates) == 1, f"В поиске показано несколько совпадающих пунктов «{title}».", 2)
+    results = result_list(a, pattern)
+    expect(bool(results), f"По запросу «{query}» не найден пункт «{title}».")
+    expect(len(results) == 1, f"В поиске показано несколько совпадающих пунктов «{title}».", 2)
     if enter:
-        a.tap_node(result)
-        opened = a.tree()
-        expect(not a.matches(opened, kind="EditText") or
-               len(a.matches(opened, pattern)) > 0,
-               f"Поиск не открыл результат «{title}».", 2)
-        a.capture("search-result")
+        a.tap_node(results[0])
+        a.find(destination or pattern)
+        if a.matches(a.tree(), resource="search_query"):
+            raise Unavailable(f"Android не подтвердил переход из поиска к «{title}».")
         a.key("KEYCODE_BACK")
-        if not a.find(kind="EditText", required=False):
-            start_search(a)
+        start_search(a)
 
 
 def search_all(a):
@@ -87,8 +122,7 @@ def search_all(a):
             settings_page(a, key)
             a.find(exact(names[index]))
             actual.append((lang, key, names[index]))
-            a.key("KEYCODE_BACK")
-            a.launch()
+            a.browser_toolbar()
     a.observe("visible-settings", actual)
     a.step(2)
     results = []
@@ -118,10 +152,12 @@ def search_keywords(a):
         start_search(a)
         target = NAMES["navigation"][index]
         for word in words:
-            search_result(a, word, target, enter=True)
+            search_result(a, word, target, enter=True, destination=r"Link navigation mode|Режим перехода по ссылкам")
             records.append({"language": lang, "query": word, "result": target})
         search(a, "argonadaptermissingzqx")
-        expect(not a.find(exact(target), required=False), "Поиск оставил результат от предыдущего запроса.", 3)
+        a.find(resource="empty_state_text_title")
+        expect(not a.matches(a.tree(), exact(target), resource="title"),
+               "Поиск оставил результат от предыдущего запроса.", 3)
         search(a, "")
         search_result(a, words[0], target)
     a.step(4)
@@ -186,6 +222,11 @@ def certificate_domains(a):
     add_ca(a, "example.ru")
     a.capture("individual-domain-after-zone")
     a.step(3)
+    a.tap(exact("example.ru"), scroll=True)
+    a.find(r"Rules for example\.ru|Правила для example\.ru", resource="alertTitle")
+    a.tap(r"Close|Закрыть", resource="button1")
+    remove_ca(a, "example.ru", cancel=True)
+    a.find(exact("example.ru"), scroll=True)
     remove_ca(a, "example.ru")
     remove_ca(a, "example.org")
     expect(a.find(r"No individual domains yet|Индивидуальных доменов пока нет", required=False) is not None,
@@ -193,12 +234,13 @@ def certificate_domains(a):
     return "Зоны переключаются, перекрывающиеся домены отклоняются, точечное исключение добавляется при отключённой зоне и удаляется."
 
 
-def remove_ca(a, domain):
-    a.tap(exact(domain), scroll=True)
-    if not a.tap(r"Remove|Удалить", required=False):
-        a.tap(rf"Actions for {exact(domain)}|Действия для {exact(domain)}", scroll=True)
-        a.tap(r"Remove|Удалить")
-    a.tap(r"Remove|Удалить", required=False)
+def remove_ca(a, domain, *, cancel=False):
+    a.tap(rf".*{exact(domain)}.*", resource="argon_certificate_actions", scroll=True)
+    a.tap(r"Remove|Удалить")
+    if cancel:
+        a.tap(r"Cancel|Отмена", resource="button2")
+    else:
+        a.tap(r"Remove|Удалить", resource="button1")
 
 
 def add_nav(a, domain):
