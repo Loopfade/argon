@@ -137,6 +137,9 @@ def expect_restored_home(a):
 
 
 def preserved_home(a):
+    home = next((tab for tab in a.tabs() if tab["url"] in {"chrome://argon/", "chrome://newtab/"}), None)
+    if home:
+        a.use_tab(home["id"])
     a.home()
     wait_bookmark(a, "Argon adapter retained bookmark")
     expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Явный выход изменил сохранённую тему.", 2)
@@ -147,11 +150,19 @@ def preserved_home(a):
     close_dialog(a)
 
 
-def check_history(a, expected):
+def check_history(a, expected, *, before_exit=False):
     a.launch()
-    a.tap(resource="menu_button")
+    a.open_menu()
     a.tap(r"History|История", scroll=True)
-    actual = a.find(r"Argon adapter exit fixture", scroll=True, required=False) is not None
+    if a.find(resource="submenu_header_menu_id", required=False) is not None:
+        a.tap(r"Open history|Открыть историю", resource="menu_item_text")
+    a.find(r"History|История|История просмотров")
+    if a.find(resource="submenu_header_menu_id", required=False) is not None:
+        raise Unavailable("Android остался в подменю и не открыл саму историю.")
+    actual = a.find(r".*Argon adapter exit fixture.*", scroll=True, required=False) is not None
+    a.capture("history-before-exit" if before_exit else "history-after-exit")
+    if before_exit and not actual:
+        raise Unavailable("Контрольный визит отсутствовал в истории до выхода.")
     expect(actual == expected, "История контрольной страницы после выхода не соответствует выбранной очистке.")
     a.key("KEYCODE_BACK")
 
@@ -167,6 +178,7 @@ def exit_matrix(a, selected, close_tabs):
         a.key("KEYCODE_HOME")
         a.launch()
         expect(site_data(a) == {"cookie": True, "storage": True}, "Сворачивание удалило контрольные данные.")
+        check_history(a, True, before_exit=True)
         a.step(3)
         explicit_exit(a)
         tabs = after_launch(a)
@@ -253,7 +265,7 @@ def exit_background_only(a):
         a.launch()
         expect(site_data(a) == before, "Выключение экрана удалило контрольные данные.")
         a.step(4)
-        check_history(a, True)
+        check_history(a, True, before_exit=True)
         explicit_exit(a)
         after_launch(a)
         expect(not any(tab["url"].startswith(url) for tab in a.tabs()),

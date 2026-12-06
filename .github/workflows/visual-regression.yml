@@ -1,6 +1,6 @@
-name: Проверка 2 Android-кейсов
+name: Проверка 8 Android-кейсов
 
-run-name: Проверка 2 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Проверка 8 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -47,13 +47,19 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 5
       matrix:
         include:
           - group: home-theme
             cases: HOME-002
           - group: user-agent
             cases: UA-001
+          - group: exit-a
+            cases: EXIT-001,EXIT-002
+          - group: exit-b
+            cases: EXIT-003,EXIT-004
+          - group: exit-c
+            cases: EXIT-005,EXIT-006
     permissions:
       contents: read
       actions: read
@@ -187,7 +193,7 @@ jobs:
           exit 1
 
   summary:
-    name: Сводка 2 Android-кейсов
+    name: Сводка 8 Android-кейсов
     needs: regression
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
@@ -202,7 +208,7 @@ jobs:
       - name: Сверить отчёты с каталогом
         env:
           MATRIX_ROOT: ${{ runner.temp }}/argon-matrix
-          EXPECTED_CASES: HOME-002,UA-001
+          EXPECTED_CASES: HOME-002,UA-001,EXIT-001,EXIT-002,EXIT-003,EXIT-004,EXIT-005,EXIT-006
         run: |
           python3 - <<'PY'
           from collections import Counter
