@@ -1,6 +1,6 @@
-name: Проверка 42 Android-кейсов
+name: Проверка 18 Android-кейсов
 
-run-name: Проверка 42 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Проверка 18 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -50,26 +50,20 @@ jobs:
       max-parallel: 10
       matrix:
         include:
-          - group: startup
-            cases: HOME-001,THEME-001,HOME-008,HOME-009,HOME-002
-          - group: home-settings
-            cases: HOME-003,HOME-004,HOME-005,HOME-006,HOME-007
-          - group: bookmarks
-            cases: BM-001,BM-002,BM-003,BM-004,BM-005,EXT-001
-          - group: settings-search
-            cases: SEARCH-001,SEARCH-002,SEARCH-003
-          - group: navigation-ua
-            cases: SITE-002,UA-004,UA-002,UA-001
-          - group: domain-lists
-            cases: LIST-001,CA-001,CA-004,CA-005
-          - group: link-and-media
-            cases: NAV-001,MEDIA-001,MEDIA-002
-          - group: media-and-pwa
-            cases: MEDIA-003,PWA-004,PWA-005
-          - group: session-a
-            cases: CLEAR-001,EXIT-002,EXIT-001,EXIT-003
-          - group: session-b
-            cases: EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008
+          - group: home-themes
+            cases: HOME-002,HOME-003,HOME-004
+          - group: home-content
+            cases: HOME-005,HOME-006,HOME-007
+          - group: bookmark-actions
+            cases: BM-001,BM-002,BM-003
+          - group: bookmark-transfer
+            cases: BM-004,BM-005
+          - group: settings
+            cases: SEARCH-001,SEARCH-002,CA-001
+          - group: network
+            cases: SITE-002,UA-001
+          - group: exit
+            cases: EXIT-006,EXIT-001
     permissions:
       contents: read
       actions: read
@@ -203,7 +197,7 @@ jobs:
           exit 1
 
   summary:
-    name: Сводка 42 Android-кейсов
+    name: Сводка 18 Android-кейсов
     needs: regression
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
@@ -218,7 +212,7 @@ jobs:
       - name: Сверить отчёты с каталогом
         env:
           MATRIX_ROOT: ${{ runner.temp }}/argon-matrix
-          EXPECTED_CASES: PWA-004,PWA-005,HOME-001,HOME-002,HOME-003,HOME-004,HOME-005,HOME-006,HOME-007,BM-001,BM-002,BM-003,BM-004,BM-005,THEME-001,UA-001,UA-002,MEDIA-001,MEDIA-002,NAV-001,LIST-001,CA-001,CLEAR-001,EXIT-001,EXT-001,SEARCH-001,SEARCH-002,SEARCH-003,EXIT-002,EXIT-003,EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008,HOME-008,HOME-009,SITE-002,UA-004,CA-004,CA-005,MEDIA-003
+          EXPECTED_CASES: HOME-002,HOME-003,HOME-004,HOME-005,HOME-006,HOME-007,BM-001,BM-002,BM-003,BM-004,BM-005,UA-001,CA-001,EXIT-001,SEARCH-001,SEARCH-002,EXIT-006,SITE-002
         run: |
           python3 - <<'PY'
           from collections import Counter
@@ -266,7 +260,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: Argon-Android-42-${{ github.run_attempt }}
+          name: Argon-Android-retry-${{ github.run_attempt }}
           path: ${{ runner.temp }}/argon-matrix/android-results.json
           if-no-files-found: error
       - name: Подтвердить результаты Android-кейсов

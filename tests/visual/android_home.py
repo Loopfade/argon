@@ -39,8 +39,9 @@ def fit(a):
 
 def theme(a, choice):
     open_panel(a, "#appearance-settings")
-    a.web_click(f'[data-theme-choice="{choice}"]')
-    attribute = f'[data-theme-choice="{choice}"][aria-pressed="true"]'
+    option = f'.dialog [data-theme-choice="{choice}"]'
+    a.web_click(option)
+    attribute = option + '[aria-pressed="true"]'
     a.wait_web(f"!!document.querySelector({json.dumps(attribute)})")
     close_dialog(a)
 
@@ -55,10 +56,21 @@ def restart(a):
 
 
 def native_new_tab(a, private=False):
+    before = {tab["id"] for tab in a.tabs()} if not private else set()
     a.tap(resource="menu_button")
     a.tap(r"New incognito tab|Новая вкладка инкогнито" if private else r"New tab|Новая вкладка",
           scroll=True)
     a.use_tab(None)
+    if private:
+        return None
+    until = time.monotonic() + 10
+    while time.monotonic() < until:
+        created = [tab["id"] for tab in a.tabs() if tab["id"] not in before]
+        if len(created) == 1:
+            a.use_tab(created[0])
+            return created[0]
+        time.sleep(0.35)
+    raise Unavailable("Android DevTools не подтвердил создание независимой вкладки.")
 
 
 def home_settings(a):
@@ -132,9 +144,8 @@ def home_theme(a):
     draft = "#shortcut-title" if present(a, "#shortcut-title") else "#native-title"
     a.web_value(draft, "Unsaved theme draft")
     a.step(3)
-    native_new_tab(a)
+    second = native_new_tab(a)
     a.home()
-    second = a.tabs()[0]["id"]
     if second == first:
         raise Unavailable("Не удалось подтвердить независимую вторую вкладку.")
     theme(a, "light")
@@ -245,7 +256,8 @@ def home_search_provider(a):
     a.web_click("#search-input")
     bar = a.find(resource="url_bar", required=False)
     if bar:
-        a.replace_text(bar, "argonadapter")
+        a.tap_node(bar)
+        a.text("argonadapter")
         a.key("KEYCODE_ENTER")
     else:
         a.web_value("#search-input", "argonadapter")
@@ -277,15 +289,16 @@ def home_narrow(a):
     width = a.evaluate("innerWidth")
     if not isinstance(width, int) or not 320 <= width <= 360:
         raise Unavailable(f"Фактическая ширина WebUI {width} CSS px вместо 320–360.")
-    add_shortcut(a, "Long folder name " * 4)
+    name = ("Long folder name " * 4).strip()
+    add_shortcut(a, name)
     a.web_click("#edit-done")
-    a.web_click("[data-item], [data-browser-bookmark]")
+    a.web_click("[data-item], [data-browser-bookmark=" + json.dumps(wait_bookmark(a, name)["id"]) + "]")
     expect(fit(a), "Папка с длинным названием выходит за пределы экрана.")
     close_dialog(a)
     open_panel(a, "#data-settings")
     expect(fit(a), "Раздел переноса выходит за пределы экрана.")
     close_dialog(a)
-    new_engine(a, "Long search engine name " * 3, "https://example.org/?q={query}")
+    new_engine(a, "LongSearchEngineNameForNarrowScreen", "https://example.org/?q={query}")
     a.step(2)
     open_panel(a, "#search-settings")
     expect(fit(a), "Список поисковиков выходит за пределы экрана.")
@@ -381,7 +394,8 @@ def home_custom_image(a):
         old = background_image(a)
         name = fixture_file(a, "test-background." + suffix, custom_background(a, kind, color))
         a.file_input("#background-file", name)
-        a.wait_web("document.body.classList.contains('has-background')")
+        a.wait_web("document.body.classList.contains('has-background') && "
+                   f"document.querySelector('#home-background').style.backgroundImage !== {json.dumps(old or '')}")
         actual = background_image(a)
         expect(actual and actual != old, f"Фон {suffix} не применился.")
         a.capture("background-" + suffix)
@@ -393,7 +407,8 @@ def home_custom_image(a):
     a.step(3)
     restart(a)
     a.home()
-    expect(bool(background_image(a)), "Установленный фон отсутствует после перезапуска.")
+    a.wait_web("document.body.classList.contains('has-background')")
+    expect(background_image(a) == actual, "После перезапуска изменился установленный фон.")
     background_panel(a)
     a.web_click("#background-clear")
     a.wait_web("!document.body.classList.contains('has-background')")
@@ -444,6 +459,26 @@ def bookmark_action(a, name, selector):
     a.web_click(selector)
 
 
+def open_native_bookmarks(a):
+    a.web_click("#browser-bookmarks-manager")
+    a.tap(r"Mobile bookmarks.*|Мобильные закладки.*", scroll=True)
+
+
+def bookmark_menu(a, title):
+    label = re.escape(title)
+    a.find(label, scroll=True)
+    tree = a.tree()
+    parents = {child: parent for parent in tree.iter() for child in parent}
+    row = a.matches(tree, label)[-1]
+    while row in parents:
+        row = parents[row]
+        options = a.matches(row, r"More options.*|Ещё.*|Другие действия.*")
+        if options:
+            a.tap_node(options[-1])
+            return
+    raise Unavailable("Штатный список не показал меню контрольной закладки.")
+
+
 def bookmarks_native(a):
     a.step(1)
     a.open("https://example.org/")
@@ -458,16 +493,40 @@ def bookmarks_native(a):
     wait_bookmark(a, title)
     first = a.tabs()[0]["id"]
     a.step(2)
-    native_new_tab(a)
+    second = native_new_tab(a)
     a.home()
-    second = a.tabs()[0]["id"]
     if first == second:
         raise Unavailable("Не подтверждена независимая вторая домашняя вкладка.")
     wait_bookmark(a, title)
-    a.web_click("#browser-bookmarks-manager")
-    a.find(re.escape(title), scroll=True)
+    open_native_bookmarks(a)
+    bookmark_menu(a, title)
+    a.tap(r"Edit|Изменить")
+    a.find(kind="EditText")
+    inputs = a.matches(a.tree(), kind="EditText")
+    if len(inputs) != 2:
+        raise Unavailable("Штатный редактор не показал отдельно название и URL.")
+    new_title, new_url = "Argon adapter renamed", "https://example.org/renamed?q=1#test"
+    for node, value in zip(inputs, (new_title, new_url), strict=True):
+        a.replace_text(node, value)
+    if not a.tap(r"Save|Done|Сохранить|Готово", required=False):
+        a.tap(r"Navigate up|Перейти вверх|Назад")
     a.capture("native-bookmarks-manager")
-    raise Unavailable(f"Сохранение звёздочкой и появление «{title}» в двух домашних вкладках подтверждены. Требуется сверить нативное редактирование и удаление.")
+    a.launch()
+    for target in (first, second):
+        a.use_tab(target)
+        item = wait_bookmark(a, new_title)
+        expect(item["url"] == new_url and not bookmark(a, title), "Домашняя вкладка не получила изменения закладки.")
+    a.step(3)
+    open_native_bookmarks(a)
+    bookmark_menu(a, new_title)
+    a.tap(r"Delete|Remove|Удалить")
+    a.tap(r"Delete|Remove|Удалить", kind="Button", required=False)
+    a.launch()
+    selector = json.dumps("[data-browser-bookmark=" + json.dumps(item["id"]) + "]")
+    for target in (first, second):
+        a.use_tab(target)
+        a.wait_web(f"!document.querySelector({selector})")
+    return "Штатное сохранение, правка имени и URL и удаление отразились в обеих домашних вкладках без дубликата."
 
 
 def bookmarks_move(a):
@@ -486,6 +545,8 @@ def bookmarks_move(a):
     a.web_value("#native-parent", destination["id"])
     a.submit("#native-bookmark-form")
     a.wait_web("!document.querySelector('#native-bookmark-form')")
+    a.wait_web("document.querySelector('#dialog-title')?.textContent === 'Adapter destination folder'")
+    a.web_click("#browser-folder-back")
     expect(not bookmark(a, "Adapter moved site"), "Перенесённая закладка осталась на верхнем уровне.")
     a.step(3)
     bookmark_action(a, "Adapter destination folder", "#native-open-folder")
@@ -537,6 +598,8 @@ def bookmarks_drop_folder(a):
 def downloaded(a, action, suffix):
     before = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
     action()
+    if a.find(r"Choose where to download|Выберите папку для скачивания", required=False):
+        a.tap(r"Download|Скачать", kind="Button")
     until = time.monotonic() + 12
     while time.monotonic() < until:
         now = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
