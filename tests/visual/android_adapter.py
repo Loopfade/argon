@@ -177,6 +177,8 @@ class Android:
 
     def step(self, number):
         if self.started is not None:
+            if number <= self.started:
+                return
             self.steps.append(self.started)
         self.started = number
         self.run.marker(self.case, "STEP", number)
