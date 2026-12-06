@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T04:06:11Z",
+  "generated_at": "2026-12-06T04:14:04Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114903,32 +114903,53 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T04:02:40Z",
+      "updated_at": "2026-12-06T04:13:30Z",
       "merged_at": null,
-      "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
-      "merge_commit_sha": "659bbb9289223fdb7986b81d192ea8c6aa99ef65",
+      "head_sha": "5c0a3536a002e014cb62207a10a80be1f1060cdc",
+      "merge_commit_sha": "772a2d798f9c4db390fbe51172c0cbf16c8f55b6",
       "author": "Loopfade",
-      "additions": 75,
-      "deletions": 8,
-      "changed_files": 4,
-      "commits": 1,
+      "additions": 111,
+      "deletions": 11,
+      "changed_files": 8,
+      "commits": 3,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "head_sha": "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5c0a3536a002e014cb62207a10a80be1f1060cdc",
+        "commits": 3,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 4,
-        "additions": 75,
-        "deletions": 8,
+        "changed_files": 8,
+        "additions": 111,
+        "deletions": 11,
         "files": [
+          {
+            "filename": ".github/ci/update-dashboard.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 17,
+            "deletions": 0
+          },
           {
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
             "previous_filename": null,
             "status": "modified",
             "additions": 7,
+            "deletions": 1
+          },
+          {
+            "filename": "index.html",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
             "deletions": 1
           },
           {
@@ -114943,6 +114964,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 49,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_dashboard_snapshot.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
             "deletions": 1
           },
           {
@@ -124649,26 +124677,49 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5c0a3536a002e014cb62207a10a80be1f1060cdc": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+      "head_sha": "5c0a3536a002e014cb62207a10a80be1f1060cdc",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5c0a3536a002e014cb62207a10a80be1f1060cdc",
+      "commits": 3,
       "commit_shas": [
-        "a31c3826486c8e843ae942c5bef8b76265d18eb7"
+        "5c0a3536a002e014cb62207a10a80be1f1060cdc",
+        "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "ee7efc57e03efcc89a411fdfd6bd1a1f824ee57a"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 4,
-      "additions": 75,
-      "deletions": 8,
+      "changed_files": 8,
+      "additions": 111,
+      "deletions": 11,
       "files": [
+        {
+          "filename": ".github/ci/update-dashboard.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 17,
+          "deletions": 0
+        },
         {
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
           "previous_filename": null,
           "status": "modified",
           "additions": 7,
+          "deletions": 1
+        },
+        {
+          "filename": "index.html",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
           "deletions": 1
         },
         {
@@ -124683,6 +124734,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 49,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_dashboard_snapshot.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
           "deletions": 1
         },
         {
