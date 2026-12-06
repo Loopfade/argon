@@ -73,7 +73,8 @@ class WorkflowWiringTests(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/test-apk-upgrade.yml").read_text()
         for action in re.findall(r"(?m)^\s+uses: (\S+)", workflow):
             self.assertRegex(action, r"^(?:Loopfade|actions|docker)/[^@]+@[0-9a-f]{40}$")
-        self.assertIn("bash tests/android/run-on-emulator.sh bash tests/android/run-pwa-upgrade.sh", workflow)
+        self.assertIn("runs-on: ubuntu-24.04-arm", workflow)
+        self.assertIn("bash tests/android/run-on-arm64.sh bash tests/android/run-pwa-upgrade.sh", workflow)
 
     def test_pages_reads_service_data_without_changing_protected_main(self):
         deploy = (ROOT / ".github/workflows/deploy-dashboard.yml").read_text()

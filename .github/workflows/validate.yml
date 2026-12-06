@@ -20,11 +20,11 @@ on:
         type: boolean
         default: false
       baseline_run_id:
-        description: ID прежней сборки Argon Test для проверки на эмуляторе
+        description: ID прежней сборки Argon Test для проверки на Android ARM64
         type: string
         required: false
       candidate_run_id:
-        description: ID новой сборки Argon Test для проверки на эмуляторе
+        description: ID новой сборки Argon Test для проверки на Android ARM64
         type: string
         required: false
 permissions:
@@ -314,7 +314,7 @@ jobs:
           CURRENT_CACHE_KEY: ${{ steps.save_cache.outcome == 'success' && steps.compiler_cache.outputs.cache-primary-key || steps.compiler_cache.outputs.cache-matched-key }}
         run: python3 .github/ci/prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"
   apk-regression:
-    name: Проверить APK на эмуляторе
+    name: Проверить APK на Android ARM64
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.full_regression
       && (inputs.baseline_run_id != '' || inputs.candidate_run_id != '')
