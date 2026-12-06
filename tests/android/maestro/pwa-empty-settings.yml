@@ -1,0 +1,14 @@
+appId: ${ARGON_APP_ID}
+---
+- runFlow: pwa-empty.yml
+- assertVisible: 'Defaults for web apps'
+- tapOn:
+    text: '^Theme$'
+- assertVisible:
+    text: '(?i)^Dark( mode)?$'
+- back
+- tapOn:
+    text: '^Site version$'
+- assertVisible: 'Mobile'
+- back
+- assertVisible: 'No installed web apps'
