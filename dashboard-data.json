@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T18:42:43Z",
+  "generated_at": "2026-12-06T18:49:28Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-06T18:42:13Z",
+      "updated_at": "2026-12-06T18:48:53Z",
       "merged_at": null,
-      "head_sha": "fc398a2fdc6da175b41ac79664d86ae3cd2a049f",
-      "merge_commit_sha": "350fe562dc771a0d36a504e4231bca01cd8245db",
+      "head_sha": "118b47ddfec79a33c265fc72953b0548a7a77d23",
+      "merge_commit_sha": "d0db4d7e6022c524045dc40ad20ef1f1f25ea842",
       "author": "Loopfade",
-      "additions": 2997,
+      "additions": 3002,
       "deletions": 114,
       "changed_files": 22,
-      "commits": 15,
+      "commits": 16,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "fc398a2fdc6da175b41ac79664d86ae3cd2a049f",
+        "head_sha": "118b47ddfec79a33c265fc72953b0548a7a77d23",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fc398a2fdc6da175b41ac79664d86ae3cd2a049f",
-        "commits": 22,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...118b47ddfec79a33c265fc72953b0548a7a77d23",
+        "commits": 23,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 60,
-        "additions": 8499,
+        "additions": 8504,
         "deletions": 48,
         "files": [
           {
@@ -115197,7 +115197,7 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 346,
+            "additions": 351,
             "deletions": 0
           },
           {
@@ -125348,14 +125348,15 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fc398a2fdc6da175b41ac79664d86ae3cd2a049f": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...118b47ddfec79a33c265fc72953b0548a7a77d23": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "fc398a2fdc6da175b41ac79664d86ae3cd2a049f",
+      "head_sha": "118b47ddfec79a33c265fc72953b0548a7a77d23",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fc398a2fdc6da175b41ac79664d86ae3cd2a049f",
-      "commits": 22,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...118b47ddfec79a33c265fc72953b0548a7a77d23",
+      "commits": 23,
       "commit_shas": [
         "08bc7b21070e5253d0748603396c7653af334026",
+        "118b47ddfec79a33c265fc72953b0548a7a77d23",
         "410e5f424d9779ff07354f6a265dee3315f773d2",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "5017086e5ffa7916c07563e7066f8a2cf13030a2",
@@ -125381,7 +125382,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 60,
-      "additions": 8499,
+      "additions": 8504,
       "deletions": 48,
       "files": [
         {
@@ -125710,7 +125711,7 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 346,
+          "additions": 351,
           "deletions": 0
         },
         {
