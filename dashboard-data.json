@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:35:53Z",
+  "generated_at": "2026-12-06T09:37:09Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:35:30Z",
+      "updated_at": "2026-12-06T09:36:51Z",
       "merged_at": null,
-      "head_sha": "61e7be751d0aa7cecf642bd13f67440386495727",
-      "merge_commit_sha": "b8735704c0edc32d971f953e73255c7efbbc37eb",
+      "head_sha": "e3b73855ca5858303f72705781a86a2ff575408a",
+      "merge_commit_sha": "62d63b8f358c9e4ba58839a5cca8044ef88446e9",
       "author": "Loopfade",
-      "additions": 5547,
+      "additions": 5601,
       "deletions": 48,
       "changed_files": 51,
-      "commits": 35,
+      "commits": 36,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "61e7be751d0aa7cecf642bd13f67440386495727",
+        "head_sha": "e3b73855ca5858303f72705781a86a2ff575408a",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...61e7be751d0aa7cecf642bd13f67440386495727",
-        "commits": 35,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3b73855ca5858303f72705781a86a2ff575408a",
+        "commits": 36,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 51,
-        "additions": 5547,
+        "additions": 5601,
         "deletions": 48,
         "files": [
           {
@@ -115071,7 +115071,7 @@
             "filename": "tests/test_visual_analysis_summary.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 46,
+            "additions": 59,
             "deletions": 0
           },
           {
@@ -115176,7 +115176,7 @@
             "filename": "tests/visual/dashboard.html",
             "previous_filename": null,
             "status": "added",
-            "additions": 203,
+            "additions": 211,
             "deletions": 0
           },
           {
@@ -115190,14 +115190,14 @@
             "filename": "tests/visual/publish_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 282,
+            "additions": 309,
             "deletions": 0
           },
           {
             "filename": "tests/visual/regression_report.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 243,
+            "additions": 249,
             "deletions": 0
           },
           {
@@ -124887,12 +124887,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...61e7be751d0aa7cecf642bd13f67440386495727": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3b73855ca5858303f72705781a86a2ff575408a": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "61e7be751d0aa7cecf642bd13f67440386495727",
+      "head_sha": "e3b73855ca5858303f72705781a86a2ff575408a",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...61e7be751d0aa7cecf642bd13f67440386495727",
-      "commits": 35,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e3b73855ca5858303f72705781a86a2ff575408a",
+      "commits": 36,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
@@ -124925,6 +124925,7 @@
         "d72e40d539bfa8583efac722b257d0acc36282ec",
         "df224803d034f95276c635839bec25738ded7ad8",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+        "e3b73855ca5858303f72705781a86a2ff575408a",
         "e3c60f34be21f7e203ebff374d7827007318dc60",
         "ee7efc57e03efcc89a411fdfd6bd1a1f824ee57a",
         "f0aa26d5a804f0ff239abf6fefbddeb647ae5e53",
@@ -124933,7 +124934,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 51,
-      "additions": 5547,
+      "additions": 5601,
       "deletions": 48,
       "files": [
         {
@@ -125136,7 +125137,7 @@
           "filename": "tests/test_visual_analysis_summary.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 46,
+          "additions": 59,
           "deletions": 0
         },
         {
@@ -125241,7 +125242,7 @@
           "filename": "tests/visual/dashboard.html",
           "previous_filename": null,
           "status": "added",
-          "additions": 203,
+          "additions": 211,
           "deletions": 0
         },
         {
@@ -125255,14 +125256,14 @@
           "filename": "tests/visual/publish_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 282,
+          "additions": 309,
           "deletions": 0
         },
         {
           "filename": "tests/visual/regression_report.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 243,
+          "additions": 249,
           "deletions": 0
         },
         {
