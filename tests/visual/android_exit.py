@@ -88,9 +88,8 @@ def seed_state(a, url):
     a.web_click('[data-shortcut-size="manual"]')
     set_scale(a, 125)
     close_dialog(a)
-    home_tabs = [tab["id"] for tab in a.tabs() if tab["url"] == "chrome://argon/"]
-    if not home_tabs:
-        raise Unavailable("Не подтверждена исходная домашняя вкладка.")
+    # DevTools can list the virtual new-tab URL while the document is Argon Home.
+    a.wait_web("location.href === 'chrome://argon/'")
     native_new_tab(a)
     a.navigate(url)
     a.wait_web("document.title === 'Argon adapter exit fixture'")
@@ -107,7 +106,6 @@ def seed_state(a, url):
     a.launch()
     a.use_tab(None)
     a.observe("before-exit-tabs", a.tabs())
-    return home_tabs
 
 
 def site_data(a):
@@ -125,6 +123,16 @@ def after_launch(a):
     a.launch()
     a.find(resource="menu_button")
     return a.tabs()
+
+
+def expect_restored_home(a):
+    try:
+        a.wait_web("location.href === 'chrome://argon/' && document.readyState === 'complete'")
+    except Unavailable:
+        url = a.evaluate("document.readyState === 'complete' && location.href")
+        if not url:
+            raise
+        expect(url == "chrome://argon/", "После явного выхода восстановилась другая страница.")
 
 
 def preserved_home(a):
@@ -165,7 +173,7 @@ def exit_matrix(a, selected, close_tabs):
         old_site = any(tab["url"].startswith(url) for tab in tabs)
         expect(old_site != close_tabs, "Состояние обычных вкладок не соответствует настройке закрытия.")
         if close_tabs:
-            expect(any(tab["url"] == "chrome://argon/" for tab in tabs), "После закрытия вкладок не восстановилась главная.")
+            expect_restored_home(a)
         a.step(4)
         check_history(a, 0 not in selected)
         a.navigate(url)
@@ -214,8 +222,8 @@ def exit_active_home(a):
             a.observe("active-before-exit-" + str(len(selected)), a.tabs())
             a.step(3)
             explicit_exit(a)
-            tabs = after_launch(a)
-            expect(tabs and tabs[0]["url"] == "chrome://argon/", "После выхода активна другая страница.")
+            after_launch(a)
+            expect_restored_home(a)
             a.capture("active-restored-home-" + str(len(selected)))
             a.step(4)
             preserved_home(a)

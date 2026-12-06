@@ -440,7 +440,7 @@ def youtube(a):
     a.capture("youtube-three-minute-rule")
     a.launch()
     a.step(2)
-    verify_https(a, "https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+    verify_https(a, "https://m.youtube.com/watch?v=aqz-KE-bpKQ")
     state = start_media(a)
     if not state["duration"] or state["duration"] < 480 or state["muted"]:
         raise Unavailable("На YouTube недоступно подходящее измеряемое видео со звуком длительностью от 8 минут.")

@@ -53,6 +53,16 @@ def restart(a):
     a.devtools_port()
 
 
+def restart_for_saved_home_settings(a):
+    # These cases exercise stored WebUI state across a browser restart. Leave the
+    # edited document before using the browser's regular app menu.
+    if a.navigate("about:blank"):
+        raise Unavailable("Не удалось выйти из WebUI перед проверкой сохранённых настроек.")
+    a.wait_web("location.href === 'about:blank' && document.readyState === 'complete'")
+    restart(a)
+    a.home()
+
+
 def native_new_tab(a, private=False):
     before = {tab["id"] for tab in a.tabs()} if not private else set()
     a.hide_keyboard()
@@ -137,8 +147,7 @@ def home_theme(a):
            "У AMOLED нет чёрного фона.")
     a.step(2)
     theme(a, "dark")
-    restart(a)
-    a.home()
+    restart_for_saved_home_settings(a)
     expect(a.evaluate("document.documentElement.dataset.theme") == "dark", "Тема потерялась после перезапуска.")
     first = a.tabs()[0]["id"]
     a.use_tab(first)
@@ -411,8 +420,7 @@ def home_custom_image(a):
     expect(background_image(a) == actual, "Повреждённый файл изменил применённый фон.")
     a.step(3)
     close_dialog(a)
-    restart(a)
-    a.home()
+    restart_for_saved_home_settings(a)
     a.wait_web("document.body.classList.contains('has-background')")
     expect(background_image(a) == actual, "После перезапуска изменился установленный фон.")
     background_panel(a)
@@ -487,6 +495,8 @@ def bookmark_menu(a, title):
                 a.tap_node(button)
                 return
     a.long_press(item)
+    a.find(r"Cancel selection|Отменить выбор|Снять выделение")
+    a.tap(r"More options|Ещё|Другие действия")
 
 
 def bookmarks_native(a):
@@ -510,7 +520,7 @@ def bookmarks_native(a):
     wait_bookmark(a, title)
     open_native_bookmarks(a)
     bookmark_menu(a, title)
-    a.tap(r"Edit|Изменить")
+    a.tap(r"Edit|Edit bookmark|Изменить|Изменить закладку")
     a.find(kind="EditText")
     inputs = a.matches(a.tree(), kind="EditText")
     if len(inputs) != 2:
@@ -518,6 +528,7 @@ def bookmarks_native(a):
     new_title, new_url = "Argon adapter renamed", "https://example.org/renamed?q=1#test"
     for node, value in zip(inputs, (new_title, new_url), strict=True):
         a.replace_text(node, value)
+    a.hide_keyboard()
     if not a.tap(r"Save|Done|Сохранить|Готово", required=False):
         a.tap(r"Navigate up|Перейти вверх|Назад")
     a.capture("native-bookmarks-manager")
