@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T08:16:51Z",
+  "generated_at": "2026-12-06T08:20:26Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T08:16:07Z",
+      "updated_at": "2026-12-06T08:19:32Z",
       "merged_at": null,
-      "head_sha": "f4813852fe4f2bc9e9a6b86e41c5786447b0a159",
-      "merge_commit_sha": "d5731919d48a5aeb3a6fe8c68bb2b9f2b60d3b72",
+      "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
+      "merge_commit_sha": "6f72415a8fd4fc1abce689e45e3a0ff4c81573e9",
       "author": "Loopfade",
-      "additions": 2162,
+      "additions": 2480,
       "deletions": 39,
-      "changed_files": 27,
-      "commits": 16,
+      "changed_files": 28,
+      "commits": 19,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "f4813852fe4f2bc9e9a6b86e41c5786447b0a159",
+        "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f4813852fe4f2bc9e9a6b86e41c5786447b0a159",
-        "commits": 16,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 27,
-        "additions": 2162,
+        "changed_files": 28,
+        "additions": 2480,
         "deletions": 39,
         "files": [
           {
@@ -114910,7 +114910,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 65,
+            "additions": 70,
             "deletions": 0
           },
           {
@@ -115050,7 +115050,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 105,
+            "additions": 161,
             "deletions": 0
           },
           {
@@ -115058,6 +115058,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 1116,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/plan.json",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 257,
             "deletions": 0
           }
         ]
@@ -124719,13 +124726,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f4813852fe4f2bc9e9a6b86e41c5786447b0a159": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "f4813852fe4f2bc9e9a6b86e41c5786447b0a159",
+      "head_sha": "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f4813852fe4f2bc9e9a6b86e41c5786447b0a159",
-      "commits": 16,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...096ee58995b91c114cd3d4a33fe57bd92533c6d7",
+      "commits": 19,
       "commit_shas": [
+        "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
         "11b7c0ec847676abc0f3d4e51556213f253d4d40",
         "1b0a21503063153e5b6eb88cb998b131fe1474a4",
         "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
@@ -124733,6 +124741,7 @@
         "547f0e3b16e45fd982062b78509bd7233b6c7e85",
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "62dbde1f410127c7233f45605beca055b2100b77",
+        "6704c65788481ee66106dc6733a5abe0694523f1",
         "8c1117b25369ea51ea1731cf8c0206a93c2466b1",
         "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
         "a31c3826486c8e843ae942c5bef8b76265d18eb7",
@@ -124741,12 +124750,13 @@
         "df224803d034f95276c635839bec25738ded7ad8",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
         "ee7efc57e03efcc89a411fdfd6bd1a1f824ee57a",
+        "f0aa26d5a804f0ff239abf6fefbddeb647ae5e53",
         "f4813852fe4f2bc9e9a6b86e41c5786447b0a159"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 27,
-      "additions": 2162,
+      "changed_files": 28,
+      "additions": 2480,
       "deletions": 39,
       "files": [
         {
@@ -124788,7 +124798,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 65,
+          "additions": 70,
           "deletions": 0
         },
         {
@@ -124928,7 +124938,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 105,
+          "additions": 161,
           "deletions": 0
         },
         {
@@ -124936,6 +124946,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 1116,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/plan.json",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 257,
           "deletions": 0
         }
       ]
