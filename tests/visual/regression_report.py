@@ -169,8 +169,8 @@ def generate(root, output):
                   "artifact_created_at": candidate["artifact_created_at"] if target == "android" else None,
                   "baseline_source_sha": identity["baseline"]["source_sha"] if identity.get("baseline") and target == "android" else None,
                   "created_at": datetime.now(timezone.utc).isoformat(), "target": target, "tool": tool,
-                  "environment": "GitHub Actions Android 15 emulator / ARM64 APK / Maestro" if target == "android" else
-                                 "GitHub Actions Playwright / Chromium, resources from pinned source SHA",
+                  "environment": ("GitHub Actions ubuntu-24.04-arm / reDroid Android 15 arm64-v8a / Maestro" if target == "android" else
+                                  "GitHub Actions ubuntu-24.04-arm / Playwright Chromium, resources from pinned source SHA"),
                   "profile": selection["profile"], "selection_mode": selection["mode"],
                   "previous_report_ids": selection.get("previous_report_ids", []), "catalog": catalog, "plan": plan, "results": result, "diagnostics": diagnostics}
         validate_report(report, report_id)

@@ -32,7 +32,7 @@ permissions:
 jobs:
   pwa-upgrade:
     name: Проверить установленные PWA после обновления APK
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
       - name: Получить сценарии проверки
@@ -87,15 +87,8 @@ jobs:
           unzip -q maestro.zip -d "$RUNNER_TEMP/maestro-cli"
           printf '%s\n' "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
 
-      - name: Включить ускорение Android Emulator
-        run: |
-          test -c /dev/kvm
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Выполнить сценарий обновления на Android 15
-        run: bash tests/android/run-on-emulator.sh bash tests/android/run-pwa-upgrade.sh
+      - name: Выполнить сценарий обновления на Android 15 ARM64
+        run: bash tests/android/run-on-arm64.sh bash tests/android/run-pwa-upgrade.sh
 
       - name: Сохранить отчёты, скриншоты и logcat
         if: always()

@@ -39,6 +39,8 @@ class RegressionSelectionTests(unittest.TestCase):
         self.assertIn("build_run_id:", text)
         self.assertIn("baseline_run_id:", text)
         read, write = text.split("  publish:\n", 1)
+        self.assertIn("runs-on: ubuntu-24.04-arm", read)
+        self.assertLess(read.index("run-on-arm64.sh"), read.index("run_regression.py browser"))
         self.assertNotIn("contents: write", read)
         self.assertIn("contents: write", write)
         self.assertNotIn("_regression_source", write)

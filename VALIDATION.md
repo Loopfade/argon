@@ -47,7 +47,7 @@ Workflow `.github/workflows/validate.yml` запускается на push, pull
 Для ручного полного прогона выберите ветку и включите `full_regression`.
 Это запускает исходниковые тесты, проверки интерфейса в Chromium и Android
 GN-проверки независимо от diff. Чтобы в том же запуске проверить обновление
-на эмуляторе, заполните оба поля `baseline_run_id` и `candidate_run_id`.
+на Android ARM64, заполните оба поля `baseline_run_id` и `candidate_run_id`.
 Workflow сверяет SHA новой сборки с SHA выбранной ветки на момент запуска.
 [Входы проверки APK и отчёты](docs/build-pipeline.md#проверка-pwa-после-обновления-apk)
 
