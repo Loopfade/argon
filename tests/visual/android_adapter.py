@@ -176,7 +176,7 @@ class Android:
         self.text(value)
 
     def settings(self, *path):
-        self.tap_node(self.browser_toolbar())
+        self.open_menu()
         self.tap(r"Settings|Настройки", scroll=True)
         for item in path:
             self.tap(item, scroll=True)
@@ -201,6 +201,16 @@ class Android:
                 self.launch()
         raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
 
+    def open_menu(self):
+        if self.matches(self.tree(), resource="app_menu_list"):
+            return
+        for _ in range(2):
+            self.tap_node(self.browser_toolbar())
+            if self.find(resource="app_menu_list", required=False) is not None:
+                return
+        self.key("KEYCODE_MENU")
+        self.find(resource="app_menu_list")
+
     def process_id(self):
         return self.shell("sh", "-c", f"pidof {APP} || true").strip()
 
@@ -216,7 +226,7 @@ class Android:
         raise Unavailable("Android не подтвердил завершение прежнего процесса Argon Test.")
 
     def exit_app(self):
-        self.tap_node(self.browser_toolbar())
+        self.open_menu()
         previous = self.process_id()
         self.tap(r"Exit|Выход", scroll=True)
         self.disconnect_devtools()

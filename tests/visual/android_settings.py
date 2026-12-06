@@ -106,9 +106,14 @@ def search_result(a, query, title, *, enter=False, destination=None):
     expect(len(results) == 1, f"В поиске показано несколько совпадающих пунктов «{title}».", 2)
     if enter:
         a.tap_node(results[0])
-        a.find(destination or pattern)
+        a.find(pattern)
         if a.matches(a.tree(), resource="search_query"):
             raise Unavailable(f"Android не подтвердил переход из поиска к «{title}».")
+        if destination and not a.matches(a.tree(), destination):
+            # Chromium can open the parent settings page and bring the matching row into view.
+            a.tap(pattern, resource="title")
+            a.find(destination)
+            a.key("KEYCODE_BACK")
         a.key("KEYCODE_BACK")
         start_search(a)
 
@@ -151,8 +156,8 @@ def search_keywords(a):
         locale(a, lang)
         start_search(a)
         target = NAMES["navigation"][index]
-        for word in words:
-            search_result(a, word, target, enter=True, destination=r"Link navigation mode|Режим перехода по ссылкам")
+        for i, word in enumerate(words):
+            search_result(a, word, target, enter=(i == 0), destination=r"Link navigation mode|Режим переходов")
             records.append({"language": lang, "query": word, "result": target})
         search(a, "argonadaptermissingzqx")
         a.find(resource="empty_state_text_title")
@@ -259,20 +264,25 @@ def remove_nav(a, domain):
 
 def set_media_limit(a, minutes):
     bar = a.find(resource="seekbar", scroll=True)
-    low, top, high, bottom = bounds(bar)
-    middle = (top + bottom) // 2
+    left, top, right, bottom = bounds(bar)
+    low, high = 0, right - left - 1
+    samples = []
     while low <= high:
         point = (low + high) // 2
-        a.shell("input", "tap", point, middle)
+        a.shell("input", "tap", left + point, (top + bottom) // 2)
         reading = a.find(resource="seekbar_value").get("text", "")
+        samples.append({"offset": point, "value": reading})
         if not reading.isdigit():
             break
         if int(reading) == minutes:
+            a.observe("media-limit", samples)
             return
         if int(reading) > minutes:
             high = point - 1
         else:
             low = point + 1
+        left, top, right, bottom = bounds(a.find(resource="seekbar"))
+    a.observe("media-limit", samples)
     raise Unavailable(f"Android не подтвердил точное значение лимита {minutes} мин.")
 
 

@@ -55,12 +55,12 @@ def restart(a):
 
 def native_new_tab(a, private=False):
     before = {tab["id"] for tab in a.tabs()} if not private else set()
-    toolbar = a.browser_toolbar()
+    a.browser_toolbar()
     plus = None if private else a.find(r"New tab|Новая вкладка", resource="optional_toolbar_button", required=False)
     if plus is not None:
         a.tap_node(plus)
     else:
-        a.tap_node(toolbar)
+        a.open_menu()
         a.tap(r"New incognito tab|Новая вкладка инкогнито" if private else r"New tab|Новая вкладка",
               scroll=True)
     a.use_tab(None)
@@ -409,6 +409,7 @@ def home_custom_image(a):
     a.wait_web("!!document.querySelector('#background-error')?.getClientRects().length")
     expect(background_image(a) == actual, "Повреждённый файл изменил применённый фон.")
     a.step(3)
+    close_dialog(a)
     restart(a)
     a.home()
     a.wait_web("document.body.classList.contains('has-background')")
