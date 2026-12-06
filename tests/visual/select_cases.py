@@ -11,7 +11,7 @@ import subprocess
 from publish_dashboard import validate_report
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTERS = {"PWA-001": "partial", "PWA-002": "partial", "PWA-003": "maestro",
+ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial", "PWA-003": "maestro",
             "WEB-001": "playwright", "WEB-002": "playwright",
             "SITE-001": "partial", "CA-002": "partial", "CA-003": "partial", "UA-003": "partial"}
 

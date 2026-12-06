@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import time
+from xml.etree import ElementTree
 
 from android_evidence import AndroidEvidence
 from ua_fixture import Fixture
@@ -25,6 +26,34 @@ def execute(cmd, log, *, env=None, timeout=600):
         except (OSError, subprocess.TimeoutExpired) as exc:
             stream.write(f"\nRunner error: {exc}\n")
             return 125
+
+
+def check_empty_pwa_list(path):
+    try:
+        hierarchy = ElementTree.parse(path)
+    except (OSError, ElementTree.ParseError):
+        return "NOT_RUN", "Дерево интерфейса списка PWA недоступно."
+
+    installed_lists = []
+    for view in hierarchy.iter("node"):
+        if not view.get("resource-id", "").endswith(":id/recycler_view"):
+            continue
+        rows = [{node.get("text", "") for node in row.iter("node")} for row in view]
+        headers = [i for i, labels in enumerate(rows) if "Installed web apps" in labels]
+        if headers:
+            installed_lists.append((view, rows, headers))
+    if len(installed_lists) != 1:
+        return "NOT_RUN", "В дереве интерфейса не удалось определить список установленных PWA."
+
+    view, rows, headers = installed_lists[0]
+    if view.get("scrollable") != "false":
+        return "NOT_RUN", "Дерево интерфейса не подтверждает, что весь список PWA открыт."
+
+    if len(headers) == 1:
+        installed_rows = rows[headers[0] + 1:]
+        if len(installed_rows) == 1 and "No installed web apps" in installed_rows[0]:
+            return "PASS", "Общие настройки темы и версии сайта открываются. В разделе установленных PWA показано только пустое состояние."
+    return "FAIL", "В разделе установленных PWA должен быть только текст пустого состояния."
 
 
 class Run:
@@ -49,6 +78,8 @@ class Run:
             "installed": self.installed, "cases": self.progress}, ensure_ascii=False, indent=2))
 
     def marker(self, case, event, step=None):
+        if event == "BEGIN":
+            print(f"Запущен кейс {case}", flush=True)
         msg = f"ARGON_VISUAL report={self.report_id} case={case} event={event}"
         if step is not None:
             msg += f" step={step}"
@@ -78,6 +109,7 @@ class Run:
         self.progress[case] = {"status": status, "actual": actual, "steps": list(steps),
                                "failed_expectation": failed_expectation}
         self.save()
+        print(f"{case} завершён со статусом {status}", flush=True)
 
     def flow(self, case, label, name, *args):
         path = self.dir / case / label
@@ -223,12 +255,17 @@ class Run:
                     self.marker(case, "STEP", 1)
                     start = self.flow(case, "start", "start-browser")
                     self.marker(case, "STEP", 2)
-                    empty = self.flow(case, "empty", "pwa-empty") if start == 0 else 125
-                    self.end_case(case, failed=empty != 0)
-                    self.record(case, "NOT_RUN",
-                        "Maestro подтвердил пустой список и сохранил снимок; визуальная оценка оформления и общих настроек ещё нужна."
-                        if empty == 0 else "Запуск/проверка пустого списка не завершились; см. Maestro.",
-                        (1, 2) if empty == 0 else ())
+                    empty = self.flow(case, "empty", "pwa-empty-settings") if start == 0 else 125
+                    if empty == 0:
+                        self.capture.snapshot("pwa-settings", dump=True)
+                        tree = self.dir / case / "evidence" / "pwa-settings.xml"
+                        status, actual = check_empty_pwa_list(tree)
+                        steps = (1, 2)
+                    else:
+                        status, actual = "NOT_RUN", "Maestro не завершил проверку пустого списка и общих настроек."
+                        steps = ()
+                    self.end_case(case, failed=status != "PASS")
+                    self.record(case, status, actual, steps, 1 if status == "FAIL" else None)
                 if self.wanted("PWA-002"):
                     case = "PWA-002"
                     self.begin_case(case)
