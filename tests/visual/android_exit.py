@@ -117,18 +117,7 @@ def site_data(a):
 
 
 def explicit_exit(a):
-    a.tap(resource="menu_button")
-    a.tap(r"Exit|Выход", scroll=True)
-    if a.port:
-        a.adb("forward", "--remove", f"tcp:{a.port}")
-    a.port = a.target = None
-    until = time.monotonic() + 16
-    while time.monotonic() < until:
-        if not a.shell("sh", "-c", f"pidof {APP} || true").strip():
-            return
-        time.sleep(0.6)
-    a.capture("exit-window-still-open")
-    raise Unavailable("Android не подтвердил завершение основного процесса после явного Выхода.")
+    a.exit_app()
 
 
 def after_launch(a):

@@ -65,18 +65,23 @@ class Android:
         return self.adb("shell", shlex.join(map(str, args)), timeout=timeout).decode("utf-8", "replace")
 
     def prepare(self):
+        self.disconnect_devtools()
         self.shell("am", "force-stop", APP)
         if "Success" not in self.shell("pm", "clear", APP):
             raise Unavailable("Не удалось подготовить чистый профиль Argon Test.")
         if self.run.flow(self.case, "prepare", "start-browser"):
             raise Unavailable("Maestro не подтвердил готовность обычной вкладки Argon Test.")
 
-    def close(self):
+    def disconnect_devtools(self):
         if self.port:
             try:
                 self.adb("forward", "--remove", f"tcp:{self.port}")
             except Unavailable:
                 pass
+        self.port = self.target = None
+
+    def close(self):
+        self.disconnect_devtools()
         try:
             self.shell("rm", "-f", self.remote)
         except Unavailable:
@@ -136,6 +141,11 @@ class Android:
         x1, y1, x2, y2 = bounds(node)
         self.shell("input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
 
+    def long_press(self, node):
+        left, top, right, bottom = bounds(node)
+        x, y = (left + right) // 2, (top + bottom) // 2
+        self.shell("input", "swipe", x, y, x, y, 850)
+
     def tap(self, pattern=None, **options):
         node = self.find(pattern, **options)
         if node is not None:
@@ -145,13 +155,17 @@ class Android:
     def key(self, key):
         self.shell("input", "keyevent", key)
 
-    def text(self, value):
-        if value.isascii():
+    def hide_keyboard(self):
+        if re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")):
+            self.key("KEYCODE_BACK")
+
+    def text(self, value, *, via_maestro=False):
+        if value.isascii() and not via_maestro:
             self.shell("input", "text", value.replace(" ", "%s"))
             return
         self.unicode_inputs += 1
         if self.run.flow(self.case, f"input-{self.unicode_inputs}", "input-test-text", "-e", f"ARGON_INPUT_TEXT={value}"):
-            raise Unavailable("Maestro не смог ввести тестовый текст Unicode.")
+            raise Unavailable("Maestro не смог ввести тестовый текст.")
 
     def replace_text(self, node, value):
         self.tap_node(node)
@@ -162,15 +176,51 @@ class Android:
         self.text(value)
 
     def settings(self, *path):
-        if not self.find(resource="menu_button", required=False):
-            self.launch()
-        self.tap(resource="menu_button")
+        self.tap_node(self.browser_toolbar())
         self.tap(r"Settings|Настройки", scroll=True)
         for item in path:
             self.tap(item, scroll=True)
 
     def launch(self):
         self.shell("am", "start", "-W", "-n", ACTIVITY, timeout=40)
+
+    def browser_toolbar(self):
+        for attempt in range(7):
+            screen = self.tree()
+            if self.matches(screen, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"):
+                cancel = self.matches(screen, r"Cancel|Отмена", resource="button2")
+                if cancel:
+                    self.tap_node(cancel[-1])
+                    continue
+            menus = self.matches(screen, resource="menu_button")
+            if menus:
+                return menus[-1]
+            if any(node.get("package") == APP for node in screen.iter("node")):
+                self.key("KEYCODE_BACK")
+            elif attempt in (0, 3, 5):
+                self.launch()
+        raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
+
+    def process_id(self):
+        return self.shell("sh", "-c", f"pidof {APP} || true").strip()
+
+    def wait_process_replaced(self, previous, timeout=28):
+        if not previous:
+            raise Unavailable("Не удалось определить прежний процесс Argon Test.")
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            current = self.process_id()
+            if current != previous:
+                return current
+            time.sleep(0.35)
+        raise Unavailable("Android не подтвердил завершение прежнего процесса Argon Test.")
+
+    def exit_app(self):
+        self.tap_node(self.browser_toolbar())
+        previous = self.process_id()
+        self.tap(r"Exit|Выход", scroll=True)
+        self.disconnect_devtools()
+        self.wait_process_replaced(previous)
 
     def open(self, url):
         self.shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", url, "-p", APP, timeout=40)
@@ -333,9 +383,13 @@ class Android:
         }})()""")
 
     def home(self):
-        if self.navigate("chrome://argon/"):
+        tabs = self.tabs()
+        current = next((tab for tab in tabs if tab["id"] == self.target), None) if self.target else next(iter(tabs), None)
+        if (not current or current["url"] != "chrome://argon/") and self.navigate("chrome://argon/"):
             raise Unavailable("Испытуемый APK не открыл chrome://argon/.")
-        self.wait_web("location.href === 'chrome://argon/' && !!document.querySelector('#settings-button')")
+        self.wait_web("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
+                      "!document.documentElement.classList.contains('argon-home-starting') && "
+                      "!!document.querySelector('#settings-button')")
 
     @contextmanager
     def reverse(self, port):

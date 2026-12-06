@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, call, patch
+from xml.etree import ElementTree
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,12 +14,31 @@ sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
     from android_adapter import Android
     from android_evidence import AndroidEvidence
+    from android_settings import result_list
     from regression_report import evidence_index, save_case_log_windows
 finally:
     sys.path.pop(0)
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_settings_search_scrolls_the_results_and_ignores_background_rows(self):
+        def screen(result):
+            return ElementTree.fromstring(f'''<hierarchy>
+                <node resource-id="app:id/search_query" bounds="[0,0][100,10]"/>
+                <node resource-id="app:id/recycler_view" bounds="[0,10][100,200]">
+                  <node resource-id="android:id/title" text="Target" bounds="[0,12][100,30]"/>
+                </node>
+                <node resource-id="app:id/recycler_view" bounds="[0,10][100,200]" scrollable="true">
+                  <node resource-id="android:id/title" text="{result}" bounds="[0,12][100,30]"/>
+                </node></hierarchy>''')
+
+        with tempfile.TemporaryDirectory() as tmp:
+            device = Android(SimpleNamespace(dir=Path(tmp)), "SEARCH-002")
+            first, second = screen("Other"), screen("Target")
+            with patch.object(device, "tree", side_effect=[first, second]), patch.object(device, "swipe") as swipe:
+                self.assertEqual(result_list(device, "Target"), [list(second[-1])[0]])
+                swipe.assert_called_once_with(first[-1], down=True)
+
     def test_adapter_marks_repeated_steps_once_in_plan_order(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = SimpleNamespace(dir=Path(tmp), marker=Mock())
