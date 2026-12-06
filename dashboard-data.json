@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T16:49:41Z",
+  "generated_at": "2026-12-06T16:58:17Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-06T16:49:27Z",
+      "updated_at": "2026-12-06T16:57:54Z",
       "merged_at": null,
-      "head_sha": "410e5f424d9779ff07354f6a265dee3315f773d2",
-      "merge_commit_sha": "350f415c73f11a8e47de7dfa9b47e5136d6fdcd8",
+      "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
+      "merge_commit_sha": "ca48c03dd8297613be9cf50fa8d242ff663337f9",
       "author": "Loopfade",
-      "additions": 2650,
-      "deletions": 106,
+      "additions": 2652,
+      "deletions": 107,
       "changed_files": 20,
-      "commits": 4,
+      "commits": 5,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "410e5f424d9779ff07354f6a265dee3315f773d2",
+        "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...410e5f424d9779ff07354f6a265dee3315f773d2",
-        "commits": 11,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362",
+        "commits": 12,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 60,
-        "additions": 8160,
+        "additions": 8161,
         "deletions": 48,
         "files": [
           {
@@ -115099,7 +115099,7 @@
             "filename": "tests/test_visual_evidence.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 51,
+            "additions": 50,
             "deletions": 0
           },
           {
@@ -115169,7 +115169,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 347,
+            "additions": 349,
             "deletions": 0
           },
           {
@@ -125348,12 +125348,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...410e5f424d9779ff07354f6a265dee3315f773d2": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "410e5f424d9779ff07354f6a265dee3315f773d2",
+      "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...410e5f424d9779ff07354f6a265dee3315f773d2",
-      "commits": 11,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362",
+      "commits": 12,
       "commit_shas": [
         "410e5f424d9779ff07354f6a265dee3315f773d2",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -125361,6 +125361,7 @@
         "5f06078eec9422e2abb3d2f0e0444ed98e54e8c3",
         "711d019cda45b2109257aabdd268010536bd4924",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
+        "afa78933079b4b041b940f78af60ab0ce2bc1362",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "c61d6de18f2c772f57d3f3815bcb5ca3c9a8bc8d",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
@@ -125370,7 +125371,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 60,
-      "additions": 8160,
+      "additions": 8161,
       "deletions": 48,
       "files": [
         {
@@ -125601,7 +125602,7 @@
           "filename": "tests/test_visual_evidence.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 51,
+          "additions": 50,
           "deletions": 0
         },
         {
@@ -125671,7 +125672,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 347,
+          "additions": 349,
           "deletions": 0
         },
         {
