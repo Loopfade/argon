@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:06:49Z",
+  "generated_at": "2026-12-06T09:14:26Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:06:13Z",
+      "updated_at": "2026-12-06T09:13:53Z",
       "merged_at": null,
-      "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
-      "merge_commit_sha": "473b03e3f88762e269de557852a660d700acabc5",
+      "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
+      "merge_commit_sha": "fc12ca5510502d7854dfd0675b8ac0fed4b050a3",
       "author": "Loopfade",
-      "additions": 4305,
+      "additions": 4625,
       "deletions": 48,
-      "changed_files": 42,
-      "commits": 27,
+      "changed_files": 44,
+      "commits": 28,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
+        "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c",
-        "commits": 27,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa",
+        "commits": 28,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 42,
-        "additions": 4305,
+        "changed_files": 44,
+        "additions": 4625,
         "deletions": 48,
         "files": [
           {
@@ -114924,7 +114924,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 109,
+            "additions": 114,
             "deletions": 0
           },
           {
@@ -115008,7 +115008,7 @@
             "filename": "tests/dashboard/ui-check.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 106,
+            "additions": 108,
             "deletions": 0
           },
           {
@@ -115029,7 +115029,7 @@
             "filename": "tests/homepage/ui-check.mjs",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 3,
             "deletions": 1
           },
           {
@@ -115092,7 +115092,7 @@
             "filename": "tests/visual/DIAGNOSTICS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 66,
+            "additions": 90,
             "deletions": 0
           },
           {
@@ -115106,7 +115106,7 @@
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 92,
+            "additions": 98,
             "deletions": 0
           },
           {
@@ -115114,6 +115114,20 @@
             "previous_filename": null,
             "status": "added",
             "additions": 94,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_evidence.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 133,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/browser-evidence.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 70,
             "deletions": 0
           },
           {
@@ -115127,35 +115141,35 @@
             "filename": "tests/visual/dashboard.html",
             "previous_filename": null,
             "status": "added",
-            "additions": 160,
+            "additions": 172,
             "deletions": 0
           },
           {
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 266,
+            "additions": 268,
             "deletions": 0
           },
           {
             "filename": "tests/visual/publish_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 262,
+            "additions": 274,
             "deletions": 0
           },
           {
             "filename": "tests/visual/regression_report.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 153,
+            "additions": 177,
             "deletions": 0
           },
           {
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 238,
+            "additions": 266,
             "deletions": 0
           },
           {
@@ -124824,12 +124838,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
+      "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d3ccb2cb38b272bcbcb9831c50db1852363f020c",
-      "commits": 27,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa",
+      "commits": 28,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
@@ -124838,6 +124852,7 @@
         "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
         "22edc238e6f8f3a73f83775f703c1cd4c2b15309",
         "547f0e3b16e45fd982062b78509bd7233b6c7e85",
+        "5748613bce03675d139c3b604eea844020cff4aa",
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "62dbde1f410127c7233f45605beca055b2100b77",
         "6704c65788481ee66106dc6733a5abe0694523f1",
@@ -124861,8 +124876,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 42,
-      "additions": 4305,
+      "changed_files": 44,
+      "additions": 4625,
       "deletions": 48,
       "files": [
         {
@@ -124918,7 +124933,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 109,
+          "additions": 114,
           "deletions": 0
         },
         {
@@ -125002,7 +125017,7 @@
           "filename": "tests/dashboard/ui-check.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 106,
+          "additions": 108,
           "deletions": 0
         },
         {
@@ -125023,7 +125038,7 @@
           "filename": "tests/homepage/ui-check.mjs",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
+          "additions": 3,
           "deletions": 1
         },
         {
@@ -125086,7 +125101,7 @@
           "filename": "tests/visual/DIAGNOSTICS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 66,
+          "additions": 90,
           "deletions": 0
         },
         {
@@ -125100,7 +125115,7 @@
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 92,
+          "additions": 98,
           "deletions": 0
         },
         {
@@ -125108,6 +125123,20 @@
           "previous_filename": null,
           "status": "added",
           "additions": 94,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_evidence.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 133,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/browser-evidence.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 70,
           "deletions": 0
         },
         {
@@ -125121,35 +125150,35 @@
           "filename": "tests/visual/dashboard.html",
           "previous_filename": null,
           "status": "added",
-          "additions": 160,
+          "additions": 172,
           "deletions": 0
         },
         {
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 266,
+          "additions": 268,
           "deletions": 0
         },
         {
           "filename": "tests/visual/publish_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 262,
+          "additions": 274,
           "deletions": 0
         },
         {
           "filename": "tests/visual/regression_report.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 153,
+          "additions": 177,
           "deletions": 0
         },
         {
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 238,
+          "additions": 266,
           "deletions": 0
         },
         {
