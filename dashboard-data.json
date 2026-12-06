@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T07:25:42Z",
+  "generated_at": "2026-12-06T07:39:15Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T07:25:23Z",
+      "updated_at": "2026-12-06T07:38:54Z",
       "merged_at": null,
-      "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
-      "merge_commit_sha": "7b9011f765f30d9f1622295b877fa3a7a586b799",
+      "head_sha": "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
+      "merge_commit_sha": "e7d5d1d0e409c255516eaeaaa94de869f7deb8eb",
       "author": "Loopfade",
-      "additions": 893,
+      "additions": 917,
       "deletions": 39,
       "changed_files": 25,
-      "commits": 6,
+      "commits": 7,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
+        "head_sha": "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded",
-        "commits": 6,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1bfdfafd01fb8e8223e1ce8f569382ae04931233",
+        "commits": 7,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 25,
-        "additions": 893,
+        "additions": 917,
         "deletions": 39,
         "files": [
           {
@@ -114910,7 +114910,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 17,
+            "additions": 41,
             "deletions": 0
           },
           {
@@ -124705,13 +124705,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...1bfdfafd01fb8e8223e1ce8f569382ae04931233": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "bbec77f25b749903a14ef753b33707730f49bded",
+      "head_sha": "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bbec77f25b749903a14ef753b33707730f49bded",
-      "commits": 6,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1bfdfafd01fb8e8223e1ce8f569382ae04931233",
+      "commits": 7,
       "commit_shas": [
+        "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
         "a31c3826486c8e843ae942c5bef8b76265d18eb7",
@@ -124722,7 +124723,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 25,
-      "additions": 893,
+      "additions": 917,
       "deletions": 39,
       "files": [
         {
@@ -124764,7 +124765,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 17,
+          "additions": 41,
           "deletions": 0
         },
         {
