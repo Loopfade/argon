@@ -8,10 +8,20 @@ appId: ${ARGON_APP_ID}
     id: '.*:id/menu_button'
 - scrollUntilVisible:
     element:
-      text: '(?i)^(add to home screen|install app)$'
+      text: '(?i)^(add to home screen|install app|install and create shortcut|save and share)$'
     direction: DOWN
+- runFlow:
+    when:
+      visible: '(?i)^save and share$'
+      notVisible: '(?i)^(add to home screen|install app|install and create shortcut)$'
+    commands:
+      - tapOn: '(?i)^save and share$'
+      - scrollUntilVisible:
+          element:
+            text: '(?i)^(add to home screen|install app|install and create shortcut)$'
+          direction: DOWN
 - tapOn:
-    text: '(?i)^(add to home screen|install app)$'
+    text: '(?i)^(add to home screen|install app|install and create shortcut)$'
 - extendedWaitUntil:
     visible: 'Install'
     timeout: 30000
