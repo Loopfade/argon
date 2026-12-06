@@ -14,6 +14,19 @@ on:
       - .github/ci/validation-scope.py
       - .github/workflows/validate.yml
   workflow_dispatch:
+    inputs:
+      full_regression:
+        description: Запустить все проверки для выбранной ветки
+        type: boolean
+        default: false
+      baseline_run_id:
+        description: ID прежней сборки Argon Test для проверки на эмуляторе
+        type: string
+        required: false
+      candidate_run_id:
+        description: ID новой сборки Argon Test для проверки на эмуляторе
+        type: string
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -50,7 +63,9 @@ jobs:
           done
   validate:
     name: Проверить исходники, патчи и поведение Argon
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action != 'closed')
+      || (github.event_name == 'workflow_dispatch' && inputs.full_regression)
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -66,6 +81,7 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
         run: python3 .github/ci/validation-scope.py
       - name: Подтвердить проверку изменений документации
         if: steps.changes.outputs.full != 'true'
@@ -87,29 +103,45 @@ jobs:
           bash -n build.sh
           bash -n build-arm64.sh
           bash -n scripts/prepare_chromium.sh
-          for script in .github/ci/*.sh; do bash -n "$script"; done
+          for script in .github/ci/*.sh tests/android/*.sh; do bash -n "$script"; done
       - name: Настроить Node.js
-        if: steps.changes.outputs.domain == 'true'
+        if: steps.changes.outputs.domain == 'true' || steps.changes.outputs.dashboard == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Проверить настройки домашней страницы и обмен сохранёнными данными
         if: steps.changes.outputs.domain == 'true'
         run: node --test tests/homepage/*.test.mjs
+      - name: Установить Chromium для проверок интерфейса
+        if: steps.changes.outputs.domain == 'true' || steps.changes.outputs.dashboard == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/argon-browser-ui" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/argon-browser-ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          printf 'ARGON_PLAYWRIGHT_MODULE=%s/argon-browser-ui/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Проверить взаимодействия с домашней страницей в Chromium
         if: steps.changes.outputs.domain == 'true'
         env:
           ARGON_UI_ARTIFACTS: ${{ runner.temp }}/argon-homepage-screenshots
-        run: |
-          npm install --prefix "$RUNNER_TEMP/argon-homepage-ui" --no-save --ignore-scripts playwright@1.56.1
-          "$RUNNER_TEMP/argon-homepage-ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
-          ARGON_PLAYWRIGHT_MODULE="$RUNNER_TEMP/argon-homepage-ui/node_modules/playwright/index.mjs" node tests/homepage/ui-check.mjs
+        run: node tests/homepage/ui-check.mjs
       - name: Загрузить снимки домашней страницы
         if: always() && steps.changes.outputs.domain == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: homepage-ui-${{ github.sha }}
           path: ${{ runner.temp }}/argon-homepage-screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Проверить список PR в Chromium
+        if: steps.changes.outputs.dashboard == 'true'
+        env:
+          ARGON_DASHBOARD_ARTIFACTS: ${{ runner.temp }}/argon-dashboard-ui
+        run: node tests/dashboard/ui-check.mjs
+      - name: Загрузить снимки и журнал дашборда
+        if: always() && steps.changes.outputs.dashboard == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dashboard-ui-${{ github.sha }}
+          path: ${{ runner.temp }}/argon-dashboard-ui/
           if-no-files-found: ignore
           retention-days: 7
       - name: Проверить патч домашней страницы на закреплённом Chromium
@@ -139,7 +171,10 @@ jobs:
           ctest --test-dir .build/policy-tests --output-on-failure
   domain-policy:
     name: Проверить графы Android и доменную политику
-    if: (github.event_name == 'pull_request' && github.event.action != 'closed') || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
+    if: >-
+      (github.event_name == 'pull_request' && github.event.action != 'closed')
+      || (github.event_name == 'workflow_dispatch' && inputs.full_regression)
+      || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
     permissions:
       actions: write
       contents: read
@@ -157,6 +192,7 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
         run: python3 .github/ci/validation-scope.py
       - name: Подтвердить отсутствие изменений компилируемых исходников
         if: steps.changes.outputs.domain != 'true'
@@ -173,21 +209,22 @@ jobs:
           key: ${{ steps.changes.outputs.cache-prefix }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ steps.changes.outputs.cache-prefix }}-
-          lookup-only: ${{ github.event_name != 'pull_request' }}
+          lookup-only: ${{ github.event_name != 'pull_request' && !inputs.full_regression }}
       - name: Выбрать проверку PR или заполнение отсутствующего кеша main
         id: cache_plan
         if: steps.changes.outputs.domain == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
+          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
           MATCHED_CACHE_KEY: ${{ steps.compiler_cache.outputs.cache-matched-key }}
           CACHE_PREFIX: ${{ steps.changes.outputs.cache-prefix }}
         run: |
           write=false
-          if [[ "$GITHUB_REF" == refs/heads/main && ( "$EVENT_NAME" == push || "$EVENT_NAME" == workflow_dispatch ) ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/main && "$ARGON_FULL_REGRESSION" != true && ( "$EVENT_NAME" == push || "$EVENT_NAME" == workflow_dispatch ) ]]; then
             write=true
           fi
           echo "write=$write" >> "$GITHUB_OUTPUT"
-          if [[ "$EVENT_NAME" == pull_request || "$MATCHED_CACHE_KEY" != "$CACHE_PREFIX-"* ]]; then
+          if [[ "$EVENT_NAME" == pull_request || "$ARGON_FULL_REGRESSION" == true || "$MATCHED_CACHE_KEY" != "$CACHE_PREFIX-"* ]]; then
             echo 'compile=true' >> "$GITHUB_OUTPUT"
           else
             echo 'compile=false' >> "$GITHUB_OUTPUT"
@@ -276,4 +313,17 @@ jobs:
           CCACHE_CACHE_PREFIX: ${{ steps.changes.outputs.cache-prefix }}
           CURRENT_CACHE_KEY: ${{ steps.save_cache.outcome == 'success' && steps.compiler_cache.outputs.cache-primary-key || steps.compiler_cache.outputs.cache-matched-key }}
         run: python3 .github/ci/prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"
+  apk-regression:
+    name: Проверить APK на эмуляторе
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.full_regression
+      && (inputs.baseline_run_id != '' || inputs.candidate_run_id != '')
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/test-apk-upgrade.yml
+    with:
+      baseline_run_id: ${{ inputs.baseline_run_id }}
+      candidate_run_id: ${{ inputs.candidate_run_id }}
+      candidate_source_sha: ${{ github.sha }}
 

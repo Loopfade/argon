@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Argon — визуальные проверки</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fa;--surface:#fff;--text:#182132;--muted:#5e6b7b;--line:#dce2eb;--accent:#245bb8;--pass:#197344;--fail:#b32636;--wait:#8a5900}
+@media(prefers-color-scheme:dark){:root{--bg:#10151e;--surface:#19212d;--text:#e9eef6;--muted:#a9b5c5;--line:#354153;--accent:#8cbaff;--pass:#7bd8a4;--fail:#ff9da7;--wait:#e8bc78}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:var(--surface)}header>div,main{max-width:1160px;margin:auto;padding:16px 22px}
+header>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+a{color:var(--accent);overflow-wrap:anywhere}button,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}button{cursor:pointer}h1{font-size:clamp(24px,4vw,36px);margin:8px 0}h2{font-size:19px;margin:12px 0}h3{font-size:16px;margin:8px 0}
+p{margin:8px 0}.muted,small{color:var(--muted)}.panel,details.stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600}select{width:100%;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin:14px 0}.metric{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.metric strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.pass{color:var(--pass)}.fail{color:var(--fail)}.wait{color:var(--wait)}.unknown{color:var(--muted)}
+summary{cursor:pointer;overflow-wrap:anywhere}summary.stage-head{font-weight:700;font-size:17px}
+details.case{border-top:1px solid var(--line);padding:11px 0}details.case:first-of-type{margin-top:12px}
+.case summary{font-weight:600}.case section{padding:10px 0}ol{padding-left:24px}li{margin:7px 0;overflow-wrap:anywhere}
+code{overflow-wrap:anywhere;font-size:12px}dt{font-weight:600}dd{margin:0 0 8px;overflow-wrap:anywhere}
+.identity{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:6px 20px}
+footer{padding:16px 0;color:var(--muted)}.notice{border-left:3px solid var(--wait);padding:8px 12px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><strong>ARGON · Проверки</strong><nav><a href="index.html">← Сборки и релизы</a> · <button id="refresh" type="button">Обновить</button></nav></div></header>
+<main>
+<h1>Визуальные проверки</h1>
+<p class="muted">Покрытие сценариев по конкретной сборке и отдельному прогону. Проверки индикативны для слияния.</p>
+<p id="loading" role="status">Загрузка данных…</p>
+<section class="panel" id="selection" hidden>
+<div class="controls"><label>Сборка / исходники<select id="build"></select></label><label>Отчёт / инструмент<select id="report"></select></label></div>
+<div id="identity"></div><label>Сравнить с отчётом другой сборки<select id="compare"><option value="">Не сравнивать</option></select></label><p id="notice" class="notice" hidden></p>
+<div id="metrics" class="metrics" aria-live="polite"></div>
+<div class="controls"><label>Статус<select id="status"><option value="all">Все</option><option value="PASS">Пройдено</option><option value="FAIL">Не пройдено</option><option value="NOT_RUN">Не выполнено</option><option value="NOT_SELECTED">Не выбрано</option><option value="NO_REPORT">Нет отчёта</option><option value="OTHER_TARGET">Другая платформа</option></select></label><label>Логи<select id="diagnostic"><option value="all">Все</option><option value="CLEAN">Чисто</option><option value="WARNING">Предупреждения</option><option value="ERROR">Ошибки</option><option value="NOT_ANALYZED">Не анализировалось</option><option value="NO_DATA">Нет логов</option><option value="LEGACY">Старый отчёт</option><option value="NO_REPORT">Нет результата</option></select></label><label>Приоритет<select id="priority"><option value="all">Все</option><option>P0</option><option>P1</option><option>P2</option></select></label></div>
+</section>
+<div id="errors"></div><div id="analysis-index"></div><section id="stages" aria-label="Этапы проверок"></section>
+<footer>Результаты разных сборок, архитектур и инструментов не объединяются. SHA-256 APK — значение, записанное исполнителем в отчёте.</footer>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const labels={PASS:"Пройдено",FAIL:"Не пройдено",NOT_RUN:"Не выполнено",NOT_SELECTED:"Не выбрано",NO_REPORT:"Нет отчёта",OTHER_TARGET:"Другая платформа"};
+const styles={PASS:"pass",FAIL:"fail",NOT_RUN:"wait",NOT_SELECTED:"unknown",NO_REPORT:"unknown",OTHER_TARGET:"unknown"};
+const toolNames={"android-mcp":"Android MCP","browser-mcp":"Browser MCP",maestro:"Maestro",playwright:"Playwright",host:"Host"};
+const repo="https://github.com/Loopfade/argon";
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
+function link(text,url){const a=el("a",text);a.href=url;a.rel="noopener noreferrer";return a}
+function option(parent,value,text){const o=el("option",text);o.value=value;parent.append(o)}
+function line(parent,label,value,url){const box=el("div");box.append(el("dt",label));const dd=el("dd");dd.append(url?link(value,url):el("span",value));box.append(dd);parent.append(box)}
+function key(run,attempt,sha){return [run||"source",attempt||0,sha||"unknown"].join(":")}
+function reportKey(r){return key(r.build_run_id,r.build_attempt,r.source_sha)}
+function buildKey(b){return key(b.run_id,b.attempt,b.source_sha)}
+function statusLabel(s){return el("span",labels[s]||s,styles[s]||"unknown")}
+let model,groups=new Map();
+function prepare(data){
+  model=data;groups=new Map();
+  for(const b of data.builds){groups.set(buildKey(b),{build:b,reports:[]})}
+  for(const r of data.reports){const k=reportKey(r);if(!groups.has(k))groups.set(k,{build:null,reports:[]});groups.get(k).reports.push(r)}
+  if(!groups.size)groups.set("catalog",{build:null,reports:[]});
+  const select=$("build");select.replaceChildren();
+  for(const [k,g] of groups){
+    const b=g.build,r=g.reports[0];
+    const label=b?((b.kind==="test"?"Test":b.kind==="release"?"Релиз":"Сборка")+" №"+(b.run_number||b.run_id)+" · запуск "+b.run_id+" / попытка "+b.attempt+" · "+(b.source_sha?b.source_sha.slice(0,8):"SHA не установлен"))
+      :r?((r.build_run_id?"Исторический запуск "+r.build_run_id+" / "+r.build_attempt:"Проверка исходников")+" · "+r.source_sha.slice(0,8)):"Каталог — без сборки";
+    option(select,k,label+" · отчётов "+g.reports.length)
+  }
+  const q=new URLSearchParams(location.search);
+  const preferred=[...groups].find(([k,g])=>String(g.build?.run_id||g.reports[0]?.build_run_id||"")===q.get("run"));
+  if(preferred)select.value=preferred[0];
+  const errors=$("errors");errors.replaceChildren();
+  if(data.errors.length){const p=el("details",undefined,"panel");p.append(el("summary","Отклонённые отчёты: "+data.errors.length,"fail"));for(const e of data.errors)p.append(el("p",e.file+": "+e.reason));errors.append(p)}
+  const analysis=$("analysis-index");analysis.replaceChildren();
+  if((data.analysis_index||[]).length){
+    const details=el("details",undefined,"panel");details.append(el("summary","Сводки для чата — последние 20 прогонов"));
+    for(const s of data.analysis_index.slice(0,20)){
+      const p=el("p");p.append(link("PR #"+s.pr_number+" · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"),document.createTextNode(" · APK run "+s.build_run_id+" · "+s.source_sha.slice(0,8)));details.append(p);
+    }
+    analysis.append(details);
+  }
+  $("selection").hidden=false;$("loading").hidden=true;chooseBuild()
+}
+function chooseBuild(){
+  const g=groups.get($("build").value);const s=$("report");s.replaceChildren();
+  option(s,"","Текущий каталог · без результата");
+  for(const r of g.reports)option(s,r.report_id,r.created_at+" · "+toolNames[r.tool]+" · "+(r.apk_arch||r.target)+" · "+r.profile);
+  if(g.reports.length)s.value=g.reports[0].report_id;
+  $("compare").replaceChildren();option($("compare"),"","Не сравнивать");
+  for(const old of model.reports)option($("compare"),old.report_id,old.report_id+" · "+old.source_sha.slice(0,8)+" · "+toolNames[old.tool]);
+  render()
+}
+function appendObservations(parent,title,definitions,observations){
+  parent.append(el("h3",title));const list=el("ol");
+  definitions.forEach((value,i)=>{
+    const li=el("li",value);const row=observations?.find(x=>x.number===i+1);
+    if(row){const fact=el("div",undefined,"muted");fact.append(statusLabel(row.status),document.createTextNode(" · "+row.actual));li.append(fact);
+      for(const [j,url] of (row.artifacts||[]).entries()){if(/^https:\/\//i.test(url)){li.append(el("span"," "),link("Артефакт "+(j+1),url))}}}
+    list.append(li)
+  });parent.append(list)
+}
+const diagLabels={CLEAN:"Чисто",WARNING:"Предупреждения",ERROR:"Ошибки",NOT_ANALYZED:"Не анализировалось",NO_DATA:"Нет логов",LEGACY:"Старый отчёт — без анализа",NO_REPORT:"Нет результата"};
+const diagStyles={CLEAN:"pass",WARNING:"wait",ERROR:"fail"};
+function diagnosticState(r,result){return !result?"NO_REPORT":r.schema_version===1?"LEGACY":result.diagnostics?.status||"NOT_ANALYZED"}
+function diagnosticLabel(state){return el("span",diagLabels[state]||state,diagStyles[state]||"unknown")}
+function diagnostics(parent,d,state,title){
+  const block=el("section"), h=el("h3",title+" · ");h.append(diagnosticLabel(state));block.append(h);
+  if(d){block.append(el("p",d.summary),el("p","Покрытие: "+d.coverage+" · Аналитик: "+(d.reviewer||"—")+(d.reviewed_at?" · "+d.reviewed_at:""),"muted"));
+    if(d.window)block.append(el("p",d.window.source+" · строки "+d.window.start_line+"–"+d.window.end_line+" · "+d.window.started_at+" — "+d.window.ended_at,"muted"));
+    for(const [i,url] of d.artifacts.entries())block.append(link("Лог "+(i+1),url),el("span"," "));
+    for(const f of d.findings){const p=el("p",f.classification+" · "+f.severity+" · "+f.category+" · "+f.summary);p.append(el("span"," — "+f.rationale+" · "+f.source+" · строки "+f.line_start+"–"+f.line_end+(f.step?" · шаг "+f.step:"")+" "),link("Доказательство",f.artifact));block.append(p)}
+  }else block.append(el("p","Диагностические данные отсутствуют.","muted"));
+  parent.append(block)
+}
+function evidence(parent,e){
+  if(!e)return;
+  const block=el("section");block.append(el("h3","Материалы кейса"));
+  if(!e.files.length)block.append(el("p","Файлы для этого кейса не получены.","muted"));
+  else{
+    block.append(el("p","Архив Actions: "+e.artifact_name),link("Открыть запуск и скачать артефакты",e.run_url));
+    const list=el("ul");for(const f of e.files)list.append(el("li",f.kind+" · "+f.path+" · "+Math.ceil(f.bytes/1024)+" КБ"));block.append(list);
+    if(e.truncated)block.append(el("p","Список сокращён; полный архив в Actions.","muted"));
+    block.append(el("p","Наличие файла не гарантирует полноту записи; см. capture.json.","muted"))
+  }
+  parent.append(block)
+}
+function compareReports(parent,current,previous){
+  if(!current||!previous||current.report_id===previous.report_id)return;
+  const panel=el("section",undefined,"panel");panel.append(el("h2","Сравнение отчётов"),el("p",previous.report_id+" → "+current.report_id,"muted"));
+  const incompatible=current.target!==previous.target||current.tool!==previous.tool||current.apk_arch!==previous.apk_arch||current.environment!==previous.environment;
+  if(incompatible){panel.append(el("p","Несопоставимые инструмент, платформа, архитектура или окружение; автоматический вывод о регрессии не сделан.","wait"));parent.append(panel);return}
+  const oldCases=new Map(previous.catalog.cases.map(c=>[c.id,c])),oldResults=new Map(previous.results.map(x=>[x.case_id,x]));
+  const currentCases=new Map(current.catalog.cases.map(c=>[c.id,c]));
+  const totals={regression:0,fixed:0,same:0,incomplete:0,changed:0};
+  const rows=el("ul");
+  for(const now of current.results){
+    const was=oldResults.get(now.case_id),def=currentCases.get(now.case_id),oldDef=oldCases.get(now.case_id);
+    let kind,description;
+    if(!was||!oldDef){kind="incomplete";description="Нет прежнего наблюдения"}
+    else if(JSON.stringify(def)!==JSON.stringify(oldDef)){kind="changed";description="Изменилось определение кейса"}
+    else if(was.status==="NOT_RUN"||now.status==="NOT_RUN"){kind="incomplete";description="Неполное покрытие"}
+    else if(was.status==="PASS"&&now.status==="FAIL"){kind="regression";description="Кандидат в регрессию"}
+    else if(was.status==="FAIL"&&now.status==="PASS"){kind="fixed";description="Кандидат в исправление"}
+    else {kind="same";description="Без изменения статуса"}
+    totals[kind]++;
+    if(kind!=="same")rows.append(el("li",now.case_id+" · "+(was?.status||"—")+" → "+now.status+" · "+description,kind==="regression"?"fail":kind==="fixed"?"pass":"muted"));
+  }
+  panel.append(el("p","Кандидаты в регрессии: "+totals.regression+" · Кандидаты в исправления: "+totals.fixed+" · Без изменений: "+totals.same+" · Неполные: "+totals.incomplete+" · Изменённые кейсы: "+totals.changed),rows,el("p","Сравнение статусов — не доказательство причинности; подтвердить по артефактам, фактическим параметрам устройства и окружения.","muted"));parent.append(panel);
+}
+function render(){
+  const g=groups.get($("build").value), b=g.build, r=g.reports.find(x=>x.report_id===$("report").value);
+  const catalog=r?r.catalog:model.catalog, plan=r?r.plan:model.plan;
+  const byId=new Map(catalog.cases.map(c=>[c.id,c])),results=new Map((r?.results||[]).map(x=>[x.case_id,x]));
+  const status=c=>!r?"NO_REPORT":c.target!==r.target?"OTHER_TARGET":results.get(c.id)?.status||"NOT_SELECTED";
+  const diagnostic=c=>diagnosticState(r,results.get(c.id));
+  const scope=catalog.cases.filter(c=>!r||c.target===r.target);
+  const counts={PASS:0,FAIL:0,NOT_RUN:0,NOT_SELECTED:0,NO_REPORT:0,OTHER_TARGET:0};
+  for(const c of scope)counts[status(c)]++;
+  const identity=$("identity");identity.replaceChildren();const dl=el("dl",undefined,"identity");
+  const sha=r?.source_sha||b?.source_sha,run=r?.build_run_id||b?.run_id;
+  line(dl,"Исходники",sha||"Не подтверждены",sha?repo+"/commit/"+sha:undefined);
+  line(dl,"Actions / попытка",run?String(run)+" / "+(r?.build_attempt||b?.attempt):"Нет привязки к APK",run?repo+"/actions/runs/"+run:undefined);
+  line(dl,"PR",r?.pr_number||b?.pr_number?"#"+(r?.pr_number||b?.pr_number):"—",(r?.pr_number||b?.pr_number)?repo+"/pull/"+(r?.pr_number||b?.pr_number):undefined);
+  line(dl,"Статус сборки",b?(b.conclusion||b.status||"Неизвестен"):"Нет в текущем снимке");
+  if(r){line(dl,"Прогон",r.report_id+" · "+r.created_at);line(dl,"Инструмент / профиль",toolNames[r.tool]+" · "+r.profile);line(dl,"Окружение",r.environment);line(dl,"APK / SHA-256",r.apk_arch?r.apk_arch+" · "+r.apk_sha256:"Не проверка APK");if(r.baseline_source_sha)line(dl,"Baseline",r.baseline_source_sha,repo+"/commit/"+r.baseline_source_sha)}
+  if(r?.catalog_sha)line(dl,"Версия каталога",r.catalog_sha,repo+"/commit/"+r.catalog_sha);
+  if(r?.apk_artifact_id)line(dl,"Артефакт APK",String(r.apk_artifact_id),repo+"/actions/runs/"+r.build_run_id+"/artifacts/"+r.apk_artifact_id);
+  identity.append(dl);
+  const summaries=(model.analysis_index||[]).filter(s=>s.build_run_id===run&&s.source_sha===sha&&s.build_attempt===(r?.build_attempt||b?.attempt));
+  for(const s of summaries.slice(0,5)){
+    const p=el("p");p.append(link("Сводка для анализа в чате · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"));identity.append(p);
+  }
+  const notice=$("notice");notice.hidden=false;
+  notice.textContent=!r?"Нет выбранного отчёта. Показан актуальный каталог, а не результаты этой сборки."
+    :!b?"Исторический или отдельный отчёт: соответствие запуску не подтверждено текущим снимком сборок."
+    :r.tool!=="android-mcp"&&r.tool!=="browser-mcp"?"Отчёт другого инструмента; не является прохождением MCP."
+    :"Показаны только результаты выбранного прогона и его снимок каталога. SHA-256 записан исполнителем.";
+  const metrics=$("metrics");metrics.replaceChildren();
+  for(const [label,n,cls] of [["Кейсов в области",scope.length,""],["Пройдено",counts.PASS,"pass"],["Не пройдено",counts.FAIL,"fail"],["Не выполнено",counts.NOT_RUN,"wait"],["Не выбрано / нет отчёта",counts.NOT_SELECTED+counts.NO_REPORT,"unknown"]]){
+    const card=el("div",undefined,"metric");card.append(el("strong",String(n),cls),el("small",label));metrics.append(card)
+  }
+  const root=$("stages");root.replaceChildren();let visible=0;
+  compareReports(root,r,model.reports.find(x=>x.report_id===$("compare").value));
+  if(r){const panel=el("section",undefined,"panel"), totals={};for(const item of r.results){const s=diagnosticState(r,item);totals[s]=(totals[s]||0)+1}
+    panel.append(el("h2","Диагностика кейсов"),el("p",Object.entries(totals).map(([s,n])=>diagLabels[s]+": "+n).join(" · ")));
+    diagnostics(panel,r.diagnostics,diagnosticState(r,r),"События вне кейсов и полнота сбора");root.append(panel)}
+  for(const stage of plan.stages){
+    const all=stage.case_ids.map(id=>byId.get(id)).filter(Boolean);
+    const shown=all.filter(c=>($("status").value==="all"||status(c)===$("status").value)&&($("priority").value==="all"||c.priority===$("priority").value)&&($("diagnostic").value==="all"||diagnostic(c)===$("diagnostic").value));
+    if(!shown.length&&all.length)continue;if(!all.length&&($("status").value!=="all"||$("priority").value!=="all"||$("diagnostic").value!=="all"))continue;
+    const d=el("details",undefined,"stage");const passed=all.filter(c=>status(c)==="PASS").length;
+    d.append(el("summary",stage.id+" · "+stage.title+(all.length?" · "+passed+"/"+all.length+" пройдено":" · процедура"),"stage-head"));d.open=all.length>0;
+    for(const c of shown){visible++;const s=status(c),result=results.get(c.id),detail=el("details",undefined,"case"),summary=el("summary");
+      summary.append(document.createTextNode(c.id+" · "+c.priority+" · "+c.title+" — "),statusLabel(s),document.createTextNode(" · Логи: "),diagnosticLabel(diagnostic(c)));detail.append(summary);
+      const body=el("section");body.append(el("p","Предусловия: "+c.preconditions));
+      if(result)body.append(el("p","Итог: "+result.actual,styles[s]));
+      if(result?.failure_reason)body.append(el("p","Причина: "+result.failure_reason.category+" · "+(result.failure_reason.reviewed?"разобрано":"предварительно")+" · "+result.failure_reason.summary));
+      appendObservations(body,"Шаги",c.steps,result?.steps);appendObservations(body,"Ожидаемые результаты",c.expected,result?.expectations);diagnostics(body,result?.diagnostics,diagnostic(c),"Диагностика");evidence(body,result?.evidence);detail.append(body);d.append(detail)
+    }
+    const p=el("details");p.append(el("summary","Порядок этапа и контрольная точка"));
+    appendObservations(p,"Порядок",stage.steps||[],null);p.append(el("p",stage.checkpoint||""));d.append(p);root.append(d)
+  }
+  if(!visible)root.append(el("p","Нет кейсов по выбранным фильтрам.","muted"))
+}
+async function load(){ $("loading").hidden=false;$("loading").textContent="Загрузка данных…";try{
+  const response=await fetch("visual-tests-data.json?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw Error("HTTP "+response.status);const data=await response.json();if(data.schema_version!==1)throw Error("Неизвестный формат");prepare(data)
+}catch(e){$("selection").hidden=true;$("stages").replaceChildren();$("errors").replaceChildren();$("loading").textContent="Не удалось загрузить результаты: "+e.message}}
+$("build").addEventListener("change",chooseBuild);$("report").addEventListener("change",render);$("status").addEventListener("change",render);$("priority").addEventListener("change",render);$("diagnostic").addEventListener("change",render);$("compare").addEventListener("change",render);$("refresh").addEventListener("click",load);load();
+</script>
+</body></html>

@@ -1,0 +1,20 @@
+appId: ${ARGON_APP_ID}
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    text: 'Accept & continue'
+    optional: true
+- tapOn:
+    text: '^(Use|Continue) without an account$'
+    optional: true
+- tapOn:
+    text: 'No thanks'
+    optional: true
+- tapOn:
+    text: 'Got it'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: '.*:id/menu_button'
+    timeout: 30000

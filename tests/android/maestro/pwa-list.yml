@@ -1,0 +1,35 @@
+appId: ${ARGON_APP_ID}
+---
+- launchApp:
+    clearState: false
+- runFlow: open-pwa-settings.yml
+- runFlow:
+    label: Выйти из списка и открыть его повторно
+    when:
+      true: ${REOPEN_PWA_LIST == "true"}
+    commands:
+      - back
+      - scrollUntilVisible:
+          element: 'Web app settings'
+          direction: DOWN
+      - tapOn: 'Web app settings'
+- extendedWaitUntil:
+    visible: '(?i)^(the )?air ?horner$'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: '(?i)^(What PWA Can Do Today|PWA Today)$'
+    timeout: 30000
+- takeScreenshot:
+    path: pwa-list
+    cropOn:
+      id: '.*:id/recycler_view'
+- runFlow:
+    label: Сверить список с эталоном прежней сборки
+    when:
+      true: ${CHECK_REFERENCE == "true"}
+    commands:
+      - assertScreenshot:
+          path: pwa-reference.png
+          cropOn:
+            id: '.*:id/recycler_view'
+          thresholdPercentage: 99

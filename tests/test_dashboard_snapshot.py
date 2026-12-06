@@ -46,7 +46,7 @@ def monthly_fixture(now=None, repository="fixture/argon"):
         f"{root}/actions/runs/42/attempts/2/jobs?per_page=100": {"jobs": [dated_job(3, "arm64", "10:00:00", "13:00:00"), dated_job(2, "arm", "01:00:00", "02:00:00"), dated_job(4, "publish", "13:00:00", "13:02:00")]},
         f"{root}/actions/runs/42/artifacts?per_page=100": {"artifacts": []},
         f"{root}/pulls?state=closed&base=main&per_page=100": [],
-        f"{root}/pulls?state=open&base=main&per_page=100": [],
+        f"{root}/pulls?state=open&per_page=100": [],
         f"{root}/git/ref/heads/main": {"object": {"sha": "a" * 40}},
         f"{root}/commits?sha={'a' * 40}&per_page=100": [{"sha": "a" * 40}],
         f"{root}/compare/{'a' * 40}...{'a' * 40}?per_page=100": {"status": "identical", "total_commits": 0, "commits": [], "files": []},
@@ -186,6 +186,22 @@ class DashboardSnapshotTests(unittest.TestCase):
         snapshot = self.snapshot(values)
         self.assertEqual(snapshot["releases"][0]["pr_count"], 1)
         self.assertEqual(snapshot["releases"][0]["total_pr_count"], 1)
+        self.assertEqual(snapshot["unreleased"]["pr_count"], 0)
+
+    def test_open_pull_requests_include_all_base_branches_and_pages(self):
+        values = monthly_fixture(self.now)
+        pulls = "repos/fixture/argon/pulls"
+        app_pr = {"number": 102, "title": "Browser fix", "state": "open", "draft": True,
+                  "base": {"ref": "main"}, "head": {"sha": "a" * 40}}
+        dashboard_pr = {"number": 101, "title": "Dashboard update", "state": "open", "draft": False,
+                        "base": {"ref": "dashboard"}, "head": {"sha": "a" * 40}}
+        values[f"{pulls}?state=open&per_page=100"] = {"__pages__": [[app_pr], [dashboard_pr]]}
+        values[f"{pulls}/102"] = app_pr
+        values[f"{pulls}/101"] = dashboard_pr
+
+        snapshot = self.snapshot(values)
+        self.assertEqual([pr["number"] for pr in snapshot["open_prs"]], [102, 101])
+        self.assertTrue(snapshot["open_prs"][0]["draft"])
         self.assertEqual(snapshot["unreleased"]["pr_count"], 0)
 
     def test_truncated_compare_never_claims_exact_file_or_pr_count(self):

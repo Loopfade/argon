@@ -1,0 +1,10 @@
+appId: ${ARGON_APP_ID}
+---
+- tapOn:
+    id: '.*:id/menu_button'
+- scrollUntilVisible:
+    element:
+      text: '(?i)^Desktop site$'
+    direction: DOWN
+- tapOn:
+    text: '(?i)^Desktop site$'
