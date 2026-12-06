@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
     from android_evidence import AndroidEvidence
     from regression_report import evidence_index, save_case_log_windows
+    from run_regression import check_empty_pwa_list
 finally:
     sys.path.pop(0)
 
@@ -36,3 +37,15 @@ class EvidenceTests(unittest.TestCase):
             (folder / "A/empty.png").touch()
             index = evidence_index(folder, "A", "https://github.com/x/y/actions/runs/1", "1")
             self.assertEqual([x["path"] for x in index["files"]], ["android/A/case-log.txt"])
+
+    def test_pwa_empty_check_uses_installed_list_in_split_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / "pwa-settings.xml"
+            settings = '<node resource-id="com.test:id/recycler_view" scrollable="true"><node text="Appearance"/></node>'
+            installed = '<node resource-id="com.test:id/recycler_view" scrollable="false">'
+            header = '<node text="Installed web apps"/>'
+            empty = '<node><node text="No installed web apps"/></node>'
+            for extra, expected in (("", "PASS"), ("<node />", "FAIL")):
+                with self.subTest(extra=extra):
+                    tree.write_text(f"<hierarchy>{settings}{installed}{header}{empty}{extra}</node></hierarchy>")
+                    self.assertEqual(check_empty_pwa_list(tree)[0], expected)

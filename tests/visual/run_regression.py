@@ -34,13 +34,21 @@ def check_empty_pwa_list(path):
     except (OSError, ElementTree.ParseError):
         return "NOT_RUN", "Дерево интерфейса списка PWA недоступно."
 
-    lists = [node for node in hierarchy.iter("node")
-             if node.get("resource-id", "").endswith(":id/recycler_view")]
-    if len(lists) != 1 or lists[0].get("scrollable") != "false":
+    installed_lists = []
+    for view in hierarchy.iter("node"):
+        if not view.get("resource-id", "").endswith(":id/recycler_view"):
+            continue
+        rows = [{node.get("text", "") for node in row.iter("node")} for row in view]
+        headers = [i for i, labels in enumerate(rows) if "Installed web apps" in labels]
+        if headers:
+            installed_lists.append((view, rows, headers))
+    if len(installed_lists) != 1:
+        return "NOT_RUN", "В дереве интерфейса не удалось определить список установленных PWA."
+
+    view, rows, headers = installed_lists[0]
+    if view.get("scrollable") != "false":
         return "NOT_RUN", "Дерево интерфейса не подтверждает, что весь список PWA открыт."
 
-    rows = [{node.get("text", "") for node in row.iter("node")} for row in lists[0]]
-    headers = [i for i, labels in enumerate(rows) if "Installed web apps" in labels]
     if len(headers) == 1:
         installed_rows = rows[headers[0] + 1:]
         if len(installed_rows) == 1 and "No installed web apps" in installed_rows[0]:
@@ -70,6 +78,8 @@ class Run:
             "installed": self.installed, "cases": self.progress}, ensure_ascii=False, indent=2))
 
     def marker(self, case, event, step=None):
+        if event == "BEGIN":
+            print(f"Запущен кейс {case}", flush=True)
         msg = f"ARGON_VISUAL report={self.report_id} case={case} event={event}"
         if step is not None:
             msg += f" step={step}"
@@ -99,6 +109,7 @@ class Run:
         self.progress[case] = {"status": status, "actual": actual, "steps": list(steps),
                                "failed_expectation": failed_expectation}
         self.save()
+        print(f"{case} завершён со статусом {status}", flush=True)
 
     def flow(self, case, label, name, *args):
         path = self.dir / case / label
