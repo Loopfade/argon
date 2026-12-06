@@ -48,12 +48,14 @@ if (request.method === "list") {
     }
 
     let result;
-    if (request.method === "setFileInput") {
-      // DOM node IDs are scoped to one DevTools session.
-      const {root} = await command("DOM.getDocument");
-      const {nodeId} = await command("DOM.querySelector", {nodeId: root.nodeId, selector: request.params.selector});
-      if (!nodeId) throw new Error("File input is absent");
-      result = await command("DOM.setFileInputFiles", {nodeId, files: [request.params.filename]});
+    if (request.method === "navigateOffline") {
+      const network = {latency: 0, downloadThroughput: -1, uploadThroughput: -1};
+      await command("Network.emulateNetworkConditions", {...network, offline: true});
+      try {
+        result = await command("Page.navigate", {url: request.params.url});
+      } finally {
+        await command("Network.emulateNetworkConditions", {...network, offline: false});
+      }
     } else {
       result = await command(request.method, request.params);
     }

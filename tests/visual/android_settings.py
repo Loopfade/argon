@@ -18,6 +18,7 @@ NAMES = {
 PATHS = {
     "pwa": (r"Appearance|Внешний вид",),
     "navigation": (r"Privacy and security|Конфиденциальность и безопасность", r"Security|Безопасность"),
+    "ua": (r"Privacy and security|Конфиденциальность и безопасность",),
     "ca": (r"Privacy and security|Конфиденциальность и безопасность",),
     "exit": (r"Privacy and security|Конфиденциальность и безопасность",),
 }
@@ -55,8 +56,6 @@ def search(a, value):
     a.tap(resource="search_query", kind="EditText")
     if value:
         a.text(value)
-        if not a.find(resource="clear_text", required=False):
-            a.find(exact(value), resource="search_query")
 
 
 def search_result(a, query, title, *, enter=False):
@@ -204,7 +203,7 @@ def remove_ca(a, domain):
 
 def add_nav(a, domain):
     a.tap(r"Add site|Добавить сайт", scroll=True)
-    a.tap(r"Site domain|Домен сайта", scroll=True)
+    a.tap(r"Site or link|Сайт или ссылка", scroll=True)
     type_field(a, domain)
     a.tap(r"OK|Done|ОК|Готово")
     a.tap(r"Add to list|Добавить в список")

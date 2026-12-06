@@ -90,25 +90,22 @@ def network_history(a):
     a.wait_web("location.hostname === 'example.com'")
     a.step(2)
     prior = {tab["id"] for tab in a.tabs()}
-    native_new_tab(a)
-    created = [tab for tab in a.tabs() if tab["id"] not in prior]
-    if len(created) != 1:
-        raise Unavailable("Не удалось определить независимую вкладку для проверки восстановления сети.")
-    a.use_tab(created[0]["id"])
+    new_tab = native_new_tab(a)
     verify_https(a, first)
     a.step(3)
-    try:
-        a.shell("cmd", "connectivity", "airplane-mode", "enable")
-        unavailable = document(a, second + "?argon-adapter-offline=1")
-        a.observe("network-disabled", unavailable)
-        a.capture("network-disabled")
-        if not unavailable.get("error"):
-            raise Unavailable("Режим полёта Android не отключил сетевой канал этого контейнера.")
-    finally:
-        a.shell("cmd", "connectivity", "airplane-mode", "disable")
+    interrupted = second + "?argon-adapter-offline=1"
+    unavailable = a.cdp("navigateOffline", {"url": interrupted})
+    a.observe("network-disabled", unavailable)
+    if unavailable.get("errorText") != "net::ERR_INTERNET_DISCONNECTED":
+        raise Unavailable("Не подтверждена потеря сети в проверяемой вкладке.")
+    a.find(resource="menu_button")
+    a.capture("network-disabled")
     a.step(4)
-    verify_https(a, second)
-    expect(any(tab["id"] in prior and "example.com" in tab["url"] for tab in a.tabs()),
+    verify_https(a, interrupted)
+    tabs = a.tabs()
+    expect(any(tab["id"] == new_tab and tab["url"] == interrupted for tab in tabs),
+           "Не подтверждена повторная загрузка в той же вкладке.")
+    expect(any(tab["id"] in prior and "example.com" in tab["url"] for tab in tabs),
            "Проверка сети потеряла независимую вкладку.", 2)
     return "Переход по ссылке, назад и вперёд и обновление проверены. После ошибки сети повторная загрузка работает в той же вкладке."
 

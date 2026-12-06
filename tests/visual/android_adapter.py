@@ -1,7 +1,9 @@
 """Drive the installed Argon Test APK through native controls and actual WebContents."""
 
 from contextlib import contextmanager
+import base64
 import json
+import mimetypes
 from pathlib import Path
 import re
 import shlex
@@ -107,14 +109,15 @@ class Android:
         return output
 
     def find(self, pattern=None, *, resource=None, kind=None, scroll=False, required=True):
-        for attempt in range(7 if scroll else 3):
+        attempts = 17 if scroll else 3
+        for attempt in range(attempts):
             root = self.tree()
             nodes = self.matches(root, pattern, resource=resource, kind=kind)
             if nodes:
                 return nodes[-1]
-            if scroll and attempt < 6:
-                self.swipe(root, down=attempt < 3)
-            elif not scroll and attempt != 2:
+            if scroll and attempt < attempts - 1:
+                self.swipe(root, down=attempt < (attempts - 1) // 2)
+            elif not scroll and attempt < attempts - 1:
                 time.sleep(0.35)
         if required:
             raise Unavailable(f"На экране не найден элемент {pattern or resource or kind}.")
@@ -125,8 +128,8 @@ class Android:
         root = lists[-1] if lists else next(n for n in tree.iter("node") if bounds(n))
         left, top, right, bottom = bounds(root)
         x = (left + right) // 2
-        upper = top + (bottom - top) // 4
-        lower = bottom - (bottom - top) // 4
+        upper = top + (bottom - top) // 8
+        lower = bottom - (bottom - top) // 8
         self.shell("input", "swipe", x, lower if down else upper, x, upper if down else lower, 380)
 
     def tap_node(self, node):
@@ -208,22 +211,26 @@ class Android:
     def devtools_port(self):
         if self.port is not None:
             return self.port
-        try:
-            sockets = self.shell("cat", "/proc/net/unix")
-        except Unavailable:
-            sockets = ""
-        names = re.findall(r"@(\S*devtools_remote\S*)\s*$", sockets, re.MULTILINE)
-        for name in dict.fromkeys(["chrome_devtools_remote", *names]):
-            raw = self.adb("forward", "tcp:0", f"localabstract:{name}").decode().strip()
-            if not raw.isdigit():
-                continue
-            self.port = int(raw)
+        deadline = time.monotonic() + 16
+        while time.monotonic() < deadline:
             try:
-                self.cdp("list")
-                return self.port
+                sockets = self.shell("cat", "/proc/net/unix")
             except Unavailable:
+                sockets = ""
+            names = re.findall(r"@(\S*devtools_remote\S*)\s*$", sockets, re.MULTILINE)
+            for name in dict.fromkeys(["chrome_devtools_remote", *names]):
+                raw = self.adb("forward", "tcp:0", f"localabstract:{name}").decode().strip()
+                if not raw.isdigit():
+                    continue
+                self.port = int(raw)
+                try:
+                    if self.cdp("list"):
+                        return self.port
+                except Unavailable:
+                    pass
                 self.adb("forward", "--remove", f"tcp:{self.port}")
                 self.port = None
+            time.sleep(0.35)
         raise Unavailable("У установленного APK недоступна сессия Android DevTools.")
 
     def cdp(self, method, params=None, target=None):
@@ -257,15 +264,17 @@ class Android:
 
     def wait_web(self, expression, *, timeout=10):
         end = time.monotonic() + timeout
+        last_error = None
         while time.monotonic() < end:
             try:
                 value = self.evaluate(expression)
                 if value:
                     return value
-            except Unavailable:
-                if time.monotonic() >= end:
-                    raise
+            except Unavailable as error:
+                last_error = error
             time.sleep(0.3)
+        if last_error is not None:
+            raise last_error
         raise Unavailable(f"Вкладка не достигла ожидаемого состояния {expression[:110]}.")
 
     def navigate(self, url):
@@ -277,8 +286,9 @@ class Android:
     def web_click(self, selector):
         query = json.dumps(selector)
         self.wait_web(f"""(() => {{
-            const node = document.querySelector({query});
-            if (!node || !node.getClientRects().length || node.disabled) return false;
+            const node = [...document.querySelectorAll({query})].find(
+                option => option.getClientRects().length && !option.disabled);
+            if (!node) return false;
             node.scrollIntoView({{block: "center"}});
             node.click();
             return true;
@@ -300,8 +310,25 @@ class Android:
         self.evaluate(f"document.querySelector({query}).requestSubmit()")
 
     def file_input(self, selector, filename):
-        self.wait_web(f"!!document.querySelector({json.dumps(selector)})")
-        self.cdp("setFileInput", {"selector": selector, "filename": filename})
+        # Feed the fixture bytes to the real WebUI input without requiring a storage grant
+        # for the renderer to open an ADB path under Android's scoped storage.
+        name = Path(filename).name
+        local = self.folder / name
+        data = local.read_bytes() if local.is_file() else self.adb("exec-out", "cat", filename)
+        if not data or len(data) > 1024 * 1024:
+            raise Unavailable("Фикстура Android пуста или превышает 1 МБ.")
+        encoded = json.dumps(base64.b64encode(data).decode("ascii"))
+        query = json.dumps(selector)
+        mime = json.dumps(mimetypes.guess_type(name)[0] or "application/octet-stream")
+        self.wait_web(f"!!document.querySelector({query})")
+        self.evaluate(f"""(() => {{
+            const input = document.querySelector({query});
+            const contents = Uint8Array.from(atob({encoded}), char => char.charCodeAt(0));
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([contents], {json.dumps(name)}, {{type: {mime}}}));
+            input.files = transfer.files;
+            input.dispatchEvent(new Event('change', {{bubbles: true}}));
+        }})()""")
 
     def home(self):
         if self.navigate("chrome://argon/"):
