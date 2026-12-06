@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T16:58:17Z",
+  "generated_at": "2026-12-06T17:17:46Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-06T16:57:54Z",
+      "updated_at": "2026-12-06T17:17:32Z",
       "merged_at": null,
-      "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
-      "merge_commit_sha": "ca48c03dd8297613be9cf50fa8d242ff663337f9",
+      "head_sha": "a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
+      "merge_commit_sha": "02f4a796cfe39150fd0c7ad64ce1652cdcff095c",
       "author": "Loopfade",
-      "additions": 2652,
-      "deletions": 107,
-      "changed_files": 20,
-      "commits": 5,
+      "additions": 2801,
+      "deletions": 109,
+      "changed_files": 21,
+      "commits": 6,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
+        "head_sha": "a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362",
-        "commits": 12,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
+        "commits": 13,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 60,
-        "additions": 8161,
+        "additions": 8308,
         "deletions": 48,
         "files": [
           {
@@ -115099,7 +115099,7 @@
             "filename": "tests/test_visual_evidence.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 50,
+            "additions": 70,
             "deletions": 0
           },
           {
@@ -115169,7 +115169,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 349,
+            "additions": 403,
             "deletions": 0
           },
           {
@@ -115197,28 +115197,28 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 322,
+            "additions": 311,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_home.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 739,
+            "additions": 753,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 519,
+            "additions": 545,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_settings.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 341,
+            "additions": 383,
             "deletions": 0
           },
           {
@@ -115288,7 +115288,7 @@
             "filename": "tests/visual/ua_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 77,
+            "additions": 79,
             "deletions": 0
           }
         ]
@@ -125348,12 +125348,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "afa78933079b4b041b940f78af60ab0ce2bc1362",
+      "head_sha": "a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...afa78933079b4b041b940f78af60ab0ce2bc1362",
-      "commits": 12,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
+      "commits": 13,
       "commit_shas": [
         "410e5f424d9779ff07354f6a265dee3315f773d2",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -125361,6 +125361,7 @@
         "5f06078eec9422e2abb3d2f0e0444ed98e54e8c3",
         "711d019cda45b2109257aabdd268010536bd4924",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
+        "a1523359e36a7116bb5dd9ad2b6dc6ed7891d1e8",
         "afa78933079b4b041b940f78af60ab0ce2bc1362",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "c61d6de18f2c772f57d3f3815bcb5ca3c9a8bc8d",
@@ -125371,7 +125372,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 60,
-      "additions": 8161,
+      "additions": 8308,
       "deletions": 48,
       "files": [
         {
@@ -125602,7 +125603,7 @@
           "filename": "tests/test_visual_evidence.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 50,
+          "additions": 70,
           "deletions": 0
         },
         {
@@ -125672,7 +125673,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 349,
+          "additions": 403,
           "deletions": 0
         },
         {
@@ -125700,28 +125701,28 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 322,
+          "additions": 311,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_home.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 739,
+          "additions": 753,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 519,
+          "additions": 545,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_settings.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 341,
+          "additions": 383,
           "deletions": 0
         },
         {
@@ -125791,7 +125792,7 @@
           "filename": "tests/visual/ua_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 77,
+          "additions": 79,
           "deletions": 0
         }
       ]
