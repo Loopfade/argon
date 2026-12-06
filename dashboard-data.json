@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:14:26Z",
+  "generated_at": "2026-12-06T09:15:40Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:13:53Z",
+      "updated_at": "2026-12-06T09:15:04Z",
       "merged_at": null,
-      "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
-      "merge_commit_sha": "fc12ca5510502d7854dfd0675b8ac0fed4b050a3",
+      "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
+      "merge_commit_sha": "a3b0a0f22281d37ff7ca1909403662ec8ce211e5",
       "author": "Loopfade",
-      "additions": 4625,
+      "additions": 4721,
       "deletions": 48,
-      "changed_files": 44,
-      "commits": 28,
+      "changed_files": 45,
+      "commits": 29,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
+        "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa",
-        "commits": 28,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6",
+        "commits": 29,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 44,
-        "additions": 4625,
+        "changed_files": 45,
+        "additions": 4721,
         "deletions": 48,
         "files": [
           {
@@ -115001,7 +115001,7 @@
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 152,
+            "additions": 165,
             "deletions": 0
           },
           {
@@ -115068,6 +115068,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_visual_evidence.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 38,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_visual_logs.py",
             "previous_filename": null,
             "status": "added",
@@ -115092,7 +115099,7 @@
             "filename": "tests/visual/DIAGNOSTICS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 90,
+            "additions": 95,
             "deletions": 0
           },
           {
@@ -115120,7 +115127,7 @@
             "filename": "tests/visual/android_evidence.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 133,
+            "additions": 137,
             "deletions": 0
           },
           {
@@ -115155,14 +115162,14 @@
             "filename": "tests/visual/publish_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 274,
+            "additions": 275,
             "deletions": 0
           },
           {
             "filename": "tests/visual/regression_report.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 177,
+            "additions": 212,
             "deletions": 0
           },
           {
@@ -124838,12 +124845,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "5748613bce03675d139c3b604eea844020cff4aa",
+      "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5748613bce03675d139c3b604eea844020cff4aa",
-      "commits": 28,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6",
+      "commits": 29,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
@@ -124851,6 +124858,7 @@
         "1b0a21503063153e5b6eb88cb998b131fe1474a4",
         "1bfdfafd01fb8e8223e1ce8f569382ae04931233",
         "22edc238e6f8f3a73f83775f703c1cd4c2b15309",
+        "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
         "547f0e3b16e45fd982062b78509bd7233b6c7e85",
         "5748613bce03675d139c3b604eea844020cff4aa",
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
@@ -124876,8 +124884,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 44,
-      "additions": 4625,
+      "changed_files": 45,
+      "additions": 4721,
       "deletions": 48,
       "files": [
         {
@@ -125010,7 +125018,7 @@
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 152,
+          "additions": 165,
           "deletions": 0
         },
         {
@@ -125077,6 +125085,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_visual_evidence.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 38,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_visual_logs.py",
           "previous_filename": null,
           "status": "added",
@@ -125101,7 +125116,7 @@
           "filename": "tests/visual/DIAGNOSTICS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 90,
+          "additions": 95,
           "deletions": 0
         },
         {
@@ -125129,7 +125144,7 @@
           "filename": "tests/visual/android_evidence.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 133,
+          "additions": 137,
           "deletions": 0
         },
         {
@@ -125164,14 +125179,14 @@
           "filename": "tests/visual/publish_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 274,
+          "additions": 275,
           "deletions": 0
         },
         {
           "filename": "tests/visual/regression_report.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 177,
+          "additions": 212,
           "deletions": 0
         },
         {
