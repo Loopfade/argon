@@ -6,6 +6,8 @@ import re
 import time
 
 from android_adapter import APP, Unavailable, bounds, expect
+from android_settings import switch
+from ua_fixture import Fixture
 
 
 SHORTCUT_SCALE_MIN = 50
@@ -353,24 +355,92 @@ def home_narrow(a):
 
 
 def home_cold(a):
-    a.step(1)
-    a.home()
-    theme(a, "dark")
-    restart(a)
-    a.wait_web("location.href === 'chrome://argon/' && document.documentElement.dataset.theme === 'dark'")
-    a.capture("cold-home")
-    a.step(2)
-    native_new_tab(a)
-    a.wait_web("location.href === 'chrome://argon/' && document.documentElement.dataset.theme === 'dark'")
-    a.capture("new-tab-home")
-    a.step(3)
-    a.navigate("https://example.org/")
-    a.wait_web("location.hostname === 'example.org'")
-    a.cdp("Page.getNavigationHistory")
-    a.key("KEYCODE_BACK")
-    a.wait_web("location.href === 'chrome://argon/'")
-    a.capture("back-home")
-    raise Unavailable("Холодный запуск, новая вкладка и возврат зафиксированы. Требуется сверить первые кадры видео между заставкой и готовым WebUI.")
+    ready = ("location.href === 'chrome://argon/' && document.visibilityState === 'visible' && "
+             "!document.documentElement.classList.contains('argon-home-starting') && "
+             "!!document.querySelector('#search-input:not(:disabled)')?.getClientRects().length")
+
+    def capture_home(label, effective, requested_at):
+        a.wait_web(ready)
+        palette = a.evaluate("""({theme: document.documentElement.dataset.theme,
+                                  background: getComputedStyle(document.body).backgroundColor})""")
+        a.observe(label, {**palette, "requested_at_ns": requested_at, "ready_at_ns": time.time_ns()})
+        expect(palette["theme"] == effective, "Главная после запуска применила другую тему.")
+        a.capture(label)
+
+    def exit_and_launch(label, effective):
+        a.exit_app()
+        requested = time.time_ns()
+        a.launch()
+        capture_home(label, effective, requested)
+
+    with Fixture(a.folder / "cold-home-http.jsonl") as port, a.reverse(port):
+        url = f"http://127.0.0.1:{port}/"
+
+        def ordinary_page():
+            if a.navigate(url):
+                raise Unavailable("Android не открыл контрольную обычную страницу перед выходом.")
+            a.wait_web("document.title === 'Argon UA fixture' && document.visibilityState === 'visible'")
+
+        def close_tabs(value):
+            a.settings(r"Privacy and security|Конфиденциальность и безопасность")
+            switch(a, r"Close tabs on exit|Закрывать вкладки при выходе", value)
+            a.launch()
+
+        a.step(1)
+        ordinary_page()
+        close_tabs(True)
+        night = re.search(r"Night mode: (yes|no|auto|custom)\b", a.shell("cmd", "uimode", "night"))
+        for choice in ("light", "dark", "amoled"):
+            a.home()
+            theme(a, choice)
+            ordinary_page()
+            exit_and_launch("cold-" + choice, choice)
+        if night:
+            try:
+                for mode, effective in (("no", "light"), ("yes", "dark")):
+                    a.shell("cmd", "uimode", "night", mode)
+                    a.home()
+                    theme(a, "system")
+                    ordinary_page()
+                    exit_and_launch("cold-system-" + effective, effective)
+            finally:
+                a.shell("cmd", "uimode", "night", night[1])
+
+        a.step(2)
+        ordinary_page()
+        close_tabs(False)
+        before = {tab["id"] for tab in a.tabs()}
+        a.open(url + "?active-home")
+        wait_new_tab(a, before)
+        a.home()
+        theme(a, "dark")
+        background_panel(a)
+        name = fixture_file(a, "cold-home.png", custom_background(a, "image/png", "#583827"))
+        a.file_input("#background-file", name)
+        a.wait_web("document.body.classList.contains('has-background')")
+        close_dialog(a)
+        exit_and_launch("cold-restored-background", "dark")
+        a.wait_web("document.body.classList.contains('has-background')")
+
+        a.step(3)
+        ordinary_page()
+        before = {tab["id"] for tab in a.tabs()}
+        a.open_menu()
+        requested = time.time_ns()
+        a.tap(r"New tab|Новая вкладка", scroll=True)
+        wait_new_tab(a, before)
+        capture_home("cold-new-tab-menu", "dark", requested)
+
+        ordinary_page()
+        before = {tab["id"] for tab in a.tabs()}
+        plus = a.find(r"New tab|Новая вкладка", resource="optional_toolbar_button")
+        requested = time.time_ns()
+        a.tap_node(plus)
+        wait_new_tab(a, before)
+        capture_home("cold-new-tab-plus", "dark", requested)
+    system = "" if night else " Режимы ОС недоступны на устройстве."
+    raise Unavailable("Холодные запуски и новые вкладки через меню и + записаны. "
+                      "Требуется проверка первых кадров на видео и отдельный запуск без сети." + system)
 
 
 def home_navigation(a):
