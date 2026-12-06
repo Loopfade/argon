@@ -1,0 +1,522 @@
+"""Adapters for APK behavior across Android, network and WebContents."""
+
+import json
+import os
+import re
+import subprocess
+import time
+from urllib.parse import urlsplit
+
+from android_adapter import APP, ROOT, Unavailable, expect
+from android_home import native_new_tab, restart
+from android_settings import (NAMES, add_ca, add_media, add_nav, locale, remove_ca,
+                              search_result, settings_page, start_search, switch, zone)
+from ua_fixture import Fixture
+
+
+MINISTRY_SITES = ("https://rosreestr.gov.ru/", "https://xn--b1afabzvcegckfhg.xn--p1ai/lkrp/landing_fl.html")
+PUBLIC_SITE = "https://example.org/"
+
+
+def document(a, url):
+    error = a.navigate(url)
+    if error:
+        return {"requested": url, "error": error}
+    host = urlsplit(url).hostname
+    expected = json.dumps(host)
+    a.wait_web(f"location.hostname === {expected} && document.readyState !== 'loading'")
+    return a.evaluate("""({url: location.href, secure: isSecureContext, title:document.title,
+                          status:performance.getEntriesByType('navigation')[0]?.responseStatus})""")
+
+
+def verify_https(a, url):
+    result = document(a, url)
+    if result.get("error") or not result.get("secure"):
+        raise Unavailable(f"Подключение к контрольному HTTPS-хосту {urlsplit(url).hostname} недоступно.")
+    return result
+
+
+def theme_native(a):
+    a.step(1)
+    modes = [
+        (r"Light|Светлая", "light"),
+        (r"Dark|Тёмная", "dark"),
+        (r"Dark AMOLED|AMOLED|Тёмная AMOLED", "amoled"),
+        (r"System default|Системная|Как в системе", "system"),
+    ]
+    for label, name in modes:
+        a.settings(r"Appearance|Внешний вид", r"Theme|Тема")
+        a.tap(label)
+        a.capture(f"{name}-settings")
+        a.key("KEYCODE_BACK")
+        a.launch()
+        a.tap(resource="menu_button")
+        a.capture(f"{name}-menu")
+        a.key("KEYCODE_BACK")
+        security = verify_https(a, PUBLIC_SITE)
+        color = a.evaluate("getComputedStyle(document.body).backgroundColor")
+        a.observe(f"{name}-site", {**security, "background": color})
+        a.capture(f"{name}-site")
+    a.step(2)
+    restart(a)
+    a.settings(r"Appearance|Внешний вид", r"Theme|Тема")
+    a.find(r"System default|Системная|Как в системе")
+    a.capture("system-theme-after-restart")
+    a.step(3)
+    a.launch()
+    verify_https(a, PUBLIC_SITE)
+    raise Unavailable("Настройки, меню и обычный сайт сняты для четырёх режимов. Для первого кадра нужно сопоставить видео с переключением режима ОС.")
+
+
+def network_history(a):
+    a.step(1)
+    first, second = "https://example.org/", "https://example.com/"
+    check = verify_https(a, first)
+    expect(check.get("title") == "Example Domain", "Загрузился другой контрольный документ.")
+    a.evaluate("""(() => {
+        const link = document.createElement('a');
+        link.id = 'argon-adapter-next';
+        link.href = 'https://example.com/';
+        link.textContent = 'Controlled test link';
+        document.body.append(link);
+    })()""")
+    a.web_click("#argon-adapter-next")
+    a.wait_web("location.hostname === 'example.com' && document.title === 'Example Domain'")
+    a.cdp("Page.reload")
+    a.wait_web("location.hostname === 'example.com' && document.title === 'Example Domain'")
+    a.key("KEYCODE_BACK")
+    a.wait_web("location.hostname === 'example.org'")
+    a.evaluate("history.forward(); true")
+    a.wait_web("location.hostname === 'example.com'")
+    a.step(2)
+    prior = {tab["id"] for tab in a.tabs()}
+    native_new_tab(a)
+    created = [tab for tab in a.tabs() if tab["id"] not in prior]
+    if len(created) != 1:
+        raise Unavailable("Не удалось определить независимую вкладку для проверки восстановления сети.")
+    a.use_tab(created[0]["id"])
+    verify_https(a, first)
+    a.step(3)
+    try:
+        a.shell("cmd", "connectivity", "airplane-mode", "enable")
+        unavailable = document(a, second + "?argon-adapter-offline=1")
+        a.observe("network-disabled", unavailable)
+        a.capture("network-disabled")
+        if not unavailable.get("error"):
+            raise Unavailable("Режим полёта Android не отключил сетевой канал этого контейнера.")
+    finally:
+        a.shell("cmd", "connectivity", "airplane-mode", "disable")
+    a.step(4)
+    verify_https(a, second)
+    expect(any(tab["id"] in prior and "example.com" in tab["url"] for tab in a.tabs()),
+           "Проверка сети потеряла независимую вкладку.", 2)
+    return "Переход по ссылке, назад и вперёд и обновление проверены. После ошибки сети повторная загрузка работает в той же вкладке."
+
+
+def desktop(a, enabled):
+    a.tap(resource="menu_button")
+    item = a.find(r"Desktop site|Версия для ПК", scroll=True)
+    description = item.get("content-desc", "").lower()
+    if description.startswith(("turn on ", "включить ")):
+        previous = False
+    elif description.startswith(("turn off ", "выключить ", "отключить ")):
+        previous = True
+    else:
+        raise Unavailable("Android не сообщил состояние пункта «Версия для ПК».")
+    if enabled == previous:
+        a.key("KEYCODE_BACK")
+    else:
+        a.tap_node(item)
+
+
+def ua_measurement(a):
+    return a.evaluate("""({ua:navigator.userAgent, width:innerWidth, height:innerHeight,
+                          scale:visualViewport?.scale, scroll:scrollY,
+                          form:document.querySelector('input')?.value ?? null})""")
+
+
+def user_agent_families(a):
+    readings = []
+    with Fixture(a.folder / "ua-traffic.jsonl") as port, a.reverse(port):
+        url = f"http://127.0.0.1:{port}/"
+        a.step(1)
+        a.open(url)
+        a.wait_web("document.readyState === 'complete'")
+        original = ua_measurement(a)["ua"]
+        for enabled in (False, True):
+            desktop(a, enabled)
+            readings.append({"family": "Chrome", "desktop": enabled, **ua_measurement(a)})
+        a.step(2)
+        expected_before = original
+        for label in ("Firefox", "Yandex Browser", "Custom User-Agent"):
+            a.launch()
+            settings_page(a, "ua")
+            a.tap(re.escape(label))
+            if label == "Custom User-Agent":
+                a.replace_text(a.find(kind="EditText"), "ArgonVisualTest/1.0")
+                a.tap(r"Save|OK|Сохранить|ОК")
+            a.tap(r"Later|Позже")
+            a.capture("ua-pending-" + label.replace(" ", "-"))
+            a.launch()
+            a.open(url)
+            pending = ua_measurement(a)
+            expect(pending["ua"] == expected_before, "Отложенное семейство User-Agent применилось преждевременно.", 3)
+            restart(a)
+            a.open(url)
+            a.step(3)
+            for enabled in (False, True):
+                desktop(a, enabled)
+                readings.append({"family": label, "desktop": enabled, **ua_measurement(a)})
+            expected_before = readings[-1]["ua"]
+        a.observe("user-agent-matrix", readings)
+        a.step(4)
+        a.launch()
+        settings_page(a, "ua")
+        a.tap(r"Default \(Chrome\)|По умолчанию \(Chrome\)")
+        a.tap(r"Restart|Перезапустить")
+        a.port = a.target = None
+        a.open(url)
+        a.wait_web("document.readyState === 'complete'")
+        expect(ua_measurement(a)["ua"] == original, "При возврате штатное семейство Chrome не восстановилось.")
+    raise Unavailable("Матрица UA собрана на локальной HTTP-фикстуре. Для итоговой сверки нужны HTTPS, Client Hints и проверка сохранённых исключений сайтов.")
+
+
+def user_agent_tab(a):
+    with Fixture(a.folder / "tab-traffic.jsonl") as port, a.reverse(port):
+        first, second = f"http://127.0.0.1:{port}/", f"http://localhost:{port}/b"
+        a.step(1)
+        a.open(first)
+        baseline = ua_measurement(a)
+        older = {tab["id"] for tab in a.tabs()}
+        native_new_tab(a)
+        created = [tab for tab in a.tabs() if tab["id"] not in older]
+        if len(created) != 1:
+            raise Unavailable("Отдельная вкладка для правила второго хоста не подтверждена.")
+        a.use_tab(created[0]["id"])
+        a.navigate(second)
+        a.wait_web("location.pathname === '/b' && document.title === 'Argon UA fixture'")
+        independent = ua_measurement(a)
+        a.step(2)
+        desktop(a, True)
+        selected = ua_measurement(a)
+        a.navigate(first)
+        a.cdp("Page.reload")
+        a.wait_web("document.readyState === 'complete'")
+        expect(ua_measurement(a)["ua"] == selected["ua"], "Обновление сбросило ручной UA в текущей вкладке.")
+        a.use_tab(next(iter(older)))
+        expect(ua_measurement(a)["ua"] == baseline["ua"], "Ручной режим изменил независимую вкладку.")
+        a.observe("user-agent-tab-state", {"original": baseline, "other": independent, "overridden": selected})
+        a.step(3)
+        a.capture("independent-tab")
+    raise Unavailable("Изоляция вкладок и обновление измерены по HTTP. Для полного сценария нужны исключения двух HTTPS-хостов, дублирование и снятие ручного режима.")
+
+
+def user_agent_history(a):
+    with Fixture(a.folder / "navigation-traffic.jsonl") as port, a.reverse(port):
+        first = f"http://127.0.0.1:{port}/"
+        a.step(1)
+        a.open(first)
+        baseline = ua_measurement(a)
+        a.cdp("Input.synthesizePinchGesture", {"x": 150, "y": 260, "scaleFactor": 1.6,
+                                                "relativeSpeed": 450, "gestureSourceType": "touch"})
+        a.evaluate("scrollTo(0, 400)")
+        first_scaled = ua_measurement(a)
+        if first_scaled["scale"] == baseline["scale"]:
+            raise Unavailable("Вкладка не подтвердила изменение масштаба жестом.")
+        a.cdp("Page.reload")
+        a.wait_web("document.readyState === 'complete'")
+        after_reload = ua_measurement(a)
+        a.navigate(first + "b")
+        a.key("KEYCODE_BACK")
+        a.wait_web("location.pathname === '/'")
+        after_back = ua_measurement(a)
+        a.step(2)
+        desktop(a, True)
+        final = ua_measurement(a)
+        a.observe("navigation-metrics", [baseline, first_scaled, after_reload, after_back, final])
+        a.capture("desktop-after-navigation")
+    raise Unavailable("Измерения масштаба при обновлении, возврате и смене режима сохранены. Нужна управляемая HTTPS/POST-фикстура для гонки навигации.")
+
+
+def peer_fingerprints(url):
+    host = urlsplit(url).hostname
+    command = ["openssl", "s_client", "-connect", f"{host}:443", "-servername", host, "-showcerts"]
+    try:
+        result = subprocess.run(command, input=b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=12, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Unavailable(f"TLS-хост {host} не вернул цепочку для проверки.") from error
+    pem = re.findall(rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", result.stdout, re.DOTALL)
+    if not pem:
+        raise Unavailable(f"TLS-хост {host} не вернул доступные сертификаты.")
+    fingerprints = []
+    for cert in pem:
+        digest = subprocess.run(["openssl", "x509", "-noout", "-fingerprint", "-sha256"],
+                                input=cert, capture_output=True, timeout=4, check=True).stdout
+        fingerprints.append(digest.decode().split("=")[-1].strip().replace(":", "").lower())
+    return fingerprints
+
+
+def ca_sites(a):
+    a.step(1)
+    pinned_file = ROOT / "certificates/ministry-ca-lock.json"
+    protected = set(re.findall(r"(?i)\b[0-9a-f]{64}\b", pinned_file.read_text().lower()))
+    chains = {url: peer_fingerprints(url) for url in MINISTRY_SITES}
+    a.observe("tls-fingerprints", chains)
+    eligible = [url for url, chain in chains.items() if protected.intersection(chain[1:])]
+    if len(eligible) != 2:
+        raise Unavailable("Для обоих живых сайтов не подтверждены действительные цепочки закреплённого УЦ Минцифры.")
+    settings_page(a, "ca")
+    for suffix in ("ru", "рф"):
+        zone(a, suffix, True)
+    a.launch()
+    for url in MINISTRY_SITES:
+        verify_https(a, url)
+    a.step(2)
+    settings_page(a, "ca")
+    for suffix in ("ru", "рф", "su"):
+        zone(a, suffix, False)
+    restart(a)
+    for url in MINISTRY_SITES:
+        expect("CERT_" in document(a, url).get("error", ""), "Отключённые правила не вызвали ожидаемой TLS-ошибки.")
+    a.step(3)
+    for index, url in enumerate(MINISTRY_SITES):
+        a.launch()
+        settings_page(a, "ca")
+        add_ca(a, urlsplit(url).hostname)
+        restart(a)
+        verify_https(a, url)
+        if index == 0:
+            expect("CERT_" in document(a, MINISTRY_SITES[1]).get("error", ""),
+                   "Точечное разрешение распространилось на второй сайт.", 2)
+        a.step(4)
+    for url in MINISTRY_SITES:
+        verify_https(a, url)
+    a.launch()
+    settings_page(a, "ca")
+    remove_ca(a, urlsplit(MINISTRY_SITES[0]).hostname)
+    restart(a)
+    expect("CERT_" in document(a, MINISTRY_SITES[0]).get("error", ""), "Удалённое правило продолжает действовать.", 2)
+    verify_https(a, MINISTRY_SITES[1])
+    a.step(5)
+    verify_https(a, PUBLIC_SITE)
+    return "Подтверждена проверяемая цепочка каждого сайта. Отключение зон, независимые точечные правила и отзыв первого правила проверены."
+
+
+def ca_public(a):
+    a.step(1)
+    states = []
+    for enabled in (True, False):
+        a.launch()
+        settings_page(a, "ca")
+        for suffix in ("ru", "рф", "su"):
+            zone(a, suffix, enabled)
+        restart(a)
+        states.append({"zones": enabled, **verify_https(a, PUBLIC_SITE)})
+        a.capture("public-https-" + ("on" if enabled else "off"))
+    a.observe("public-https", states)
+    a.step(2)
+    raise Unavailable("Публичный HTTPS проверен при обоих состояниях зон. Для отрицательной матрицы недоступна закреплённая тестовая PKI Минцифры.")
+
+
+def nav_modes(a):
+    for number, mode in enumerate(("Allow", "Only for listed sites", "Block"), 1):
+        a.step(number)
+        settings_page(a, "navigation")
+        a.tap(r"Link navigation mode|Режим перехода по ссылкам")
+        a.tap(re.escape(mode))
+        a.capture("navigation-mode-" + str(number))
+        if number == 2:
+            add_nav(a, "example.org")
+            a.capture("navigation-allowed-host")
+        a.key("KEYCODE_BACK")
+        a.launch()
+        verify_https(a, PUBLIC_SITE)
+    raise Unavailable("Три режима и сохранение домена проверены. Для переходов intent и tel нужен контролируемый тестовый обработчик Android.")
+
+
+def video_state(a):
+    return a.evaluate("""(() => {
+        const media = document.querySelector('video,audio');
+        return media ? {time:media.currentTime,duration:media.duration,paused:media.paused,muted:media.muted} : null;
+    })()""")
+
+
+def start_media(a):
+    a.wait_web("!!document.querySelector('video,audio')")
+    a.evaluate("document.querySelector('video,audio').play().then(()=>true).catch(()=>false)")
+    state = video_state(a)
+    if state is None or state["paused"]:
+        raise Unavailable("Медиастраница не подтвердила воспроизведение на переднем плане.")
+    return state
+
+
+def background_sample(a, *, seconds=16, screen_off=False):
+    before = video_state(a)
+    started = time.monotonic()
+    a.key("KEYCODE_SLEEP" if screen_off else "KEYCODE_HOME")
+    try:
+        time.sleep(seconds)
+        during = video_state(a)
+        sessions = a.shell("dumpsys", "media_session")
+        (a.folder / ("screen-off-session.log" if screen_off else "background-session.log")).write_text(sessions)
+    finally:
+        if screen_off:
+            a.key("KEYCODE_WAKEUP")
+            a.shell("wm", "dismiss-keyguard")
+        a.launch()
+    return {"elapsed": time.monotonic() - started, "before": before, "during": during, "after": video_state(a)}
+
+
+def media_fixture_pages(a):
+    a.step(1)
+    urls = [os.environ.get(name, "") for name in ("ARGON_MEDIA_FIXTURE_A", "ARGON_MEDIA_FIXTURE_B")]
+    settings_page(a, "media")
+    switch(a, r"Enable feature|Включить функцию", True)
+    good = all(urlsplit(url).scheme == "https" and urlsplit(url).hostname for url in urls)
+    allowed = urlsplit(urls[0]).hostname if good else "example.org"
+    add_media(a, allowed)
+    a.capture("allow-first-site")
+    if not good:
+        raise Unavailable("Правило создано. Не заданы две независимые HTTPS-страницы с измеряемым аудио или видео.")
+    expect(urlsplit(urls[1]).hostname != allowed, "Фикстуры воспроизведения должны иметь разные хосты.")
+    a.step(2)
+    samples = []
+    for url in urls:
+        a.launch()
+        verify_https(a, url)
+        start_media(a)
+        samples.append(background_sample(a))
+    a.observe("allowed-and-blocked-background", samples)
+    expect(not samples[0]["during"]["paused"] and samples[0]["during"]["time"] > samples[0]["before"]["time"]
+           and samples[1]["during"]["paused"], "Фоновый сеанс не соответствует правилу сайта.")
+    a.step(3)
+    raise Unavailable("Разрешённый и запрещённый сеансы измерены. Остановка при выключении общей функции во время сеанса требует управления из второго окна.")
+
+
+def youtube(a):
+    a.step(1)
+    settings_page(a, "media")
+    switch(a, r"Enable feature|Включить функцию", True)
+    add_media(a, "youtube.com", minutes=3)
+    a.capture("youtube-three-minute-rule")
+    a.launch()
+    a.step(2)
+    verify_https(a, "https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+    state = start_media(a)
+    if not state["duration"] or state["duration"] < 480 or state["muted"]:
+        raise Unavailable("На YouTube недоступно подходящее измеряемое видео со звуком длительностью от 8 минут.")
+    a.step(3)
+    foreground = background_sample(a, seconds=17)
+    expect(foreground["during"]["time"] > foreground["before"]["time"],
+           "Позиция видео не увеличилась в фоне.", 3)
+    a.step(4)
+    locked = background_sample(a, seconds=22, screen_off=True)
+    expect(locked["during"]["time"] > locked["before"]["time"],
+           "Позиция видео не увеличилась при выключенном экране.", 3)
+    a.observe("youtube-playback", {"background": foreground, "screen_off": locked})
+    a.step(5)
+    limit = background_sample(a, seconds=190)
+    a.observe("youtube-session-limit", limit)
+    expect(limit["during"]["paused"], "Воспроизведение не остановилось после лимита.", 4)
+    raise Unavailable("Позиции и остановка по лимиту измерены. Пауза/Play из уведомления и повторный бюджет требуют отдельной сверки.")
+
+
+def pwa_choices(a):
+    a.step(1)
+    settings_page(a, "pwa")
+    a.tap(r"Theme|Тема")
+    a.tap(r"Dark|Тёмная")
+    a.tap(r"Site version|Версия сайта")
+    a.tap(r"Desktop site|Desktop|Версия для ПК")
+    a.capture("pwa-defaults-set")
+    a.step(2)
+    a.launch()
+    before = a.shell("pm", "list", "packages", "org.chromium.webapk").splitlines()
+    for label, url in (("airhorner", "https://airhorner.com/"), ("pwa-today", "https://whatpwacando.today/")):
+        a.open(url)
+        if a.run.flow(a.case, label, "install-pwa"):
+            raise Unavailable(f"Maestro не завершил установку PWA для {url}.")
+        deadline = time.monotonic() + 55
+        while time.monotonic() < deadline:
+            current = a.shell("pm", "list", "packages", "org.chromium.webapk").splitlines()
+            if len(set(current) - set(before)) == 1:
+                before = current
+                break
+            time.sleep(2)
+        else:
+            raise Unavailable(f"Android не подтвердил установку WebAPK для {url}.")
+    a.observe("installed-webapks", before)
+    settings_page(a, "pwa")
+    a.tap(r"Air ?[Hh]orner", scroll=True)
+    a.tap(r"Theme|Тема")
+    a.tap(r"Light|Светлая")
+    a.tap(r"Site version|Версия сайта")
+    a.tap(r"Mobile|Мобильная")
+    a.capture("pwa-individual-values")
+    a.step(3)
+    raise Unavailable("Общие и индивидуальные настройки заданы. Требуется подтвердить фактическую тему и UA в обоих отдельных окнах.")
+
+
+def pwa_permissions(a):
+    a.step(1)
+    settings_page(a, "pwa")
+    a.tap(r"Theme|Тема")
+    a.tap(r"AMOLED|Dark AMOLED|Тёмная AMOLED")
+    a.capture("pwa-amoled")
+    a.step(2)
+    source = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
+    if urlsplit(source).scheme != "https" or not urlsplit(source).hostname:
+        raise Unavailable("AMOLED выбран. Отсутствует HTTPS PWA с измеряемыми запросами камеры, микрофона и геолокации.")
+    a.launch()
+    a.open(source)
+    if a.run.flow(a.case, "permission-fixture", "install-pwa"):
+        raise Unavailable("Android не подтвердил установку PWA фикстуры разрешений.")
+    a.capture("pwa-permission-fixture-install")
+    raise Unavailable("Фикстура открыта. Запреты отдельных разрешений и независимость обычной вкладки требуют подтверждения пакета и запросов.")
+
+
+def search_upgrade(a):
+    b = a.run.root / "baseline/test.apk"
+    c = a.run.root / "candidate/test.apk"
+    baseline = a.run.identity.get("baseline")
+    if not baseline or not b.is_file() or not c.is_file():
+        raise Unavailable("Не выбрана проверенная пара baseline и candidate APK.")
+    source = ROOT / "_regression_source"
+    args = ["git", "-C", str(source), "diff", "--name-only", baseline["source_sha"],
+            a.run.identity["candidate"]["source_sha"]]
+    diff = subprocess.run(args, text=True, capture_output=True, check=False)
+    if diff.returncode:
+        raise Unavailable("Помеченные APK доступны, но полный diff названий настроек недоступен.")
+    if not any(path.endswith("_strings.xml") for path in diff.stdout.splitlines()):
+        raise Unavailable("Между APK нет выявленного нового или переименованного пункта для этого кейса.")
+    a.step(1)
+    a.adb("uninstall", APP, timeout=90)
+    try:
+        a.run.verify_install(b, baseline)
+        a.prepare()
+        start_search(a)
+        search_result(a, "Switching to apps", "Switching to apps")
+        a.step(2)
+        a.adb("install", "-r", str(c), timeout=180)
+        a.launch()
+        a.step(3)
+        start_search(a)
+        search_result(a, "Switching to apps", "Switching to apps", enter=True)
+        a.step(4)
+        locale(a, "ru-RU")
+        start_search(a)
+        search_result(a, NAMES["navigation"][1], NAMES["navigation"][1], enter=True)
+        raise Unavailable("Штатный индекс проверен на обоих APK и языках. Переименованный пункт нужно подтвердить по точному diff и карте названий.")
+    finally:
+        a.adb("install", "-r", str(c), timeout=180)
+        locale(a, "en-US")
+
+
+CASES = {
+    "THEME-001": theme_native, "SITE-002": network_history,
+    "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-004": user_agent_history,
+    "CA-004": ca_sites, "CA-005": ca_public, "NAV-001": nav_modes,
+    "MEDIA-001": media_fixture_pages, "MEDIA-003": youtube,
+    "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "SEARCH-003": search_upgrade,
+}

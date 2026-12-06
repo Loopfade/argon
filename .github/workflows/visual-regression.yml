@@ -44,7 +44,7 @@ jobs:
     name: Выполнить доступные сценарии полного плана
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 75
+    timeout-minutes: 150
     permissions:
       contents: read
       actions: read
@@ -85,6 +85,23 @@ jobs:
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
+      - name: Получить ресурсы точно проверяемой версии
+        id: source
+        if: steps.selection.outputs.browser == 'true' || steps.selection.outputs.android == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.select.outputs.sha }}
+          path: _regression_source
+          persist-credentials: false
+        continue-on-error: true
+
+      - name: Настроить Node.js
+        if: steps.selection.outputs.browser == 'true' || steps.selection.outputs.android == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+        continue-on-error: true
+
       - name: Установить Maestro
         id: maestro
         if: steps.selection.outputs.android == 'true'
@@ -105,23 +122,6 @@ jobs:
         if: steps.maestro.outcome == 'success'
         continue-on-error: true
         run: bash tests/android/run-on-arm64.sh python3 tests/visual/run_regression.py android --root "$ARGON_UI_DIR"
-
-      - name: Получить ресурсы точно проверяемой версии
-        id: source
-        if: steps.selection.outputs.browser == 'true'
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ steps.select.outputs.sha }}
-          path: _regression_source
-          persist-credentials: false
-        continue-on-error: true
-
-      - name: Настроить Node.js
-        if: steps.selection.outputs.browser == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-        continue-on-error: true
 
       - name: Установить браузерный исполнитель
         id: browser_setup

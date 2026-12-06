@@ -1,0 +1,322 @@
+"""Exit and cleanup scenarios using disposable Android browser data."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import re
+from threading import Thread
+import time
+
+from android_adapter import APP, Unavailable, expect
+from android_home import (background_panel, custom_background, fixture_file, native_add,
+                          native_new_tab, open_panel, set_scale, theme, wait_bookmark)
+from android_settings import clear_period, settings_page, switch
+
+
+DATA = (
+    r"Browsing history|История браузера|История просмотров",
+    r"Cookies and site data|Cookies and other site data|Файлы cookie и данные сайтов",
+    r"Cached images and files|Изображения и другие файлы, сохранённые в кеше",
+    r"Site settings|Настройки сайтов",
+    r"Autofill form data|Данные для автозаполнения",
+    r"Saved passwords|Passwords|Сохранённые пароли",
+)
+
+
+class FixturePage(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        if self.path == "/download":
+            body = b"Argon exit fixture\n" * 100
+            self.send_response(200)
+            self.send_header("Content-Disposition", 'attachment; filename="argon-exit-fixture.txt"')
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        body = b"""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Argon adapter exit fixture</title><h1>Argon adapter exit fixture</h1>
+        <a id="visit" href="/another">Another fixture page</a>
+        <a id="download" href="/download">Download test file</a>
+        <button id="data" onclick="document.cookie='argon_adapter=present; Path=/';localStorage.setItem('argon_adapter','present')">Create test data</button>"""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "max-age=3600")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+@contextmanager
+def fixture(a):
+    with ThreadingHTTPServer(("127.0.0.1", 0), FixturePage) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with a.reverse(server.server_port):
+                yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def exit_settings(a, selected, close_tabs):
+    settings_page(a, "exit")
+    for i, label in enumerate(DATA):
+        switch(a, label, i in selected)
+    a.capture("selected-exit-data")
+    a.key("KEYCODE_BACK")
+    a.launch()
+    a.settings(r"Privacy and security|Конфиденциальность и безопасность")
+    switch(a, r"Close tabs on exit|Закрывать вкладки при выходе", close_tabs)
+    a.capture("close-tabs-on-exit")
+    a.launch()
+
+
+def seed_state(a, url):
+    a.home()
+    native_add(a, "Argon adapter retained bookmark", url + "bookmark")
+    a.web_click("#edit-done")
+    theme(a, "amoled")
+    background_panel(a)
+    name = fixture_file(a, "exit-background.png", custom_background(a, "image/png", "#583827"))
+    a.file_input("#background-file", name)
+    a.home()
+    open_panel(a, "#shortcut-settings")
+    a.web_click('[data-shortcut-size="manual"]')
+    set_scale(a, 125)
+    home_tabs = [tab["id"] for tab in a.tabs() if tab["url"] == "chrome://argon/"]
+    if not home_tabs:
+        raise Unavailable("Не подтверждена исходная домашняя вкладка.")
+    native_new_tab(a)
+    a.navigate(url)
+    a.wait_web("document.title === 'Argon adapter exit fixture'")
+    a.web_click("#data")
+    expect(site_data(a) == {"cookie": True, "storage": True}, "Контрольные cookie и хранилище не созданы.")
+    a.web_click("#visit")
+    a.wait_web("location.pathname === '/another'")
+    a.capture("regular-fixture-tab")
+    native_new_tab(a, private=True)
+    private = a.find(r".*incognito.*|.*инкогнито.*", required=False)
+    if private is None:
+        raise Unavailable("Не подтверждена приватная вкладка до выхода.")
+    a.key("KEYCODE_BACK")
+    a.launch()
+    a.use_tab(None)
+    a.observe("before-exit-tabs", a.tabs())
+    return home_tabs
+
+
+def site_data(a):
+    return a.evaluate("""({
+        cookie: document.cookie.split('; ').includes('argon_adapter=present'),
+        storage: localStorage.getItem('argon_adapter') === 'present'
+    })""")
+
+
+def explicit_exit(a):
+    a.tap(resource="menu_button")
+    a.tap(r"Exit|Выход", scroll=True)
+    if a.port:
+        a.adb("forward", "--remove", f"tcp:{a.port}")
+    a.port = a.target = None
+    until = time.monotonic() + 16
+    while time.monotonic() < until:
+        if not a.shell("sh", "-c", f"pidof {APP} || true").strip():
+            return
+        time.sleep(0.6)
+    a.capture("exit-window-still-open")
+    raise Unavailable("Android не подтвердил завершение основного процесса после явного Выхода.")
+
+
+def after_launch(a):
+    a.launch()
+    a.find(resource="menu_button")
+    return a.tabs()
+
+
+def preserved_home(a):
+    a.home()
+    wait_bookmark(a, "Argon adapter retained bookmark")
+    expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Явный выход изменил сохранённую тему.", 2)
+    expect(a.evaluate("document.body.classList.contains('has-background')"), "Явный выход потерял фон главной страницы.", 2)
+    open_panel(a, "#shortcut-settings")
+    expect(a.evaluate("document.querySelector('#shortcut-scale')?.value") == "125", "Явный выход потерял масштаб ярлыков.", 2)
+    a.capture("restored-home-settings")
+
+
+def check_history(a, expected):
+    a.launch()
+    a.tap(resource="menu_button")
+    a.tap(r"History|История", scroll=True)
+    actual = a.find(r"Argon adapter exit fixture", scroll=True, required=False) is not None
+    expect(actual == expected, "История контрольной страницы после выхода не соответствует выбранной очистке.")
+    a.key("KEYCODE_BACK")
+
+
+def exit_matrix(a, selected, close_tabs):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, selected, close_tabs)
+        a.step(2)
+        seed_state(a, url)
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.key("KEYCODE_HOME")
+        a.launch()
+        expect(site_data(a) == {"cookie": True, "storage": True}, "Сворачивание удалило контрольные данные.")
+        a.step(3)
+        explicit_exit(a)
+        tabs = after_launch(a)
+        a.observe("restored-tabs", tabs)
+        old_site = any(tab["url"].startswith(url) for tab in tabs)
+        expect(old_site != close_tabs, "Состояние обычных вкладок не соответствует настройке закрытия.")
+        if close_tabs:
+            expect(any(tab["url"] == "chrome://argon/" for tab in tabs), "После закрытия вкладок не восстановилась главная.")
+        a.step(4)
+        check_history(a, 0 not in selected)
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        stored = 1 not in selected
+        expect(site_data(a) == {"cookie": stored, "storage": stored}, "Очистка cookie и хранилища не соответствует выбору.")
+        preserved_home(a)
+        native_new_tab(a)
+        a.wait_web("location.href === 'chrome://argon/'")
+        if len(selected) == len(DATA):
+            raise Unavailable("Очистка истории, cookie, вкладок и сохранность оформления подтверждены. Нет отдельных фикстур паролей, автозаполнения, кэша и разрешений.")
+        if close_tabs:
+            raise Unavailable("Вкладки закрыты, история, cookie и настройки сохранены. Не проверено меню недавно закрытых и восстановление приватного сеанса.")
+        raise Unavailable("Обычная сессия, история, cookie и оформление подтверждены. Требуется отдельное наблюдение приватного сеанса и невыбранных данных.")
+
+
+def exit_selective(a):
+    return exit_matrix(a, {0, 1}, False)
+
+
+def exit_keep(a):
+    return exit_matrix(a, set(), False)
+
+
+def exit_close(a):
+    return exit_matrix(a, set(), True)
+
+
+def exit_all(a):
+    return exit_matrix(a, set(range(len(DATA))), True)
+
+
+def exit_active_home(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, set(), False)
+        seed_state(a, url)
+        a.home()
+        a.step(2)
+        for selected in (set(), {0, 1, 2}):
+            exit_settings(a, selected, False)
+            a.navigate(url)
+            a.wait_web("document.title === 'Argon adapter exit fixture'")
+            a.web_click("#data")
+            a.home()
+            a.observe("active-before-exit-" + str(len(selected)), a.tabs())
+            a.step(3)
+            explicit_exit(a)
+            tabs = after_launch(a)
+            expect(tabs and tabs[0]["url"] == "chrome://argon/", "После выхода активна другая страница.")
+            a.capture("active-restored-home-" + str(len(selected)))
+            a.step(4)
+            preserved_home(a)
+    raise Unavailable("Активная домашняя вкладка восстановилась в обоих вариантах. Для вспышки между заставкой и WebUI сохранено видео.")
+
+
+def exit_background_only(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, set(range(len(DATA))), True)
+        seed_state(a, url)
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.web_click("#data")
+        before = site_data(a)
+        a.step(2)
+        a.key("KEYCODE_HOME")
+        a.key("KEYCODE_APP_SWITCH")
+        a.launch()
+        expect(site_data(a) == before, "Возврат после сворачивания изменил контрольные данные.")
+        a.step(3)
+        a.key("KEYCODE_SLEEP")
+        time.sleep(2)
+        a.key("KEYCODE_WAKEUP")
+        a.shell("wm", "dismiss-keyguard")
+        a.launch()
+        expect(site_data(a) == before, "Выключение экрана удалило контрольные данные.")
+        a.step(4)
+        check_history(a, True)
+        explicit_exit(a)
+        after_launch(a)
+        expect(not any(tab["url"].startswith(url) for tab in a.tabs()),
+               "Явный выход не закрыл вкладку.", 2)
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        expect(site_data(a) == {"cookie": False, "storage": False},
+               "Контрольные данные сохранились после явного Выхода.", 2)
+        preserved_home(a)
+    return "Сворачивание и выключение экрана сохранили данные. Явный Выход закрыл вкладки и очистил контрольные данные."
+
+
+def exit_interrupted(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, {0, 1}, False)
+        seed_state(a, url)
+        a.capture("ready-for-interrupted-exit")
+        marker = a.shell("run-as", APP, "ls", "shared_prefs")
+        if not re.search(r".*argon.*exit.*", marker, re.IGNORECASE):
+            raise Unavailable("На подписанном APK недоступна наблюдаемая точка записи журнала прерванной очистки.")
+        a.observe("exit-journal-availability", {"preference_files": marker.splitlines()})
+        a.step(2)
+        raise Unavailable("Файлы профиля видны, но не подтверждён сигнал между записью журнала и завершением очистки.")
+
+
+def exit_windows(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, set(), False)
+        seed_state(a, url)
+        a.tap(resource="menu_button")
+        if not a.tap(r"New window|Новое окно", scroll=True, required=False):
+            raise Unavailable("На Android-воркере не доступно второе окно браузера.")
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.web_click("#download")
+        a.capture("multiple-windows")
+        a.step(2)
+        explicit_exit(a)
+        a.step(3)
+        after_launch(a)
+        preserved_home(a)
+        raise Unavailable("Выход при нескольких окнах выполнен. Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры.")
+
+
+def verify_clear_cancel(a):
+    with fixture(a) as url:
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.web_click("#data")
+        before = site_data(a)
+        clear_period(a)
+        a.launch()
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        expect(before == site_data(a) == {"cookie": True, "storage": True}, "Отмена очистки удалила контрольные данные.")
+    return "Период меняется в обоих окнах и сохраняется. Отмена сохранила контрольные cookie и данные сайта."
+
+
+CASES = {
+    "CLEAR-001": verify_clear_cancel,
+    "EXIT-001": exit_selective, "EXIT-002": exit_keep, "EXIT-003": exit_close, "EXIT-004": exit_all,
+    "EXIT-005": exit_active_home, "EXIT-006": exit_background_only,
+    "EXIT-007": exit_interrupted, "EXIT-008": exit_windows,
+}
