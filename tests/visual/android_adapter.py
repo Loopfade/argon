@@ -1,0 +1,301 @@
+"""Drive the installed Argon Test APK through native controls and actual WebContents."""
+
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import time
+from xml.etree import ElementTree
+
+
+ROOT = Path(__file__).resolve().parents[2]
+APP = "app.titaniumru.browser.test"
+ACTIVITY = APP + "/org.chromium.chrome.browser.ChromeTabbedActivity"
+
+
+class Unavailable(RuntimeError):
+    """A prerequisite or an observation needed to judge the case is missing."""
+
+
+class ExpectationFailed(AssertionError):
+    def __init__(self, number, message):
+        super().__init__(message)
+        self.number = number
+
+
+def expect(condition, message, number=1):
+    if not condition:
+        raise ExpectationFailed(number, message)
+
+
+def bounds(node):
+    values = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+    if len(values) != 4 or values[2] <= values[0] or values[3] <= values[1]:
+        return None
+    return values
+
+
+class Android:
+    def __init__(self, run, case):
+        self.run = run
+        self.case = case
+        self.folder = run.dir / case
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.remote = f"/data/local/tmp/argon-{case}.xml"
+        self.port = None
+        self.target = None
+        self.steps = []
+        self.started = None
+        self.pastes = 0
+
+    def adb(self, *args, timeout=25):
+        try:
+            answer = subprocess.run(["adb", *args], capture_output=True, timeout=timeout, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            raise Unavailable(f"ADB недоступен для {args[0]}.") from error
+        if answer.returncode:
+            raise Unavailable(f"ADB завершил {args[0]} с кодом {answer.returncode}.")
+        return answer.stdout
+
+    def shell(self, *args, timeout=25):
+        return self.adb("shell", shlex.join(map(str, args)), timeout=timeout).decode("utf-8", "replace")
+
+    def prepare(self):
+        self.shell("am", "force-stop", APP)
+        if "Success" not in self.shell("pm", "clear", APP):
+            raise Unavailable("Не удалось подготовить чистый профиль Argon Test.")
+        if self.run.flow(self.case, "prepare", "start-browser"):
+            raise Unavailable("Maestro не подтвердил готовность обычной вкладки Argon Test.")
+
+    def close(self):
+        if self.port:
+            try:
+                self.adb("forward", "--remove", f"tcp:{self.port}")
+            except Unavailable:
+                pass
+        try:
+            self.shell("rm", "-f", self.remote)
+        except Unavailable:
+            pass
+
+    def tree(self):
+        self.shell("rm", "-f", self.remote)
+        self.shell("uiautomator", "dump", self.remote, timeout=20)
+        raw = self.adb("exec-out", "cat", self.remote)
+        try:
+            root = ElementTree.fromstring(raw)
+        except ElementTree.ParseError as error:
+            raise Unavailable("Android не вернул читаемое дерево интерфейса.") from error
+        (self.folder / "screen.xml").write_bytes(raw)
+        return root
+
+    def matches(self, tree, pattern=None, *, resource=None, kind=None):
+        output = []
+        regex = re.compile(pattern, re.IGNORECASE) if pattern else None
+        for node in tree.iter("node"):
+            if not bounds(node):
+                continue
+            if resource and not node.get("resource-id", "").endswith(":id/" + resource):
+                continue
+            if kind and not node.get("class", "").endswith(kind):
+                continue
+            if regex and not any(regex.fullmatch(node.get(name, "")) for name in ("text", "content-desc")):
+                continue
+            output.append(node)
+        return output
+
+    def find(self, pattern=None, *, resource=None, kind=None, scroll=False, required=True):
+        for attempt in range(7 if scroll else 3):
+            root = self.tree()
+            nodes = self.matches(root, pattern, resource=resource, kind=kind)
+            if nodes:
+                return nodes[-1]
+            if scroll and attempt < 6:
+                self.swipe(root, down=True)
+            elif not scroll and attempt != 2:
+                time.sleep(0.35)
+        if required:
+            raise Unavailable(f"На экране не найден элемент {pattern or resource or kind}.")
+        return None
+
+    def swipe(self, tree, *, down):
+        root = next(n for n in tree.iter("node") if bounds(n))
+        left, top, right, bottom = bounds(root)
+        x = (left + right) // 2
+        upper = top + (bottom - top) // 4
+        lower = bottom - (bottom - top) // 4
+        self.shell("input", "swipe", x, lower if down else upper, x, upper if down else lower, 380)
+
+    def tap_node(self, node):
+        x1, y1, x2, y2 = bounds(node)
+        self.shell("input", "tap", (x1 + x2) // 2, (y1 + y2) // 2)
+
+    def tap(self, pattern=None, **options):
+        node = self.find(pattern, **options)
+        if node is not None:
+            self.tap_node(node)
+        return node is not None
+
+    def key(self, key):
+        self.shell("input", "keyevent", key)
+
+    def text(self, value):
+        if value.isascii():
+            self.shell("input", "text", value.replace(" ", "%s"))
+            return
+        self.pastes += 1
+        if self.run.flow(self.case, f"paste-{self.pastes}", "paste-test-text", "-e", f"ARGON_PASTE_TEXT={value}"):
+            raise Unavailable("Maestro не смог вставить тестовый текст Unicode.")
+
+    def replace_text(self, node, value):
+        self.tap_node(node)
+        original = node.get("text", "")
+        self.key("KEYCODE_MOVE_END")
+        if original:
+            self.shell("input", "keyevent", *("KEYCODE_DEL" for _ in original))
+        self.text(value)
+
+    def settings(self, *path):
+        self.tap(resource="menu_button")
+        self.tap(r"Settings|Настройки", scroll=True)
+        for item in path:
+            self.tap(item, scroll=True)
+
+    def launch(self):
+        self.shell("am", "start", "-W", "-n", ACTIVITY, timeout=40)
+
+    def open(self, url):
+        self.shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", url, "-p", APP, timeout=40)
+
+    def step(self, number):
+        if self.started is not None:
+            self.steps.append(self.started)
+        self.started = number
+        self.run.marker(self.case, "STEP", number)
+
+    def finish_step(self):
+        if self.started is not None:
+            self.steps.append(self.started)
+            self.started = None
+
+    def observe(self, label, value):
+        (self.folder / (label + ".json")).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+    def capture(self, label):
+        self.run.capture.snapshot(label, dump=True)
+
+    def devtools_port(self):
+        if self.port is not None:
+            return self.port
+        try:
+            sockets = self.shell("cat", "/proc/net/unix")
+        except Unavailable:
+            sockets = ""
+        names = re.findall(r"@(\S*devtools_remote\S*)\s*$", sockets, re.MULTILINE)
+        for name in dict.fromkeys(["chrome_devtools_remote", *names]):
+            raw = self.adb("forward", "tcp:0", f"localabstract:{name}").decode().strip()
+            if not raw.isdigit():
+                continue
+            self.port = int(raw)
+            try:
+                self.cdp("list")
+                return self.port
+            except Unavailable:
+                self.adb("forward", "--remove", f"tcp:{self.port}")
+                self.port = None
+        raise Unavailable("У установленного APK недоступна сессия Android DevTools.")
+
+    def cdp(self, method, params=None, target=None):
+        port = self.port or self.devtools_port()
+        request = {"port": port, "method": method, "params": params or {},
+                   "target": self.target if target is None else target}
+        try:
+            result = subprocess.run(["node", str(ROOT / "tests/visual/android_cdp.mjs")],
+                                    input=json.dumps(request), text=True, capture_output=True,
+                                    timeout=16, check=False)
+        except (OSError, subprocess.SubprocessError) as error:
+            raise Unavailable("Android DevTools не ответил на команду.") from error
+        if result.returncode:
+            (self.folder / "devtools-error.log").write_text(result.stderr)
+            raise Unavailable(f"Android DevTools не выполнил {method}.")
+        return json.loads(result.stdout)
+
+    def tabs(self):
+        return self.cdp("list")
+
+    def use_tab(self, target):
+        self.target = target
+
+    def evaluate(self, expression):
+        result = self.cdp("Runtime.evaluate", {"expression": expression, "awaitPromise": True,
+                                               "returnByValue": True, "userGesture": True})
+        if result.get("exceptionDetails"):
+            details = result["exceptionDetails"]
+            raise Unavailable(details.get("exception", {}).get("description", "WebContents не выполнил проверку."))
+        return result.get("result", {}).get("value")
+
+    def wait_web(self, expression, *, timeout=10):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                value = self.evaluate(expression)
+                if value:
+                    return value
+            except Unavailable:
+                if time.monotonic() >= end:
+                    raise
+            time.sleep(0.3)
+        raise Unavailable(f"Вкладка не достигла ожидаемого состояния {expression[:110]}.")
+
+    def navigate(self, url):
+        result = self.cdp("Page.navigate", {"url": url})
+        if result.get("errorText"):
+            return result["errorText"]
+        return None
+
+    def web_click(self, selector):
+        query = json.dumps(selector)
+        point = self.wait_web(f"""(() => {{
+            const node = document.querySelector({query});
+            if (!node || !node.getClientRects().length) return null;
+            node.scrollIntoView({{block: "center"}});
+            const rect = node.getBoundingClientRect();
+            return {{x: rect.x + rect.width / 2, y: rect.y + rect.height / 2}};
+        }})()""")
+        self.cdp("Input.dispatchMouseEvent", {**point, "type": "mousePressed", "button": "left", "clickCount": 1})
+        self.cdp("Input.dispatchMouseEvent", {**point, "type": "mouseReleased", "button": "left", "clickCount": 1})
+
+    def web_value(self, selector, value):
+        query, content = json.dumps(selector), json.dumps(value, ensure_ascii=False)
+        self.wait_web(f"!!document.querySelector({query})")
+        self.evaluate(f"""(() => {{
+            const element = document.querySelector({query});
+            element.value = {content};
+            element.dispatchEvent(new Event('input', {{bubbles: true}}));
+            element.dispatchEvent(new Event('change', {{bubbles: true}}));
+        }})()""")
+
+    def file_input(self, selector, filename):
+        document = self.cdp("DOM.getDocument")["root"]["nodeId"]
+        node = self.cdp("DOM.querySelector", {"nodeId": document, "selector": selector})["nodeId"]
+        if not node:
+            raise Unavailable(f"Поле загрузки файла {selector} недоступно.")
+        self.cdp("DOM.setFileInputFiles", {"files": [filename], "nodeId": node})
+
+    def home(self):
+        if self.navigate("chrome://argon/"):
+            raise Unavailable("Испытуемый APK не открыл chrome://argon/.")
+        self.wait_web("location.href === 'chrome://argon/' && !!document.querySelector('#settings-button')")
+
+    @contextmanager
+    def reverse(self, port):
+        self.adb("reverse", f"tcp:{port}", f"tcp:{port}")
+        try:
+            yield
+        finally:
+            try:
+                self.adb("reverse", "--remove", f"tcp:{port}")
+            except Unavailable:
+                pass

@@ -11,6 +11,7 @@ import time
 from xml.etree import ElementTree
 
 from android_evidence import AndroidEvidence
+from android_cases import CASES as ANDROID_ADAPTERS, run_adapter
 from ua_fixture import Fixture
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -238,6 +239,89 @@ class Run:
         finally:
             self.end_case(case, failed=failed)
 
+    def pwa_001(self):
+        case = "PWA-001"
+        self.begin_case(case)
+        self.marker(case, "STEP", 1)
+        start = self.flow(case, "start", "start-browser")
+        self.marker(case, "STEP", 2)
+        empty = self.flow(case, "empty", "pwa-empty-settings") if start == 0 else 125
+        if empty == 0:
+            self.capture.snapshot("pwa-settings", dump=True)
+            tree = self.dir / case / "evidence" / "pwa-settings.xml"
+            status, actual = check_empty_pwa_list(tree)
+            steps = (1, 2)
+        else:
+            status, actual = "NOT_RUN", "Maestro не завершил проверку пустого списка и общих настроек."
+            steps = ()
+        self.end_case(case, failed=status != "PASS")
+        self.record(case, status, actual, steps, 1 if status == "FAIL" else None)
+
+    def pwa_002(self):
+        case = "PWA-002"
+        self.begin_case(case)
+        self.marker(case, "STEP", 1)
+        launch = self.flow(case, "prepare-browser", "start-browser")
+        setup_error = "Maestro не смог подготовить браузер для установки PWA." if launch else None
+        if not launch:
+            for label, url in (("airhorner", "https://airhorner.com/"),
+                               ("pwa-today", "https://whatpwacando.today/")):
+                setup_error = self.install_pwa(label, url)
+                if setup_error:
+                    break
+        first = second = 125
+        if not setup_error:
+            self.marker(case, "STEP", 2)
+            first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
+                              "-e", "REOPEN_PWA_LIST=false")
+            images = list((self.dir / case / "first").rglob("pwa-list.png"))
+            if first == 0 and len(images) == 1:
+                shutil.copyfile(images[0], self.flows / "pwa-reference.png")
+                self.marker(case, "STEP", 3)
+                second = self.flow(case, "reopen", "pwa-list", "-e", "CHECK_REFERENCE=true",
+                                   "-e", "REOPEN_PWA_LIST=true")
+        self.end_case(case, failed=second != 0)
+        self.record(case, "NOT_RUN",
+            "Maestro нашёл оба PWA и сравнил первый/повторный кадры; абсолютная корректность фона, отступов и скруглений требует визуального анализа."
+            if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.",
+            (1, 2, 3) if second == 0 else (1, 2) if first == 0 else ())
+
+    def pwa_003(self):
+        if self.identity.get("baseline"):
+            # Existing upgrade runner requires a fresh isolated profile.
+            self.begin_case("PWA-003")
+            execute(["adb", "uninstall", APP], self.dir / "upgrade-reset.log", timeout=60)
+            packages = subprocess.check_output(["adb", "shell", "pm", "list", "packages",
+                                                "org.chromium.webapk"], text=True)
+            for line in packages.splitlines():
+                pkg = line.removeprefix("package:")
+                if re.fullmatch(r"org\.chromium\.webapk\.[A-Za-z0-9_.]+", pkg):
+                    execute(["adb", "uninstall", pkg], self.dir / "upgrade-reset.log", timeout=60)
+            work = self.root / "upgrade"
+            for role in ("baseline", "candidate"):
+                (work / role).mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.root / role / "test.apk", work / role / "test.apk")
+            status = execute(["bash", str(ROOT / "tests/android/run-pwa-upgrade.sh")],
+                             self.dir / "PWA-003" / "upgrade.log",
+                             env={**os.environ, "ARGON_UI_DIR": str(work),
+                                  "ARGON_VISUAL_REPORT_ID": self.report_id}, timeout=900)
+            if (work / "reports").is_dir():
+                shutil.copytree(work / "reports", self.dir / "PWA-003" / "upgrade-reports", dirs_exist_ok=True)
+            self.end_case("PWA-003", failed=status != 0)
+            pending_webapk = work / "reports" / "pending-webapk.txt"
+            if status == 0:
+                actual = "Сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
+            elif pending_webapk.is_file():
+                url = pending_webapk.read_text(encoding="utf-8").strip()
+                actual = f"Установка WebAPK для {url} на базовом APK не подтверждена. Проверка обновления не началась."
+            else:
+                actual = "Сценарий обновления не завершился. См. этапы и журналы."
+            self.record("PWA-003", "PASS" if status == 0 else "NOT_RUN",
+                        actual,
+                        (1, 2, 3, 4, 5) if status == 0 else ())
+        else:
+            self.record("PWA-003", "NOT_RUN", "Не указан или недоступен baseline_run_id.")
+
     def android(self):
         self.flows = self.dir / "maestro"
         shutil.copytree(ROOT / "tests/android/maestro", self.flows, dirs_exist_ok=True)
@@ -246,89 +330,20 @@ class Run:
                                          stdout=stream, stderr=subprocess.STDOUT)
             try:
                 self.verify_install(self.root / "candidate/test.apk", self.identity["candidate"])
-                self.site_probes({"SITE-001"})
-                self.ua_probe()
-                self.site_probes({"CA-002", "CA-003"})
-                if self.wanted("PWA-001"):
-                    case = "PWA-001"
-                    self.begin_case(case)
-                    self.marker(case, "STEP", 1)
-                    start = self.flow(case, "start", "start-browser")
-                    self.marker(case, "STEP", 2)
-                    empty = self.flow(case, "empty", "pwa-empty-settings") if start == 0 else 125
-                    if empty == 0:
-                        self.capture.snapshot("pwa-settings", dump=True)
-                        tree = self.dir / case / "evidence" / "pwa-settings.xml"
-                        status, actual = check_empty_pwa_list(tree)
-                        steps = (1, 2)
-                    else:
-                        status, actual = "NOT_RUN", "Maestro не завершил проверку пустого списка и общих настроек."
-                        steps = ()
-                    self.end_case(case, failed=status != "PASS")
-                    self.record(case, status, actual, steps, 1 if status == "FAIL" else None)
-                if self.wanted("PWA-002"):
-                    case = "PWA-002"
-                    self.begin_case(case)
-                    self.marker(case, "STEP", 1)
-                    launch = self.flow(case, "prepare-browser", "start-browser")
-                    setup_error = "Maestro не смог подготовить браузер для установки PWA." if launch else None
-                    if not launch:
-                        for label, url in (("airhorner", "https://airhorner.com/"),
-                                           ("pwa-today", "https://whatpwacando.today/")):
-                            setup_error = self.install_pwa(label, url)
-                            if setup_error:
-                                break
-                    first = second = 125
-                    if not setup_error:
-                        self.marker(case, "STEP", 2)
-                        first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
-                                          "-e", "REOPEN_PWA_LIST=false")
-                        images = list((self.dir / case / "first").rglob("pwa-list.png"))
-                        if first == 0 and len(images) == 1:
-                            shutil.copyfile(images[0], self.flows / "pwa-reference.png")
-                            self.marker(case, "STEP", 3)
-                            second = self.flow(case, "reopen", "pwa-list", "-e", "CHECK_REFERENCE=true",
-                                               "-e", "REOPEN_PWA_LIST=true")
-                    self.end_case(case, failed=second != 0)
-                    self.record(case, "NOT_RUN",
-                        "Maestro нашёл оба PWA и сравнил первый/повторный кадры; абсолютная корректность фона, отступов и скруглений требует визуального анализа."
-                        if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.",
-                        (1, 2, 3) if second == 0 else (1, 2) if first == 0 else ())
-                if self.wanted("PWA-003"):
-                    if self.identity.get("baseline"):
-                        # Existing upgrade runner requires a fresh isolated profile.
-                        self.begin_case("PWA-003")
-                        execute(["adb", "uninstall", APP], self.dir / "upgrade-reset.log", timeout=60)
-                        packages = subprocess.check_output(["adb", "shell", "pm", "list", "packages",
-                                                            "org.chromium.webapk"], text=True)
-                        for line in packages.splitlines():
-                            pkg = line.removeprefix("package:")
-                            if re.fullmatch(r"org\.chromium\.webapk\.[A-Za-z0-9_.]+", pkg):
-                                execute(["adb", "uninstall", pkg], self.dir / "upgrade-reset.log", timeout=60)
-                        work = self.root / "upgrade"
-                        for role in ("baseline", "candidate"):
-                            (work / role).mkdir(parents=True, exist_ok=True)
-                            shutil.copyfile(self.root / role / "test.apk", work / role / "test.apk")
-                        status = execute(["bash", str(ROOT / "tests/android/run-pwa-upgrade.sh")],
-                                         self.dir / "PWA-003" / "upgrade.log",
-                                         env={**os.environ, "ARGON_UI_DIR": str(work),
-                                              "ARGON_VISUAL_REPORT_ID": self.report_id}, timeout=900)
-                        if (work / "reports").is_dir():
-                            shutil.copytree(work / "reports", self.dir / "PWA-003" / "upgrade-reports", dirs_exist_ok=True)
-                        self.end_case("PWA-003", failed=status != 0)
-                        pending_webapk = work / "reports" / "pending-webapk.txt"
-                        if status == 0:
-                            actual = "Сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
-                        elif pending_webapk.is_file():
-                            url = pending_webapk.read_text(encoding="utf-8").strip()
-                            actual = f"Установка WebAPK для {url} на базовом APK не подтверждена. Проверка обновления не началась."
-                        else:
-                            actual = "Сценарий обновления не завершился. См. этапы и журналы."
-                        self.record("PWA-003", "PASS" if status == 0 else "NOT_RUN",
-                                    actual,
-                                    (1, 2, 3, 4, 5) if status == 0 else ())
-                    else:
-                        self.record("PWA-003", "NOT_RUN", "Не указан или недоступен baseline_run_id.")
+                cases = json.loads((ROOT / "tests/visual/plan.json").read_text())["stages"]
+                pwa = {"PWA-001": self.pwa_001, "PWA-002": self.pwa_002, "PWA-003": self.pwa_003}
+                for stage in cases:
+                    for case in stage["case_ids"]:
+                        if not self.wanted(case):
+                            continue
+                        if case in ANDROID_ADAPTERS:
+                            run_adapter(self, case)
+                        elif case in pwa:
+                            pwa[case]()
+                        elif case in {"SITE-001", "CA-002", "CA-003"}:
+                            self.site_probes({case})
+                        elif case == "UA-003":
+                            self.ua_probe()
             finally:
                 if self.active_case:
                     self.end_case(self.active_case, failed=True)

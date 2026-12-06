@@ -1,0 +1,4 @@
+appId: ${ARGON_APP_ID}
+---
+- evalScript: ${maestro.copiedText = ARGON_PASTE_TEXT}
+- pasteText
