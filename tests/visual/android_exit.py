@@ -46,7 +46,7 @@ class FixturePage(BaseHTTPRequestHandler):
         <title>Argon adapter exit fixture</title><h1>Argon adapter exit fixture</h1>
         <a id="visit" href="/another">Another fixture page</a>
         <a id="download" href="/download">Download test file</a>
-        <button id="data" onclick="document.cookie='argon_adapter=present; Path=/';localStorage.setItem('argon_adapter','present')">Create test data</button>"""
+        <button id="data" onclick="document.cookie='argon_adapter=present; Max-Age=3600; Path=/';localStorage.setItem('argon_adapter','present')">Create test data</button>"""
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Cache-Control", "max-age=3600")
@@ -97,22 +97,21 @@ def seed_state(a, url):
     close_dialog(a)
     # DevTools can list the virtual new-tab URL while the document is Argon Home.
     a.wait_web("location.href === 'chrome://argon/'")
+    native_new_tab(a, private=True)
+    private = a.find(r".*incognito.*|.*инкогнито.*", required=False)
+    if private is None:
+        raise Unavailable("Не подтверждена приватная вкладка до выхода.")
+    # An external VIEW intent opens the regular profile and lets us address the
+    # control tab directly even when DevTools lists the private tab first.
     before = {tab["id"] for tab in a.tabs()}
     a.open(url)
     wait_new_tab(a, before)
-    a.wait_web("document.title === 'Argon adapter exit fixture'")
+    a.wait_web("document.title === 'Argon adapter exit fixture' && document.visibilityState === 'visible'")
     a.web_click("#data")
     expect(site_data(a) == {"cookie": True, "storage": True}, "Контрольные cookie и хранилище не созданы.")
     a.web_click("#visit")
     a.wait_web("location.pathname === '/another'")
     a.capture("regular-fixture-tab")
-    native_new_tab(a, private=True)
-    private = a.find(r".*incognito.*|.*инкогнито.*", required=False)
-    if private is None:
-        raise Unavailable("Не подтверждена приватная вкладка до выхода.")
-    a.key("KEYCODE_BACK")
-    a.launch()
-    a.use_tab(None)
     a.observe("before-exit-tabs", a.tabs())
     return background
 
@@ -185,26 +184,32 @@ def exit_matrix(a, selected, close_tabs):
         exit_settings(a, selected, close_tabs)
         a.step(2)
         background = seed_state(a, url)
-        a.navigate(url)
-        a.wait_web("document.title === 'Argon adapter exit fixture'")
         a.key("KEYCODE_HOME")
         a.launch()
-        expect(site_data(a) == {"cookie": True, "storage": True}, "Сворачивание удалило контрольные данные.")
+        before = site_data(a)
+        a.observe("site-data-before-exit", before)
+        expect(before == {"cookie": True, "storage": True}, "Сворачивание удалило контрольные данные.")
         check_history(a, True, before_exit=True)
         a.step(3)
         explicit_exit(a)
         tabs = after_launch(a)
         a.observe("restored-tabs", tabs)
-        old_site = any(tab["url"].startswith(url) for tab in tabs)
-        expect(old_site != close_tabs, "Состояние обычных вкладок не соответствует настройке закрытия.")
+        restored = next((tab for tab in tabs if tab["url"].startswith(url)), None)
+        expect((restored is None) == close_tabs, "Состояние обычных вкладок не соответствует настройке закрытия.")
         if close_tabs:
             expect_restored_home(a)
         a.step(4)
         check_history(a, 0 not in selected)
-        a.navigate(url)
-        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        if restored:
+            a.use_tab(restored["id"])
+        elif a.navigate(url):
+            raise Unavailable("Не удалось открыть контрольный сайт после закрытия вкладок.")
+        a.wait_web("document.title === 'Argon adapter exit fixture' && document.readyState === 'complete'")
         stored = 1 not in selected
-        expect(site_data(a) == {"cookie": stored, "storage": stored}, "Очистка cookie и хранилища не соответствует выбору.")
+        after = site_data(a)
+        a.observe("site-data-after-exit", after)
+        expect(after["cookie"] == stored, "Сохранность контрольной cookie после выхода не соответствует настройке.")
+        expect(after["storage"] == stored, "Сохранность контрольной записи localStorage после выхода не соответствует настройке.")
         preserved_home(a, background)
         native_new_tab(a)
         a.wait_web("location.href === 'chrome://argon/'")
