@@ -99,7 +99,7 @@ def add_shortcut(a, name, url=None):
     a.web_value("#shortcut-title", name)
     if url:
         a.web_value("#shortcut-url", url)
-    a.web_click("#shortcut-form button[type=submit]")
+    a.submit("#shortcut-form")
     a.wait_web("!document.querySelector('#shortcut-form')")
 
 
@@ -233,7 +233,7 @@ def new_engine(a, name, address):
     a.web_click("#add-engine")
     a.web_value("#engine-title", name)
     a.web_value("#engine-url", address)
-    a.web_click("#engine-form button[type=submit]")
+    a.submit("#engine-form")
 
 
 def home_search_provider(a):
@@ -241,8 +241,7 @@ def home_search_provider(a):
     a.home()
     url = "https://example.org/?q={query}"
     new_engine(a, "Argon adapter search", url)
-    expect(a.wait_web("document.querySelector('#selected-engine-name')?.textContent.trim()") == "Argon adapter search",
-           "Добавленный поисковик не выбран.")
+    a.wait_web("document.querySelector('#selected-engine-name')?.textContent.trim() === 'Argon adapter search'")
     a.web_click("#search-input")
     bar = a.find(resource="url_bar", required=False)
     if bar:
@@ -262,7 +261,7 @@ def home_search_provider(a):
     a.web_click("#manage-engines")
     a.web_click("[data-edit-engine]")
     a.web_value("#engine-title", "Renamed adapter search")
-    a.web_click("#engine-form button[type=submit]")
+    a.submit("#engine-form")
     a.wait_web("document.querySelector('#selected-engine-name')?.textContent.trim() === 'Renamed adapter search'")
     if not present(a, "[data-delete-engine]"):
         a.web_click("#engine-trigger")
@@ -425,13 +424,14 @@ def wait_bookmark(a, name):
 def native_add(a, title, url=None):
     if not present(a, "#edit-done"):
         a.web_click("#edit-bookmarks")
-    a.web_click("[data-native-add]")
+    grid = "#browser-folder-grid" if present(a, "#browser-folder-grid") else "#shortcut-grid"
+    a.web_click(grid + " [data-native-add]")
     if url is None:
         a.web_value("#native-kind", "folder")
     a.web_value("#native-title", title)
     if url:
         a.web_value("#native-url", url)
-    a.web_click("#native-bookmark-form button[type=submit]")
+    a.submit("#native-bookmark-form")
     a.wait_web("!document.querySelector('#native-bookmark-form')")
     return wait_bookmark(a, title)
 
@@ -451,8 +451,9 @@ def bookmarks_native(a):
     title = a.evaluate("document.title")
     a.tap(resource="menu_button")
     if not a.tap(resource="bookmark_this_page_id", required=False):
-        a.tap(r"Bookmark this page|Add bookmark|Добавить закладку")
-    a.key("KEYCODE_BACK")
+        a.tap(r"Bookmark|Bookmark this page|Add bookmark|Добавить закладку", resource="button_three")
+    if not a.find(resource="menu_button", required=False):
+        a.key("KEYCODE_BACK")
     a.home()
     wait_bookmark(a, title)
     first = a.tabs()[0]["id"]
@@ -474,13 +475,16 @@ def bookmarks_move(a):
     a.home()
     native_add(a, "Adapter source folder")
     destination = native_add(a, "Adapter destination folder")
+    bookmark_action(a, "Adapter destination folder", "#native-open-folder")
+    native_add(a, "Nested adapter folder")
+    a.web_click("#browser-folder-back")
     url = "https://example.org/kept?a=1#b"
     original = native_add(a, "Adapter moved site", url)
     a.step(2)
     bookmark_action(a, "Adapter moved site", "#native-move")
     a.web_click("#move-destination, #native-move-target")
     a.web_value("#native-parent", destination["id"])
-    a.web_click("#native-bookmark-form button[type=submit]")
+    a.submit("#native-bookmark-form")
     a.wait_web("!document.querySelector('#native-bookmark-form')")
     expect(not bookmark(a, "Adapter moved site"), "Перенесённая закладка осталась на верхнем уровне.")
     a.step(3)
@@ -493,7 +497,17 @@ def bookmarks_move(a):
     expect(a.evaluate("document.querySelector('#native-url')?.value") == url,
            "Перенос изменил полный URL.")
     close_dialog(a)
-    raise Unavailable("Перенос в другую папку, URL и иконка проверены. Вложенное перемещение и отмена требуют сверки навигации папок.")
+    bookmark_action(a, "Nested adapter folder", "#native-open-folder")
+    expect(text(a, "#dialog-title") == "Nested adapter folder", "Вложенная папка не открылась.")
+    a.web_click("#browser-folder-back")
+    expect(text(a, "#dialog-title") == "Adapter destination folder", "Возврат из вложенной папки изменил путь.")
+    bookmark_action(a, "Adapter moved site", "#native-move")
+    a.web_click("#native-move-target")
+    a.web_value("#native-parent", "")
+    a.web_click("#native-bookmark-form button[data-close]")
+    expect((wait_bookmark(a, "Adapter moved site"))["id"] == moved["id"],
+           "Отмена переноса изменила расположение закладки.")
+    return "Перенос сохранил название, полный URL и иконку. Вложенная папка открывается, возврат и отмена переноса сохраняют расположение."
 
 
 def bookmarks_drop_folder(a):
@@ -537,10 +551,18 @@ def bookmarks_backup(a):
     a.step(1)
     a.home()
     url = "https://example.org/backup?q=1#two"
+    icon = fixture_file(a, "backup-icon.png", custom_background(a, "image/png", "#583827"))
     for folder in ("Backup A", "Backup B"):
         native_add(a, folder)
         bookmark_action(a, folder, "#native-open-folder")
         native_add(a, "Saved " + folder, url)
+        if folder == "Backup A":
+            bookmark_action(a, "Saved " + folder, "#native-icon")
+            a.web_click("#custom-choice")
+            a.file_input("#icon-file", icon)
+            a.wait_web("document.querySelector('#icon-preview img')?.src.startsWith('data:image/')")
+            a.submit("#shortcut-form")
+            a.wait_web("!document.querySelector('#shortcut-form')")
         a.web_click("#browser-folder-back")
     if present(a, "#edit-done"):
         a.web_click("#edit-done")
@@ -550,6 +572,8 @@ def bookmarks_backup(a):
     body = json.loads(a.adb("exec-out", "cat", backup))
     records = body.get("state", {}).get("browserBookmarks", [])
     expect(sum(record.get("url") == url for record in records) == 2, "Копия потеряла одинаковый URL из разных папок.")
+    saved = next((record for record in records if record.get("name") == "Saved Backup A"), {})
+    expect(bool(saved.get("customIcon")), "Пользовательская иконка отсутствует в резервной копии.")
     a.step(2)
     a.prepare()
     a.home()
@@ -572,7 +596,9 @@ def bookmarks_backup(a):
     second = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
     restored = json.loads(a.adb("exec-out", "cat", second))["state"]["browserBookmarks"]
     expect(sum(entry.get("url") == url for entry in restored) == 2, "Повторное восстановление изменило число ссылок.")
-    raise Unavailable("Копия и повторное восстановление проверены на APK. Отдельная пользовательская иконка требует фикстуры.")
+    expect(any(entry.get("name") == "Saved Backup A" and entry.get("customIcon") == saved["customIcon"]
+               for entry in restored), "После восстановления изменилась пользовательская иконка.")
+    return "Восстановлены тема, пользовательская иконка и одинаковый URL в двух папках. Контрольная запись осталась, повторный импорт не создал дубликаты."
 
 
 def bookmarks_import(a):
@@ -587,24 +613,30 @@ def bookmarks_import(a):
     open_panel(a, "#data-settings")
     a.file_input("#bookmarks-file", html)
     a.step(2)
-    a.wait_web("!!document.querySelector('#confirm-restore')?.getClientRects().length")
+    a.wait_web("!!document.querySelector('#confirm-bookmarks')?.getClientRects().length")
+    summary = "[...document.querySelectorAll('.backup-summary strong')].map(node => node.textContent)"
+    first = a.evaluate(summary)
+    expect(first[2:5] == ["1", "0", "1"], "Предпросмотр не разделил новую закладку и повтор.")
     a.capture("import-preview")
-    a.web_click("#confirm-restore")
-    a.wait_web("!document.querySelector('#confirm-restore')")
+    a.web_click("#confirm-bookmarks")
+    a.wait_web("!document.querySelector('#confirm-bookmarks')")
     a.home()
     wait_bookmark(a, "Control existing site")
     wait_bookmark(a, "Imported new site")
     a.step(3)
     open_panel(a, "#data-settings")
     a.file_input("#bookmarks-file", html)
-    if present(a, "#confirm-restore"):
-        a.web_click("#confirm-restore")
-        a.wait_web("!document.querySelector('#confirm-restore')")
+    a.wait_web("!!document.querySelector('#confirm-bookmarks')?.getClientRects().length")
+    second = a.evaluate(summary)
+    expect(second[2:5] == ["0", "0", "2"] and a.evaluate("document.querySelector('#confirm-bookmarks').disabled"),
+           "Повторный импорт незаслуженно предлагает добавить записи.")
+    a.capture("import-repeat-preview")
+    a.web_click("#cancel-bookmarks")
     backup = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
     records = json.loads(a.adb("exec-out", "cat", backup))["state"]["browserBookmarks"]
     for url in ("https://example.org/existing", "https://example.org/new"):
         expect(sum(record.get("url") == url for record in records) == 1, f"Импорт создал повтор для {url}.")
-    raise Unavailable("Сохранение штатных записей и отсутствие повторов подтверждены. Предпросмотр сохранён для сверки различия новых записей и повторов.")
+    return "Предпросмотр показал одну новую запись и один повтор. После импорта обе записи остались в единственном экземпляре, повторное добавление недоступно."
 
 
 def extensions(a):
@@ -625,7 +657,7 @@ def extensions(a):
     if not toggled:
         raise Unavailable("В менеджере расширений недоступен режим разработчика.")
     a.evaluate(f"{shadow}.querySelector('#loadUnpacked')?.click()")
-    a.tap(r"Downloads|Загрузки", required=False)
+    a.tap(r"Download|Downloads|Загрузки", required=False)
     if not a.tap(f"argon-{a.case}", scroll=True, required=False):
         raise Unavailable(f"Файловый выборщик Android не открыл тестовую папку {test_dir}.")
     a.tap(r"Use this folder|Использовать эту папку")

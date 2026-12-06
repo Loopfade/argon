@@ -29,7 +29,10 @@ def run_adapter(run, case):
     except Exception:
         (device.folder / "adapter-error.log").write_text(traceback.format_exc())
         status, actual = "NOT_RUN", "Необработанная ошибка адаптера. См. adapter-error.log."
+    try:
+        run.end_case(case, failed=status != "PASS")
+        if status != "PASS":
+            device.observe_web_state()
     finally:
         device.close()
-    run.end_case(case, failed=status != "PASS")
     run.record(case, status, actual, sorted(set(device.steps)), failed_expectation)

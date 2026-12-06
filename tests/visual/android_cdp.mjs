@@ -15,24 +15,48 @@ if (request.method === "list") {
   const endpoint = new URL(address.pathname, "ws://" + origin.host);
   const socket = new WebSocket(endpoint);
   try {
-    const result = await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Android DevTools command timed out")), 7000);
-      function finish(callback, value) {
-        clearTimeout(timeout);
-        callback(value);
-      }
+    await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error("Android DevTools connection timed out")), 4000);
       socket.addEventListener("open", () => {
-        socket.send(JSON.stringify({id: 1, method: request.method, params: request.params || {}}));
+        clearTimeout(timeout);
+        resolve();
       }, {once: true});
-      socket.addEventListener("error", () => finish(reject, new Error("Android DevTools connection failed")), {once: true});
-      socket.addEventListener("close", () => finish(reject, new Error("Android DevTools connection closed")), {once: true});
-      socket.addEventListener("message", event => {
-        const message = JSON.parse(event.data);
-        if (message.id !== 1) return;
-        if (message.error) finish(reject, new Error(message.error.message));
-        else finish(resolve, message.result);
-      });
+      socket.addEventListener("error", () => {
+        clearTimeout(timeout);
+        reject(new Error("Android DevTools connection failed"));
+      }, {once: true});
     });
+    let nextId = 0;
+    function command(method, params = {}) {
+      const id = ++nextId;
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => finish(reject, new Error(`DevTools ${method} timed out`)), 7000);
+        function finish(callback, value) {
+          clearTimeout(timeout);
+          socket.removeEventListener("message", receive);
+          callback(value);
+        }
+        function receive(event) {
+          const message = JSON.parse(event.data);
+          if (message.id !== id) return;
+          if (message.error) finish(reject, new Error(message.error.message));
+          else finish(resolve, message.result);
+        }
+        socket.addEventListener("message", receive);
+        socket.send(JSON.stringify({id, method, params}));
+      });
+    }
+
+    let result;
+    if (request.method === "setFileInput") {
+      // DOM node IDs are scoped to one DevTools session.
+      const {root} = await command("DOM.getDocument");
+      const {nodeId} = await command("DOM.querySelector", {nodeId: root.nodeId, selector: request.params.selector});
+      if (!nodeId) throw new Error("File input is absent");
+      result = await command("DOM.setFileInputFiles", {nodeId, files: [request.params.filename]});
+    } else {
+      result = await command(request.method, request.params);
+    }
     process.stdout.write(JSON.stringify(result));
   } finally {
     socket.close();

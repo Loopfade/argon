@@ -3,7 +3,7 @@
 import re
 import time
 
-from android_adapter import APP, Unavailable, expect
+from android_adapter import APP, Unavailable, bounds, expect
 
 
 NAMES = {
@@ -17,6 +17,7 @@ NAMES = {
 }
 PATHS = {
     "pwa": (r"Appearance|Внешний вид",),
+    "navigation": (r"Privacy and security|Конфиденциальность и безопасность", r"Security|Безопасность"),
     "ca": (r"Privacy and security|Конфиденциальность и безопасность",),
     "exit": (r"Privacy and security|Конфиденциальность и безопасность",),
 }
@@ -54,6 +55,8 @@ def search(a, value):
     a.tap(resource="search_query", kind="EditText")
     if value:
         a.text(value)
+        if not a.find(resource="clear_text", required=False):
+            a.find(exact(value), resource="search_query")
 
 
 def search_result(a, query, title, *, enter=False):
@@ -160,7 +163,7 @@ def add_ca(a, domain, *, reject=False):
         error = a.find(r"Trust is already provided through:.*|This domain is already in the list\.|"
                        r"Enter a specific site\..*|Trust.*already.*|.*уже.*", required=False)
         expect(error is not None, f"Правило {domain} не отклонено как перекрывающееся.")
-        a.key("KEYCODE_BACK")
+        a.tap(r"Cancel|Отмена")
         return
     expect(a.find(exact(domain), scroll=True, required=False) is not None, f"Домен {domain} не появился в списке.")
 
@@ -201,7 +204,9 @@ def remove_ca(a, domain):
 
 def add_nav(a, domain):
     a.tap(r"Add site|Добавить сайт", scroll=True)
+    a.tap(r"Site domain|Домен сайта", scroll=True)
     type_field(a, domain)
+    a.tap(r"OK|Done|ОК|Готово")
     a.tap(r"Add to list|Добавить в список")
     a.find(exact(domain), scroll=True)
 
@@ -211,17 +216,33 @@ def remove_nav(a, domain):
     a.tap(r"Remove|Remove site|Удалить|Удалить сайт")
 
 
-def add_media(a, domain, *, minutes=None):
-    a.tap(r"Add site|Добавить сайт", scroll=True)
-    type_field(a, domain)
-    if minutes is not None:
-        nodes = a.matches(a.tree(), kind="EditText")
-        if len(nodes) > 1:
-            a.replace_text(nodes[-1], str(minutes))
+def set_media_limit(a, minutes):
+    bar = a.find(resource="seekbar", scroll=True)
+    low, top, high, bottom = bounds(bar)
+    middle = (top + bottom) // 2
+    while low <= high:
+        point = (low + high) // 2
+        a.shell("input", "tap", point, middle)
+        reading = a.find(resource="seekbar_value").get("text", "")
+        if not reading.isdigit():
+            break
+        if int(reading) == minutes:
+            return
+        if int(reading) > minutes:
+            high = point - 1
         else:
-            a.tap(r"(Session limit|Time limit|Лимит сеанса|Лимит).*", scroll=True)
-            type_field(a, str(minutes))
-            a.tap(r"OK|Done|ОК|Готово", required=False)
+            low = point + 1
+    raise Unavailable(f"Android не подтвердил точное значение лимита {minutes} мин.")
+
+
+def add_media(a, domain, *, minutes=None, enabled=True):
+    a.tap(r"Add site|Добавить сайт", scroll=True)
+    a.tap(r"Site domain|Домен сайта", scroll=True)
+    type_field(a, domain)
+    a.tap(r"OK|Done|ОК|Готово")
+    switch(a, r"Allow in background|Разрешить в фоне", enabled)
+    if minutes is not None:
+        set_media_limit(a, minutes)
     a.tap(r"Save|Сохранить", scroll=True)
     a.find(exact(domain), scroll=True)
 
@@ -307,7 +328,7 @@ def site_editor(a):
     add_media(a, "example.org", minutes=3)
     a.capture("site-three-minute-limit")
     a.step(2)
-    add_media(a, "sub.example.org")
+    add_media(a, "sub.example.org", enabled=False)
     a.tap(r"sub\.example\.org", scroll=True)
     a.find(r"Scope and overlaps|Область и пересечения", scroll=True)
     a.capture("site-overlap")

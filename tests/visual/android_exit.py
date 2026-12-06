@@ -69,7 +69,7 @@ def exit_settings(a, selected, close_tabs):
     a.capture("selected-exit-data")
     a.key("KEYCODE_BACK")
     a.launch()
-    a.settings(r"Tabs and tab groups|Вкладки и группы вкладок")
+    a.settings(r"Privacy and security|Конфиденциальность и безопасность")
     switch(a, r"Close tabs on exit|Закрывать вкладки при выходе", close_tabs)
     a.capture("close-tabs-on-exit")
     a.launch()

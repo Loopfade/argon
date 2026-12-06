@@ -45,7 +45,7 @@ def theme_native(a):
         (r"System default|Системная|Как в системе", "system"),
     ]
     for label, name in modes:
-        a.settings(r"Theme|Тема")
+        a.settings(r"Appearance|Внешний вид", r"Theme|Тема")
         a.tap(label)
         a.capture(f"{name}-settings")
         a.key("KEYCODE_BACK")
@@ -59,7 +59,7 @@ def theme_native(a):
         a.capture(f"{name}-site")
     a.step(2)
     restart(a)
-    a.settings(r"Theme|Тема")
+    a.settings(r"Appearance|Внешний вид", r"Theme|Тема")
     a.find(r"System default|Системная|Как в системе")
     a.capture("system-theme-after-restart")
     a.step(3)
@@ -115,9 +115,18 @@ def network_history(a):
 
 def desktop(a, enabled):
     a.tap(resource="menu_button")
-    changed = switch(a, r"Desktop site|Версия для ПК", enabled)
-    if not changed:
+    item = a.find(r"Desktop site|Версия для ПК", scroll=True)
+    description = item.get("content-desc", "").lower()
+    if description.startswith(("turn on ", "включить ")):
+        previous = False
+    elif description.startswith(("turn off ", "выключить ", "отключить ")):
+        previous = True
+    else:
+        raise Unavailable("Android не сообщил состояние пункта «Версия для ПК».")
+    if enabled == previous:
         a.key("KEYCODE_BACK")
+    else:
+        a.tap_node(item)
 
 
 def ua_measurement(a):
@@ -180,11 +189,12 @@ def user_agent_tab(a):
         baseline = ua_measurement(a)
         older = {tab["id"] for tab in a.tabs()}
         native_new_tab(a)
-        a.open(second)
         created = [tab for tab in a.tabs() if tab["id"] not in older]
         if len(created) != 1:
             raise Unavailable("Отдельная вкладка для правила второго хоста не подтверждена.")
         a.use_tab(created[0]["id"])
+        a.navigate(second)
+        a.wait_web("location.pathname === '/b' && document.title === 'Argon UA fixture'")
         independent = ua_measurement(a)
         a.step(2)
         desktop(a, True)

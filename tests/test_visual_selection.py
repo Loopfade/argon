@@ -28,6 +28,13 @@ class SelectCasesTests(unittest.TestCase):
         p0 = select(self.catalog, self.plan, "p0")
         self.assertEqual(set(p0["case_ids"]), {c["id"] for c in self.catalog["cases"] if c["priority"] == "P0"})
 
+    def test_all_android_catalog_cases_have_an_adapter(self):
+        android = {case["id"] for case in self.catalog["cases"] if case["target"] == "android"}
+        selected = select(self.catalog, self.plan, "targeted", android)
+        self.assertEqual(set(selected["case_ids"]), android)
+        self.assertEqual(selected["unsupported"], [])
+        self.assertTrue({key for key, tool in ADAPTERS.items() if tool == "android"} <= android)
+
     def test_targeted_order_and_unknown(self):
         chosen = select(self.catalog, self.plan, "targeted", ["WEB-001", "UA-003", "UA-003"])
         self.assertEqual(chosen["case_ids"], ["UA-003", "WEB-001"])

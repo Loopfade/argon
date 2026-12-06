@@ -48,7 +48,7 @@ class Android:
         self.target = None
         self.steps = []
         self.started = None
-        self.pastes = 0
+        self.unicode_inputs = 0
 
     def adb(self, *args, timeout=25):
         try:
@@ -121,7 +121,8 @@ class Android:
         return None
 
     def swipe(self, tree, *, down):
-        root = next(n for n in tree.iter("node") if bounds(n))
+        lists = [n for n in tree.iter("node") if bounds(n) and n.get("scrollable") == "true"]
+        root = lists[-1] if lists else next(n for n in tree.iter("node") if bounds(n))
         left, top, right, bottom = bounds(root)
         x = (left + right) // 2
         upper = top + (bottom - top) // 4
@@ -145,9 +146,9 @@ class Android:
         if value.isascii():
             self.shell("input", "text", value.replace(" ", "%s"))
             return
-        self.pastes += 1
-        if self.run.flow(self.case, f"paste-{self.pastes}", "paste-test-text", "-e", f"ARGON_PASTE_TEXT={value}"):
-            raise Unavailable("Maestro не смог вставить тестовый текст Unicode.")
+        self.unicode_inputs += 1
+        if self.run.flow(self.case, f"input-{self.unicode_inputs}", "input-test-text", "-e", f"ARGON_INPUT_TEXT={value}"):
+            raise Unavailable("Maestro не смог ввести тестовый текст Unicode.")
 
     def replace_text(self, node, value):
         self.tap_node(node)
@@ -184,6 +185,22 @@ class Android:
 
     def observe(self, label, value):
         (self.folder / (label + ".json")).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+
+    def observe_web_state(self):
+        if self.port is None:
+            return
+        try:
+            state = self.evaluate("""({
+                url: location.href, ready: document.readyState,
+                title: document.title, focus: document.activeElement?.id,
+                modal: document.querySelector('#dialog-title')?.textContent,
+                controls: Array.from(document.querySelectorAll('.dialog [id], .dialog [data-theme-choice]'),
+                    node => ({id: node.id, theme:node.dataset.themeChoice, visible:!!node.getClientRects().length})),
+                error: document.querySelector('.dialog [role=alert]:not([hidden])')?.textContent
+            })""")
+        except Unavailable:
+            return
+        self.observe("web-state-on-stop", state)
 
     def capture(self, label):
         self.run.capture.snapshot(label, dump=True)
@@ -259,15 +276,13 @@ class Android:
 
     def web_click(self, selector):
         query = json.dumps(selector)
-        point = self.wait_web(f"""(() => {{
+        self.wait_web(f"""(() => {{
             const node = document.querySelector({query});
-            if (!node || !node.getClientRects().length) return null;
+            if (!node || !node.getClientRects().length || node.disabled) return false;
             node.scrollIntoView({{block: "center"}});
-            const rect = node.getBoundingClientRect();
-            return {{x: rect.x + rect.width / 2, y: rect.y + rect.height / 2}};
+            node.click();
+            return true;
         }})()""")
-        self.cdp("Input.dispatchMouseEvent", {**point, "type": "mousePressed", "button": "left", "clickCount": 1})
-        self.cdp("Input.dispatchMouseEvent", {**point, "type": "mouseReleased", "button": "left", "clickCount": 1})
 
     def web_value(self, selector, value):
         query, content = json.dumps(selector), json.dumps(value, ensure_ascii=False)
@@ -279,12 +294,14 @@ class Android:
             element.dispatchEvent(new Event('change', {{bubbles: true}}));
         }})()""")
 
+    def submit(self, selector):
+        query = json.dumps(selector)
+        self.wait_web(f"!!document.querySelector({query})")
+        self.evaluate(f"document.querySelector({query}).requestSubmit()")
+
     def file_input(self, selector, filename):
-        document = self.cdp("DOM.getDocument")["root"]["nodeId"]
-        node = self.cdp("DOM.querySelector", {"nodeId": document, "selector": selector})["nodeId"]
-        if not node:
-            raise Unavailable(f"Поле загрузки файла {selector} недоступно.")
-        self.cdp("DOM.setFileInputFiles", {"files": [filename], "nodeId": node})
+        self.wait_web(f"!!document.querySelector({json.dumps(selector)})")
+        self.cdp("setFileInput", {"selector": selector, "filename": filename})
 
     def home(self):
         if self.navigate("chrome://argon/"):
