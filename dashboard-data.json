@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T06:43:14Z",
+  "generated_at": "2026-12-06T07:24:15Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,32 +114850,32 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T06:42:48Z",
+      "updated_at": "2026-12-06T07:21:10Z",
       "merged_at": null,
-      "head_sha": "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
-      "merge_commit_sha": "b33f70fdf96c9bea22a04d3e666423334b7dc8ce",
+      "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+      "merge_commit_sha": "2cb801b08cb7ed716fb52a8d98475036f73a5e68",
       "author": "Loopfade",
-      "additions": 477,
-      "deletions": 11,
-      "changed_files": 15,
-      "commits": 4,
+      "additions": 842,
+      "deletions": 38,
+      "changed_files": 24,
+      "commits": 5,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
+        "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8de0550ddc2e244c75f29b40fc0374306ad19e5d",
-        "commits": 4,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+        "commits": 5,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 15,
-        "additions": 477,
-        "deletions": 11,
+        "changed_files": 24,
+        "additions": 842,
+        "deletions": 38,
         "files": [
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 71,
+            "additions": 79,
             "deletions": 0
           },
           {
@@ -114886,11 +114886,25 @@
             "deletions": 1
           },
           {
+            "filename": ".github/ci/validation-scope.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 16,
+            "deletions": 7
+          },
+          {
             "filename": ".github/workflows/test-apk-upgrade.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 98,
+            "additions": 113,
             "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/validate.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 60,
+            "deletions": 10
           },
           {
             "filename": "AGENTS.md",
@@ -114898,6 +114912,13 @@
             "status": "added",
             "additions": 17,
             "deletions": 0
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 2
           },
           {
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
@@ -114910,8 +114931,8 @@
             "filename": "docs/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 17,
-            "deletions": 0
+            "additions": 27,
+            "deletions": 2
           },
           {
             "filename": "index.html",
@@ -114928,10 +114949,24 @@
             "deletions": 0
           },
           {
+            "filename": "tests/android/maestro/open-pwa-settings.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/pwa-empty.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 12,
+            "deletions": 0
+          },
+          {
             "filename": "tests/android/maestro/pwa-list.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 53,
+            "additions": 35,
             "deletions": 0
           },
           {
@@ -114945,7 +114980,14 @@
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 86,
+            "additions": 139,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/dashboard/ui-check.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 100,
             "deletions": 0
           },
           {
@@ -114963,6 +115005,13 @@
             "deletions": 1
           },
           {
+            "filename": "tests/test_apk_upgrade_artifacts.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 61,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_dashboard_snapshot.py",
             "previous_filename": null,
             "status": "modified",
@@ -114975,6 +115024,20 @@
             "status": "modified",
             "additions": 6,
             "deletions": 2
+          },
+          {
+            "filename": "tests/test_validation_scope.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/test_workflow_wiring.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
           }
         ]
       },
@@ -124635,29 +124698,30 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8de0550ddc2e244c75f29b40fc0374306ad19e5d": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
+      "head_sha": "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8de0550ddc2e244c75f29b40fc0374306ad19e5d",
-      "commits": 4,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
+      "commits": 5,
       "commit_shas": [
         "5c0a3536a002e014cb62207a10a80be1f1060cdc",
         "8de0550ddc2e244c75f29b40fc0374306ad19e5d",
         "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
         "ee7efc57e03efcc89a411fdfd6bd1a1f824ee57a"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 15,
-      "additions": 477,
-      "deletions": 11,
+      "changed_files": 24,
+      "additions": 842,
+      "deletions": 38,
       "files": [
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 71,
+          "additions": 79,
           "deletions": 0
         },
         {
@@ -124668,11 +124732,25 @@
           "deletions": 1
         },
         {
+          "filename": ".github/ci/validation-scope.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 16,
+          "deletions": 7
+        },
+        {
           "filename": ".github/workflows/test-apk-upgrade.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 98,
+          "additions": 113,
           "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/validate.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 60,
+          "deletions": 10
         },
         {
           "filename": "AGENTS.md",
@@ -124680,6 +124758,13 @@
           "status": "added",
           "additions": 17,
           "deletions": 0
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 2
         },
         {
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
@@ -124692,8 +124777,8 @@
           "filename": "docs/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 17,
-          "deletions": 0
+          "additions": 27,
+          "deletions": 2
         },
         {
           "filename": "index.html",
@@ -124710,10 +124795,24 @@
           "deletions": 0
         },
         {
+          "filename": "tests/android/maestro/open-pwa-settings.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/pwa-empty.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
           "filename": "tests/android/maestro/pwa-list.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 53,
+          "additions": 35,
           "deletions": 0
         },
         {
@@ -124727,7 +124826,14 @@
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 86,
+          "additions": 139,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/dashboard/ui-check.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 100,
           "deletions": 0
         },
         {
@@ -124745,6 +124851,13 @@
           "deletions": 1
         },
         {
+          "filename": "tests/test_apk_upgrade_artifacts.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 61,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_dashboard_snapshot.py",
           "previous_filename": null,
           "status": "modified",
@@ -124757,6 +124870,20 @@
           "status": "modified",
           "additions": 6,
           "deletions": 2
+        },
+        {
+          "filename": "tests/test_validation_scope.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/test_workflow_wiring.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
         }
       ]
     },
