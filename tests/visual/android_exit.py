@@ -7,7 +7,7 @@ from threading import Thread
 import time
 
 from android_adapter import APP, Unavailable, expect
-from android_home import (background_image, background_panel, close_dialog, custom_background, fixture_file, native_add,
+from android_home import (background_panel, close_dialog, custom_background, fixture_file, native_add,
                           native_new_tab, open_panel, set_scale, theme, wait_bookmark, wait_new_tab)
 from android_settings import clear_period, settings_page, switch
 
@@ -21,10 +21,23 @@ DATA = (
     r"Saved passwords|Passwords|Сохранённые пароли",
 )
 
-READY_BACKGROUND = """(() => {
+BACKGROUND_SIGNATURE = r"""(async () => {
     const layer = document.querySelector('#home-background');
-    return layer && !layer.hidden && document.body.classList.contains('has-background') &&
-        layer.style.backgroundImage;
+    if (!layer || layer.hidden || !document.body.classList.contains('has-background')) return false;
+    const url = /^url\((["']?)(data:image\/[^"')]+)\1\)$/.exec(layer.style.backgroundImage)?.[2];
+    if (!url) return false;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    // The test uses a solid-color image. Compare the decoded pixels and dimensions.
+    const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data);
+    return {width: canvas.width, height: canvas.height, center: sample(canvas.width >> 1, canvas.height >> 1),
+        corners: [sample(0, 0), sample(canvas.width - 1, canvas.height - 1)]};
 })()"""
 
 
@@ -89,7 +102,8 @@ def seed_state(a, url):
     background_panel(a)
     name = fixture_file(a, "exit-background.png", custom_background(a, "image/png", "#583827"))
     a.file_input("#background-file", name)
-    background = a.wait_web(READY_BACKGROUND)
+    background = a.wait_web(BACKGROUND_SIGNATURE)
+    a.observe("background-before-exit", background)
     a.home()
     open_panel(a, "#shortcut-settings")
     a.web_click('[data-shortcut-size="manual"]')
@@ -143,7 +157,7 @@ def expect_restored_home(a):
         expect(url == "chrome://argon/", "После явного выхода восстановилась другая страница.")
 
 
-def preserved_home(a, background):
+def preserved_home(a, background, label="restored-home-settings"):
     home = next((tab for tab in a.tabs() if tab["url"] in {"chrome://argon/", "chrome://newtab/"}), None)
     if home:
         a.use_tab(home["id"])
@@ -151,13 +165,16 @@ def preserved_home(a, background):
     wait_bookmark(a, "Argon adapter retained bookmark")
     expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Явный выход изменил сохранённую тему.", 2)
     try:
-        actual = a.wait_web(READY_BACKGROUND)
+        actual = a.wait_web(BACKGROUND_SIGNATURE)
     except Unavailable:
-        actual = background_image(a)
+        if a.evaluate("document.body.classList.contains('has-background')"):
+            raise
+        actual = None
+    a.observe(label + "-background", actual)
     expect(actual == background, "После явного выхода фоновое изображение отличается от исходного.", 2)
     open_panel(a, "#shortcut-settings")
     expect(a.evaluate("document.querySelector('#shortcut-scale')?.value") == "125", "Явный выход потерял масштаб ярлыков.", 2)
-    a.capture("restored-home-settings")
+    a.capture(label)
     close_dialog(a)
 
 
@@ -239,24 +256,45 @@ def exit_all(a):
 def exit_active_home(a):
     with fixture(a) as url:
         a.step(1)
-        exit_settings(a, set(), False)
-        background = seed_state(a, url)
-        a.home()
-        a.step(2)
         for selected in (set(), {0, 1, 2}):
+            if selected:
+                a.prepare()
             exit_settings(a, selected, False)
-            a.navigate(url)
+            a.step(2)
+            background = seed_state(a, url)
+            active = a.target
+            previous_home = next((tab for tab in a.tabs() if tab["id"] != active and
+                                  tab["url"] in {"chrome://argon/", "chrome://newtab/"}), None)
+            if previous_home is None:
+                raise Unavailable("Не подтверждена отдельная обычная вкладка для контрольного сайта.")
+            a.use_tab(previous_home["id"])
+            if a.navigate(url + "another"):
+                raise Unavailable("Не удалось оставить контрольный сайт в отдельной вкладке.")
             a.wait_web("document.title === 'Argon adapter exit fixture'")
-            a.web_click("#data")
+            a.use_tab(active)
             a.home()
+            a.wait_web("location.href === 'chrome://argon/' && document.visibilityState === 'visible'")
+            a.observe("active-before-background-" + str(len(selected)), background)
             a.observe("active-before-exit-" + str(len(selected)), a.tabs())
             a.step(3)
             explicit_exit(a)
-            after_launch(a)
+            tabs = after_launch(a)
+            a.observe("active-restored-tabs-" + str(len(selected)), tabs)
+            site = next((tab for tab in tabs if tab["url"].startswith(url)), None)
+            expect(site is not None, "При восстановлении активной главной исчезла обычная вкладка.")
             expect_restored_home(a)
+            a.wait_web("location.href === 'chrome://argon/' && document.visibilityState === 'visible'")
             a.capture("active-restored-home-" + str(len(selected)))
             a.step(4)
-            preserved_home(a, background)
+            preserved_home(a, background, f"restored-home-settings-{len(selected)}")
+            a.wait_web("!!document.querySelector('#search-input:not(:disabled)')?.getClientRects().length")
+            a.use_tab(site["id"])
+            a.wait_web("document.title === 'Argon adapter exit fixture' && document.readyState === 'complete'")
+            data = site_data(a)
+            a.observe("active-restored-site-data-" + str(len(selected)), data)
+            expected = not selected
+            expect(data == {"cookie": expected, "storage": expected},
+                   "Данные контрольного сайта после восстановления главной не соответствуют настройке.", 2)
     raise Unavailable("Активная домашняя вкладка восстановилась в обоих вариантах. Для вспышки между заставкой и WebUI сохранено видео.")
 
 
