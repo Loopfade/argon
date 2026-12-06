@@ -72,8 +72,8 @@ jobs:
         run: |
           set -euo pipefail
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
-          if [[ -n "$RUN_ID" }}; then args+=(--run-id "$RUN_ID"); fi
-          if [[ -n "$BASELINE_ID" }}; then args+=(--baseline-run-id "$BASELINE_ID"); fi
+          if [[ -n "$RUN_ID" ]]; then args+=(--run-id "$RUN_ID"); fi
+          if [[ -n "$BASELINE_ID" ]]; then args+=(--baseline-run-id "$BASELINE_ID"); fi
           python3 tests/visual/select_pr_apk.py "${args[@]}"
 
       - name: Выбрать кейсы по профилю
