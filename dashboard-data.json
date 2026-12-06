@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T09:15:40Z",
+  "generated_at": "2026-12-06T09:21:50Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114850,25 +114850,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-06T04:02:40Z",
-      "updated_at": "2026-12-06T09:15:04Z",
+      "updated_at": "2026-12-06T09:21:07Z",
       "merged_at": null,
-      "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
-      "merge_commit_sha": "a3b0a0f22281d37ff7ca1909403662ec8ce211e5",
+      "head_sha": "d72e40d539bfa8583efac722b257d0acc36282ec",
+      "merge_commit_sha": "92e2d599746a186500cf887294e6088e03961ddb",
       "author": "Loopfade",
-      "additions": 4721,
+      "additions": 4865,
       "deletions": 48,
-      "changed_files": 45,
-      "commits": 29,
+      "changed_files": 46,
+      "commits": 30,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
+        "head_sha": "d72e40d539bfa8583efac722b257d0acc36282ec",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6",
-        "commits": 29,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d72e40d539bfa8583efac722b257d0acc36282ec",
+        "commits": 30,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 45,
-        "additions": 4721,
+        "changed_files": 46,
+        "additions": 4865,
         "deletions": 48,
         "files": [
           {
@@ -115177,6 +115177,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 266,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/select_cases.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 144,
             "deletions": 0
           },
           {
@@ -124845,12 +124852,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...d72e40d539bfa8583efac722b257d0acc36282ec": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "52887a45b46a17a1d5225f8cba23e11ea1aadba6",
+      "head_sha": "d72e40d539bfa8583efac722b257d0acc36282ec",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...52887a45b46a17a1d5225f8cba23e11ea1aadba6",
-      "commits": 29,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d72e40d539bfa8583efac722b257d0acc36282ec",
+      "commits": 30,
       "commit_shas": [
         "082fb497e5d74aba0851cde966662379109ed022",
         "096ee58995b91c114cd3d4a33fe57bd92533c6d7",
@@ -124875,6 +124882,7 @@
         "c459b1a3ffd0a2a2ce39386ca79ce128b5d56389",
         "d3ccb2cb38b272bcbcb9831c50db1852363f020c",
         "d5cdda8174b5fbdf9768ad40dae680a886525700",
+        "d72e40d539bfa8583efac722b257d0acc36282ec",
         "df224803d034f95276c635839bec25738ded7ad8",
         "e23f9f6eadab4eb3591f7c5ca45f3a198862d272",
         "e3c60f34be21f7e203ebff374d7827007318dc60",
@@ -124884,8 +124892,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 45,
-      "additions": 4721,
+      "changed_files": 46,
+      "additions": 4865,
       "deletions": 48,
       "files": [
         {
@@ -125194,6 +125202,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 266,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/select_cases.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 144,
           "deletions": 0
         },
         {
