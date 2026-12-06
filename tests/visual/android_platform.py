@@ -122,8 +122,9 @@ def desktop(a, enabled):
         raise Unavailable("Android не сообщил состояние пункта «Версия для ПК».")
     if enabled == previous:
         a.key("KEYCODE_BACK")
-    else:
-        a.tap_node(item)
+        return False
+    a.tap_node(item)
+    return True
 
 
 def ua_measurement(a):
@@ -149,8 +150,13 @@ def user_agent_families(a):
         def measure(family, enabled, phase):
             a.browser_toolbar()
             a.navigate(url)
-            a.wait_web("document.title === 'Argon UA fixture' && document.readyState === 'complete'")
-            desktop(a, enabled)
+            loaded = (f"location.href === {json.dumps(url)} && document.title === 'Argon UA fixture'"
+                      " && document.readyState === 'complete'")
+            document_started = a.wait_web(f"({loaded}) && performance.timeOrigin")
+            if desktop(a, enabled):
+                # The native desktop command reloads the document. Its navigation must
+                # finish before requesting the unique URL used to measure HTTP headers.
+                a.wait_web(f"({loaded}) && performance.timeOrigin > {document_started}")
             unique_url = url + f"?measurement={len(readings)}"
             a.navigate(unique_url)
             a.wait_web(f"location.href === {json.dumps(unique_url)} && document.readyState === 'complete'")

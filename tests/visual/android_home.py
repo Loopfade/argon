@@ -143,11 +143,19 @@ def home_theme(a):
     colors = {}
     for choice in ("light", "dark", "amoled", "system"):
         theme(a, choice)
-        colors[choice] = a.evaluate("""({
-            theme: document.documentElement.dataset.theme,
-            body: getComputedStyle(document.body).backgroundColor,
-            root: getComputedStyle(document.documentElement).backgroundColor
-        })""")
+        colors[choice] = a.evaluate("""(async () => {
+            const body = document.body;
+            const initialColor = getComputedStyle(body).backgroundColor;
+            const background = body.getAnimations().filter(animation =>
+                animation.transitionProperty === 'background-color');
+            await Promise.allSettled(background.map(animation => animation.finished));
+            return {
+                theme: document.documentElement.dataset.theme,
+                initialColor,
+                body: getComputedStyle(body).backgroundColor,
+                root: getComputedStyle(document.documentElement).backgroundColor
+            };
+        })()""")
     a.observe("home-themes", colors)
     expect(colors["light"]["theme"] == "light" and colors["dark"]["theme"] == "dark"
            and colors["amoled"]["theme"] == "amoled", "Фактические темы WebUI не соответствуют выбору.")
