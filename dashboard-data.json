@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-05T23:29:08Z",
+  "generated_at": "2026-12-06T04:03:10Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -114842,7 +114842,68 @@
       "runner_ms": 15036000
     }
   ],
-  "open_prs": [],
+  "open_prs": [
+    {
+      "number": 102,
+      "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0441\u043f\u0438\u0441\u043a\u0430 PWA \u043f\u0440\u0438 \u043f\u0435\u0440\u0432\u043e\u043c \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0438",
+      "html_url": "https://github.com/Loopfade/argon/pull/102",
+      "state": "open",
+      "draft": true,
+      "created_at": "2026-12-06T04:02:40Z",
+      "updated_at": "2026-12-06T04:02:40Z",
+      "merged_at": null,
+      "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+      "merge_commit_sha": "659bbb9289223fdb7986b81d192ea8c6aa99ef65",
+      "author": "Loopfade",
+      "additions": 75,
+      "deletions": 8,
+      "changed_files": 4,
+      "commits": 1,
+      "comparison": {
+        "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+        "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7",
+        "commits": 1,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 4,
+        "additions": 75,
+        "deletions": 8,
+        "files": [
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/domain_settings_lists.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 49,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_domain_settings_lists.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 2
+          }
+        ]
+      },
+      "test_runs": []
+    }
+  ],
   "unreleased": {
     "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
     "head_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
@@ -124494,6 +124555,51 @@
           "status": "modified",
           "additions": 7,
           "deletions": 0
+        }
+      ]
+    },
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7": {
+      "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+      "head_sha": "a31c3826486c8e843ae942c5bef8b76265d18eb7",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a31c3826486c8e843ae942c5bef8b76265d18eb7",
+      "commits": 1,
+      "commit_shas": [
+        "a31c3826486c8e843ae942c5bef8b76265d18eb7"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 4,
+      "additions": 75,
+      "deletions": 8,
+      "files": [
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/domain_settings_lists.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 49,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_domain_settings_lists.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 2
         }
       ]
     },
