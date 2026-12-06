@@ -1,6 +1,8 @@
 """Cases that use the production Argon home page inside the APK."""
 
+import base64
 import json
+import re
 import time
 
 from android_adapter import APP, Unavailable, expect
@@ -88,6 +90,9 @@ def home_settings(a):
 def add_shortcut(a, name, url=None):
     if not present(a, "#edit-done"):
         a.web_click("#edit-bookmarks")
+    if present(a, "[data-native-add]"):
+        native_add(a, name, url)
+        return
     a.web_click("[data-add]")
     if url is None:
         a.web_click('[data-type="folder"]')
@@ -174,6 +179,8 @@ def home_scale(a):
     for value in (49, 201):
         set_scale(a, value)
         expect(present(a, "#shortcut-scale-error"), f"Масштаб {value}% принят без сообщения.")
+        rendered = a.evaluate("document.querySelector('.shortcut-icon')?.getBoundingClientRect().width")
+        expect(rendered == sizes[200], f"Недопустимый масштаб {value}% изменил размер ярлыков.")
     expect(sizes[50] and sizes[200] and sizes[50] < sizes[200], "Диапазон масштаба не меняет размеры ярлыков.")
     a.observe("shortcut-sizes", sizes)
     a.step(2)
@@ -213,12 +220,12 @@ def home_bing(a):
     download = a.evaluate("!!document.querySelector('[data-bing-download]:not([disabled])')")
     if not download:
         raise Unavailable("Для доступных фотографий Bing не подтверждено разрешение на скачивание.")
-    a.web_click("[data-bing-download]:not([disabled])")
+    saved = downloaded(a, lambda: a.web_click("[data-bing-download]:not([disabled])"), ".jpg")
     a.cdp("Page.reload")
     expect(a.wait_web("document.querySelector('#background-credit')?.textContent.trim()") == credit,
            "После скачивания и повторного открытия изменилось авторство выбранного фона.")
-    a.observe("bing-credit", {"credit": credit})
-    raise Unavailable("Применение и авторство проверены. Для проверки файла и сценария повторного запроса нужна контролируемая фикстура Bing.")
+    a.observe("bing-credit", {"credit": credit, "download": saved.rsplit("/", 1)[-1]})
+    return "Фото Bing применено, файл сохранён, авторство осталось после загрузки страницы. Ветка управляемой ошибки сети недоступна."
 
 
 def new_engine(a, name, address):
@@ -332,8 +339,306 @@ def home_navigation(a):
     raise Unavailable("Штатная и приватная новые вкладки, поиск и Домой проверены. Требуется отдельная сверка собственного домашнего URL и скрытия omnibox.")
 
 
+def fixture_file(a, name, data):
+    root = f"/sdcard/Download/argon-{a.case}"
+    local = a.folder / name
+    local.write_bytes(data)
+    a.shell("mkdir", "-p", root)
+    remote = root + "/" + name
+    a.adb("push", str(local), remote)
+    return remote
+
+
+def custom_background(a, kind, color):
+    kind, color = json.dumps(kind), json.dumps(color)
+    encoded = a.evaluate(f"""(() => {{
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 320;
+        const context = canvas.getContext('2d');
+        context.fillStyle = {color};
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        const url = canvas.toDataURL({kind});
+        return url.startsWith('data:' + {kind} + ';') ? url.split(',')[1] : '';
+    }})()""")
+    if not encoded:
+        raise Unavailable("APK не сгенерировал тестовое изображение нужного формата.")
+    return base64.b64decode(encoded, validate=True)
+
+
+def background_image(a):
+    return a.evaluate("""(() => {
+        const image = document.querySelector('#home-background');
+        return image && !image.hidden ? (image.currentSrc || image.src || image.style.backgroundImage) : '';
+    })()""")
+
+
+def home_custom_image(a):
+    a.step(1)
+    a.home()
+    background_panel(a)
+    for kind, suffix, color in (("image/png", "png", "#814c20"), ("image/jpeg", "jpg", "#3b6a24"),
+                                ("image/webp", "webp", "#3479aa")):
+        old = background_image(a)
+        name = fixture_file(a, "test-background." + suffix, custom_background(a, kind, color))
+        a.file_input("#background-file", name)
+        a.wait_web("document.body.classList.contains('has-background')")
+        actual = background_image(a)
+        expect(actual and actual != old, f"Фон {suffix} не применился.")
+        a.capture("background-" + suffix)
+    a.step(2)
+    bad = fixture_file(a, "broken.png", b"not an image")
+    a.file_input("#background-file", bad)
+    a.wait_web("!!document.querySelector('#background-error')?.getClientRects().length")
+    expect(background_image(a) == actual, "Повреждённый файл изменил применённый фон.")
+    a.step(3)
+    restart(a)
+    a.home()
+    expect(bool(background_image(a)), "Установленный фон отсутствует после перезапуска.")
+    background_panel(a)
+    a.web_click("#background-clear")
+    a.wait_web("!document.body.classList.contains('has-background')")
+    return "На APK применены PNG, JPEG и WebP, повреждённый файл отклонён, сохранённый фон очищается."
+
+
+def bookmark(a, name):
+    return a.evaluate(f"""(() => {{
+        const name = {json.dumps(name)};
+        const item = [...document.querySelectorAll('[data-browser-bookmark]')].find(
+            item => item.textContent.trim() === name || item.getAttribute('aria-label') === name ||
+                item.getAttribute('title') === name);
+        return item ? {{id: item.dataset.browserBookmark, url: item.getAttribute('href'),
+                        icon: item.querySelector('.shortcut-icon')?.innerHTML}} : null;
+    }})()""")
+
+
+def wait_bookmark(a, name):
+    end = time.monotonic() + 8
+    while time.monotonic() < end:
+        item = bookmark(a, name)
+        if item:
+            return item
+        time.sleep(0.3)
+    raise Unavailable(f"В нативном списке главной страницы не появился «{name}».")
+
+
+def native_add(a, title, url=None):
+    if not present(a, "#edit-done"):
+        a.web_click("#edit-bookmarks")
+    a.web_click("[data-native-add]")
+    if url is None:
+        a.web_value("#native-kind", "folder")
+    a.web_value("#native-title", title)
+    if url:
+        a.web_value("#native-url", url)
+    a.web_click("#native-bookmark-form button[type=submit]")
+    a.wait_web("!document.querySelector('#native-bookmark-form')")
+    return wait_bookmark(a, title)
+
+
+def bookmark_action(a, name, selector):
+    item = wait_bookmark(a, name)
+    if not present(a, "#edit-done"):
+        a.web_click("#edit-bookmarks")
+    a.web_click("[data-browser-bookmark=" + json.dumps(item["id"]) + "]")
+    a.web_click(selector)
+
+
+def bookmarks_native(a):
+    a.step(1)
+    a.open("https://example.org/")
+    a.wait_web("location.hostname === 'example.org' && document.title")
+    title = a.evaluate("document.title")
+    a.tap(resource="menu_button")
+    if not a.tap(resource="bookmark_this_page_id", required=False):
+        a.tap(r"Bookmark this page|Add bookmark|Добавить закладку")
+    a.key("KEYCODE_BACK")
+    a.home()
+    wait_bookmark(a, title)
+    first = a.tabs()[0]["id"]
+    a.step(2)
+    native_new_tab(a)
+    a.home()
+    second = a.tabs()[0]["id"]
+    if first == second:
+        raise Unavailable("Не подтверждена независимая вторая домашняя вкладка.")
+    wait_bookmark(a, title)
+    a.web_click("#browser-bookmarks-manager")
+    a.find(re.escape(title), scroll=True)
+    a.capture("native-bookmarks-manager")
+    raise Unavailable(f"Сохранение звёздочкой и появление «{title}» в двух домашних вкладках подтверждены. Требуется сверить нативное редактирование и удаление.")
+
+
+def bookmarks_move(a):
+    a.step(1)
+    a.home()
+    native_add(a, "Adapter source folder")
+    destination = native_add(a, "Adapter destination folder")
+    url = "https://example.org/kept?a=1#b"
+    original = native_add(a, "Adapter moved site", url)
+    a.step(2)
+    bookmark_action(a, "Adapter moved site", "#native-move")
+    a.web_click("#move-destination, #native-move-target")
+    a.web_value("#native-parent", destination["id"])
+    a.web_click("#native-bookmark-form button[type=submit]")
+    a.wait_web("!document.querySelector('#native-bookmark-form')")
+    expect(not bookmark(a, "Adapter moved site"), "Перенесённая закладка осталась на верхнем уровне.")
+    a.step(3)
+    bookmark_action(a, "Adapter destination folder", "#native-open-folder")
+    moved = wait_bookmark(a, "Adapter moved site")
+    expect(moved["id"] == original["id"] and moved["icon"] == original["icon"],
+           "Перенос изменил идентичность или иконку закладки.")
+    a.web_click("[data-browser-bookmark=" + json.dumps(moved["id"]) + "]")
+    a.web_click("#native-edit")
+    expect(a.evaluate("document.querySelector('#native-url')?.value") == url,
+           "Перенос изменил полный URL.")
+    close_dialog(a)
+    raise Unavailable("Перенос в другую папку, URL и иконка проверены. Вложенное перемещение и отмена требуют сверки навигации папок.")
+
+
+def bookmarks_drop_folder(a):
+    a.step(1)
+    a.home()
+    native_add(a, "Adapter folder")
+    bookmark_action(a, "Adapter folder", "#native-open-folder")
+    for n in (1, 2):
+        native_add(a, f"Adapter kept site {n}", f"https://example.org/folder{n}")
+    a.web_click("#browser-folder-back")
+    bookmark_action(a, "Adapter folder", "#native-delete")
+    a.web_click(".dialog-actions [data-close]")
+    bookmark_action(a, "Adapter folder", "#native-open-folder")
+    for n in (1, 2):
+        wait_bookmark(a, f"Adapter kept site {n}")
+    a.web_click("#browser-folder-back")
+    a.step(2)
+    bookmark_action(a, "Adapter folder", "#native-delete")
+    a.web_click("#native-confirm-delete")
+    a.wait_web("!document.querySelector('#native-confirm-delete')")
+    expect(not bookmark(a, "Adapter folder"), "Подтверждённое удаление не убрало папку.")
+    for n in (1, 2):
+        wait_bookmark(a, f"Adapter kept site {n}")
+    return "Отмена сохранила папку с двумя ссылками. Подтверждение удалило папку и переместило обе ссылки на уровень выше."
+
+
+def downloaded(a, action, suffix):
+    before = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
+    action()
+    until = time.monotonic() + 12
+    while time.monotonic() < until:
+        now = set(a.shell("ls", "-1", "/sdcard/Download").splitlines())
+        files = [filename for filename in now - before if filename.endswith(suffix) and "/" not in filename]
+        if len(files) == 1:
+            return "/sdcard/Download/" + files[0]
+        time.sleep(0.5)
+    raise Unavailable("Android не подтвердил сохранение скачанного файла.")
+
+
+def bookmarks_backup(a):
+    a.step(1)
+    a.home()
+    url = "https://example.org/backup?q=1#two"
+    for folder in ("Backup A", "Backup B"):
+        native_add(a, folder)
+        bookmark_action(a, folder, "#native-open-folder")
+        native_add(a, "Saved " + folder, url)
+        a.web_click("#browser-folder-back")
+    if present(a, "#edit-done"):
+        a.web_click("#edit-done")
+    theme(a, "amoled")
+    open_panel(a, "#data-settings")
+    backup = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
+    body = json.loads(a.adb("exec-out", "cat", backup))
+    records = body.get("state", {}).get("browserBookmarks", [])
+    expect(sum(record.get("url") == url for record in records) == 2, "Копия потеряла одинаковый URL из разных папок.")
+    a.step(2)
+    a.prepare()
+    a.home()
+    native_add(a, "Control retained bookmark", "https://example.org/retained")
+    a.web_click("#edit-done")
+    open_panel(a, "#data-settings")
+    a.file_input("#backup-file", backup)
+    a.web_click("#confirm-restore")
+    a.wait_web("!document.querySelector('#confirm-restore')")
+    a.home()
+    wait_bookmark(a, "Control retained bookmark")
+    wait_bookmark(a, "Backup A")
+    wait_bookmark(a, "Backup B")
+    expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Копия не восстановила оформление.")
+    a.step(3)
+    open_panel(a, "#data-settings")
+    a.file_input("#backup-file", backup)
+    a.web_click("#confirm-restore")
+    a.wait_web("!document.querySelector('#confirm-restore')")
+    second = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
+    restored = json.loads(a.adb("exec-out", "cat", second))["state"]["browserBookmarks"]
+    expect(sum(entry.get("url") == url for entry in restored) == 2, "Повторное восстановление изменило число ссылок.")
+    raise Unavailable("Копия и повторное восстановление проверены на APK. Отдельная пользовательская иконка требует фикстуры.")
+
+
+def bookmarks_import(a):
+    a.step(1)
+    a.home()
+    native_add(a, "Control existing site", "https://example.org/existing")
+    a.web_click("#edit-done")
+    content = (b'<!DOCTYPE NETSCAPE-Bookmark-file-1><TITLE>Bookmarks</TITLE><H1>Bookmarks</H1>'
+               b'<DL><p><DT><A HREF="https://example.org/existing">Existing copy</A>'
+               b'<DT><A HREF="https://example.org/new">Imported new site</A></DL>')
+    html = fixture_file(a, "bookmarks.html", content)
+    open_panel(a, "#data-settings")
+    a.file_input("#bookmarks-file", html)
+    a.step(2)
+    a.wait_web("!!document.querySelector('#confirm-restore')?.getClientRects().length")
+    a.capture("import-preview")
+    a.web_click("#confirm-restore")
+    a.wait_web("!document.querySelector('#confirm-restore')")
+    a.home()
+    wait_bookmark(a, "Control existing site")
+    wait_bookmark(a, "Imported new site")
+    a.step(3)
+    open_panel(a, "#data-settings")
+    a.file_input("#bookmarks-file", html)
+    if present(a, "#confirm-restore"):
+        a.web_click("#confirm-restore")
+        a.wait_web("!document.querySelector('#confirm-restore')")
+    backup = downloaded(a, lambda: a.web_click("#backup-export"), ".json")
+    records = json.loads(a.adb("exec-out", "cat", backup))["state"]["browserBookmarks"]
+    for url in ("https://example.org/existing", "https://example.org/new"):
+        expect(sum(record.get("url") == url for record in records) == 1, f"Импорт создал повтор для {url}.")
+    raise Unavailable("Сохранение штатных записей и отсутствие повторов подтверждены. Предпросмотр сохранён для сверки различия новых записей и повторов.")
+
+
+def extensions(a):
+    a.step(1)
+    a.navigate("chrome://extensions/")
+    a.wait_web("!!document.querySelector('extensions-manager')?.shadowRoot")
+    test_dir = f"/sdcard/Download/argon-{a.case}"
+    fixture_file(a, "manifest.json", b'{"manifest_version":3,"name":"Argon local adapter fixture","version":"1.0","action":{"default_popup":"popup.html"}}')
+    fixture_file(a, "popup.html", b'<!doctype html><title>Argon fixture</title><p>Argon adapter popup</p>')
+    a.capture("extensions-manager")
+    shadow = "document.querySelector('extensions-manager').shadowRoot.querySelector('extensions-toolbar').shadowRoot"
+    toggled = a.evaluate(f"""(() => {{
+        const button = {shadow}.querySelector('#devMode');
+        if (!button) return false;
+        if (!button.checked) button.click();
+        return true;
+    }})()""")
+    if not toggled:
+        raise Unavailable("В менеджере расширений недоступен режим разработчика.")
+    a.evaluate(f"{shadow}.querySelector('#loadUnpacked')?.click()")
+    a.tap(r"Downloads|Загрузки", required=False)
+    if not a.tap(f"argon-{a.case}", scroll=True, required=False):
+        raise Unavailable(f"Файловый выборщик Android не открыл тестовую папку {test_dir}.")
+    a.tap(r"Use this folder|Использовать эту папку")
+    a.tap(r"Allow|Разрешить", required=False)
+    a.step(2)
+    a.capture("extension-installed")
+    raise Unavailable("Установка локальной фикстуры запрошена через менеджер APK. Popup и изменение состояния требуют отдельного наблюдения.")
+
+
 CASES = {
-    "HOME-001": home_settings, "HOME-002": home_theme, "HOME-003": home_scale,
+    "HOME-001": home_settings, "HOME-002": home_theme, "HOME-003": home_scale, "HOME-004": home_custom_image,
     "HOME-005": home_bing, "HOME-006": home_search_provider, "HOME-007": home_narrow,
     "HOME-008": home_cold, "HOME-009": home_navigation,
+    "BM-001": bookmarks_native, "BM-002": bookmarks_move, "BM-003": bookmarks_drop_folder,
+    "BM-004": bookmarks_backup, "BM-005": bookmarks_import, "EXT-001": extensions,
 }

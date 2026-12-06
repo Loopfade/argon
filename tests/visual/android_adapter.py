@@ -113,7 +113,7 @@ class Android:
             if nodes:
                 return nodes[-1]
             if scroll and attempt < 6:
-                self.swipe(root, down=True)
+                self.swipe(root, down=attempt < 3)
             elif not scroll and attempt != 2:
                 time.sleep(0.35)
         if required:
@@ -158,6 +158,8 @@ class Android:
         self.text(value)
 
     def settings(self, *path):
+        if not self.find(resource="menu_button", required=False):
+            self.launch()
         self.tap(resource="menu_button")
         self.tap(r"Settings|Настройки", scroll=True)
         for item in path:

@@ -1,6 +1,6 @@
-name: Полная визуальная регрессия Argon по PR
+name: Проверка 42 Android-кейсов
 
-run-name: Проверка Android-адаптеров · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Проверка 42 Android-кейсов · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -41,10 +41,35 @@ concurrency:
 
 jobs:
   regression:
-    name: Выполнить доступные сценарии полного плана
+    name: Android ARM64 · ${{ matrix.group }}
     if: github.ref == 'refs/heads/test/argon-android-adapters-pr100'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 75
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include:
+          - group: startup
+            cases: HOME-001,THEME-001,HOME-008,HOME-009,HOME-002
+          - group: home-settings
+            cases: HOME-003,HOME-004,HOME-005,HOME-006,HOME-007
+          - group: bookmarks
+            cases: BM-001,BM-002,BM-003,BM-004,BM-005,EXT-001
+          - group: settings-search
+            cases: SEARCH-001,SEARCH-002,SEARCH-003
+          - group: navigation-ua
+            cases: SITE-002,UA-004,UA-002,UA-001
+          - group: domain-lists
+            cases: LIST-001,CA-001,CA-004,CA-005
+          - group: link-and-media
+            cases: NAV-001,MEDIA-001,MEDIA-002
+          - group: media-and-pwa
+            cases: MEDIA-003,PWA-004,PWA-005
+          - group: session-a
+            cases: CLEAR-001,EXIT-002,EXIT-001,EXIT-003
+          - group: session-b
+            cases: EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008
     permissions:
       contents: read
       actions: read
@@ -68,7 +93,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr_number }}
           RUN_ID: ${{ inputs.build_run_id }}
-          BASELINE_ID: ${{ inputs.baseline_run_id }}
+          BASELINE_ID: ${{ matrix.group == 'settings-search' && inputs.baseline_run_id || '' }}
         run: |
           set -euo pipefail
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
@@ -80,8 +105,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode }}
-          CASE_IDS: ${{ inputs.case_ids }}
+          MODE: targeted
+          CASE_IDS: ${{ matrix.cases }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -146,7 +171,7 @@ jobs:
         if: always() && steps.select.outcome == 'success'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Argon-regression-diagnostics-${{ github.run_attempt }}
+          name: Argon-regression-diagnostics-${{ github.run_attempt }}-${{ matrix.group }}
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
             ${{ env.ARGON_UI_DIR }}/selection.json
@@ -158,20 +183,11 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Сохранить компактную сводку для анализа в чате
+      - name: Сохранить JSON отчёты Android-кейсов
         if: always() && steps.report.outputs.ready == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: Argon-regression-analysis-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/regression-publish/analysis-summary.json
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Сохранить JSON отчёты прогона
-        if: always() && steps.report.outputs.ready == 'true'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: Argon-regression-json-${{ github.run_attempt }}
+          name: Argon-regression-json-${{ github.run_attempt }}-${{ matrix.group }}
           path: |
             ${{ runner.temp }}/regression-publish/regression-*.json
             ${{ runner.temp }}/regression-publish/analysis-summary.json
@@ -185,3 +201,74 @@ jobs:
         run: |
           echo "::error::Без PASS остались $BROWSER_FAILURES."
           exit 1
+
+  summary:
+    name: Сводка 42 Android-кейсов
+    needs: regression
+    if: always() && !cancelled()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Скачать отчёты групп
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: Argon-regression-json-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/argon-matrix
+      - name: Сверить отчёты с каталогом
+        env:
+          MATRIX_ROOT: ${{ runner.temp }}/argon-matrix
+          EXPECTED_CASES: PWA-004,PWA-005,HOME-001,HOME-002,HOME-003,HOME-004,HOME-005,HOME-006,HOME-007,BM-001,BM-002,BM-003,BM-004,BM-005,THEME-001,UA-001,UA-002,MEDIA-001,MEDIA-002,NAV-001,LIST-001,CA-001,CLEAR-001,EXIT-001,EXT-001,SEARCH-001,SEARCH-002,SEARCH-003,EXIT-002,EXIT-003,EXIT-004,EXIT-005,EXIT-006,EXIT-007,EXIT-008,HOME-008,HOME-009,SITE-002,UA-004,CA-004,CA-005,MEDIA-003
+        run: |
+          python3 - <<'PY'
+          from collections import Counter
+          import json
+          import os
+          from pathlib import Path
+
+          expected = os.environ["EXPECTED_CASES"].split(",")
+          root = Path(os.environ["MATRIX_ROOT"])
+          rows = {}
+          identities = set()
+          for report in sorted(root.glob("*/regression-*-android.json")):
+              data = json.loads(report.read_text())
+              identities.add((data["source_sha"], data["apk_sha256"], data["build_run_id"], data["catalog_sha"]))
+              for case in data["results"]:
+                  key = case["case_id"]
+                  if key not in expected or key in rows:
+                      raise SystemExit("Unexpected or duplicate Android case " + key)
+                  rows[key] = {"case_id": key, "status": case["status"], "actual": case["actual"],
+                               "reason": (case.get("failure_reason") or {}).get("category"),
+                               "artifact": report.parent.name}
+          if len(identities) > 1:
+              raise SystemExit("The Android groups selected different APKs")
+          reported = len(rows)
+          for key in expected:
+              rows.setdefault(key, {"case_id": key, "status": "NOT_RUN",
+                                    "actual": "Группа не сформировала отчёт.", "artifact": None})
+          totals = Counter(row["status"] for row in rows.values())
+          report = {"identity": list(next(iter(identities), ())), "reported": reported,
+                    "counts": dict(totals), "cases": [rows[key] for key in expected]}
+          (root / "android-results.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("## Результаты Android ARM64\n\n")
+              summary.write(" · ".join(f"{key} {totals[key]}" for key in ("PASS", "FAIL", "NOT_RUN")) + "\n\n")
+              summary.write("| Кейс | Статус | Наблюдение |\n|---|---|---|\n")
+              for key in expected:
+                  row = rows[key]
+                  summary.write(f"| {key} | {row['status']} | {row['actual'].replace('|', '/').replace(chr(10), ' ')} |\n")
+          result = "pass" if reported == len(expected) and totals["PASS"] == len(expected) else "incomplete"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("result=" + result + "\n")
+          PY
+        id: counts
+      - name: Сохранить общую сводку
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d6a0a
+        with:
+          name: Argon-Android-42-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/argon-matrix/android-results.json
+          if-no-files-found: error
+      - name: Подтвердить результаты Android-кейсов
+        if: steps.counts.outputs.result != 'pass'
+        run: exit 1

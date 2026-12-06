@@ -4,10 +4,12 @@ import traceback
 
 from android_adapter import Android, ExpectationFailed, Unavailable
 from android_home import CASES as HOME_CASES
+from android_platform import CASES as PLATFORM_CASES
 from android_settings import CASES as SETTINGS_CASES
+from android_exit import CASES as EXIT_CASES
 
 
-CASES = {**HOME_CASES, **SETTINGS_CASES}
+CASES = {**HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **EXIT_CASES}
 
 
 def run_adapter(run, case):

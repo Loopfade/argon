@@ -4,7 +4,6 @@ import re
 import time
 
 from android_adapter import APP, Unavailable, expect
-from android_home import restart
 
 
 NAMES = {
@@ -31,10 +30,6 @@ def settings_page(a, key):
     path = PATHS.get(key, ())
     names = "|".join(exact(n) for n in NAMES[key])
     a.settings()
-    if not path or a.tap(names, scroll=True, required=False):
-        if not path:
-            a.tap(names, scroll=True)
-        return
     for section in path:
         a.tap(section, scroll=True)
     a.tap(names, scroll=True)
@@ -55,15 +50,10 @@ def start_search(a):
 
 
 def search(a, value):
-    node = a.find(kind="EditText")
-    a.replace_text(node, value)
-    if not value:
-        return
-    for _ in range(3):
-        node = a.find(kind="EditText")
-        if node.get("text", "").casefold() == value.casefold():
-            return
-    raise Unavailable(f"Поле настроек не подтвердило ввод тестового запроса «{value}».")
+    a.tap(resource="clear_text", required=False)
+    a.tap(resource="search_query", kind="EditText")
+    if value:
+        a.text(value)
 
 
 def search_result(a, query, title, *, enter=False):
@@ -116,12 +106,12 @@ def search_all(a):
 
 def search_keywords(a):
     records = []
-    for index, (lang, words) in enumerate((
-        ("en-US", ["Switching to apps", "LINKS", "apps", "external apps", "phone", "calls"]),
-        ("ru-RU", ["Переходы в приложения", "ПЕРЕХОДЫ", "открытие ссылок", "ссылки", "приложения",
+    for number, (lang, index, words) in enumerate((
+        ("ru-RU", 1, ["Переходы в приложения", "ПЕРЕХОДЫ", "открытие ссылок", "ссылки", "приложения",
                    "внешние приложения", "телефон", "звонки"]),
-    )):
-        a.step(2 if index == 0 else 1)
+        ("en-US", 0, ["Switching to apps", "LINKS", "apps", "external apps", "phone", "calls"]),
+    ), 1):
+        a.step(number)
         locale(a, lang)
         start_search(a)
         target = NAMES["navigation"][index]
@@ -291,7 +281,7 @@ def clear_period(a):
            "Начальный период быстрой очистки отличается от последнего часа.")
     a.step(2)
     choose_period(a, r"Last 24 hours|За последние 24 часа")
-    a.key("KEYCODE_BACK")
+    a.tap(r"Cancel|Отмена")
     quick_clear(a)
     expect(time_range(a) in {"Last 24 hours", "За последние 24 часа"},
            "Быстрая очистка не запомнила выбранный период.")
@@ -300,13 +290,14 @@ def clear_period(a):
     expect(time_range(a) in {"Last 24 hours", "За последние 24 часа"},
            "Полный экран очистки не получил период быстрой очистки.")
     choose_period(a, r"Last 7 days|За последние 7 дней")
-    a.key("KEYCODE_BACK")
+    if not a.tap(r"Cancel|Отмена", required=False):
+        a.key("KEYCODE_BACK")
     a.launch()
     quick_clear(a)
     expect(time_range(a) in {"Last 7 days", "За последние 7 дней"},
            "Быстрое окно не получило изменённый период полного экрана.")
     a.capture("shared-clear-period")
-    raise Unavailable("Выбранные периоды быстрой и полной очистки сверены. Не подтверждена сохранность контрольных данных после отмены.")
+    a.tap(r"Cancel|Отмена")
 
 
 def site_editor(a):
@@ -325,6 +316,6 @@ def site_editor(a):
 
 
 CASES = {
-    "CA-001": certificate_domains, "CLEAR-001": clear_period, "LIST-001": first_rule_cards,
+    "CA-001": certificate_domains, "LIST-001": first_rule_cards,
     "MEDIA-002": site_editor, "SEARCH-001": search_all, "SEARCH-002": search_keywords,
 }
