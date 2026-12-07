@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T08:10:09Z",
+  "generated_at": "2026-12-07T08:31:42Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -113608,9 +113608,9 @@
       "title": "\u0418\u0441\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0437\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438 Argon",
       "html_url": "https://github.com/Loopfade/argon/pull/106",
       "state": "open",
-      "draft": true,
+      "draft": false,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-07T07:53:06Z",
+      "updated_at": "2026-12-07T08:31:00Z",
       "merged_at": null,
       "head_sha": "5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
       "merge_commit_sha": "d9ffeb1c4489b905b6c1d3e0b2b6947b25eba8bd",
