@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T03:56:37Z",
+  "generated_at": "2026-12-07T04:18:15Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -112136,26 +112136,26 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-07T03:56:15Z",
+      "updated_at": "2026-12-07T04:17:37Z",
       "merged_at": null,
-      "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
-      "merge_commit_sha": "e9e6635de130eba1c2b254a14ac288e39805b8d6",
+      "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
+      "merge_commit_sha": "a9b8e1823b27e126a6fe63c1b8d05c756cd17d32",
       "author": "Loopfade",
-      "additions": 6326,
-      "deletions": 289,
-      "changed_files": 35,
-      "commits": 22,
+      "additions": 6332,
+      "deletions": 351,
+      "changed_files": 37,
+      "commits": 23,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
+        "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc",
-        "commits": 29,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
+        "commits": 30,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 68,
-        "additions": 11653,
-        "deletions": 48,
+        "changed_files": 69,
+        "additions": 11659,
+        "deletions": 110,
         "files": [
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -112184,6 +112184,13 @@
             "status": "modified",
             "additions": 21,
             "deletions": 3
+          },
+          {
+            "filename": ".github/workflows/inspect-compiler-cache.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 57
           },
           {
             "filename": ".github/workflows/test-apk-upgrade.yml",
@@ -112231,8 +112238,8 @@
             "filename": "docs/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 30,
-            "deletions": 2
+            "additions": 36,
+            "deletions": 7
           },
           {
             "filename": "index.html",
@@ -122690,13 +122697,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
+      "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc",
-      "commits": 29,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
+      "commits": 30,
       "commit_shas": [
+        "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
         "08bc7b21070e5253d0748603396c7653af334026",
         "118b47ddfec79a33c265fc72953b0548a7a77d23",
         "3ddb9d6da282c297030a36158b81f84bfde3b865",
@@ -122729,9 +122737,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 68,
-      "additions": 11653,
-      "deletions": 48,
+      "changed_files": 69,
+      "additions": 11659,
+      "deletions": 110,
       "files": [
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -122760,6 +122768,13 @@
           "status": "modified",
           "additions": 21,
           "deletions": 3
+        },
+        {
+          "filename": ".github/workflows/inspect-compiler-cache.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 57
         },
         {
           "filename": ".github/workflows/test-apk-upgrade.yml",
@@ -122807,8 +122822,8 @@
           "filename": "docs/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 30,
-          "deletions": 2
+          "additions": 36,
+          "deletions": 7
         },
         {
           "filename": "index.html",
