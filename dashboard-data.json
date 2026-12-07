@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-06T21:10:55Z",
+  "generated_at": "2026-12-07T01:12:27Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -112136,25 +112136,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-06T20:29:34Z",
+      "updated_at": "2026-12-07T01:11:41Z",
       "merged_at": null,
-      "head_sha": "607249ff6deaa38c9ad02c631831983de1cade7b",
-      "merge_commit_sha": "1598a7562333ee2e72c0f4fb668b8d2b15716acc",
+      "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
+      "merge_commit_sha": "e8e711c8fd102e8534299426b4e5f06e2b52a5f2",
       "author": "Loopfade",
-      "additions": 5185,
-      "deletions": 256,
-      "changed_files": 33,
-      "commits": 20,
+      "additions": 6007,
+      "deletions": 290,
+      "changed_files": 34,
+      "commits": 21,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "607249ff6deaa38c9ad02c631831983de1cade7b",
+        "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...607249ff6deaa38c9ad02c631831983de1cade7b",
-        "commits": 27,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490",
+        "commits": 28,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 67,
-        "additions": 10545,
+        "changed_files": 68,
+        "additions": 11333,
         "deletions": 48,
         "files": [
           {
@@ -112203,7 +112203,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 218,
+            "additions": 220,
             "deletions": 0
           },
           {
@@ -112455,21 +112455,28 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 427,
+            "additions": 428,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_cases.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 44,
+            "additions": 47,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_cdp.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 73,
+            "additions": 106,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_certificates.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 255,
             "deletions": 0
           },
           {
@@ -112483,7 +112490,7 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 555,
+            "additions": 587,
             "deletions": 0
           },
           {
@@ -112497,14 +112504,14 @@
             "filename": "tests/visual/android_home.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1188,
+            "additions": 1284,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_media.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 108,
+            "additions": 109,
             "deletions": 0
           },
           {
@@ -112518,7 +112525,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 726,
+            "additions": 1105,
             "deletions": 0
           },
           {
@@ -112595,14 +112602,14 @@
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 464,
+            "additions": 444,
             "deletions": 0
           },
           {
             "filename": "tests/visual/select_cases.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 173,
+            "additions": 172,
             "deletions": 0
           },
           {
@@ -112623,7 +112630,7 @@
             "filename": "tests/visual/ua_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 154,
+            "additions": 161,
             "deletions": 0
           }
         ]
@@ -122683,12 +122690,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...607249ff6deaa38c9ad02c631831983de1cade7b": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "607249ff6deaa38c9ad02c631831983de1cade7b",
+      "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...607249ff6deaa38c9ad02c631831983de1cade7b",
-      "commits": 27,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490",
+      "commits": 28,
       "commit_shas": [
         "08bc7b21070e5253d0748603396c7653af334026",
         "118b47ddfec79a33c265fc72953b0548a7a77d23",
@@ -122697,6 +122704,7 @@
         "410e5f424d9779ff07354f6a265dee3315f773d2",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "5017086e5ffa7916c07563e7066f8a2cf13030a2",
+        "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
         "55dedae6db4300a6f75d05e674ef9cc9b681586b",
         "5bbf6e7522fe5eaf82537c93f433dbfee85edf62",
         "5f06078eec9422e2abb3d2f0e0444ed98e54e8c3",
@@ -122720,8 +122728,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 67,
-      "additions": 10545,
+      "changed_files": 68,
+      "additions": 11333,
       "deletions": 48,
       "files": [
         {
@@ -122770,7 +122778,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 218,
+          "additions": 220,
           "deletions": 0
         },
         {
@@ -123022,21 +123030,28 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 427,
+          "additions": 428,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_cases.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 44,
+          "additions": 47,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_cdp.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 73,
+          "additions": 106,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_certificates.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 255,
           "deletions": 0
         },
         {
@@ -123050,7 +123065,7 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 555,
+          "additions": 587,
           "deletions": 0
         },
         {
@@ -123064,14 +123079,14 @@
           "filename": "tests/visual/android_home.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1188,
+          "additions": 1284,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_media.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 108,
+          "additions": 109,
           "deletions": 0
         },
         {
@@ -123085,7 +123100,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 726,
+          "additions": 1105,
           "deletions": 0
         },
         {
@@ -123162,14 +123177,14 @@
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 464,
+          "additions": 444,
           "deletions": 0
         },
         {
           "filename": "tests/visual/select_cases.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 173,
+          "additions": 172,
           "deletions": 0
         },
         {
@@ -123190,7 +123205,7 @@
           "filename": "tests/visual/ua_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 154,
+          "additions": 161,
           "deletions": 0
         }
       ]
