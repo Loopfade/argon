@@ -1,0 +1,179 @@
+"""Regression tests for exit-case expectations and native UI recovery."""
+
+from contextlib import nullcontext
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import Mock, call, patch
+from xml.etree import ElementTree
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests/visual"))
+try:
+    from android_adapter import Android, ExpectationFailed, Unavailable
+    import android_exit
+finally:
+    sys.path.pop(0)
+
+
+FIXTURE_URL = "http://127.0.0.1:44935/"
+TAB_GRID = ElementTree.fromstring(f"""
+<node resource-id="app:id/tab_list_recycler_view" bounds="[0,160][720,1168]">
+  <node resource-id="app:id/tab_title" text="{android_exit.FIXTURE_TITLE}" bounds="[108,288][256,368]"/>
+  <node resource-id="app:id/tab_title" text="{android_exit.FIXTURE_TITLE}" bounds="[452,288][600,368]"/>
+</node>
+""")
+
+
+class ExitTests(unittest.TestCase):
+    def run_preserved_tab_case(self, clear_history, previous, current=FIXTURE_URL + "another"):
+        device = Mock(spec=Android)
+        stored = {"cookie": not clear_history, "storage": not clear_history}
+        before = {"current": FIXTURE_URL + "another", "previous": FIXTURE_URL}
+        after = {"current": current, "previous": previous}
+        tabs = [{"id": "4", "url": before["current"]}, {"id": "0", "url": "chrome://argon/"}]
+        with patch.multiple(
+            android_exit,
+            fixture=Mock(return_value=nullcontext(FIXTURE_URL)),
+            exit_settings=Mock(),
+            seed_state=Mock(),
+            set_short_manual_period=Mock(),
+            tab_navigation=Mock(side_effect=[before, after]),
+            seed_http_cache=Mock(return_value="cache-response-1"),
+            check_private_session=Mock(return_value=[android_exit.FIXTURE_TITLE, "Argon — New tab"]),
+            site_data=Mock(side_effect=[android_exit.CONTROL_DATA, stored]),
+            check_history=Mock(),
+            explicit_exit=Mock(),
+            after_launch=Mock(return_value=tabs),
+            cache_token=Mock(return_value="cache-response-1"),
+            native_new_tab=Mock(),
+            preserved_home=Mock(),
+        ):
+            if clear_history:
+                android_exit.exit_selective(device)
+            else:
+                android_exit.exit_keep(device)
+
+    def test_selective_cleanup_keeps_current_url_and_removes_back_entry(self):
+        with self.assertRaises(Unavailable) as result:
+            self.run_preserved_tab_case(clear_history=True, previous=None)
+        self.assertEqual(result.exception.reason, "PRECONDITION")
+        self.assertEqual(result.exception.passed_expectations, (2,))
+
+    def test_without_history_cleanup_both_navigation_entries_are_required(self):
+        self.run_preserved_tab_case(clear_history=False, previous=FIXTURE_URL)
+        with self.assertRaisesRegex(ExpectationFailed, "предыдущего адреса"):
+            self.run_preserved_tab_case(clear_history=False, previous=None)
+
+    def test_cleanup_rejects_a_retained_back_entry_or_changed_current_url(self):
+        with self.assertRaisesRegex(ExpectationFailed, "предыдущего адреса"):
+            self.run_preserved_tab_case(clear_history=True, previous=FIXTURE_URL)
+        with self.assertRaisesRegex(ExpectationFailed, "текущий адрес"):
+            self.run_preserved_tab_case(clear_history=True, previous=None, current=FIXTURE_URL)
+
+    def test_duplicate_titles_are_selected_by_confirmed_visible_devtools_target(self):
+        device = Mock(spec=Android)
+        device.find.side_effect = [TAB_GRID, Mock(), TAB_GRID, Mock()]
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+
+        def verify(expression, *, timeout):
+            self.assertEqual(expression, "document.visibilityState === 'visible'")
+            self.assertLessEqual(timeout, 3)
+            device.use_tab.assert_called_with("0")
+            if device.tap_node.call_args == call(TAB_GRID[0]):
+                raise Unavailable("Target still hidden after selecting the other card.")
+            return True
+
+        device.wait_web.side_effect = verify
+        android_exit.activate_tab(device, {"id": "0", "title": android_exit.FIXTURE_TITLE})
+        self.assertEqual(device.tap_node.call_args_list, [call(TAB_GRID[0]), call(TAB_GRID[1])])
+        self.assertEqual(device.use_tab.call_args_list, [call("0"), call("0")])
+
+    def test_deadline_prevents_tapping_a_card_discovered_late(self):
+        device = Mock(spec=Android)
+        device.find.return_value = TAB_GRID
+        device.matches.return_value = list(TAB_GRID)
+        with patch.object(android_exit.time, "monotonic", side_effect=[0, 0, 41]):
+            with self.assertRaisesRegex(Unavailable, "активная вкладка DevTools 0"):
+                android_exit.activate_tab(device, {"id": "0"})
+        device.tap_node.assert_not_called()
+
+    def test_restored_home_timeout_rejects_a_proven_different_foreground_page(self):
+        device = Mock(spec=Android)
+        device.target = "4"
+        device.wait_web.side_effect = Unavailable("Home readiness timed out.")
+        state = {"url": FIXTURE_URL + "another", "visible": True, "loaded": True, "homeReady": False}
+        device.evaluate.return_value = state
+
+        with self.assertRaisesRegex(ExpectationFailed, "восстановилась другая страница") as result:
+            android_exit.expect_restored_home(device)
+        self.assertEqual(result.exception.number, 1)
+        device.observe.assert_called_once_with("restored-home-timeout", {"target": "4", "document": state})
+        device.use_tab.assert_not_called()
+
+    def test_restored_home_timeout_without_a_ready_visible_document_is_unavailable(self):
+        device = Mock(spec=Android)
+        device.target = "4"
+        device.wait_web.side_effect = Unavailable("Home readiness timed out.")
+        for state in (
+            None,
+            {"url": FIXTURE_URL, "visible": False, "loaded": True},
+            {"url": FIXTURE_URL, "visible": True, "loaded": False},
+        ):
+            with self.subTest(state=state):
+                device.evaluate.return_value = state
+                with self.assertRaisesRegex(Unavailable, "видимый загруженный документ вкладки 4"):
+                    android_exit.expect_restored_home(device)
+
+    def test_missing_overview_or_task_bounds_are_unavailable(self):
+        device = Mock(spec=Android)
+        with self.assertRaisesRegex(Unavailable, "границы системного обзора"):
+            android_exit.central_argon_task(device, ElementTree.fromstring("<node/>"))
+        overview = ElementTree.fromstring('<node bounds="[0,0][720,1280]"><node/></node>')
+        device.matches.return_value = [overview[0]]
+        with self.assertRaisesRegex(Unavailable, "карточка Argon с видимыми границами"):
+            android_exit.central_argon_task(device, overview)
+
+    def test_overview_retries_only_after_observing_the_launcher_desktop(self):
+        desktop = ElementTree.fromstring("""
+            <hierarchy>
+                <node package="com.android.launcher3" resource-id="com.android.launcher3:id/hotseat"
+                      bounds="[0,1060][720,1280]"/>
+            </hierarchy>
+        """)
+        overview = ElementTree.fromstring('<node package="com.android.launcher3"/>')
+        device = Mock(spec=Android)
+        device.find.side_effect = [desktop[0], None, overview]
+        device.tree.return_value = desktop
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+
+        self.assertIs(android_exit.system_overview(device), overview)
+        self.assertEqual(
+            [event for event in device.method_calls if event[0] in {"key", "find", "tree"}],
+            [
+                call.key("KEYCODE_HOME"),
+                call.find(resource="hotseat"),
+                call.key("KEYCODE_APP_SWITCH"),
+                call.find(resource="overview_panel", required=False),
+                call.tree(),
+                call.key("KEYCODE_APP_SWITCH"),
+                call.find(resource="overview_panel", required=False),
+            ],
+        )
+        device.launch.assert_not_called()
+
+    def test_overview_does_not_retry_from_a_different_foreground_app(self):
+        launcher_hotseat = ElementTree.fromstring('<node package="com.android.launcher3"/>')
+        device = Mock(spec=Android)
+        device.find.side_effect = [launcher_hotseat, None]
+        device.tree.return_value = ElementTree.fromstring('<hierarchy><node package="other.app"/></hierarchy>')
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+
+        with self.assertRaisesRegex(Unavailable, "системный обзор"):
+            android_exit.system_overview(device)
+        self.assertEqual(device.key.call_args_list, [call("KEYCODE_HOME"), call("KEYCODE_APP_SWITCH")])
+
+
+if __name__ == "__main__":
+    unittest.main()

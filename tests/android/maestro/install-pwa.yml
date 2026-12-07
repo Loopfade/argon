@@ -29,3 +29,11 @@ appId: ${ARGON_APP_ID}
 - tapOn:
     text: '^Install$'
     optional: true
+- runFlow:
+    label: Сохранить результат, если Android предлагает ярлык
+    when:
+      visible:
+        id: 'com\.android\.launcher3:id/widget_cell'
+    commands:
+      - takeScreenshot: pwa-shortcut-fallback
+      - back

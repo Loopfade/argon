@@ -1,0 +1,105 @@
+"""Keep HTTPS user-agent samples tied to their actual navigation."""
+
+from itertools import chain, repeat
+from pathlib import Path
+import re
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+from urllib.request import Request, urlopen
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/visual"))
+try:
+    import android_platform as adapter
+    from android_adapter import ExpectationFailed, Unavailable
+    from ua_fixture import Fixture
+finally:
+    sys.path.pop(0)
+
+
+class UserAgentMeasurementTests(unittest.TestCase):
+    def test_native_navigation_tracks_the_visible_home_target_even_if_it_is_not_listed_first(self):
+        background_url = "https://example.com/background"
+        destination = "https://example.com/fixture"
+        device = Mock(target=None)
+        device.tabs.return_value = [{"id": "background", "url": background_url},
+                                    {"id": "home", "url": "chrome://argon/"}]
+        states = {"background": {"url": background_url, "time_origin": 9999, "ready": True, "visible": False},
+                  "home": {"url": "chrome://argon/", "time_origin": 123, "ready": True, "visible": True}}
+        device.use_tab.side_effect = lambda tab_id: setattr(device, "target", tab_id)
+        device.evaluate.side_effect = lambda _: states[device.target or "background"]
+        device.find.return_value = {"focused": "true"}
+
+        def loaded(expression):
+            self.assertEqual(device.target, "home")
+            self.assertIn(f'location.href === "{destination}"', expression)
+            self.assertIn("document.visibilityState === 'visible'", expression)
+            self.assertIn("performance.timeOrigin > 123", expression)
+            return 124
+
+        device.wait_web.side_effect = loaded
+        self.assertEqual(adapter.open_ua_site(device, destination), 124)
+        device.web_click.assert_called_once_with("#search-input")
+        device.text.assert_called_once_with(destination)
+        device.key.assert_called_once_with("KEYCODE_ENTER")
+
+    def test_an_explicit_background_target_does_not_reload_the_foreground_tab(self):
+        url = "https://example.com/fixture"
+        device = Mock(target="background")
+        device.tabs.return_value = [{"id": "foreground", "url": url}, {"id": "background", "url": url}]
+        device.evaluate.return_value = {"url": url, "time_origin": 100, "ready": True, "visible": False}
+        clock = Mock()
+        clock.monotonic.side_effect = (0, 1, 11)
+        with patch.object(adapter, "time", clock), self.assertRaises(Unavailable):
+            adapter.reload_ua_document(device, url)
+        device.open_menu.assert_not_called()
+        device.use_tab.assert_called_with("background")
+
+    def test_selects_current_document_even_if_an_old_subresource_arrived_last(self):
+        with TemporaryDirectory() as working:
+            traffic = Path(working) / "ua.jsonl"
+            with Fixture(traffic) as port:
+                origin = f"http://127.0.0.1:{port}"
+                url = origin + "/?case=race"
+
+                def navigate(ua):
+                    with urlopen(Request(url, headers={"User-Agent": ua}), timeout=5) as response:
+                        return re.search(rb"argonFixtureDocument = '([a-f0-9]{32})'", response.read())[1].decode()
+
+                def resource(document_id, ua):
+                    headers = {"User-Agent": ua, "X-Argon-Document": document_id}
+                    with urlopen(Request(origin + "/subresource?case=race", headers=headers), timeout=5) as response:
+                        self.assertEqual(response.status, 200)
+
+                mobile, desktop = navigate("Mobile"), navigate("Desktop")
+                self.assertNotEqual(mobile, desktop)
+                resource(desktop, "Desktop")
+                resource(mobile, "Mobile")
+
+            navigation, resources = adapter.ua_traffic(traffic, url)
+            current_dom = {"url": url, "document_id": desktop, "ready": True, "ua": "Desktop"}
+            sample = adapter.ua_document_sample(current_dom, url, navigation, resources, (1, 0))
+            self.assertTrue(adapter.coherent_user_agent(sample))
+            self.assertEqual(sample["resource"]["document_id"], desktop)
+            self.assertIsNone(adapter.ua_document_sample(current_dom, url, navigation, resources, (2, 0)))
+
+    def test_race_waits_for_a_committed_generation_and_rejects_a_persistent_wrong_mode(self):
+        url = "https://example.com/?case=race"
+        mobile = {"url": url, "document_id": "mobile", "ready": True, "ua": "Mobile"}
+        desktop = {"url": url, "document_id": "desktop", "ready": True, "ua": "Desktop"}
+        requests = [{"document_id": sample["document_id"], "ua": sample["ua"]} for sample in (mobile, desktop)]
+
+        def measure(documents):
+            clock = Mock()
+            clock.monotonic.side_effect = (index / 4 for index in range(500))
+            device = Mock()
+            device.evaluate.side_effect = documents
+            with patch.object(adapter, "time", clock), patch.object(adapter, "ua_traffic", return_value=(requests, requests)):
+                return adapter.race_user_agent(device, None, url, (0, 0), "Desktop", "race")
+
+        final = measure(chain([mobile] * 4, repeat(desktop)))
+        self.assertEqual(final["document_id"], "desktop")
+        with self.assertRaisesRegex(ExpectationFailed, "промежуточного выбора"):
+            measure(repeat(mobile))

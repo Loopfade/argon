@@ -39,7 +39,7 @@ const browser = await chromium.launch({executablePath: process.env.ARGON_CHROMIU
 await attachEvidence(browser,output);
 try {
   const width = Number(process.env.ARGON_DASHBOARD_WIDTH || 430);
-  const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width < 600});
+  const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width <= 620});
   page.setDefaultTimeout(10000);
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => {
@@ -61,41 +61,73 @@ try {
   const panel = page.locator('details[data-fold="changes"]');
   const count = page.locator("#change-count");
   const list = page.locator("#open-prs");
-  const populatedCount = "0 PR в main · открытых PR: 2";
-  const emptyCount = "0 PR в main · открытых PR: 0";
-  const emptyTitle = "Открытых PR сейчас нет.";
+
+  async function checkCount(total) {
+    const text = `0 PR в main · открытых PR: ${total}`;
+    await page.getByText(text, {exact: true}).waitFor();
+    assert.equal(await count.textContent(), text);
+  }
+
+  async function checkViewport() {
+    const dimensions = await page.evaluate(() => ({
+      layout: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }));
+    assert.equal(dimensions.layout, width, "Страница должна использовать заданную ширину viewport");
+    assert(dimensions.scroll <= width, `Горизонтальный выход за viewport ${width}px`);
+  }
+
+  async function checkCard(pr) {
+    const card = list.locator(`details[data-fold="pr/${pr.number}"]`);
+    const heading = card.getByRole("heading", {name: `#${pr.number} ${pr.title}`, exact: true});
+    await heading.waitFor({state: "visible"});
+    if (await card.getAttribute("open") === null) await card.locator("summary").click();
+    const state = card.locator(".pr-state");
+    await state.waitFor({state: "visible"});
+    assert.match(await state.innerText(), pr.draft ? /^Черновик\s/ : /^Открыт\s/);
+    for (const [label, href] of [["Открыть PR в GitHub", pr.html_url],
+      ["Только изменения PR", `${pr.html_url}/files`]]) {
+      const link = card.getByRole("link", {name: label, exact: true});
+      await link.waitFor({state: "visible"});
+      assert.equal(await link.getAttribute("href"), href);
+    }
+    record(`Карточка #${pr.number} доступна, состояние и ссылки совпадают`);
+  }
 
   try {
+    record(`Viewport ${width}px`);
     await page.goto(url);
-    await page.getByText(populatedCount, {exact: true}).waitFor();
+    await checkCount(2);
+    await panel.screenshot({path: join(output, "before-open-prs.png")});
     await panel.locator("summary").first().click();
     assert.deepEqual(await list.locator("summary h4").allTextContents(),
       ["#102 Браузер", "#101 Панель"]);
-    assert.equal(await count.textContent(), populatedCount);
-    record(`Видимо: ${populatedCount}; в списке #102 в main и #101 в dashboard`);
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Горизонтальный выход за viewport");
-
-    const draft = list.locator('details[data-fold="pr/102"]');
-    await draft.locator("summary").click();
-    await draft.getByText("Черновик", {exact: false}).waitFor();
-    assert.equal(await draft.getByRole("link", {name: "Открыть PR в GitHub"}).getAttribute("href"),
-      snapshot.open_prs[0].html_url);
-    record("Видимо: карточка #102 раскрылась и показала черновик и ссылку");
-    const other = list.locator('details[data-fold="pr/101"]');
-    await other.locator("summary").click();
-    assert.equal(await other.getByRole("link", {name: "Открыть PR в GitHub"}).getAttribute("href"),
-      snapshot.open_prs[1].html_url);
+    for (const pr of openPrs) await checkCard(pr);
+    await checkViewport();
     await panel.screenshot({path: join(output, "open-prs.png")});
 
+    const refresh = page.getByRole("button", {name: "Обновить", exact: true});
     openPrs = [];
-    await page.getByRole("button", {name: "Обновить", exact: true}).click();
-    await page.getByText(emptyCount, {exact: true}).waitFor();
+    await refresh.click();
+    await checkCount(0);
+    const emptyState = list.locator(":scope > .subtle");
+    await emptyState.waitFor();
+    assert.match(await emptyState.innerText(), /\S/, "Пустому списку нужно пояснение");
+    assert.equal(await list.locator("summary h4").count(), 0, "В пустом списке остались карточки PR");
+    await checkViewport();
     record(`После обновления видно: ${await list.innerText()}`);
-    await list.getByText(emptyTitle, {exact: true}).waitFor();
-    assert.equal(await list.innerText(), emptyTitle);
     await panel.screenshot({path: join(output, "empty-prs.png")});
+
+    openPrs = [snapshot.open_prs[1]];
+    await refresh.click();
+    await checkCount(1);
+    assert.equal(await emptyState.count(), 0, "После заполнения осталось пустое состояние");
+    assert.deepEqual(await list.locator("summary h4").allTextContents(), ["#101 Панель"]);
+    await checkCard(openPrs[0]);
+    await checkViewport();
+    await panel.screenshot({path: join(output, "one-pr.png")});
     assert.deepEqual(errors, [], "Ошибки JavaScript или консоли");
-    record("Ожидания по списку PR, пустому состоянию и раскрытию карточки выполнены");
+    record("Подтверждён переход между списками с двумя, нулём и одним PR");
   } catch (error) {
     record(`Ошибка браузерной проверки: ${error.message}`);
     await page.screenshot({path: join(output, "dashboard-failure.png")}).catch(() => {});

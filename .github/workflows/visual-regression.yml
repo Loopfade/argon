@@ -36,15 +36,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: argon-regression-${{ inputs.pr_number }}
-  cancel-in-progress: false
+  group: argon-regression-${{ github.ref }}-${{ inputs.pr_number }}
+  queue: max
 
 jobs:
   regression:
     name: Выполнить доступные сценарии полного плана
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 75
+    timeout-minutes: 210
     permissions:
       contents: read
       actions: read
@@ -54,9 +53,10 @@ jobs:
       build_run_id: ${{ steps.select.outputs.run_id }}
       ready: ${{ steps.report.outputs.ready }}
     steps:
-      - name: Получить доверенные инструменты и каталог из main
+      - name: Получить инструменты и каталог выбранной ветки
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Подготовить изолированный каталог проверки
@@ -85,6 +85,23 @@ jobs:
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
+      - name: Получить ресурсы точно проверяемой версии
+        id: source
+        if: steps.selection.outputs.browser == 'true' || steps.selection.outputs.android == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.select.outputs.sha }}
+          path: _regression_source
+          persist-credentials: false
+        continue-on-error: true
+
+      - name: Настроить Node.js
+        if: steps.selection.outputs.browser == 'true' || steps.selection.outputs.android == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+        continue-on-error: true
+
       - name: Установить Maestro
         id: maestro
         if: steps.selection.outputs.android == 'true'
@@ -104,24 +121,10 @@ jobs:
       - name: Выполнить Android-сценарии на ARM64 с выбранным APK
         if: steps.maestro.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 180
+        env:
+          ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: bash tests/android/run-on-arm64.sh python3 tests/visual/run_regression.py android --root "$ARGON_UI_DIR"
-
-      - name: Получить ресурсы точно проверяемой версии
-        id: source
-        if: steps.selection.outputs.browser == 'true'
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ steps.select.outputs.sha }}
-          path: _regression_source
-          persist-credentials: false
-        continue-on-error: true
-
-      - name: Настроить Node.js
-        if: steps.selection.outputs.browser == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-        continue-on-error: true
 
       - name: Установить браузерный исполнитель
         id: browser_setup
@@ -178,6 +181,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Проверить итог автоматизированных кейсов
+        if: always() && !cancelled() && steps.report.outputs.failures != ''
+        env:
+          CASE_FAILURES: ${{ steps.report.outputs.failures }}
+        run: |
+          echo "::error::Не подтверждены обязательные результаты: $CASE_FAILURES."
+          exit 1
+
   publish:
     name: Опубликовать проверенные JSON в дашборд
     needs: regression
@@ -191,6 +202,7 @@ jobs:
       - name: Получить доверенные инструменты публикации
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Скачать JSON отчёты и сводку прогона
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1

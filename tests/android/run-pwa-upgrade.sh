@@ -7,6 +7,9 @@ flows="$ARGON_UI_DIR/maestro"
 reports="$ARGON_UI_DIR/reports"
 app_id=app.titaniumru.browser.test
 mkdir -p -- "$reports" "$flows"
+pending_webapk="$reports/pending-webapk.txt"
+shortcut_fallback="$reports/shortcut-fallback.txt"
+rm -f -- "$pending_webapk" "$shortcut_fallback"
 cp -- "$flow_source"/*.yml "$flows/"
 cd -- "$flows"
 
@@ -107,10 +110,16 @@ install_pwa() {
     local label="$1"
     local url="$2"
     local before
+    printf '%s\n' "$url" > "$pending_webapk"
     before="$(webapk_packages)"
     stage "install-$label" "Android установил один демонстрационный WebAPK"
     adb shell am start -W -a android.intent.action.VIEW -d "$url" -p "$app_id"
     run_flow "install-$label" install-pwa
+    if [[ -n "$(find "$reports/install-$label" -type f -name pwa-shortcut-fallback.png -print -quit)" ]]; then
+        printf '%s\n' "$url" > "$shortcut_fallback"
+        echo "Android offered a launcher shortcut in place of a WebAPK for $url" >&2
+        return 1
+    fi
     local deadline=$((SECONDS + 120))
     local current added
     while (( SECONDS < deadline )); do
@@ -123,6 +132,7 @@ install_pwa() {
             fi
             demo_packages+=("$added")
             printf '%s\t%s\n' "$label" "$added" >> "$reports/demo-packages.tsv"
+            rm -- "$pending_webapk"
             return 0
         fi
         sleep 2

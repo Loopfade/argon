@@ -27,7 +27,7 @@ class AnalysisSummaryTests(unittest.TestCase):
     def test_missing_executor_is_visible_without_report(self):
         case = {"id": "T-001", "priority": "P0", "target": "android", "expected": ["Ready"]}
         result = {"case_id": "T-001", "status": "NOT_RUN", "diagnostics": {"status": "NO_DATA"},
-                  "expectations": [{"number": 1, "status": "NOT_RUN"}]}
+                  "expectations": [{"number": 1, "status": "NOT_RUN"}], "not_run_reason": "MISSING_RESULT"}
         target = target_hint("android", None, [case], [result], {"cases": {}}, "APK_NOT_INSTALLED")
         c = {"pr_number": 102, "source_sha": "a"*40, "build_run_id": 42, "build_attempt": 1,
              "apk_sha256": "b"*64, "apk_arch": "arm64-v8a", "apk_artifact_id": 99}
@@ -36,6 +36,13 @@ class AnalysisSummaryTests(unittest.TestCase):
         kwargs = dict(run_id="10", attempt="1", pr=102, source_sha="a"*40, build_run_id=42,
                       catalog_sha="c"*40, repository="x/y", server="https://github.com")
         self.assertEqual(validate_summary(summary, [], {"cases": [case]}, **kwargs), summary)
+        row = summary["targets"][0]["cases"][0]
+        self.assertEqual(row.pop("not_run_reason"), "MISSING_RESULT")
+        self.assertEqual(validate_summary(summary, [], {"cases": [case]}, **kwargs), summary)
+        row["not_run_reason"] = "PRECONDITION"
+        with self.assertRaises(ValueError):
+            validate_summary(summary, [], {"cases": [case]}, **kwargs)
+        row["not_run_reason"] = "MISSING_RESULT"
         summary["targets"][0]["cases"][0]["status"] = "PASS"
         with self.assertRaises(ValueError):
             validate_summary(summary, [], {"cases": [case]}, **kwargs)
