@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T11:42:33Z",
+  "generated_at": "2026-12-07T11:44:25Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -10,6 +10,412 @@
     "partial": false
   },
   "builds": [
+    {
+      "kind": "test",
+      "run": {
+        "id": 47812958756,
+        "run_number": 28,
+        "event": "workflow_dispatch",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_branch": "main",
+        "path": ".github/workflows/build-test-branch.yml",
+        "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116106 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211628",
+        "head_sha": "0a97af66630f569a3616861c33e601a21222a158",
+        "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756",
+        "created_at": "2026-12-07T11:43:49Z",
+        "updated_at": "2026-12-07T11:44:05Z",
+        "run_started_at": "2026-12-07T11:43:49Z",
+        "run_attempt": 1,
+        "first_started_at": "2026-12-07T11:43:49Z",
+        "completed_at": "2026-12-07T11:44:04Z",
+        "duration_ms": 15000,
+        "runner_ms": 11000
+      },
+      "jobs": [
+        {
+          "id": 146607839485,
+          "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+          "status": "completed",
+          "conclusion": "failure",
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607839485",
+          "started_at": "2026-12-07T11:43:53Z",
+          "completed_at": "2026-12-07T11:44:04Z",
+          "run_attempt": 1,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-07T11:43:53Z",
+              "completed_at": "2026-12-07T11:43:55Z"
+            },
+            {
+              "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-07T11:43:55Z",
+              "completed_at": "2026-12-07T11:43:55Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-07T11:43:55Z",
+              "completed_at": "2026-12-07T11:44:00Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+              "status": "completed",
+              "conclusion": "failure",
+              "number": 4,
+              "started_at": "2026-12-07T11:44:00Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 5,
+              "started_at": "2026-12-07T11:44:03Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 6,
+              "started_at": "2026-12-07T11:44:03Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+              "status": "completed",
+              "conclusion": "skipped",
+              "number": 7,
+              "started_at": "2026-12-07T11:44:03Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 14,
+              "started_at": "2026-12-07T11:44:03Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 15,
+              "started_at": "2026-12-07T11:44:03Z",
+              "completed_at": "2026-12-07T11:44:03Z"
+            }
+          ],
+          "duration_ms": 11000,
+          "attempts": [
+            {
+              "id": 146607839485,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "completed",
+              "conclusion": "failure",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607839485",
+              "started_at": "2026-12-07T11:43:53Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-07T11:43:53Z",
+                  "completed_at": "2026-12-07T11:43:55Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-07T11:43:55Z",
+                  "completed_at": "2026-12-07T11:43:55Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-07T11:43:55Z",
+                  "completed_at": "2026-12-07T11:44:00Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 4,
+                  "started_at": "2026-12-07T11:44:00Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 5,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 6,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 7,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 14,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 15,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 146607963702,
+          "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR",
+          "status": "completed",
+          "conclusion": "skipped",
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607963702",
+          "started_at": "2026-12-07T11:44:05Z",
+          "completed_at": "2026-12-07T11:44:04Z",
+          "run_attempt": 1,
+          "steps": [],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 146607963702,
+              "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607963702",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            }
+          ]
+        },
+        {
+          "id": 146607964662,
+          "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c ${{ matrix.arch }}",
+          "status": "completed",
+          "conclusion": "skipped",
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607964662",
+          "started_at": "2026-12-07T11:44:05Z",
+          "completed_at": "2026-12-07T11:44:04Z",
+          "run_attempt": 1,
+          "steps": [],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 146607964662,
+              "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c ${{ matrix.arch }}",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607964662",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            }
+          ]
+        },
+        {
+          "id": 146607965777,
+          "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
+          "status": "completed",
+          "conclusion": "skipped",
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607965777",
+          "started_at": "2026-12-07T11:44:05Z",
+          "completed_at": "2026-12-07T11:44:04Z",
+          "run_attempt": 1,
+          "steps": [],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 146607965777,
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607965777",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "run_started_at": "2026-12-07T11:43:49Z",
+          "conclusion": "failure",
+          "jobs": [
+            {
+              "id": 146607839485,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "completed",
+              "conclusion": "failure",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607839485",
+              "started_at": "2026-12-07T11:43:53Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-07T11:43:53Z",
+                  "completed_at": "2026-12-07T11:43:55Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-07T11:43:55Z",
+                  "completed_at": "2026-12-07T11:43:55Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-07T11:43:55Z",
+                  "completed_at": "2026-12-07T11:44:00Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "failure",
+                  "number": 4,
+                  "started_at": "2026-12-07T11:44:00Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 5,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 6,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "completed",
+                  "conclusion": "skipped",
+                  "number": 7,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 14,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 15,
+                  "started_at": "2026-12-07T11:44:03Z",
+                  "completed_at": "2026-12-07T11:44:03Z"
+                }
+              ]
+            },
+            {
+              "id": 146607963702,
+              "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607963702",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            },
+            {
+              "id": 146607964662,
+              "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c ${{ matrix.arch }}",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607964662",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            },
+            {
+              "id": 146607965777,
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0442\u0435\u043a\u0443\u0449\u0438\u0439 \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0441\u043b\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0435\u043d\u0438\u044f \u0432\u0441\u0435\u0445 \u0441\u0431\u043e\u0440\u043e\u043a",
+              "status": "completed",
+              "conclusion": "skipped",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756/job/146607965777",
+              "started_at": "2026-12-07T11:44:05Z",
+              "completed_at": "2026-12-07T11:44:04Z",
+              "run_attempt": 1,
+              "steps": []
+            }
+          ]
+        }
+      ],
+      "artifacts": [],
+      "source_sha": null,
+      "pr_number": 106,
+      "source_verified": false,
+      "release": null,
+      "pr_count": null,
+      "included_prs": [],
+      "comparison": null,
+      "baseline_tag": "v158.0.8127.107-1"
+    },
     {
       "kind": "test",
       "run": {
@@ -112881,26 +113287,46 @@
     ]
   },
   "latest": {
-    "id": 47775310062,
-    "run_number": 27,
+    "id": 47812958756,
+    "run_number": 28,
     "event": "workflow_dispatch",
     "status": "completed",
     "conclusion": "failure",
     "head_branch": "main",
     "path": ".github/workflows/build-test-branch.yml",
-    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116106 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211627",
-    "head_sha": "4792f84e1b854d46250f96fcf79438b9fbaeee55",
-    "html_url": "https://github.com/Loopfade/argon/actions/runs/47775310062",
-    "created_at": "2026-12-07T07:51:49Z",
-    "updated_at": "2026-12-07T08:09:59Z",
-    "run_started_at": "2026-12-07T07:51:49Z",
+    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116106 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211628",
+    "head_sha": "0a97af66630f569a3616861c33e601a21222a158",
+    "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756",
+    "created_at": "2026-12-07T11:43:49Z",
+    "updated_at": "2026-12-07T11:44:05Z",
+    "run_started_at": "2026-12-07T11:43:49Z",
     "run_attempt": 1,
-    "first_started_at": "2026-12-07T07:51:49Z",
-    "completed_at": "2026-12-07T08:09:58Z",
-    "duration_ms": 1089000,
-    "runner_ms": 1082000
+    "first_started_at": "2026-12-07T11:43:49Z",
+    "completed_at": "2026-12-07T11:44:04Z",
+    "duration_ms": 15000,
+    "runner_ms": 11000
   },
   "runs": [
+    {
+      "id": 47812958756,
+      "run_number": 28,
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_branch": "main",
+      "path": ".github/workflows/build-test-branch.yml",
+      "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116106 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211628",
+      "head_sha": "0a97af66630f569a3616861c33e601a21222a158",
+      "html_url": "https://github.com/Loopfade/argon/actions/runs/47812958756",
+      "created_at": "2026-12-07T11:43:49Z",
+      "updated_at": "2026-12-07T11:44:05Z",
+      "run_started_at": "2026-12-07T11:43:49Z",
+      "run_attempt": 1,
+      "first_started_at": "2026-12-07T11:43:49Z",
+      "completed_at": "2026-12-07T11:44:04Z",
+      "duration_ms": 15000,
+      "runner_ms": 11000
+    },
     {
       "id": 47775310062,
       "run_number": 27,
@@ -114479,10 +114905,10 @@
     {
       "date": "2026-12-07",
       "release": 0,
-      "test": 1,
+      "test": 2,
       "legacy": 0,
-      "failed": 1,
-      "builds": 1
+      "failed": 2,
+      "builds": 2
     }
   ],
   "comparison_cache": {
