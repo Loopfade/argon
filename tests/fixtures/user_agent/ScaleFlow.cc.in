@@ -28,6 +28,17 @@ enum class ScrollBehavior { kAuto };
 enum class ScrollType { kProgrammatic };
 }
 namespace cc { enum class ScrollSourceType { kAbsoluteScroll }; }
+namespace blink::mojom {
+enum class NavigationType {
+  DIFFERENT_DOCUMENT, RELOAD, RELOAD_BYPASSING_CACHE, HISTORY_DIFFERENT_DOCUMENT, RESTORE
+};
+}
+using NavigationType = blink::mojom::NavigationType;
+struct NavigationTypeUtils {
+  static bool IsReload(NavigationType type) {
+    return type == NavigationType::RELOAD || type == NavigationType::RELOAD_BYPASSING_CACHE;
+  }
+};
 struct DocumentState;
 namespace blink {
 struct WebDocumentLoader {
@@ -58,8 +69,12 @@ struct DocumentState : blink::WebDocumentLoader::ExtraData {
 blink::WebDocumentLoader::ExtraData* blink::WebDocumentLoader::GetExtraData() const {
   return state;
 }
+struct ScrollOffset { int y = 0; bool IsZero() const { return y == 0; } };
 struct HistoryItem {
-  struct ViewState { float page_scale_factor = 1.f; };
+  struct ViewState {
+    float page_scale_factor = 1.f;
+    ScrollOffset offset;
+  };
   std::optional<ViewState> view_state;
   const std::optional<ViewState>& GetViewState() const { return view_state; }
   void ClearViewState() { view_state.reset(); }
@@ -82,16 +97,15 @@ struct Document {
   bool IsInitialEmptyDocument() const { return false; }
   ViewportData& GetViewportData() { return viewport_data; }
 };
-struct ScrollOffset { bool zero = false; bool IsZero() const { return zero; } };
 struct ScrollableArea {
   ScrollOffset offset;
-  std::optional<float> pending_scale;
+  std::optional<HistoryItem::ViewState> pending_view_state;
   ScrollOffset GetScrollOffset() const { return offset; }
-  void SetScrollOffset(ScrollOffset, mojom::blink::ScrollType, cc::ScrollSourceType) {
-    offset.zero = true;
+  void SetScrollOffset(ScrollOffset next, mojom::blink::ScrollType, cc::ScrollSourceType) {
+    offset = next;
   }
   void SetPendingHistoryRestoreScrollOffset(const HistoryItem::ViewState& v,
-      bool, mojom::blink::ScrollBehavior) { pending_scale = v.page_scale_factor; }
+      bool, mojom::blink::ScrollBehavior) { pending_view_state = v; }
 };
 struct LocalFrameView {
   ScrollableArea area;
@@ -175,6 +189,7 @@ struct RenderFrameImpl {
   LocalFrame* frame_;
   WebViewImpl* web_view;
   struct CommitParams {
+    bool is_overriding_user_agent = false;
     bool reset_history_view_state_for_user_agent_change = false;
   } params;
   CommitParams* commit_params = &params;
@@ -185,6 +200,26 @@ struct RenderFrameImpl {
   }
   void DidCommit(DocumentState* document_state) {
     @COMMIT_SCALE@
+  }
+};
+
+struct RenderFrameHostImpl {
+  struct PageImpl {
+    bool desktop;
+    bool is_overriding_user_agent() const { return desktop; }
+  } page;
+  PageImpl& GetPage() { return page; }
+};
+struct BrowserNavigation {
+  struct CommonParams {
+    NavigationType navigation_type;
+    bool should_replace_current_entry;
+  }* common_params_;
+  RenderFrameImpl::CommitParams* commit_params_;
+  bool outermost;
+  bool IsInOutermostMainFrame() const { return outermost; }
+  void PrepareCommit(RenderFrameHostImpl* old_frame_host) {
+    @BROWSER_SCALE@
   }
 };
 
@@ -200,24 +235,48 @@ struct Flow {
   FrameLoader history{&frame};
   RenderFrameImpl renderer{&frame, &web, {}, nullptr};
   bool has_history_view_state = true;
+  bool target_history_mode_changed = false;
   Flow() {
     renderer.commit_params = &renderer.params;
     document.loader = &loader; frame.document = &document;
     frame.page = &page; page.frame = &frame; loader.state = &current;
   }
+  void Prepare(DocumentState* next, WebFrameLoadType type) {
+    NavigationType navigation_type = NavigationType::DIFFERENT_DOCUMENT;
+    if (type == WebFrameLoadType::kReload)
+      navigation_type = NavigationType::RELOAD;
+    if (type == WebFrameLoadType::kReloadBypassingCache)
+      navigation_type = NavigationType::RELOAD_BYPASSING_CACHE;
+    if (type == WebFrameLoadType::kBackForward)
+      navigation_type = NavigationType::HISTORY_DIFFERENT_DOCUMENT;
+    if (type == WebFrameLoadType::kRestore)
+      navigation_type = NavigationType::RESTORE;
+    BrowserNavigation::CommonParams common{navigation_type,
+        type == WebFrameLoadType::kReplaceCurrentItem};
+    renderer.params = {next->is_overriding_user_agent(), target_history_mode_changed};
+    RenderFrameHostImpl previous{{current.is_overriding_user_agent()}};
+    BrowserNavigation request{&common, &renderer.params, frame.outermost};
+    request.PrepareCommit(&previous);
+    renderer.Prepare(next, type);
+  }
   void Navigate(bool desktop, WebFrameLoadType type, float initial) {
     DocumentState next;
     next.set_is_overriding_user_agent(desktop);
-    renderer.Prepare(&next, type);
+    Prepare(&next, type);
     // At Blink commit the new HistoryItem contains the previous view state.
-    loader.item.view_state = HistoryItem::ViewState{page.viewport.scale};
+    auto& area = frame.view.area;
+    loader.item.view_state = HistoryItem::ViewState{page.viewport.scale, area.offset};
     if (!has_history_view_state) loader.item.ClearViewState();
     loader.type = type;
     loader.state = &next;
+    frame.remote = false;
     renderer.DidCommit(&next);
     history.RestoreScrollPositionAndViewState();
-    auto& pending = frame.view.area.pending_scale;
-    if (pending) { page.viewport.scale = *pending; pending.reset(); }
+    if (area.pending_view_state) {
+      page.viewport.scale = area.pending_view_state->page_scale_factor;
+      area.offset = area.pending_view_state->offset;
+      area.pending_view_state.reset();
+    }
     web.constraints.final.initial_scale = initial;
     web.RefreshPageScaleFactor();
     current.set_is_overriding_user_agent(desktop);
@@ -237,13 +296,34 @@ int main(int argc, char** argv) {
         // The current scale is valid in both modes, so clamping cannot fix it.
         const float initial = desktop ? .4f : .8f;
         f.page.viewport.scale = 2.f;  // Include manual pinch zoom before switching.
+        f.frame.view.area.offset = {420};
         f.Navigate(desktop, type, initial);
         EXPECT(f.page.viewport.scale == initial);
+        EXPECT(f.frame.view.area.offset.IsZero());
         EXPECT(!f.loader.item.GetViewState());
       }
       EXPECT(f.page.viewport.resets == 4);
       f.Navigate(true, WebFrameLoadType::kReloadBypassingCache, .4f);
       EXPECT(f.page.viewport.scale == .4f && f.page.viewport.resets == 5);
+    } else if (scenario == "new_renderer_reload") {
+      f.current.set_is_overriding_user_agent(true);
+      f.frame.remote = true;
+      EXPECT(!f.renderer.ShouldUseUserAgentOverride());
+      f.frame.view.area.offset = {420};
+      f.page.viewport.scale = .606f;
+      f.web.constraints.final.minimum_scale = 1.f;
+      f.Navigate(false, WebFrameLoadType::kReload, 1.f);
+      EXPECT(f.page.viewport.scale == 1.f);
+      EXPECT(f.frame.view.area.offset.IsZero());
+      EXPECT(!f.loader.item.GetViewState() && f.page.viewport.resets == 1);
+      f.current.set_is_overriding_user_agent(true);
+      f.frame.remote = true;
+      f.web.constraints.final.minimum_scale = .25f;
+      f.frame.view.area.offset = {420};
+      f.page.viewport.scale = .606f;
+      f.Navigate(true, WebFrameLoadType::kReload, .367f);
+      EXPECT(f.page.viewport.scale == .606f);
+      EXPECT(f.frame.view.area.offset.y == 420 && f.page.viewport.resets == 1);
     } else if (scenario == "history_without_view_state") {
       f.has_history_view_state = false;
       for (bool desktop : {false, true}) {
@@ -255,7 +335,7 @@ int main(int argc, char** argv) {
         }
       }
     } else if (scenario == "history_ua_change") {
-      f.renderer.params.reset_history_view_state_for_user_agent_change = true;
+      f.target_history_mode_changed = true;
       for (bool desktop : {false, true}) {
         for (auto type : {WebFrameLoadType::kBackForward, WebFrameLoadType::kRestore}) {
           // The current/new documents have the same mode. The target entry
@@ -274,6 +354,7 @@ int main(int argc, char** argv) {
       for (bool desktop : {false, true}) {
         f.current.set_is_overriding_user_agent(desktop);
         f.page.viewport.scale = 2.5f;
+        f.frame.view.area.offset = {420};
         if (scenario == "normal_reload") {
           f.Navigate(desktop, WebFrameLoadType::kReload, .8f);
           EXPECT(f.page.viewport.scale == 2.5f);
@@ -283,13 +364,14 @@ int main(int argc, char** argv) {
           f.Navigate(desktop, WebFrameLoadType::kRestore, .8f);
         }
         EXPECT(f.page.viewport.scale == 2.5f && f.page.viewport.resets == 0);
+        EXPECT(f.frame.view.area.offset.y == 420);
       }
     } else if (scenario == "cancel") {
       for (bool desktop : {false, true}) {
         f.current.set_is_overriding_user_agent(desktop);
         f.page.viewport.scale = 1.7f;
         { DocumentState abandoned; abandoned.set_is_overriding_user_agent(!desktop);
-          f.renderer.Prepare(&abandoned, WebFrameLoadType::kReload); }
+          f.Prepare(&abandoned, WebFrameLoadType::kReload); }
         EXPECT(f.page.viewport.scale == 1.7f && f.page.viewport.resets == 0);
         EXPECT(f.current.is_overriding_user_agent() == desktop);
       }
@@ -310,11 +392,11 @@ int main(int argc, char** argv) {
       f.frame.remote = true;
       EXPECT(!f.renderer.ShouldUseUserAgentOverride());
       DocumentState next; next.set_is_overriding_user_agent(false);
-      f.renderer.Prepare(&next, WebFrameLoadType::kReload);
+      f.Prepare(&next, WebFrameLoadType::kReload);
       EXPECT(!next.TakeResetScrollAndScaleState());
     } else if (scenario == "one_shot") {
       DocumentState next; next.set_is_overriding_user_agent(true);
-      f.renderer.Prepare(&next, WebFrameLoadType::kReload);
+      f.Prepare(&next, WebFrameLoadType::kReload);
       f.loader.state = &next;
       f.renderer.DidCommit(&next);
       EXPECT(f.page.viewport.resets == 1);

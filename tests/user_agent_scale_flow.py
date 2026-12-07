@@ -26,19 +26,28 @@ PINNED_METHODS = {
 }
 SCENARIOS = ("switch", "redirect", "normal_reload", "history", "cancel",
              "subframe", "clone", "remote", "one_shot", "history_ua_change",
-             "history_without_view_state")
+             "history_without_view_state", "new_renderer_reload")
 
 
 def scale_blocks(source):
     """Extract inserted code at the two production commit boundaries."""
     prepare = re.search(
-        r'#if BUILDFLAG\(IS_ANDROID\)\n  // A mode switch.*?\n#endif', source, re.S)
+        r'#if BUILDFLAG\(IS_ANDROID\)\n  // The browser compares the old mode.*?\n#endif', source, re.S)
     commit = re.search(
         r'#if BUILDFLAG\(IS_ANDROID\)\n  if \(document_state->TakeResetScrollAndScaleState\(\)\).*?\n#endif',
         source, re.S)
     if not prepare or not commit:
         raise ValueError("Missing UA-mode scale reset at the navigation commit boundaries")
     return prepare[0], commit[0]
+
+
+def outgoing_page_reset(source):
+    match = re.search(
+        r'#if BUILDFLAG\(IS_ANDROID\)\n  // The outgoing Page is still committed.*?\n#endif',
+        source, re.S)
+    if not match:
+        raise ValueError("Missing browser-side UA viewport comparison at commit")
+    return match[0]
 
 
 def document_members(source):
@@ -60,7 +69,7 @@ def document_members(source):
     return "\n".join(public), "\n".join(private)
 
 
-def compile_scale(directory, renderer, state, *, legacy=False, pinned=None):
+def compile_scale(directory, renderer, state, request, *, legacy=False, pinned=None):
     if pinned is None:
         fixture = (FIXTURES / "page_scale.cc.in").read_text()
         pinned = {path: fixture for path in PINNED_METHODS}
@@ -72,6 +81,7 @@ def compile_scale(directory, renderer, state, *, legacy=False, pinned=None):
     program = (FIXTURES / "ScaleFlow.cc.in").read_text()
     substitutions = {
         "@PRODUCTION_METHODS@": functions,
+        "@BROWSER_SCALE@": "" if legacy else outgoing_page_reset(request),
         "@PREPARE_SCALE@": "" if legacy else prepare,
         "@COMMIT_SCALE@": "" if legacy else commit,
         "@STATE_PUBLIC@": public,
@@ -100,6 +110,7 @@ def verify_upstream(src):
     import apply_user_agent as patch
     renderer = (src / patch.RENDER_FRAME).read_text()
     state = (src / patch.DOCUMENT_STATE).read_text()
+    request = (src / patch.NAVIGATION_REQUEST).read_text()
     fixture = (FIXTURES / "page_scale.cc.in").read_text()
     pinned = {path: (src / path).read_text() for path in SCALE_API_PATHS}
     for path, names in PINNED_METHODS.items():
@@ -107,7 +118,12 @@ def verify_upstream(src):
             raise ValueError(f"Pinned scale reset/restoration changed: {path}")
     if methods(renderer, ("bool RenderFrameImpl::ShouldUseUserAgentOverride() const",)) != methods(
             fixture, ("bool RenderFrameImpl::ShouldUseUserAgentOverride() const",)):
-        raise ValueError("Review how the still-committed document's UA mode is read")
+        raise ValueError("Review the remote-renderer regression's old UA mode detector")
+    browser_commit = methods(request, ("void NavigationRequest::CommitNavigation()",))
+    if not (browser_commit.index("RenderFrameHostImpl* old_frame_host =")
+            < browser_commit.index(outgoing_page_reset(request))
+            < browser_commit.index("ReadyToCommitNavigation(false /* is_error */)")):
+        raise ValueError("The viewport decision must use the outgoing Page before swapping hosts")
     prepare, commit = scale_blocks(renderer)
     prepare_method = methods(renderer, ("void RenderFrameImpl::CommitNavigationWithParams(",))
     commit_method = methods(renderer, ("void RenderFrameImpl::DidCommitNavigation(",))
@@ -133,7 +149,7 @@ def verify_upstream(src):
             pinned[DOCUMENT_LOADER], ("void DocumentLoader::CommitNavigation()",)):
         raise ValueError("Review the document commit callback before scale restoration")
     with tempfile.TemporaryDirectory(prefix="argon-ua-scale-") as temporary:
-        binary = compile_scale(Path(temporary), renderer, state, pinned=pinned)
+        binary = compile_scale(Path(temporary), renderer, state, request, pinned=pinned)
         for scenario in SCENARIOS:
             result = run_scale(binary, scenario)
             if result.returncode:

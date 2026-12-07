@@ -300,13 +300,14 @@ def patch_navigation_params(source: str) -> str:
     # A new Mojo version preserves the existing positional constructors.
     return replace_once(source, anchor + "\n};", anchor + """
 
-  // The browser discarded the target's history viewport after changing UA.
+  // Reset the viewport when reloading, replacing or restoring an entry
+  // in a different user-agent mode.
   [MinVersion=1] bool reset_history_view_state_for_user_agent_change = false;
 };""")
 
 
 def patch_history_view_state(source: str) -> str:
-    """Clear only layout state when the target history entry changes UA mode."""
+    """Keep the viewport only when a reload or history entry retains its mode."""
     anchor = '#include "third_party/blink/public/common/user_agent/user_agent_metadata.h"'
     source = replace_once(source, anchor, anchor + '\n'
                           '#include "third_party/blink/public/common/page_state/page_state_serialization.h"')
@@ -334,7 +335,7 @@ void ResetUserAgentHistoryViewState(blink::ExplodedFrameState* frame) {
 
 """ + anchor)
     anchor = "  commit_params_->is_overriding_user_agent = override_ua;"
-    return replace_once(source, anchor, """\
+    source = replace_once(source, anchor, """\
 #if BUILDFLAG(IS_ANDROID)
   // Compare against the target entry before overriding it, not the currently
   // displayed document: both new/current documents may already be mobile.
@@ -355,6 +356,29 @@ void ResetUserAgentHistoryViewState(blink::ExplodedFrameState* frame) {
 #endif
 
 """ + anchor)
+    anchor = """\
+  if (IsServedFromBackForwardCache() || IsPrerenderedPageActivation()) {
+    CommitPageActivation();
+    return;
+  }
+"""
+    return replace_once(source, anchor, anchor + """\
+
+#if BUILDFLAG(IS_ANDROID)
+  // The outgoing Page is still committed here. Its UA mode is authoritative
+  // even when a new renderer has no local access to the outgoing document or
+  // the NavigationEntry already records the newly requested mode.
+  if (IsInOutermostMainFrame() &&
+      (NavigationTypeUtils::IsReload(common_params_->navigation_type) ||
+       (common_params_->navigation_type ==
+            blink::mojom::NavigationType::DIFFERENT_DOCUMENT &&
+        common_params_->should_replace_current_entry))) {
+    commit_params_->reset_history_view_state_for_user_agent_change =
+        old_frame_host->GetPage().is_overriding_user_agent() !=
+        commit_params_->is_overriding_user_agent;
+  }
+#endif
+""")
 
 
 def patch_request_desktop_observer(source: str) -> str:
@@ -411,20 +435,10 @@ def patch_document_scale_state(source: str) -> str:
 def patch_renderer_scale_state(source: str) -> str:
     source = replace_once(source, "  navigation_params->frame_load_type = load_type;", """\
 #if BUILDFLAG(IS_ANDROID)
-  // A mode switch is a reload, but its old desktop/mobile scale must not be
-  // restored into the new layout. Read the still-committed main document before
-  // CommitNavigation swaps it out. Ordinary reloads/history keep their zoom.
-  const bool reset_history_view_state =
-      (load_type == WebFrameLoadType::kBackForward ||
-       load_type == WebFrameLoadType::kRestore) &&
-      commit_params->reset_history_view_state_for_user_agent_change;
-  const bool reset_reload_view_state =
-      (load_type == WebFrameLoadType::kReload ||
-       load_type == WebFrameLoadType::kReloadBypassingCache ||
-       load_type == WebFrameLoadType::kReplaceCurrentItem) &&
-      ShouldUseUserAgentOverride() != document_state->is_overriding_user_agent();
+  // The browser compares the old mode before a frame swap. Apply the reset
+  // once the new document owns its copied history state.
   if (frame_->IsOutermostMainFrame() &&
-      (reset_history_view_state || reset_reload_view_state)) {
+      commit_params->reset_history_view_state_for_user_agent_change) {
     document_state->set_reset_scroll_and_scale_state(true);
   }
 #endif

@@ -4,6 +4,16 @@
 // `user_agent_override` is non-empty, `user_agent_override` is returned as the
 // header value.
 std::string ComputeUserAgentValue(const std::string& user_agent_override) { return user_agent_override; }
+void NavigationRequest::CommitNavigation() {
+  RenderFrameHostImpl* old_frame_host =
+      frame_tree_node_->render_manager()->current_frame_host();
+  if (IsServedFromBackForwardCache() || IsPrerenderedPageActivation()) {
+    CommitPageActivation();
+    return;
+  }
+
+  ReadyToCommitNavigation(false /* is_error */);
+}
 void NavigationRequest::SetIsOverridingUserAgent(bool override_ua) {
   // Only add specific headers when creating a NavigationRequest before the
   // network request is made, not at commit time.
