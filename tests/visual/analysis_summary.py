@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 
+from publish_dashboard import NOT_RUN_REASONS
+
 CATEGORIES = {"CRASH", "ANR", "RENDERER", "TLS", "MEDIA", "WEB", "EXCEPTION", "GAP", "LEVEL"}
 HIGH = {"CRASH", "ANR", "RENDERER", "GAP"}
 STATES = {"PASS", "FAIL", "NOT_RUN"}
@@ -52,7 +54,7 @@ def material_hint(evidence):
 
 def case_hint(case, result, scope):
     reason = result.get("failure_reason") or {}
-    return {"case_id": case["id"], "priority": case["priority"], "target": case["target"],
+    hint = {"case_id": case["id"], "priority": case["priority"], "target": case["target"],
             "status": result["status"], "diagnostic_status": result["diagnostics"]["status"],
             "reason": reason.get("category"), "reviewed": reason.get("reviewed", False),
             "failed_expectations": [r["number"] for r in result["expectations"] if r["status"] == "FAIL"],
@@ -60,6 +62,9 @@ def case_hint(case, result, scope):
             "log": log_hint(scope.get("candidates", []), scope.get("start"), scope.get("end"),
                             scope.get("coverage", "NONE")),
             "materials": material_hint(result.get("evidence", {}))}
+    if "not_run_reason" in result:
+        hint["not_run_reason"] = result["not_run_reason"]
+    return hint
 
 
 def target_hint(target, report_id, selected, results, candidates, availability):
@@ -147,6 +152,10 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
                     and row["priority"] == known[key]["priority"] and row["status"] in STATES
                     and row["diagnostic_status"] in DIAGNOSTICS and (row["reason"] is None or row["reason"] in REASONS)
                     and type(row["reviewed"]) is bool, "Invalid case hint")
+            if "not_run_reason" in row:
+                omission = row["not_run_reason"]
+                require(row["status"] == "NOT_RUN" and isinstance(omission, str)
+                        and omission in NOT_RUN_REASONS, "Invalid NOT_RUN reason")
             seen.add(key)
             check_hint(row["log"])
             for name in ("failed_expectations", "unverified_expectations"):
@@ -164,8 +173,10 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
                 expected = case_hint(known[key], v, {})
                 for field in ("status", "diagnostic_status", "reason", "reviewed", "failed_expectations", "unverified_expectations", "materials"):
                     require(row[field] == expected[field], "Summary contradicts report")
+                require(row.get("not_run_reason") == expected.get("not_run_reason"), "Summary contradicts report")
             else:
                 require(row["status"] == "NOT_RUN", "No report cannot imply a test verdict")
+                require(row.get("not_run_reason") in {None, "MISSING_RESULT"}, "No report cannot establish a prerequisite")
         require(set(c["case_id"] for c in t["cases"]) == {key for key in ids if known[key]["target"] == target}, "Incomplete target")
         require(t["counts"] == dict(Counter(c["status"] for c in t["cases"])), "Invalid totals")
     require(seen == set(ids) and found == set(report_map), "Incomplete summary")
@@ -176,6 +187,6 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
     for t in summary["targets"]:
         require(set(t) == {"target","report_id","availability","counts","cases","outside_cases","marker_error_count"}, "Unexpected target fields")
         for row in t["cases"]:
-            require(set(row) == {"case_id","priority","target","status","diagnostic_status","reason","reviewed","failed_expectations",
+            require(set(row) - {"not_run_reason"} == {"case_id","priority","target","status","diagnostic_status","reason","reviewed","failed_expectations",
                                  "unverified_expectations","log","materials"}, "Unexpected case fields")
     return summary

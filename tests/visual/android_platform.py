@@ -1,0 +1,1327 @@
+"""Adapters for APK behavior across Android, network and WebContents."""
+
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+from threading import Event
+from urllib.parse import urlencode, urlsplit
+
+from android_adapter import APP, ROOT, Unavailable, expect
+from android_fixture import open_fixture, requests, secure_fixture
+from android_home import native_new_tab, restart, wait_new_tab
+from android_media import check_deadline, media_state, moves, open_media, sample_background, wait_state
+from android_navigation import nav_modes
+from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
+                              search_result, settings_page, start_search, switch, switch_control)
+from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
+
+
+def document(a, url):
+    error = a.navigate(url)
+    if error:
+        return {"requested": url, "error": error}
+    host = urlsplit(url).hostname
+    expected = json.dumps(host)
+    a.wait_web(f"location.hostname === {expected} && document.readyState !== 'loading'")
+    return a.evaluate("""({url: location.href, secure: isSecureContext, title:document.title,
+                          status:performance.getEntriesByType('navigation')[0]?.responseStatus})""")
+
+
+def verify_https(a, url):
+    result = document(a, url)
+    if result.get("error") or not result.get("secure"):
+        raise Unavailable(f"Подключение к контрольному HTTPS-хосту {urlsplit(url).hostname} недоступно.")
+    return result
+
+
+def desktop_menu(a):
+    a.open_menu()
+    item = a.find(r"Desktop site|Версия для ПК", scroll=True)
+    description = item.get("content-desc", "").lower()
+    if description.startswith(("turn on ", "включить ")):
+        previous = False
+    elif description.startswith(("turn off ", "выключить ", "отключить ")):
+        previous = True
+    else:
+        raise Unavailable("Android не сообщил состояние пункта «Версия для ПК».")
+    return item, previous
+
+
+def desktop(a, enabled):
+    item, previous = desktop_menu(a)
+    if enabled == previous:
+        a.key("KEYCODE_BACK")
+        return False
+    a.tap_node(item)
+    return True
+
+
+def ua_measurement(a):
+    return a.evaluate("""({ua:navigator.userAgent, width:innerWidth, height:innerHeight,
+                          scale:visualViewport?.scale, scroll:scrollY,
+                          layout:document.querySelector('#mode') ? getComputedStyle(document.querySelector('#mode'), '::after').content : null,
+                          form:document.querySelector('input')?.value ?? null,
+                          url:location.href, time_origin:performance.timeOrigin,
+                          ready:document.readyState === 'complete',
+                          document_id:window.argonFixtureDocument ?? null})""")
+
+
+def ua_traffic(traffic, url):
+    parts = urlsplit(url)
+    query = "?" + parts.query if parts.query else ""
+    return tuple(requests(traffic, host=parts.netloc, path=path + query)
+                 for path in (parts.path, "/subresource"))
+
+
+def ua_document_sample(reading, url, navigation, resource, offsets):
+    if not reading or reading["url"] != url or not reading["ready"] or not reading["document_id"]:
+        return None
+    document_id = reading["document_id"]
+    nav = next((row for row in reversed(navigation[offsets[0]:]) if row.get("document_id") == document_id), None)
+    subresource = next((row for row in reversed(resource[offsets[1]:]) if row.get("document_id") == document_id), None)
+    if nav and subresource:
+        return {**reading, "navigation": nav, "resource": subresource}
+    return None
+
+
+def coherent_user_agent(sample):
+    return sample["ua"] == sample["navigation"]["ua"] == sample["resource"]["ua"]
+
+
+def measured_ua(a, traffic, url, *, offsets=(0, 0), expectation=1):
+    until = time.monotonic() + 8
+    while time.monotonic() < until:
+        reading = ua_measurement(a)
+        navigation, resource = ua_traffic(traffic, url)
+        sample = ua_document_sample(reading, url, navigation, resource, offsets)
+        if sample:
+            if not coherent_user_agent(sample):
+                a.observe("ua-mismatch", sample)
+                expect(False, "Строки JS, HTTP-навигации и HTTP-подресурса одного документа различаются.", expectation)
+            return sample
+        time.sleep(0.25)
+    raise Unavailable("HTTPS-стенд не связал DOM, навигацию и подресурс одного документа для измерения User-Agent.")
+
+
+def race_user_agent(a, traffic, url, offsets, expected, label):
+    observations = []
+    signature = None
+    stable_since = None
+    settled = None
+    until = time.monotonic() + 18
+    while time.monotonic() < until:
+        try:
+            reading = ua_measurement(a)
+        except Unavailable:
+            reading = None  # The old renderer can disconnect while a new document commits.
+        navigation, resource = ua_traffic(traffic, url)
+        sample = ua_document_sample(reading, url, navigation, resource, offsets)
+        if sample:
+            current = (sample, len(navigation), len(resource))
+            if current != signature:
+                signature = current
+                stable_since = time.monotonic()
+                settled = None
+                observations.append(sample)
+            elif time.monotonic() - stable_since >= 1.5:
+                settled = sample
+                if coherent_user_agent(settled) and settled["ua"] == expected:
+                    break
+        else:
+            signature = stable_since = settled = None
+        time.sleep(0.25)
+
+    a.observe(label, {"expected": expected, "actual": settled, "observations": observations,
+                      "requests": ua_traffic(traffic, url)[0]})
+    if settled is None:
+        raise Unavailable("После гонки не подтверждён устойчивый документ с измеряемыми запросами.",
+                          passed_expectations=(1, 2))
+    expect(coherent_user_agent(settled), "После гонки расходятся строки UA документа и его запросов.", 3)
+    expect(settled["ua"] == expected, "После гонки остался User-Agent промежуточного выбора.", 3)
+    return settled
+
+
+def chrome_client_hints(reading, enabled, *, mobile_hint="?1"):
+    hints = [reading[item]["client_hints"] for item in ("navigation", "resource")]
+    return (hints[0] == hints[1] and bool(hints[0].get("sec-ch-ua"))
+            and bool(hints[0].get("sec-ch-ua-platform"))
+            and hints[0].get("sec-ch-ua-mobile") == ("?0" if enabled else mobile_hint))
+
+
+def change_viewport(a):
+    before = ua_measurement(a)
+    a.cdp("Input.synthesizePinchGesture", {"x": 150, "y": 260, "scaleFactor": 1.65,
+                                            "relativeSpeed": 450, "gestureSourceType": "touch"})
+    a.evaluate("scrollTo(0, 420)")
+    a.wait_web(f"Math.abs(visualViewport.scale - {before['scale']}) > .05 && scrollY > 50")
+    return ua_measurement(a)
+
+
+def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foreground=False):
+    visibility = "document.visibilityState === 'visible' && " if foreground else ""
+    return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
+                      f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
+                      f"performance.timeOrigin > {previous} && performance.timeOrigin")
+
+
+def foreground_ua_document(a, *, url=None, target=None):
+    previous_target = a.target
+    until = time.monotonic() + 10
+    while time.monotonic() < until:
+        visible = []
+        for tab in a.tabs():
+            if (target is not None and tab["id"] != target) or (url is not None and tab["url"] != url):
+                continue
+            a.use_tab(tab["id"])
+            try:
+                state = a.evaluate("""({url:location.href, time_origin:performance.timeOrigin,
+                    ready:document.readyState === 'complete', visible:document.visibilityState === 'visible'})""")
+            except Unavailable:
+                continue
+            if state and state["ready"] and state["visible"] and (url is None or state["url"] == url):
+                visible.append((tab["id"], state))
+        if len(visible) == 1:
+            tab_id, state = visible[0]
+            a.use_tab(tab_id)
+            return state
+        time.sleep(0.25)
+    a.use_tab(previous_target)
+    raise Unavailable("DevTools не подтвердил готовый документ в нужной видимой вкладке.")
+
+
+def open_ua_site(a, url, title="Argon UA fixture"):
+    # Page.navigate starts below Android TabImpl.loadUrl, which resolves the
+    # destination's desktop-site exception for browser-initiated navigation.
+    a.browser_toolbar()
+    page = foreground_ua_document(a, target=a.target)
+    if page["url"] == "chrome://argon/":
+        a.home()
+        a.web_click("#search-input")
+    bar = a.find(resource="url_bar", kind="EditText")
+    if bar.get("focused") != "true":
+        a.tap_node(bar)
+    a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
+    a.text(url)
+    a.key("KEYCODE_ENTER")
+    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+
+
+def chrome_ua_viewport(a):
+    with secure_fixture(a, "chrome-viewport") as (port, traffic):
+        url = f"https://{FIRST_HOST}:{port}/?case=UA-003"
+        evidence = []
+        for step, enabled in enumerate((False, True, False), 1):
+            a.step(step)
+            offsets = tuple(len(rows) for rows in ua_traffic(traffic, url))
+            if step == 1:
+                started = open_fixture(a, url)
+            else:
+                expect(desktop(a, enabled), "Меню не переключило режим текущей вкладки.", 3)
+                started = wait_for_ua_navigation(a, url, started)
+            reading = measured_ua(a, traffic, url, offsets=offsets)
+            evidence.append({"desktop": enabled, **reading})
+            a.observe("chrome-mobile-desktop-mobile", evidence)
+            a.capture(f"chrome-mode-{step}")
+            settled = a.evaluate("({started:performance.timeOrigin, scroll:scrollY})")
+            if not settled or settled["started"] != started:
+                raise Unavailable("Документ изменился между замером и снимком режима сайта.")
+            evidence[-1]["settled_scroll"] = settled["scroll"]
+            a.observe("chrome-mobile-desktop-mobile", evidence)
+            expect("Chrome/" in reading["ua"] and ("Android" in reading["ua"]) != enabled
+                   and chrome_client_hints(reading, enabled),
+                   "Штатный Chrome не вернул соответствующие режиму UA и Client Hints.", 1)
+            mode = "версия для ПК" if enabled else "мобильная версия"
+            expect(abs(settled["scroll"]) <= 2,
+                   f"{mode}: после загрузки и снимка scrollY={settled['scroll']}, ожидалось начало страницы.", 2)
+            if step < 3:
+                evidence[-1]["after_gesture"] = change_viewport(a)
+        mobile, desktop_reading, returned = evidence
+        expect(desktop_reading["width"] > mobile["width"] and desktop_reading["layout"] != mobile["layout"],
+               "Версия для ПК не изменила ширину viewport и контрольную разметку.", 1)
+        expect(abs(desktop_reading["scale"] - mobile["after_gesture"]["scale"]) > .05,
+               "Версия для ПК сохранила ручное увеличение мобильной страницы.", 2)
+        expect(returned["ua"] == mobile["ua"] and returned["width"] == mobile["width"]
+               and returned["layout"] == mobile["layout"] and abs(returned["scale"] - mobile["scale"]) <= .05,
+               "Возврат в мобильный режим не восстановил исходную разметку и начальный масштаб.", 2)
+        expect(abs(returned["scale"] - desktop_reading["after_gesture"]["scale"]) > .05,
+               "Мобильная версия сохранила ручное увеличение из режима для ПК.", 2)
+    return "Штатный Chrome прошёл HTTPS-цикл мобильная → ПК → мобильная. UA, Client Hints, viewport, прокрутка и масштаб измерены на каждой загрузке."
+
+
+def confirm_ua_restart(a):
+    previous = a.process_id()
+    a.tap(r"Restart|Перезапустить", resource="button1")
+    a.disconnect_devtools()
+    a.wait_process_replaced(previous)
+    a.browser_toolbar()
+
+
+def preset_strings(a):
+    checkout = Path(os.environ.get("ARGON_VISUAL_SOURCE", ROOT / "_regression_source"))
+    location = "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/base/ArgonUserAgent.java"
+    sha = a.run.identity["candidate"]["source_sha"]
+    try:
+        source = subprocess.check_output(["git", "-C", str(checkout), "show", f"{sha}:{location}"],
+                                         text=True, timeout=15, stderr=subprocess.PIPE)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Unavailable(f"Исходник пресетов UA для APK {sha} недоступен.", reason="DEPENDENCY") from error
+
+    literal = r'"(?:[^"\\]|\\.)*"'
+    constants = {name: json.loads(value) for name, value in
+                 re.findall(rf"\bString\s+(\w+)\s*=\s*({literal})\s*;", source)}
+    token = rf"(?:{literal}|[A-Z_]+)"
+    expression = rf"{token}(?:\s*\+\s*{token})*"
+
+    def expand(value):
+        return "".join(json.loads(part) if part.startswith('"') else constants[part]
+                       for part in re.findall(token, value))
+
+    try:
+        return {name: {False: expand(mobile), True: expand(desktop_value)} for name, desktop_value, mobile in
+                re.findall(rf"case\s+(FIREFOX|YANDEX)\s*->\s*desktop\s*\?\s*({expression})\s*:\s*({expression})\s*;",
+                           source)}
+    except (KeyError, ValueError) as error:
+        raise Unavailable(f"Не удалось извлечь точные строки пресетов UA из исходника {sha}.") from error
+
+
+def rds_settings(a):
+    a.settings(r"Site settings|Настройки сайтов", r"Desktop site|Версия для ПК")
+
+
+def rds_controls(a):
+    for attempt in range(3):
+        tree = a.tree()
+        choices = {}
+        for mode, resource in ((True, "positive"), (False, "negative")):
+            for row in a.matches(tree, resource=resource):
+                buttons = a.matches(row, resource="radio_button", kind="RadioButton")
+                if len(buttons) == 1:
+                    choices[mode] = (row, buttons[0].get("checked") == "true")
+        if len(choices) == 2:
+            break
+        if attempt < 2:
+            a.swipe(tree, down=False)
+    if not choices:
+        row, switch_node = switch_control(a, r"Desktop site|Версия для ПК")
+        target = switch_node if switch_node.get("clickable") == "true" else row
+        enabled = switch_node.get("checked") == "true"
+        choices = {True: (target, enabled), False: (target, not enabled)}
+    selected = [mode for mode, (_, checked) in choices.items() if checked]
+    if len(choices) != 2 or len(selected) != 1:
+        raise Unavailable("Экран «Версия для ПК» не показал однозначный выбранный режим.")
+    return selected[0], choices
+
+
+def set_rds_mode(a, desktop_mode):
+    mode, choices = rds_controls(a)
+    if mode == desktop_mode:
+        return
+    a.tap_node(choices[desktop_mode][0])
+    mode, _ = rds_controls(a)
+    expect(mode == desktop_mode, "Глобальный режим сайта не изменился после выбора.")
+
+
+def add_rds_exception(a, host):
+    a.tap(r"Add site(?: exception)?|Добавить сайт|Добавить исключение", scroll=True)
+    a.replace_text(a.find(kind="EditText"), host)
+    scope = a.find(resource="add_site_dialog_checkbox", required=False)
+    if scope is not None:
+        checkboxes = a.matches(scope, resource="checkbox", kind="CheckBox")
+        if len(checkboxes) != 1:
+            raise Unavailable("Диалог исключения не показал, на какие хосты распространяется правило.")
+        if checkboxes[0].get("checked") == "true":
+            a.tap_node(scope)
+            expect(a.find(resource="checkbox", kind="CheckBox").get("checked") == "false",
+                   "Исключение не ограничено выбранным хостом.")
+    a.tap(r"Add|Добавить", resource="button1")
+
+
+def rds_rules(a):
+    for desktop_mode, host in ((True, FIRST_HOST), (False, SECOND_HOST)):
+        rule = rf"(?:\[\*\.\])?{re.escape(host)}"
+        if a.find(rule, resource="title", scroll=True, required=False) is None:
+            category = (r"Always request desktop site|Всегда запрашивать версию для ПК" if desktop_mode else
+                        r"Always request mobile site|Всегда запрашивать мобильную версию")
+            a.tap(rf"(?:{category})(?: \(\d+\))?", resource="title", scroll=True)
+            a.find(rule, resource="title", scroll=True)
+
+
+def rds_defaults(a):
+    rds_settings(a)
+    for default, host in ((False, FIRST_HOST), (True, SECOND_HOST)):
+        set_rds_mode(a, default)
+        add_rds_exception(a, host)
+    set_rds_mode(a, False)
+    rds_rules(a)
+    a.capture("automatic-site-rules")
+    a.browser_toolbar()
+
+
+def user_agent_families(a):
+    presets = preset_strings(a)
+    if set(presets) != {"FIREFOX", "YANDEX"}:
+        raise Unavailable("Исходник APK не содержит двух однозначно заданных пар пресетов UA.")
+    readings = []
+    custom = "ArgonVisualTest/1.0"
+    apply_label = r"Apply User-Agent|Применить User-Agent"
+    with secure_fixture(a, "families") as (port, traffic):
+        url = f"https://{SECOND_HOST}:{port}/"
+        control_title = "Argon UA desktop rule control"
+        control = f"https://{FIRST_HOST}:{port}/?" + urlencode({"restore": "control", "title": control_title})
+
+        def measure(family, enabled, phase):
+            unique_url = url + f"?measurement={len(readings)}"
+            document_started = open_ua_site(a, unique_url)
+            if desktop(a, enabled):
+                # The native desktop command reloads the document. Its navigation must
+                # finish before reading the UA and headers of that same document.
+                wait_for_ua_navigation(a, unique_url, document_started, foreground=True)
+            reading = {"family": family, "desktop": enabled, "phase": phase,
+                       **measured_ua(a, traffic, unique_url, expectation=4)}
+            readings.append(reading)
+            a.observe("user-agent-matrix", readings)
+            if family == "Chrome":
+                expect("Chrome/" in reading["ua"] and chrome_client_hints(reading, enabled),
+                       "Штатный Chrome не вернул соответствующие режиму UA/Client Hints.", 1)
+            else:
+                expect(not reading["navigation"]["client_hints"] and not reading["resource"]["client_hints"],
+                       "Подменённое семейство отправило Sec-CH-UA заголовки.", 4)
+            return reading
+
+        def verify_control(ua):
+            a.use_tab(None)
+            a.tap(resource="tab_switcher_button")
+            expect(a.tap(re.escape(control_title), scroll=True, required=False),
+                   "Перезапуск не восстановил независимую вкладку с сохранённым правилом.", 5)
+            try:
+                offsets = tuple(len(rows) for rows in ua_traffic(traffic, control))
+                reload_ua_document(a, control, title=control_title)
+                reading = measured_ua(a, traffic, control, offsets=offsets, expectation=4)
+                expect(reading["ua"] == ua, "Независимая вкладка перестала применять сохранённое правило ПК.", 5)
+            finally:
+                a.use_tab(None)
+
+        a.step(1)
+        rds_defaults(a)
+        open_ua_site(a, control, control_title)
+        control_ua = measured_ua(a, traffic, control)
+        native_new_tab(a)
+        original = {enabled: measure("Chrome", enabled, "initial") for enabled in (False, True)}
+        a.observe("automatic-desktop-control", {"actual": control_ua, "expected": original[True]["ua"]})
+        expect(control_ua["ua"] == original[True]["ua"] and chrome_client_hints(control_ua, True),
+               "Настольное правило независимой вкладки не сработало.", 5)
+        a.step(2)
+
+        settings_page(a, "ua")
+        previous = a.process_id()
+        a.tap("Firefox")
+        a.tap(r"Undo change|Отменить изменение")
+        expect(a.process_id() == previous and a.find(apply_label, required=False) is None,
+               "Отмена ожидающего выбора оставила изменение или перезапустила браузер.", 3)
+        expect(measure("Chrome", False, "cancelled")["ua"] == original[False]["ua"],
+               "Отменённое семейство изменило действующую строку.", 3)
+
+        active_family = "Chrome"
+        expected_before = original[False]["ua"]
+        for label, key in (("Firefox", "FIREFOX"), ("Yandex Browser", "YANDEX"), ("Custom User-Agent", "CUSTOM")):
+            settings_page(a, "ua")
+            a.tap(re.escape(label))
+            if key == "CUSTOM":
+                a.replace_text(a.find(kind="EditText"), custom)
+                a.tap(r"Save|OK|Сохранить|ОК", resource="button1")
+            a.tap(r"Later|Позже")
+            a.find(r"Active:.*Saved:.*|Активн.*Сохран.*", scroll=True)
+            a.capture("ua-pending-" + label.replace(" ", "-"))
+            pending = measure(active_family, False, "pending-" + label)
+            expect(pending["ua"] == expected_before, "Отложенное семейство User-Agent применилось преждевременно.", 3)
+            a.settings(r"Privacy and security|Конфиденциальность и безопасность")
+            a.tap(apply_label, scroll=True)
+            confirm_ua_restart(a)
+            a.step(3)
+            mobile, desktop_reading, returned = (measure(label, enabled, phase) for enabled, phase in
+                                                ((False, "active"), (True, "active"), (False, "returned-mobile")))
+            wanted = presets.get(key, {False: custom, True: custom})
+            expect(mobile["ua"] == returned["ua"] == wanted[False] and desktop_reading["ua"] == wanted[True],
+                   f"Строки мобильного и ПК-режима {label} не совпали с исходником APK или введённым значением.", 2)
+            expect(desktop_reading["width"] > mobile["width"] == returned["width"],
+                   "Режим viewport не переключился в обе стороны в пределах семейства.", 2)
+            verify_control(wanted[True])
+            native_new_tab(a)
+            automatic_url = url + f"?new={key}"
+            open_ua_site(a, automatic_url)
+            expect(measured_ua(a, traffic, automatic_url)["ua"] == wanted[False],
+                   "Новая обычная вкладка потеряла сохранённое мобильное правило.", 5)
+            expected_before, active_family = mobile["ua"], label
+        a.step(4)
+
+        previous = a.process_id()
+        before_repeat = a.evaluate("performance.timeOrigin")
+        settings_page(a, "ua")
+        a.tap("Custom User-Agent")
+        a.tap(r"Save|OK|Сохранить|ОК", resource="button1")
+        expect(a.find(apply_label, required=False) is None and a.process_id() == previous,
+               "Повторный выбор действующей строки потребовал перезапуска.", 3)
+        a.browser_toolbar()
+        expect(a.evaluate("performance.timeOrigin") == before_repeat,
+               "Повторный выбор действующего семейства перезагрузил открытую страницу.", 3)
+        settings_page(a, "ua")
+        a.tap(r"Default \(Chrome\)|По умолчанию \(Chrome\)")
+        confirm_ua_restart(a)
+        for enabled in (False, True):
+            restored = measure("Chrome", enabled, "restored")
+            expect(restored["ua"] == original[enabled]["ua"] and
+                   restored["navigation"]["client_hints"] == original[enabled]["navigation"]["client_hints"],
+                   "При возврате не восстановились штатные Chrome UA и Client Hints.", 1)
+        verify_control(original[True]["ua"])
+        native_new_tab(a)
+        restored_rule = url + "?restore=mobile-exception"
+        open_ua_site(a, restored_rule)
+        expect(measured_ua(a, traffic, restored_rule)["ua"] == original[False]["ua"],
+               "Возврат Chrome изменил сохранённое мобильное правило.", 5)
+        rds_settings(a)
+        expect(not rds_controls(a)[0], "Возврат Chrome изменил глобальную версию сайта.", 5)
+        rds_rules(a)
+        a.capture("site-rules-after-chrome-restore")
+    return "В HTTPS подтверждены восемь комбинаций UA и сетевые заголовки, отложенное применение и отмена, восстановление Chrome и независимые правила двух сайтов."
+
+
+def reload_ua_document(a, url, *, title="Argon UA fixture"):
+    page = foreground_ua_document(a, url=url, target=a.target)
+    a.open_menu()
+    if not a.tap(resource="reload_menu_id", required=False):
+        a.tap(r"Refresh|Reload|Обновить|Перезагрузить", resource="button_five")
+    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+
+
+@contextmanager
+def tablet_tabs(a):
+    old_size = re.search(r"Override size: (\d+x\d+)", a.shell("wm", "size"))
+    old_density = re.search(r"Override density: (\d+)", a.shell("wm", "density"))
+    try:
+        a.shell("wm", "size", "1280x1600")
+        a.shell("wm", "density", "192")
+        a.browser_toolbar()
+        yield
+    finally:
+        a.shell("wm", "density", old_density[1] if old_density else "reset")
+        a.shell("wm", "size", old_size[1] if old_size else "reset")
+
+
+def user_agent_tab(a):
+    with secure_fixture(a, "tab") as (port, traffic), tablet_tabs(a):
+        first = f"https://{FIRST_HOST}:{port}/"
+        second = f"https://{SECOND_HOST}:{port}/"
+        independent_title = "Argon UA independent tab"
+        pinned_title = "Argon UA manually pinned"
+        duplicate_title = "Argon UA duplicate tab"
+        restored_title = "Argon UA restart target"
+        independent_url = second + "?" + urlencode({"case": "independent", "title": independent_title})
+        pinned_url = second + "?" + urlencode({"title": pinned_title})
+        duplicate_url = second + "?" + urlencode({"title": duplicate_title})
+        restored_url = second + "?" + urlencode({"title": restored_title})
+
+        def tab_control(title, *, required=True):
+            return a.find(rf"(?s)(?!.*(?:Close|Закрыть)).*{re.escape(title)}.*", required=required)
+
+        def select_tab(title, url, *, target=None):
+            strip = tab_control(title, required=False)
+            if strip is not None:
+                a.tap_node(strip)
+            else:
+                a.tap(resource="tab_switcher_button")
+                a.tap(re.escape(title), scroll=True)
+            foreground_ua_document(a, url=url, target=target)
+
+        def measure_reload(url, *, title="Argon UA fixture"):
+            offsets = tuple(len(rows) for rows in ua_traffic(traffic, url))
+            reload_ua_document(a, url, title=title)
+            return measured_ua(a, traffic, url, offsets=offsets)
+
+        def read_rules():
+            rds_settings(a)
+            expect(not rds_controls(a)[0],
+                   "Ручной режим вкладки изменил глобальную настройку версии сайта.")
+            rds_rules(a)
+            a.capture("tab-site-rules-unchanged")
+            a.browser_toolbar()
+
+        a.step(1)
+        rds_defaults(a)
+        independent = native_new_tab(a)
+        baseline_url = f"https://{CHILD_HOST}:{port}/?case=tablet-default"
+        open_ua_site(a, baseline_url)
+        baseline = measured_ua(a, traffic, baseline_url)
+        mobile_hint = "?1" if " Mobile " in baseline["ua"] else "?0"
+        expect("Chrome/" in baseline["ua"] and "Android" in baseline["ua"]
+               and chrome_client_hints(baseline, False, mobile_hint=mobile_hint)
+               and baseline["navigation"]["client_hints"].get("sec-ch-ua-platform") == '"Android"',
+               "Контрольный хост без исключения не получил штатный Android UA и Client Hints планшета.")
+        open_ua_site(a, independent_url, independent_title)
+        mobile = measured_ua(a, traffic, independent_url)
+        original = native_new_tab(a)
+        stamp = open_ua_site(a, first)
+        automatic_desktop = measured_ua(a, traffic, first)
+        a.observe("automatic-tab-modes", {"tablet_default": baseline, "mobile_rule": mobile,
+                                         "desktop_rule": automatic_desktop})
+        expect(mobile["ua"] == baseline["ua"] and "Android" not in automatic_desktop["ua"]
+               and chrome_client_hints(mobile, False, mobile_hint=mobile_hint)
+               and mobile["navigation"]["client_hints"] == baseline["navigation"]["client_hints"]
+               and chrome_client_hints(automatic_desktop, True)
+               and automatic_desktop["navigation"]["client_hints"].get("sec-ch-ua-platform") == '"Linux"',
+               "Независимые вкладки не получили противоположные автоматические правила сайтов.")
+
+        a.step(2)
+        for enabled in (False, True):
+            expect(desktop(a, enabled), "Меню не включило пользовательский режим текущей вкладки.")
+            stamp = wait_for_ua_navigation(a, first, stamp, foreground=True)
+        open_ua_site(a, pinned_url, pinned_title)
+        arrived = measured_ua(a, traffic, pinned_url)
+        reloaded = measure_reload(pinned_url, title=pinned_title)
+        expect(arrived["ua"] == reloaded["ua"] == automatic_desktop["ua"],
+               "Явно выбранная версия для ПК потерялась при переходе через домен или обновлении.")
+        select_tab(independent_title, independent_url, target=independent)
+        independent_reading = measure_reload(independent_url, title=independent_title)
+        expect(independent_reading["ua"] == mobile["ua"], "Ручной режим изменил независимую вкладку.")
+        select_tab(pinned_title, pinned_url, target=original)
+        a.observe("user-agent-tab-state", {"automatic_desktop": automatic_desktop, "automatic_mobile": mobile,
+                  "after_navigation": arrived, "after_reload": reloaded, "independent": independent_reading})
+        read_rules()
+
+        a.step(3)
+        clone = None
+        strip = tab_control(pinned_title, required=False)
+        if strip is not None:
+            offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
+            previous = {tab["id"] for tab in a.tabs()}
+            a.long_press(strip)
+            if a.tap(r"Duplicate(?: tab)?|Дублировать(?: вкладку)?", required=False):
+                clone = wait_new_tab(a, previous)
+                foreground_ua_document(a, url=pinned_url, target=clone)
+                duplicate = measured_ua(a, traffic, pinned_url, offsets=offsets, expectation=2)
+                first_request = ua_traffic(traffic, pinned_url)[0][offsets[0]]
+                a.observe("first-load-of-duplicate", {"first_request": first_request, "document": duplicate})
+                expect(first_request["ua"] == duplicate["ua"] == automatic_desktop["ua"],
+                       "Первый запрос дубликата потерял закреплённый режим.", 2)
+                a.capture("ua-duplicated-tab")
+                # Give the duplicate its own title using the real address bar so
+                # later native tab selections can distinguish the two copies.
+                open_ua_site(a, duplicate_url, duplicate_title)
+                expect(measured_ua(a, traffic, duplicate_url, expectation=2)["ua"] == automatic_desktop["ua"],
+                       "Дубликат потерял закреплённый режим при навигации.", 2)
+            else:
+                a.capture("ua-duplicate-action-unavailable")
+                a.key("KEYCODE_BACK")
+        native_new_tab(a)
+        ordinary = second + "?case=ordinary"
+        open_ua_site(a, ordinary)
+        expect(measured_ua(a, traffic, ordinary)["ua"] == mobile["ua"],
+               "Чистая вкладка получила ручной режим соседней вкладки.", 2)
+
+        a.step(4)
+        select_tab(pinned_title, pinned_url, target=original)
+        open_ua_site(a, restored_url, restored_title)
+        restart(a)
+        select_tab(restored_title, restored_url)
+        preserved = measure_reload(restored_url, title=restored_title)
+        expect(preserved["ua"] == automatic_desktop["ua"], "Перезапуск потерял ручную версию для ПК.")
+        stamp = a.evaluate("performance.timeOrigin")
+        offsets = tuple(len(rows) for rows in ua_traffic(traffic, restored_url))
+        a.open_menu()
+        a.tap(r"Use automatic site mode|Автоматический режим сайта", scroll=True)
+        wait_for_ua_navigation(a, restored_url, stamp, restored_title, foreground=True)
+        automatic = measured_ua(a, traffic, restored_url, offsets=offsets, expectation=3)
+        expect(automatic["ua"] == mobile["ua"], "Снятие закрепления не применило мобильное правило сайта.", 3)
+
+        for url, expected, title in ((independent_url, mobile["ua"], independent_title),
+                                     (duplicate_url, automatic_desktop["ua"], duplicate_title)):
+            if url == duplicate_url and clone is None:
+                continue
+            select_tab(title, url)
+            expect(measure_reload(url, title=title)["ua"] == expected,
+                   "Автоматический режим изменил UA другой вкладки.", 3)
+        read_rules()
+        a.observe("tab-mode-after-restart", {"restored": preserved, "automatic": automatic})
+        if clone is None:
+            raise Unavailable("Два HTTPS-правила, изоляция, перезапуск и сброс измерены. В планшетной полосе недоступно штатное дублирование.",
+                              reason="PRECONDITION")
+    return "Подтверждены отдельные HTTPS-правила, совпадающий ручной выбор, первый запрос дубликата, восстановление закрепления и автоматический сброс только текущей вкладки."
+
+
+def user_agent_history(a):
+    release = Event()
+    expired = Event()
+    held_path = None
+
+    def hold_requested_document(path):
+        if path == held_path and not release.wait(75):
+            expired.set()
+
+    def loaded(url, after=None):
+        condition = (f"location.href === {json.dumps(url)} && isSecureContext && "
+                     "document.visibilityState === 'visible' && document.readyState === 'complete' && "
+                     "document.title === 'Argon UA fixture'")
+        if after is not None:
+            condition += f" && performance.timeOrigin > {json.dumps(after)}"
+        return a.wait_web(condition + " && performance.timeOrigin", timeout=18)
+
+    def history():
+        result = a.cdp("Page.getNavigationHistory")
+        return [entry["url"] for entry in result["entries"]], result["currentIndex"]
+
+    def view_state(label, reference, *, reset=False):
+        condition = f"Math.abs(visualViewport.scale - {reference['scale']}) <= .05"
+        if reset:
+            condition += " && Math.abs(scrollY) <= 2"
+        try:
+            a.wait_web(condition, timeout=5)
+        except Unavailable:
+            pass  # Confirm a mismatch with the settled document, or surface an unavailable read.
+        reading = ua_measurement(a)
+        a.observe(label, {"reference": reference, "actual": reading})
+        expect(abs(reading["scale"] - reference["scale"]) <= .05
+               and (not reset or abs(reading["scroll"]) <= 2),
+               f"Масштаб или прокрутка не соответствуют режиму записи: {label}.")
+        return reading
+
+    with secure_fixture(a, "ua-history", before_get=hold_requested_document) as (port, traffic):
+        host = f"{FIRST_HOST}:{port}"
+        origin = f"https://{host}"
+        first, second = origin + "/?case=UA-004-a", origin + "/b?case=UA-004-b"
+
+        def offsets(url):
+            return tuple(map(len, ua_traffic(traffic, url)))
+
+        def posted():
+            return requests(traffic, host=host, path="/form", method="POST")
+
+        a.step(1)
+        started = open_fixture(a, first)
+        mobile = measured_ua(a, traffic, first)["ua"]
+        expect("Chrome/" in mobile and "Android" in mobile, "Запись A не использует штатный мобильный Chrome.")
+        scaled_a = change_viewport(a)
+        previous = offsets(first)
+        a.cdp("Page.reload")
+        loaded(first, started)
+        expect(measured_ua(a, traffic, first, offsets=previous)["ua"] == mobile,
+               "При обычном обновлении изменился User-Agent записи A.")
+        view_state("mobile-reload", scaled_a)
+        a.evaluate("document.querySelector('input').focus({preventScroll: true}); true")
+        a.cdp("Input.insertText", {"text": "argon-ua-history"})
+        a.evaluate("document.querySelector('input').blur(); true")
+        a.hide_keyboard()
+        if ua_measurement(a)["form"] != "argon-ua-history":
+            raise Unavailable("Контрольный текст не попал в поле формы A до навигации.")
+        a.evaluate(f"document.querySelector('a').href = {json.dumps(second)}; true")
+        a.web_click("a[href]")
+        loaded(second)
+        expect(measured_ua(a, traffic, second)["ua"] == mobile, "При переходе на B изменился мобильный UA.")
+        scaled_b = change_viewport(a)
+        entries, index = history()
+        expect(index > 0 and entries[index - 1:index + 1] == [first, second],
+               "Переход не создал последовательные записи A и B.", 2)
+        a.key("KEYCODE_BACK")
+        loaded(first)
+        back = view_state("mobile-back", scaled_a)
+        expect(back["ua"] == mobile and back["form"] == "argon-ua-history",
+               "При возврате на A изменились мобильный UA или введённое поле.", 2)
+        a.open_menu()
+        if not a.tap(resource="forward_menu_id", required=False):
+            a.tap(r"Forward|Вперёд|Вперед")
+        started = loaded(second)
+        forward = view_state("mobile-forward", scaled_b)
+        expect(forward["ua"] == mobile and history() == (entries, index),
+               "Переход вперёд изменил запись истории либо её UA.", 2)
+        a.capture("same-mode-history")
+
+        a.step(2)
+        previous = offsets(second)
+        expect(desktop(a, True), "Штатное меню не включило настольный режим для B.")
+        loaded(second, started)
+        desktop_b = measured_ua(a, traffic, second, offsets=previous)
+        desktop_ua = desktop_b["ua"]
+        expect("Chrome/" in desktop_ua and "Android" not in desktop_ua, "B не получил настольный Chrome UA.")
+        previous = offsets(first)
+        a.key("KEYCODE_BACK")
+        loaded(first)
+        expect(measured_ua(a, traffic, first, offsets=previous)["ua"] == desktop_ua,
+               "Сохранённая мобильная запись A не загрузилась в выбранном настольном режиме.")
+        cross_mode = view_state("desktop-history-a", desktop_b, reset=True)
+        expect(abs(cross_mode["scale"] - scaled_a["scale"]) > .05,
+               "При смене режима записи сохранился мобильный масштаб.")
+        expect(cross_mode["form"] == "argon-ua-history" and history() == (entries, index - 1),
+               "При смене режима целевой записи изменилась форма или история.", 2)
+        a.capture("cross-mode-history")
+
+        form = origin + "/form"
+        a.web_click("form button")
+        started = loaded(form)
+        sent = posted()
+        expect(len(sent) == 1 and sent[-1]["js"] == {"form": "fixture-value=argon-ua-history"}
+               and sent[-1]["ua"] == desktop_ua, "Форма не отправила сохранённый ввод ровно один раз.", 2)
+        form_history = history()
+        expect(desktop(a, False), "Штатное меню не запросило мобильный режим для записи POST.", 2)
+        confirmation = re.compile(r"Confirm form resubmission|Подтверждение повторной отправки формы", re.IGNORECASE)
+        confirmed = False
+        deadline = time.monotonic() + 16
+        while time.monotonic() < deadline and len(posted()) == 1:
+            tree = a.tree()
+            if not confirmed and any(confirmation.search(node.get("text", "")) for node in tree.iter("node")):
+                a.capture("form-resubmission-confirmation")
+                a.tap(resource="positive_button")
+                confirmed = True
+            time.sleep(.25)
+        loaded(form, started)
+        resent = posted()
+        a.observe("form-resubmission", {"confirmation": confirmed, "requests": resent})
+        expect(len(resent) == 2 and resent[-1]["js"] == sent[-1]["js"]
+               and resent[-1]["ua"] == ua_measurement(a)["ua"] == mobile and history() == form_history,
+               "Смена режима повредила повторную отправку POST, историю либо User-Agent формы.", 2)
+
+        a.step(3)
+        for enabled, expected in ((False, mobile), (True, desktop_ua)):
+            label = "desktop" if enabled else "mobile"
+            path = f"/b?case=UA-004-race-{label}"
+            url = origin + path
+            started = open_fixture(a, url)
+            if enabled:
+                expect(desktop(a, True), "Не удалось подготовить настольный режим перед гонкой.", 3)
+                started = loaded(url, started)
+            previous = offsets(url)
+            held_path = path
+            release.clear()
+            expired.clear()
+            try:
+                a.evaluate("setTimeout(() => location.reload(), 0); true")
+                deadline = time.monotonic() + 8
+                while offsets(url)[0] == previous[0] and time.monotonic() < deadline:
+                    time.sleep(.2)
+                if offsets(url)[0] == previous[0]:
+                    raise Unavailable("HTTPS-стенд не получил намеренно задержанный запрос.",
+                                      passed_expectations=(1, 2))
+                expect(desktop(a, not enabled), "Меню не применило первый ручной выбор во время загрузки.", 3)
+                expect(desktop(a, enabled), "Меню не приняло последний ручной выбор во время загрузки.", 3)
+                # The fixture is withholding the document response. Checking JS in the
+                # renderer being replaced can block until that response is released.
+                held_offsets = offsets(url)
+                if expired.is_set() or held_offsets[1] != previous[1]:
+                    raise Unavailable("Нельзя подтвердить, что документ оставался незагруженным при втором выборе.",
+                                      passed_expectations=(1, 2))
+                a.observe(f"race-held-{label}", {"before": previous, "before_release": held_offsets})
+            finally:
+                release.set()
+                held_path = None
+            loaded(url, started)
+            _, selected_mode = desktop_menu(a)
+            a.key("KEYCODE_BACK")
+            expect(selected_mode == enabled, "Меню не сохранило последний ручной выбор во время загрузки.", 3)
+            observation = f"race-last-{label}"
+            final = race_user_agent(a, traffic, url, previous, expected, observation)
+            a.capture(observation)
+            shown = ua_measurement(a)
+            if not shown or shown["document_id"] != final["document_id"]:
+                final = race_user_agent(a, traffic, url, previous, expected, observation)
+                a.capture(observation)
+                shown = ua_measurement(a)
+            navigation, resource = ua_traffic(traffic, url)
+            photographed = ua_document_sample(shown, url, navigation, resource, previous)
+            expect(photographed and photographed["document_id"] == final["document_id"]
+                   and coherent_user_agent(photographed) and photographed["ua"] == expected,
+                   "Итоговый документ изменил User-Agent после задержанной загрузки.", 3)
+    return "На HTTPS подтверждены масштаб в истории, сброс при смене режима записи, сохранение формы и отправка POST. Последний ручной выбор сохранился в двух гонках загрузки."
+
+
+def video_state(a):
+    return a.evaluate("""(() => {
+        const media = document.querySelector('video,audio');
+        return media ? {time:media.currentTime,duration:media.duration,paused:media.paused,muted:media.muted} : null;
+    })()""")
+
+
+def youtube_player_state(a):
+    return a.evaluate(r"""(() => {
+        const player = document.querySelector('#movie_player, ytm-player, #player');
+        const video = player?.querySelector('video') ?? document.querySelector('video');
+        const prompt = /sign in to confirm you[’']re not a bot|войдите.{0,80}(?:не робот|не бот)/isu;
+        const awaitingVideo = !video || (video.currentTime === 0 && video.readyState < 2);
+        const pageText = awaitingVideo ? document.body?.innerText ?? '' : '';
+        // The mobile playback gate can be rendered next to the player.
+        const pageGate = prompt.test(pageText) &&
+            /this helps protect our community|это помогает защитить наше сообщество/iu.test(pageText);
+        const signInRequired = /^(?:(?:m|www)\.)?youtube\.com$/i.test(location.hostname) &&
+            (prompt.test(player?.innerText ?? '') || pageGate);
+        return {signInRequired, video: video && {time: video.currentTime, duration: video.duration,
+            muted: video.muted, paused: video.paused, readyState: video.readyState, error: video.error?.code ?? null}};
+    })()""")
+
+
+def start_media(a):
+    deadline = time.monotonic() + 30
+    requested_play = False
+    while True:
+        observed = youtube_player_state(a)
+        if observed["signInRequired"]:
+            a.observe("youtube-playback-unavailable", observed)
+            a.capture("youtube-sign-in-required")
+            raise Unavailable("YouTube требует вход для воспроизведения в этом окружении.",
+                              reason="DEPENDENCY", passed_expectations=(1,))
+        state = observed["video"]
+        if state and not state["paused"] and not state["muted"] and state["time"] > 0 and (state["duration"] or 0) >= 480:
+            return state
+        if time.monotonic() >= deadline:
+            a.observe("youtube-playback-unavailable", observed)
+            a.capture("youtube-foreground-not-playing")
+            raise Unavailable("YouTube не подтвердил воспроизведение подходящего видео на переднем плане.",
+                              passed_expectations=(1,))
+        if state and state["paused"] and not requested_play:
+            a.evaluate("""(() => {
+                document.querySelector('video')?.play().catch(() => {});
+                return true;
+            })()""")
+            requested_play = True
+        time.sleep(.5)
+
+
+def background_sample(a, *, label, seconds=16, screen_off=False):
+    before = video_state(a)
+    started = time.monotonic()
+    a.key("KEYCODE_SLEEP" if screen_off else "KEYCODE_HOME")
+    try:
+        if screen_off:
+            time.sleep(2)
+            power = a.shell("dumpsys", "power")
+            if not re.search(r"mWakefulness=(?:Asleep|Dozing)\b", power):
+                raise Unavailable("Android не подтвердил выключение экрана.", reason="PRECONDITION",
+                                  passed_expectations=(1, 2))
+        time.sleep(seconds)
+        during = video_state(a)
+        sessions = a.shell("dumpsys", "media_session")
+        (a.folder / f"{label}-session.log").write_text(sessions)
+    finally:
+        if screen_off:
+            a.key("KEYCODE_WAKEUP")
+            a.shell("wm", "dismiss-keyguard")
+        a.launch()
+    result = {"elapsed": time.monotonic() - started, "before": before, "during": during, "after": video_state(a)}
+    a.observe(label, result)
+    return result
+
+
+def media_fixture_pages(a):
+    a.step(1)
+    settings_page(a, "media")
+    enable = r"Enable feature|Включить функцию"
+    switch(a, enable, True)
+    add_media(a, FIRST_HOST)
+    a.capture("allow-first-site")
+    with secure_fixture(a, "media-policy") as (port, _):
+        a.step(2)
+        a.browser_toolbar()
+        for host, permitted in ((FIRST_HOST, True), (SECOND_HOST, False)):
+            open_media(a, port, host)
+            sample = sample_background(a, label=f"background-{host}")
+            expect(sample["after"]["paused"] != permitted,
+                   f"Фоновое воспроизведение на {host} не соответствует разрешению сайта.")
+            if permitted:
+                expect(moves(sample["before"], sample["after"], minimum=5),
+                       "Разрешённый плеер не продвинулся в фоне.")
+
+        a.step(3)
+        open_media(a, port, FIRST_HOST)
+        settings_page(a, "media")
+        running = media_state(a)
+        time.sleep(3)
+        later = media_state(a)
+        expect(not later["paused"] and moves(running, later),
+               "Открытие настроек уже остановило фоновый сеанс разрешённого сайта.")
+        expect(switch(a, enable, False), "Общий переключатель уже выключен перед проверкой.")
+        off = wait_state(a, playing=False)
+        expect(switch(a, enable, True), "Общий переключатель не сохранил выключенное состояние.")
+        time.sleep(3)
+        on = media_state(a)
+        a.observe("master-switch-during-playback", {"running": running, "later": later, "off": off, "on": on})
+        expect(on["paused"] and not moves(off, on), "Включение функции само возобновило фоновое аудио.")
+        a.capture("master-switch-restored")
+    return "Разрешённый HTTPS-сайт продолжил воспроизведение, второй остановился. Отключение остановило активный сеанс, включение его не возобновило."
+
+
+def youtube(a):
+    enable = r"Enable feature|Включить функцию"
+    allowed = r"Allow in background|Разрешить в фоне"
+    subdomains = r"Include subdomains|Включая поддомены"
+    host = "youtube.com"
+    url = "https://m.youtube.com/watch?v=aqz-KE-bpKQ"
+
+    def enabled(label):
+        return switch_control(a, label)[1].get("checked") == "true"
+
+    def check_rule(allow):
+        a.tap(re.escape(host), scroll=True)
+        expect(enabled(allowed) == allow and enabled(subdomains)
+               and a.find(resource="seekbar_value", scroll=True).get("text") == "3",
+               "Правило YouTube не сохранило разрешение, поддомены и три минуты.")
+        a.capture("youtube-saved-rule" if allow else "youtube-disabled-rule")
+        a.key("KEYCODE_BACK")
+
+    a.step(1)
+    settings_page(a, "media")
+    original = enabled(enable)
+    switch(a, enable, True)
+    add_media(a, host, minutes=3)
+    try:
+        check_rule(True)
+        expect(enabled(enable), "Общий переключатель фонового воспроизведения не включён.")
+        a.browser_toolbar()
+        a.step(2)
+        verify_https(a, url)
+        state = start_media(a)
+        final = a.evaluate("location.href")
+        expect(urlsplit(final).hostname in {"youtube.com", "m.youtube.com", "www.youtube.com"},
+               "Итоговый адрес видео не покрыт правилом YouTube.", 2)
+        time.sleep(2)
+        expect(moves(state, video_state(a)), "Позиция видео не изменяется на переднем плане.", 2)
+        a.observe("youtube-foreground", {"url": final, **state})
+        a.capture("youtube-foreground")
+        for step, label, seconds, screen_off in ((3, "youtube-background", 17, False),
+                                                  (4, "youtube-screen-off", 22, True)):
+            a.step(step)
+            sample = background_sample(a, label=label, seconds=seconds, screen_off=screen_off)
+            expect(not sample["during"]["paused"] and not sample["after"]["paused"]
+                   and moves(sample["before"], sample["during"], minimum=5),
+                   "Видео не продолжило воспроизводиться после сворачивания или выключения экрана.", 3)
+
+        a.step(5)
+        check_deadline(a, minutes=3, expectation=4, reload=False)
+        a.step(6)
+        paused = video_state(a)
+        time.sleep(2)
+        expect(video_state(a)["paused"] and not moves(paused, video_state(a)),
+               "Возврат на вкладку сам запустил приостановленное видео.", 5)
+        start_media(a)
+        new_budget = background_sample(a, label="youtube-new-budget")
+        expect(moves(new_budget["before"], new_budget["during"], minimum=5),
+               "После возврата и ручного запуска новый фоновый сеанс не начался.", 5)
+
+        settings_page(a, "media")
+        a.tap(re.escape(host), scroll=True)
+        switch(a, allowed, False)
+        a.tap(r"Save|Сохранить", scroll=True)
+        check_rule(False)
+        a.browser_toolbar()
+        start_media(a)
+        denied = background_sample(a, label="youtube-site-disabled")
+        expect(denied["during"]["paused"], "Видео продолжило играть при выключенном разрешении YouTube.", 6)
+
+        settings_page(a, "media")
+        a.tap(re.escape(host), scroll=True)
+        switch(a, allowed, True)
+        a.tap(r"Save|Сохранить", scroll=True)
+        switch(a, enable, False)
+        check_rule(True)
+        a.browser_toolbar()
+        start_media(a)
+        disabled = background_sample(a, label="youtube-master-disabled")
+        expect(disabled["during"]["paused"], "Видео продолжило играть при выключенной общей функции.", 6)
+        a.step(7)
+    finally:
+        settings_page(a, "media")
+        remove_media(a, host)
+        switch(a, enable, original)
+        a.capture("youtube-rule-removed")
+    return "Подтверждены правило YouTube, фон и выключенный экран, остановка по исходному лимиту после паузы и Play, новый сеанс после ручного запуска и оба запрета."
+
+
+PWA_THEME = r"Theme|Тема"
+PWA_VERSION = r"Site version|Версия сайта"
+
+
+def pwa_setting(a, label, value, *, verify=False):
+    a.tap(label, scroll=True)
+    if verify:
+        node = a.find(value)
+        if node.get("checkable") != "true":
+            raise Unavailable(f"Android не сообщил выбранное значение {label}.")
+        expect(node.get("checked") == "true", f"Сохранённое значение {label} изменилось.")
+        a.key("KEYCODE_BACK")
+    else:
+        a.tap(value)
+
+
+def install_webapk(a, label, url):
+    a.browser_toolbar()
+    return a.run.install_pwa(a.case, label, url)
+
+
+def launch_webapk(a, package, url):
+    a.use_tab(None)
+    start = a.shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+                    "android.intent.category.LAUNCHER", "-p", package, timeout=40)
+    a.observe("launch-" + package, start)
+    if "Error:" in start:
+        raise Unavailable(f"Android не запустил отдельное окно {package}.")
+    origin = urlsplit(url).hostname
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        for tab in a.tabs():
+            if urlsplit(tab["url"]).hostname != origin:
+                continue
+            a.use_tab(tab["id"])
+            if a.evaluate("""document.visibilityState === 'visible' && document.readyState === 'complete' && isSecureContext &&
+                             ['standalone', 'fullscreen', 'minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches)"""):
+                return tab["id"]
+        time.sleep(0.35)
+    raise Unavailable(f"Не обнаружено отдельное HTTPS-окно WebAPK для {origin}.")
+
+
+def pwa_choices(a):
+    first = ("airhorner", "https://airhorner.com/", r"(?:The )?Air ?Horner")
+    second = ("pwa-today", "https://whatpwacando.today/", r"What PWA Can Do Today\??|PWA Today")
+    dark = r"Dark|Тёмная"
+    desktop_value = r"Desktop site|Desktop|Версия для ПК"
+    light = r"Light|Светлая"
+    mobile = r"Mobile|Мобильная"
+    inherited = r"Use web app default|Как в общих настройках"
+    original = a.run.webapks()
+    try:
+        a.step(1)
+        settings_page(a, "pwa")
+        pwa_setting(a, PWA_THEME, dark)
+        pwa_setting(a, PWA_VERSION, desktop_value)
+        a.capture("pwa-defaults-set")
+        a.step(2)
+        packages = {label: install_webapk(a, label, url) for label, url, _ in (first, second)}
+        a.observe("installed-webapks", packages)
+        settings_page(a, "pwa")
+        a.tap(first[2], scroll=True)
+        pwa_setting(a, PWA_THEME, light)
+        pwa_setting(a, PWA_VERSION, mobile)
+        a.capture("pwa-individual-values")
+
+        a.browser_toolbar()
+        a.step(3)
+        windows = {}
+        for label, url, _ in (first, second):
+            target = launch_webapk(a, packages[label], url)
+            state = a.evaluate("""({ua:navigator.userAgent,dark:matchMedia('(prefers-color-scheme: dark)').matches,
+                                    href:location.href, viewport:innerWidth})""")
+            windows[label] = {"target": target, "package": packages[label], **state}
+            a.capture("pwa-window-" + label)
+        a.observe("pwa-windows", windows)
+        first_window, second_window = windows[first[0]], windows[second[0]]
+        expect(first_window["target"] != second_window["target"],
+               "Установленные PWA не открылись в отдельных самостоятельных окнах.")
+        expect(not first_window["dark"] and "Android" in first_window["ua"] and "Mobile" in first_window["ua"],
+               "Первое PWA не применило собственную светлую тему и мобильный UA.")
+        expect(second_window["dark"] and "Android" not in second_window["ua"] and "Mobile" not in second_window["ua"],
+               "Второе PWA не унаследовало тёмную тему и настольный UA.")
+
+        a.use_tab(None)
+        a.launch()
+        settings_page(a, "pwa")
+        pwa_setting(a, PWA_THEME, dark, verify=True)
+        pwa_setting(a, PWA_VERSION, desktop_value, verify=True)
+        a.tap(first[2], scroll=True)
+        pwa_setting(a, PWA_THEME, light, verify=True)
+        pwa_setting(a, PWA_VERSION, mobile, verify=True)
+        a.key("KEYCODE_BACK")
+        a.tap(second[2], scroll=True)
+        pwa_setting(a, PWA_THEME, inherited, verify=True)
+        pwa_setting(a, PWA_VERSION, inherited, verify=True)
+        a.capture("pwa-reopened-settings")
+    finally:
+        a.run.remove_new_webapks(a.case, original)
+    return "Оба PWA открылись в отдельных окнах. Измерены тема и UA, подтверждены индивидуальные настройки, наследование и сохранение после повторного входа."
+
+
+PWA_PERMISSIONS = {"camera": r"Camera|Камера", "microphone": r"Microphone|Микрофон",
+                   "geolocation": r"Location|Местоположение"}
+
+
+def pwa_permission_requests(a, *, allow_prompt=False):
+    outcomes = {}
+    for permission in PWA_PERMISSIONS:
+        name = json.dumps(permission)
+        a.evaluate(f"""(() => {{
+            const name = {name};
+            window.argonPermissionResult = null;
+            const finish = result => {{ window.argonPermissionResult = result; }};
+            if (name === 'geolocation') {{
+                navigator.geolocation.getCurrentPosition(() => finish('allowed'),
+                    error => finish(error.code === 1 ? 'denied' : 'error-' + error.code), {{timeout: 12000}});
+            }} else {{
+                navigator.mediaDevices.getUserMedia({{[name === 'camera' ? 'video' : 'audio']: true}}).then(
+                    stream => {{ stream.getTracks().forEach(track => track.stop()); finish('allowed'); }},
+                    error => finish(error.name === 'NotAllowedError' ? 'denied' : error.name));
+            }}
+            return true;
+        }})()""")
+        if allow_prompt:
+            deadline = time.monotonic() + 14
+            while time.monotonic() < deadline and a.evaluate("!window.argonPermissionResult"):
+                permission_control = a.matches(a.tree(), r"Allow while using the app|While using the app|Allow|"
+                                               r"Разрешить при использовании приложения|"
+                                               r"При использовании приложения|Разрешить")
+                if permission_control:
+                    a.tap_node(permission_control[-1])
+                time.sleep(0.35)
+        outcomes[permission] = a.wait_web("window.argonPermissionResult", timeout=15)
+    return outcomes
+
+
+def pwa_permissions(a):
+    from android_theme import screen_color
+
+    source = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
+    endpoint = urlsplit(source)
+    if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username or endpoint.password:
+        raise Unavailable("Для PWA-005 не настроен устанавливаемый тестовый HTTPS-сайт с контролируемым светлым фоном.",
+                          reason="PRECONDITION")
+    dark = r"AMOLED|Dark AMOLED|Тёмная AMOLED"
+    blocked = r"Block|Запретить"
+    original = a.run.webapks()
+    try:
+        a.step(1)
+        a.settings(r"Appearance|Внешний вид", PWA_THEME)
+        a.tap(r"Light|Светлая")
+        a.browser_toolbar()
+        verify_https(a, source)
+        manifest = a.evaluate("""(async () => {
+            const link = document.querySelector('link[rel=manifest]');
+            if (!link) return null;
+            const {name, short_name} = await (await fetch(link.href)).json();
+            return [name, short_name].filter(Boolean);
+        })()""")
+        if not manifest:
+            raise Unavailable("Тестовый HTTPS-сайт не сообщил название устанавливаемого PWA.", reason="PRECONDITION")
+        normal_color = screen_color(a)
+        if min(normal_color) < 225:
+            raise Unavailable("Светлый контрольный фон PWA не подтверждён в обычной вкладке.", reason="PRECONDITION")
+        allowed = pwa_permission_requests(a, allow_prompt=True)
+        a.observe("permission-control-before", allowed)
+        if any(value != "allowed" for value in allowed.values()):
+            raise Unavailable("Эмулятор не подтвердил разрешение и запрос камеры, микрофона и геолокации в обычной вкладке.",
+                              reason="DEPENDENCY")
+
+        settings_page(a, "pwa")
+        pwa_setting(a, PWA_THEME, dark)
+        a.capture("pwa-amoled")
+        a.step(2)
+        package = install_webapk(a, "permission-fixture", source)
+        settings_page(a, "pwa")
+        a.tap("|".join(re.escape(name) for name in manifest), scroll=True)
+        for label in PWA_PERMISSIONS.values():
+            pwa_setting(a, label, blocked)
+        a.capture("pwa-permissions-blocked")
+        a.browser_toolbar()
+
+        a.step(3)
+        launch_webapk(a, package, source)
+        a.wait_web("matchMedia('(prefers-color-scheme: dark)').matches")
+        pwa_color = screen_color(a)
+        a.observe("pwa-theme-colors", {"ordinary": normal_color, "webapp": pwa_color})
+        expect(pwa_color == (0, 0, 0), "Автозатемнение PWA в AMOLED не отрисовало чёрный фон.")
+        denied = pwa_permission_requests(a)
+        a.observe("pwa-permission-results", denied)
+        expect(all(value == "denied" for value in denied.values()), "Не все отдельные запреты сработали в PWA.")
+        a.capture("pwa-amoled-and-blocks")
+
+        a.use_tab(None)
+        a.launch()
+        a.browser_toolbar()
+        native_new_tab(a)
+        verify_https(a, source)
+        after = pwa_permission_requests(a)
+        a.observe("permission-control-after", after)
+        expect(after == allowed, "Запреты PWA изменили разрешения того же сайта в обычной вкладке.")
+        a.capture("ordinary-tab-permissions-preserved")
+    finally:
+        a.run.remove_new_webapks(a.case, original)
+    return "После выбора AMOLED фон стал чёрным. Три отдельных запрета PWA сработали, запросы на том же HTTPS-сайте в обычной вкладке остались разрешены."
+
+
+def search_upgrade(a):
+    b = a.run.root / "baseline/test.apk"
+    c = a.run.root / "candidate/test.apk"
+    baseline = a.run.identity.get("baseline")
+    if not baseline and not a.run.identity.get("baseline_error"):
+        raise Unavailable("Не выбран baseline для проверки обновления индекса поиска.", reason="PRECONDITION")
+    if not baseline or not b.is_file() or not c.is_file():
+        raise Unavailable("Недоступна выбранная пара baseline и candidate APK.")
+    selection = json.loads((a.run.root / "selection.json").read_text())
+    index = selection.get("search_upgrade_index")
+    if index is None:
+        raise Unavailable("Не получено полное сравнение индексируемых названий двух подтверждённых APK.")
+    a.observe("upgrade-source-diff", {"baseline": baseline["source_sha"],
+                                     "candidate": a.run.identity["candidate"]["source_sha"], **index})
+    if index["unmapped"]:
+        raise Unavailable("Изменилась регистрация настроек. Сравнение не установило название и целевой экран каждого нового пункта.")
+    changes = [change for change in index["changes"] if any(change["after"].values())]
+    if not changes:
+        raise Unavailable("В исходниках этой пары APK нет нового или переименованного пункта глобального поиска.",
+                          reason="PRECONDITION")
+    if any(not all(change["after"].values()) for change in changes):
+        raise Unavailable("Не удалось определить обе локали нового или переименованного пункта.")
+    known_key = next((key for key in NAMES if all(key != change["key"] for change in changes)), None)
+
+    def check_candidate(language, phase):
+        start_search(a)
+        for change in changes:
+            key = change["key"]
+            old, new = change["before"][language], change["after"][language]
+            search_result(a, new, new, enter=True, destination=DESTINATIONS[key],
+                          evidence=f"upgrade-{phase}-{language}-{key}")
+            if old and old != new:
+                search(a, old)
+                expect(not result_list(a, re.escape(old)),
+                       f"После обновления поиск сохранил устаревшее название «{old}».", 1)
+        if known_key:
+            known = NAMES[known_key][int(language == "ru-RU")]
+            search_result(a, known, known)
+
+    a.step(1)
+    a.run.candidate_ready = False
+    try:
+        a.adb("uninstall", APP, timeout=90)
+        a.run.verify_install(b, baseline)
+        a.prepare()
+        locale(a, "en-US")
+        start_search(a)
+        if known_key:
+            known = NAMES[known_key][0]
+            search_result(a, known, known)
+        for change in changes:
+            old, new = change["before"]["en-US"], change["after"]["en-US"]
+            if old:
+                search_result(a, old, old)
+            else:
+                search(a, new)
+                expect(not result_list(a, re.escape(new)),
+                       f"Новый пункт «{new}» уже присутствует в исходной сборке.")
+        a.step(2)
+        a.adb("install", "-r", str(c), timeout=180)
+        a.run.verify_installed_bytes(a.run.identity["candidate"])
+        a.run.candidate_ready = True
+        a.launch()
+        a.browser_toolbar()
+        a.step(3)
+        check_candidate("en-US", "first")
+        a.step(4)
+        locale(a, "ru-RU")
+        check_candidate("ru-RU", "restarted")
+        actual = ", ".join(change["after"]["en-US"] for change in changes)
+        return f"Названия найдены уже при первом поиске после обновления и после смены языка: {actual}."
+    finally:
+        if not a.run.candidate_ready:
+            a.run.restore_candidate("SEARCH-003")
+        locale(a, "en-US")
+
+
+CASES = {
+    "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-003": chrome_ua_viewport, "UA-004": user_agent_history,
+    "NAV-001": nav_modes,
+    "MEDIA-001": media_fixture_pages, "MEDIA-003": youtube,
+    "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "SEARCH-003": search_upgrade,
+}

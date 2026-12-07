@@ -8,9 +8,10 @@ import os
 from pathlib import Path
 import subprocess
 
-from publish_dashboard import validate_report
+from publish_dashboard import CONDITIONAL_NOT_RUN_REASONS, validate_report
 from analyze_logs import scan
 from analysis_summary import build_summary, target_hint, validate_summary
+from select_cases import ADAPTERS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -89,6 +90,25 @@ def evidence_index(folder, case, url, attempt):
             "run_url": url, "files": files[:250], "truncated": len(files) > 250}
 
 
+def check_failures(summary):
+    results = {case["case_id"]: case
+               for target in summary["targets"]
+               for case in target["cases"]}
+    failures = []
+    for case_id in summary["selected_ids"]:
+        adapter = ADAPTERS.get(case_id)
+        result = results.get(case_id, {})
+        status = result.get("status", "NOT_RUN")
+        omission = result.get("not_run_reason")
+        if status == "FAIL":
+            failures.append(f"{case_id} ({status})")
+        elif status == "NOT_RUN" and (
+                not adapter or adapter == "playwright" or omission not in CONDITIONAL_NOT_RUN_REASONS):
+            detail = f", {omission}" if omission else ""
+            failures.append(f"{case_id} ({status}{detail})")
+    return failures
+
+
 def generate(root, output):
     catalog, plan = read(ROOT / "tests/visual/cases.json"), read(ROOT / "tests/visual/plan.json")
     identity = read(root / "identity.json")
@@ -100,8 +120,7 @@ def generate(root, output):
     output.mkdir(parents=True, exist_ok=True)
     counts = {"PASS": 0, "FAIL": 0, "NOT_RUN": 0}
     summary_targets = []
-    lines = ["## Профиль регрессии: " + selection["mode"], "", "Статус workflow означает завершение процедуры, не прохождение всех кейсов.", "",
-             "| Кейс | Статус | Причина / наблюдение |", "|---|---|---|"]
+    lines = ["| Кейс | Статус | Причина пропуска | Наблюдение |", "|---|---|---|---|"]
     by_id = {c["id"]: c for c in catalog["cases"]}
     ordered = [by_id[key] for s in plan["stages"] for key in s["case_ids"]]
     for target, tool in (("android", "maestro"), ("browser", "playwright")):
@@ -113,6 +132,11 @@ def generate(root, output):
         if not selected:
             continue
         raw = progress.get("cases", {})
+        availability = "REPORT_READY"
+        if target == "android" and not progress.get("installed"):
+            availability = "APK_NOT_INSTALLED"
+        elif target == "browser" and not raw:
+            availability = "EXECUTOR_NOT_STARTED"
         result = []
         log_present = log.is_file() and log.stat().st_size > 0
         candidates = {"cases": {}}
@@ -123,35 +147,45 @@ def generate(root, output):
             save_case_log_windows(folder, log, candidates)
         for case in selected:
             key = case["id"]
-            info = raw.get(key, {})
+            info = (raw.get(key) or {}) if availability == "REPORT_READY" else {}
+            unsupported = key not in ADAPTERS
             status = info.get("status", "NOT_RUN")
-            actual = info.get("actual", "Нет исполняемого адаптера MCP либо не выполнены предусловия.")
-            reason = None if status == "PASS" else {"category": "UNSUPPORTED" if key in selection["unsupported"] else "UNKNOWN", "reviewed": False, "summary": actual}
-            # Coverage totals are finalized after target availability is known.
+            omission = info.get("not_run_reason")
+            if info:
+                actual = info["actual"]
+            elif unsupported:
+                actual = "Для кейса нет автоматизированного адаптера."
+            else:
+                omission = "MISSING_RESULT"
+                actual = {
+                    "APK_NOT_INSTALLED": "Исполнитель не подтвердил установку выбранного APK.",
+                    "EXECUTOR_NOT_STARTED": "Браузерный исполнитель не вернул результатов.",
+                    "REPORT_READY": "Адаптер не вернул результат выбранного кейса.",
+                }[availability]
+            reason = None if status == "PASS" else {
+                "category": "UNSUPPORTED" if unsupported else "UNKNOWN",
+                "reviewed": False, "summary": actual,
+            }
             log_case = candidates["cases"].get(key, {}).get("start") is not None
             diagnostic = diag(log_case, "Кандидаты выделены по меткам; агент ещё не анализировал." if log_case else "Нет журнала этого кейса.")
             if log_case:
                 diagnostic["artifacts"] = [url]
-            result.append({"case_id": key, "status": status, "actual": actual,
-                           "steps": observations(case["steps"], status, actual, info.get("steps", []), url if info else None),
-                           "expectations": observations(case["expected"], status, actual, [], url if info else None,
-                                                        info.get("failed_expectation")),
-                           "diagnostics": diagnostic,
-                           "failure_reason": reason,
-                           "evidence": evidence_index(folder, key, url, attempt)})
-        availability = ("APK_NOT_INSTALLED" if target == "android" and not progress.get("installed")
-                        else "EXECUTOR_NOT_STARTED" if target == "browser" and not progress else "REPORT_READY")
-        if availability != "REPORT_READY":
-            for row in result:
-                row["status"] = "NOT_RUN"
-                row["actual"] = "Нет подтверждённого отчёта: " + availability
-                row["failure_reason"] = {"category": "UNKNOWN", "reviewed": False, "summary": row["actual"]}
-                for observation in row["steps"] + row["expectations"]:
-                    observation["status"] = "NOT_RUN"
-        for row in result:
-            counts[row["status"]] += 1
-            actual_text = row["actual"].replace("|", "/").replace(chr(10), " ")
-            lines.append(f"| {row['case_id']} | {row['status']} | {actual_text} |")
+            observation_url = url if info else None
+            row = {
+                "case_id": key, "status": status, "actual": actual,
+                "steps": observations(case["steps"], status, actual, info.get("steps", []), observation_url),
+                "expectations": observations(case["expected"], status, actual,
+                                             info.get("passed_expectations", []), observation_url,
+                                             info.get("failed_expectation")),
+                "diagnostics": diagnostic, "failure_reason": reason,
+                "evidence": evidence_index(folder, key, url, attempt),
+            }
+            if status == "NOT_RUN" and omission is not None:
+                row["not_run_reason"] = omission
+            result.append(row)
+            counts[status] += 1
+            actual_text = actual.replace("|", "/").replace(chr(10), " ")
+            lines.append(f"| {key} | {status} | {omission or ''} | {actual_text} |")
         if availability != "REPORT_READY":
             lines.append("\n" + target + ": отчёт не публикуется (" + availability + ").")
             summary_targets.append(target_hint(target, None, selected, result, candidates, availability))
@@ -169,21 +203,30 @@ def generate(root, output):
                   "artifact_created_at": candidate["artifact_created_at"] if target == "android" else None,
                   "baseline_source_sha": identity["baseline"]["source_sha"] if identity.get("baseline") and target == "android" else None,
                   "created_at": datetime.now(timezone.utc).isoformat(), "target": target, "tool": tool,
-                  "environment": ("GitHub Actions ubuntu-24.04-arm / reDroid Android 15 arm64-v8a / Maestro" if target == "android" else
+                  "environment": ("GitHub Actions ubuntu-24.04-arm / reDroid Android 15 arm64-v8a / Maestro, ADB, Android DevTools" if target == "android" else
                                   "GitHub Actions ubuntu-24.04-arm / Playwright Chromium, resources from pinned source SHA"),
                   "profile": selection["profile"], "selection_mode": selection["mode"],
                   "previous_report_ids": selection.get("previous_report_ids", []), "catalog": catalog, "plan": plan, "results": result, "diagnostics": diagnostics}
         validate_report(report, report_id)
         (output / (report_id + ".json")).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-    lines.insert(2, f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался")
-    lines.insert(3, "")
-    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
-        stream.write("\n".join(lines) + "\n")
-    (output / "coverage.md").write_text("\n".join(lines) + "\n")
     summary = build_summary(identity, catalog_sha, selection, summary_targets, run_id, attempt, url)
+    failures = check_failures(summary)
+    header = [
+        "## Профиль регрессии: " + selection["mode"], "",
+        f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался", "",
+        "Workflow завершается ошибкой при FAIL или незавершённом автоматизированном кейсе. "
+        "Указанные предусловия, внешние зависимости и ручная оценка Android сохраняют статус NOT_RUN.", "",
+    ]
+    if failures:
+        header.extend(["Требуется разбор результатов " + ", ".join(failures) + ".", ""])
+    coverage = "\n".join(header + lines) + "\n"
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+        stream.write(coverage)
+    (output / "coverage.md").write_text(coverage)
     (output / "analysis-summary.json").write_text(json.dumps(summary, ensure_ascii=False, separators=(",", ":")) + "\n")
     with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
-        stream.write("ready=" + ("true" if (output / "analysis-summary.json").is_file() else "false") + "\n")
+        stream.write("failures=" + ", ".join(failures) + "\n")
+        stream.write("ready=true\n")
 
 
 def publish(folder, source_sha, build_run_id, pr_number):

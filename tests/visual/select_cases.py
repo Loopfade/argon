@@ -8,12 +8,14 @@ from pathlib import Path
 import re
 import subprocess
 
-from publish_dashboard import validate_report
+from publish_dashboard import catalog_index, validate_report
+from android_cases import CASES as ANDROID_ADAPTERS
+from settings_search_index import resolve_search_upgrade
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTERS = {"PWA-001": "partial", "PWA-002": "partial", "PWA-003": "maestro",
+ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial", "PWA-003": "maestro",
             "WEB-001": "playwright", "WEB-002": "playwright",
-            "SITE-001": "partial", "CA-002": "partial", "CA-003": "partial", "UA-003": "partial"}
+            **dict.fromkeys(ANDROID_ADAPTERS, "android")}
 
 
 def tokens(value):
@@ -21,10 +23,8 @@ def tokens(value):
 
 
 def select(catalog, plan, mode, explicit=(), previous=(), changed=()):
-    by_id = {c["id"]: c for c in catalog["cases"]}
+    by_id = catalog_index(catalog, plan)
     ordered = [key for s in plan["stages"] for key in s["case_ids"]]
-    if set(ordered) != set(by_id) or len(ordered) != len(by_id):
-        raise ValueError("Invalid catalog coverage")
     reasons = {}
     if mode == "full":
         chosen = set(ordered)
@@ -39,7 +39,7 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=()):
             raise ValueError("Provide previous report IDs")
         chosen = {row["case_id"] for report in previous for row in report["results"]
                   if row["status"] in {"FAIL", "NOT_RUN"} or
-                  row.get("diagnostics", {}).get("status") in {"ERROR", "WARNING"}}
+                  (row.get("diagnostics") or {}).get("status") in {"ERROR", "WARNING"}}
         retired = {r["id"]: r["replaced_by"] for r in catalog.get("retired_cases", [])}
         for old in list(chosen - by_id.keys()):
             if old not in retired or not set(retired[old]) <= by_id.keys():
@@ -112,7 +112,7 @@ def load_previous(ids, pr):
     return reports
 
 
-def changed_paths(candidate, baseline):
+def compare_files(candidate, baseline):
     sha = candidate["source_sha"]
     base = baseline["source_sha"] if baseline else None
     if not base:
@@ -120,6 +120,12 @@ def changed_paths(candidate, baseline):
     data = api(f"compare/{base}...{sha}")
     files = data.get("files", [])
     if len(files) >= 300 or data.get("status") not in {"ahead", "identical"}:
+        return None
+    return files
+
+
+def paths_from_compare(files):
+    if files is None:
         return ["__full_diff_required__"]
     return sorted({name for f in files for name in (f["filename"], f.get("previous_filename")) if name})
 
@@ -136,15 +142,30 @@ def main():
     catalog = json.loads((ROOT / "tests/visual/cases.json").read_text())
     plan = json.loads((ROOT / "tests/visual/plan.json").read_text())
     previous = load_previous(tokens(a.previous), candidate["pr_number"]) if a.mode == "failed" else []
-    changed = changed_paths(candidate, identity.get("baseline")) if a.mode == "changed" else []
+    baseline = identity.get("baseline")
+    files = compare_files(candidate, baseline) if a.mode == "changed" else None
+    changed = paths_from_compare(files) if a.mode == "changed" else []
     selected = select(catalog, plan, a.mode, tokens(a.cases), previous, changed)
+    if "SEARCH-003" in selected["case_ids"] and baseline:
+        selected["search_upgrade_index"] = None
+        try:
+            if a.mode != "changed":
+                files = compare_files(candidate, baseline)
+            if files is not None:
+                selected["search_upgrade_index"] = resolve_search_upgrade(
+                    api, baseline["source_sha"], candidate["source_sha"], files)
+        except (ValueError, subprocess.CalledProcessError):
+            # APK selection and the other cases do not depend on the comparison.
+            pass
     (a.root / "selection.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write(f"\n## Профиль {a.mode}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")
         out.write(", ".join(selected["case_ids"]) + "\n")
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        executable = set(selected["case_ids"]) & ADAPTERS.keys()
         for target in ("android", "browser"):
-            out.write(f"{target}={'true' if any(c['id'] in selected['case_ids'] and c['target']==target for c in catalog['cases']) else 'false'}\n")
+            has_adapter = any(c["id"] in executable and c["target"] == target for c in catalog["cases"])
+            out.write(f"{target}={'true' if has_adapter else 'false'}\n")
 
 
 if __name__ == "__main__":

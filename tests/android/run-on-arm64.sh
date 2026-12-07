@@ -18,17 +18,41 @@ export ANDROID_HOME=/usr/lib/android-sdk
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
-# Bind ADB only to the loopback interface of the ephemeral Actions runner.
-container="$(docker run --detach --platform linux/arm64 --privileged \
-    --publish 127.0.0.1::5555 "$image" androidboot.redroid_gpu_mode=guest)"
+fixture="$(mktemp -d "${RUNNER_TEMP:-/tmp}/argon-https.XXXXXX")"
+container=''
 stop_android() {
     if [[ -n "${ANDROID_SERIAL:-}" ]]; then
         timeout 10s adb disconnect "$ANDROID_SERIAL" >/dev/null 2>&1 || true
     fi
-    docker logs --tail 200 "$container" > "$reports/redroid.log" 2>&1 || true
-    docker rm --force --volumes "$container" >/dev/null 2>&1 || true
+    if [[ -n "$container" ]]; then
+        docker logs --tail 200 "$container" > "$reports/redroid.log" 2>&1 || true
+        docker rm --force --volumes "$container" >/dev/null 2>&1 || true
+    fi
+    rm -rf -- "$fixture"
 }
 trap stop_android EXIT
+
+tls_ca=''
+mounts=()
+if [[ -f "$ARGON_UI_DIR/selection.json" ]] &&
+    tls_ca="$(python3 tests/visual/https_fixture.py "$fixture" "$ARGON_UI_DIR/selection.json" \
+        2> "$reports/https-fixture.log")" && [[ -n "$tls_ca" ]]; then
+    mounts+=(--mount "type=bind,src=$fixture/hosts,dst=/system/etc/hosts,readonly")
+fi
+
+# Bind ADB only to the loopback interface of the ephemeral Actions runner.
+start_android() {
+    docker run --detach --platform linux/arm64 --privileged \
+        --publish 127.0.0.1::5555 "$@" "$image" androidboot.redroid_gpu_mode=guest
+}
+if [[ -n "$tls_ca" ]]; then
+    if ! container="$(start_android "${mounts[@]}" 2>> "$reports/https-fixture.log")"; then
+        tls_ca=''
+    fi
+fi
+if [[ -z "$container" ]]; then
+    container="$(start_android)"
+fi
 
 ANDROID_SERIAL="$(docker port "$container" 5555/tcp)"
 export ANDROID_SERIAL
@@ -51,6 +75,19 @@ printf 'Host architecture: %s\nAndroid architecture: %s\nAndroid primary ABI: %s
 if [[ "$guest_arch" != aarch64 || "$guest_abi" != arm64-v8a || "$guest_api" != 35 || "$native_bridge" != 0 ]]; then
     echo "Expected Android 15 (API 35) with a native ARM64 ABI." >&2
     exit 1
+fi
+
+if [[ -n "$tls_ca" ]]; then
+    # The fixture CA is confined to user 0 of this disposable device. Keep the
+    # system trust store and certificate verification unchanged.
+    ca_dir=/data/misc/user/0/cacerts-added
+    if { docker exec "$container" /system/bin/mkdir -p "$ca_dir" &&
+         docker cp "$fixture/$tls_ca" "$container:$ca_dir/$tls_ca" &&
+         docker exec "$container" /system/bin/chown 1000:1000 "$ca_dir" "$ca_dir/$tls_ca" &&
+         docker exec "$container" /system/bin/chmod 644 "$ca_dir/$tls_ca" &&
+         docker exec "$container" /system/bin/restorecon -RF "$ca_dir"; } >> "$reports/https-fixture.log" 2>&1; then
+        export ARGON_VISUAL_TLS_DIR="$fixture"
+    fi
 fi
 
 adb shell input keyevent KEYCODE_WAKEUP

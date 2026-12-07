@@ -12,6 +12,8 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 IDENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}")
 STATUSES = {"PASS", "FAIL", "NOT_RUN"}
+CONDITIONAL_NOT_RUN_REASONS = {"PRECONDITION", "MANUAL_REVIEW", "DEPENDENCY"}
+NOT_RUN_REASONS = CONDITIONAL_NOT_RUN_REASONS | {"MISSING_RESULT"}
 TOOLS = {"android-mcp", "browser-mcp", "maestro", "playwright", "host"}
 ARCHES = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"}
 
@@ -203,6 +205,10 @@ def validate_report(report, report_id):
                         and item["kind"] in {"SCREENSHOT", "VIDEO", "XML", "DOM", "TRACE", "LOG", "MANIFEST"}
                         and positive(item["bytes"]), "Invalid evidence file")
         require(result["status"] in STATUSES and string(result["actual"]), "Invalid case status")
+        if "not_run_reason" in result:
+            omission = result["not_run_reason"]
+            require(result["status"] == "NOT_RUN" and isinstance(omission, str)
+                    and omission in NOT_RUN_REASONS, "Invalid NOT_RUN reason")
         validate_observations(result["steps"], len(case["steps"]), "steps")
         validate_observations(result["expectations"], len(case["expected"]), "expectations")
         states = [r["status"] for r in result["expectations"]]

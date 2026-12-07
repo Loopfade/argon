@@ -1,0 +1,3 @@
+appId: ${ARGON_APP_ID}
+---
+- inputText: ${ARGON_INPUT_TEXT}

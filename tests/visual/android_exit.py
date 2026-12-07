@@ -1,0 +1,733 @@
+"""Exit and cleanup scenarios using disposable Android browser data."""
+
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import count
+import re
+from threading import Thread
+import time
+
+from android_adapter import APP, Unavailable, bounds, expect
+from android_home import (HOME_READY, background_panel, close_dialog, custom_background,
+                          expect_home_omnibox_hidden, fixture_file, native_add, native_new_tab,
+                          open_panel, set_scale, theme, wait_bookmark, wait_new_tab)
+from android_settings import TIME_RANGES, checked_switch, clear_period, quick_clear, settings_page
+
+
+DATA = (
+    r"Browsing history|История браузера|История просмотров",
+    r"Cookies and site data|Cookies and other site data|Файлы cookie и данные сайтов",
+    r"Cached images and files|Изображения и другие файлы, сохранённые в кеше",
+    r"Site settings|Настройки сайтов",
+    r"Autofill form data|Данные для автозаполнения",
+    r"Saved passwords|Passwords|Сохранённые пароли",
+)
+CONTROL_DATA = {"cookie": True, "storage": True}
+FIXTURE_TITLE = "Argon adapter exit fixture"
+PRIVATE_TAB_LABEL = r".*incognito.*|.*инкогнито.*"
+HOME_TAB_URLS = {"chrome://argon/", "chrome://newtab/"}
+LAUNCHER_PACKAGE = "com.android.launcher3"
+
+BACKGROUND_SIGNATURE = r"""(async () => {
+    const layer = document.querySelector('#home-background');
+    if (!layer || layer.hidden || !document.body.classList.contains('has-background')) return false;
+    const url = /^url\((["']?)(data:image\/[^"')]+)\1\)$/.exec(layer.style.backgroundImage)?.[2];
+    if (!url) return false;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    // The test uses a solid-color image. Compare the decoded pixels and dimensions.
+    const sample = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data);
+    return {width: canvas.width, height: canvas.height, center: sample(canvas.width >> 1, canvas.height >> 1),
+        corners: [sample(0, 0), sample(canvas.width - 1, canvas.height - 1)]};
+})()"""
+
+
+class FixturePage(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        if self.path == "/cache":
+            body = f"cache-response-{next(self.server.cache_requests)}".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Cache-Control", "public, max-age=3600")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if self.path == "/download":
+            body = b"Argon exit fixture\n" * 100
+            self.send_response(200)
+            self.send_header("Content-Disposition", 'attachment; filename="argon-exit-fixture.txt"')
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        body = b"""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Argon adapter exit fixture</title><h1>Argon adapter exit fixture</h1>
+        <a id="visit" href="/another">Another fixture page</a>
+        <a id="download" href="/download">Download test file</a>
+        <button id="data" onclick="document.cookie='argon_adapter=present; Max-Age=3600; Path=/';localStorage.setItem('argon_adapter','present')">Create test data</button>"""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+@contextmanager
+def fixture(a):
+    with ThreadingHTTPServer(("127.0.0.1", 0), FixturePage) as server:
+        server.cache_requests = count(1)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with a.reverse(server.server_port):
+                yield f"http://127.0.0.1:{server.server_port}/"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def exit_settings(a, selected, close_tabs):
+    settings_page(a, "exit")
+    categories = [checked_switch(a, label, i in selected) for i, label in enumerate(DATA)]
+    a.capture("selected-exit-data")
+    a.key("KEYCODE_BACK")
+    a.launch()
+    a.settings(r"Privacy and security|Конфиденциальность и безопасность")
+    close_tabs = checked_switch(a, r"Close tabs on exit|Закрывать вкладки при выходе", close_tabs)
+    a.capture("close-tabs-on-exit")
+    a.observe("exit-policy", {"selected": [i for i, value in enumerate(categories) if value],
+                              "close_tabs": close_tabs})
+    a.launch()
+
+
+def seed_state(a, url):
+    a.home()
+    native_add(a, "Argon adapter retained bookmark", url + "bookmark")
+    a.web_click("#edit-done")
+    theme(a, "amoled")
+    background_panel(a)
+    name = fixture_file(a, "exit-background.png", custom_background(a, "image/png", "#583827"))
+    a.file_input("#background-file", name)
+    background = a.wait_web(BACKGROUND_SIGNATURE)
+    a.observe("background-before-exit", background)
+    a.home()
+    open_panel(a, "#shortcut-settings")
+    a.web_click('[data-shortcut-size="manual"]')
+    set_scale(a, 125)
+    close_dialog(a)
+    # DevTools can list the virtual new-tab URL while the document is Argon Home.
+    a.wait_web("location.href === 'chrome://argon/'")
+    home_tab = a.tabs()[0]["id"]
+    a.use_tab(home_tab)
+    if a.navigate(url):
+        raise Unavailable("Не удалось открыть обычную страницу перед созданием приватной вкладки.")
+    a.wait_web("document.title === 'Argon adapter exit fixture' && document.visibilityState === 'visible'")
+    native_new_tab(a, private=True)
+    private = a.find(PRIVATE_TAB_LABEL, resource="ntp_content", required=False)
+    if private is None:
+        raise Unavailable("Не подтверждена приватная вкладка до выхода.")
+    a.capture("private-tab-before-exit")
+    # An external VIEW intent opens the regular profile and lets us address the
+    # control tab directly even when DevTools lists the private tab first.
+    before = {tab["id"] for tab in a.tabs()}
+    a.open(url)
+    control_tab = wait_new_tab(a, before)
+    a.use_tab(home_tab)
+    a.home()
+    a.use_tab(control_tab)
+    a.wait_web("document.title === 'Argon adapter exit fixture' && document.visibilityState === 'visible'")
+    a.web_click("#data")
+    if site_data(a) != CONTROL_DATA:
+        raise Unavailable("Контрольные cookie и хранилище не созданы.")
+    a.web_click("#visit")
+    a.wait_web("location.pathname === '/another'")
+    a.capture("regular-fixture-tab")
+    a.observe("before-exit-tabs", a.tabs())
+    return background
+
+
+def site_data(a):
+    return a.evaluate("""({
+        cookie: document.cookie.split('; ').includes('argon_adapter=present'),
+        storage: localStorage.getItem('argon_adapter') === 'present'
+    })""")
+
+
+def cache_token(a):
+    token = a.evaluate("fetch('/cache', {cache: 'force-cache'}).then(response => response.text())")
+    if not isinstance(token, str) or not re.fullmatch(r"cache-response-[1-9][0-9]*", token):
+        raise Unavailable("Контрольный HTTP-ресурс не вернул идентификатор ответа.")
+    return token
+
+
+def seed_http_cache(a):
+    token = cache_token(a)
+    if cache_token(a) != token:
+        raise Unavailable("Контрольный ответ HTTP не кэшируется до выполнения выхода.")
+    a.observe("cache-before-exit", token)
+    return token
+
+
+def tab_navigation(a):
+    history = a.cdp("Page.getNavigationHistory")
+    index = history.get("currentIndex", -1)
+    entries = [item["url"] for item in history.get("entries", [])]
+    if not 0 <= index < len(entries):
+        raise Unavailable("Android DevTools не сообщил текущую позицию истории вкладки.")
+    return {"current": entries[index], "previous": entries[index - 1] if index else None}
+
+
+def check_private_session(a, expected, *, number=1):
+    tabs = a.tabs()
+    if not tabs:
+        raise Unavailable("Android DevTools не сообщил вкладки для проверки приватного сеанса.")
+    private_targets = [tab for tab in tabs if tab["url"] == "chrome-native://newtab/"
+                       and re.fullmatch(PRIVATE_TAB_LABEL, tab["title"], re.IGNORECASE)]
+    a.tap(resource="tab_switcher_button")
+    a.find(resource="hub_toolbar")
+    a.find(resource="tab_list_recycler_view")
+    overview = a.tree()
+    panes = a.matches(overview, resource="pane_switcher")
+    private_pane = any(a.matches(pane, PRIVATE_TAB_LABEL) for pane in panes)
+    # The regular Android view can omit the private pane after a VIEW intent.
+    # DevTools still identifies the native incognito tab prepared by seed_state.
+    present = bool(private_targets or private_pane)
+    if not expected:
+        expect(not a.matches(overview, r"Undo|Отменить", resource="snackbar_action_button"),
+               "После выхода доступна отмена закрытия вкладок.", number)
+    titles = [node.get("text") for node in a.matches(overview, resource="tab_title")]
+    if not titles:
+        raise Unavailable("В обзоре вкладок не удалось прочитать обычную сессию.")
+    phase = "before" if expected else "after"
+    a.observe(f"private-session-{phase}-exit", {"targets": private_targets, "pane_visible": private_pane})
+    a.capture("private-overview-before-exit" if expected else "private-overview-after-exit")
+    if expected and not present:
+        raise Unavailable("DevTools и обзор вкладок не подтвердили подготовленный приватный сеанс.")
+    expect(present == expected, "Приватная сессия восстановилась после явного выхода.", number)
+    a.key("KEYCODE_BACK")
+    return titles
+
+
+def explicit_exit(a, *, keyboard=False):
+    if keyboard:
+        # The pinned Chromium accepts the same Exit command after a 1500 ms Ctrl+Q hold.
+        # Use it on the active WebUI so the menu action does not need to activate another tab.
+        previous = a.process_id()
+        a.shell("input", "keycombination", "-t", 1800, "KEYCODE_CTRL_LEFT", "KEYCODE_Q")
+        a.disconnect_devtools()
+        a.wait_process_replaced(previous)
+    else:
+        a.exit_app()
+    # A replaced PID alone also accepts unintended automatic restarts.
+    activities = a.shell("dumpsys", "activity", "activities")
+    foreground = [line for line in activities.splitlines() if "ResumedActivity:" in line]
+    expect(not any(APP + "/" in line for line in foreground),
+           "После явного выхода окно Argon осталось активным или открылось само.")
+
+
+def after_launch(a):
+    a.launch()
+    a.browser_toolbar()
+    return a.tabs()
+
+
+def expect_restored_home(a, number=1):
+    if a.target is None:
+        tabs = a.tabs()
+        candidates = tabs if len(tabs) == 1 else [tab for tab in tabs if tab["url"] in HOME_TAB_URLS]
+        if len(candidates) != 1:
+            raise Unavailable("Не удалось определить целевую домашнюю вкладку после запуска.")
+        a.use_tab(candidates[0]["id"])
+    try:
+        a.wait_web(HOME_READY, timeout=20)
+    except Unavailable as error:
+        state = a.evaluate(f"""({{
+            url: location.href,
+            visible: document.visibilityState === 'visible',
+            loaded: document.readyState === 'complete',
+            homeReady: {HOME_READY}
+        }})""")
+        a.observe("restored-home-timeout", {"target": a.target, "document": state})
+        if not state or not (state.get("url") and state.get("visible") and state.get("loaded")):
+            raise Unavailable(f"После запуска не подтверждён видимый загруженный документ вкладки {a.target}.") from error
+        expect(state["url"] == "chrome://argon/", "После явного выхода восстановилась другая страница.", number)
+        expect(state.get("homeReady"), "Видимая домашняя страница не завершила подготовку поиска и ярлыков.", number)
+
+
+def preserved_home(a, background, label="restored-home-settings", *, number=2):
+    expect_restored_home(a, number)
+    wait_bookmark(a, "Argon adapter retained bookmark")
+    expect(a.evaluate("document.documentElement.dataset.theme") == "amoled", "Сохранённая тема изменилась.", number)
+    has_background = a.evaluate("document.body.classList.contains('has-background')")
+    actual = a.wait_web(BACKGROUND_SIGNATURE) if has_background else None
+    a.observe(label + "-background", actual)
+    expect(actual == background, "Фоновое изображение отличается от исходного.", number)
+    open_panel(a, "#shortcut-settings")
+    expect(a.evaluate("document.querySelector('#shortcut-scale')?.value") == "125", "Масштаб ярлыков не сохранился.", number)
+    a.capture(label)
+    close_dialog(a)
+
+
+def check_history(a, expected, *, before_exit=False, number=1):
+    a.launch()
+    a.open_menu()
+    a.tap(r"History|История", scroll=True)
+    if a.find(resource="submenu_header_menu_id", required=False) is not None:
+        a.tap(r"Open history|Открыть историю", resource="menu_item_text")
+    a.find(r"History|История|История просмотров")
+    if a.find(resource="submenu_header_menu_id", required=False) is not None:
+        raise Unavailable("Android остался в подменю и не открыл саму историю.")
+    actual = a.find(rf".*{re.escape(FIXTURE_TITLE)}.*", scroll=True, required=False) is not None
+    a.capture("history-before-exit" if before_exit else "history-after-exit")
+    if before_exit and not actual:
+        raise Unavailable("Контрольный визит отсутствовал в истории до выхода.")
+    expect(actual == expected, "История контрольной страницы после выхода не соответствует выбранной очистке.", number)
+    a.key("KEYCODE_BACK")
+
+
+def activate_tab(a, tab):
+    deadline = time.monotonic() + 40
+    card_positions = None
+    last_error = None
+    for index in range(2):
+        if time.monotonic() >= deadline:
+            break
+        a.tap(resource="tab_switcher_button")
+        grid = a.find(resource="tab_list_recycler_view")
+        cards = a.matches(grid, resource="tab_title")
+        positions = [bounds(card) for card in cards]
+        if len(cards) != 2 or (card_positions is not None and positions != card_positions):
+            raise Unavailable("В обзоре не подтверждено стабильное расположение двух обычных вкладок.")
+        card_positions = positions
+        if time.monotonic() >= deadline:
+            break
+        a.tap_node(cards[index])
+        a.find(resource="menu_button")
+        a.use_tab(tab["id"])
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            # Android can retain the same title on both cards after a WebUI navigation.
+            a.wait_web("document.visibilityState === 'visible'", timeout=min(3, remaining))
+            return
+        except Unavailable as error:
+            last_error = error
+    raise Unavailable(f"После выбора карточек не подтверждена активная вкладка DevTools {tab['id']}.") from last_error
+
+
+def system_overview(a):
+    a.key("KEYCODE_HOME")
+    hotseat = a.find(resource="hotseat")
+    if hotseat.get("package") != LAUNCHER_PACKAGE:
+        raise Unavailable("Android не подтвердил возврат на домашний экран Launcher3.")
+    # A UI Automator dump waits for an idle accessibility window. Sending both
+    # key events during the Home animation can cancel the Overview transition.
+    a.capture("launcher-home-after-minimize")
+    for _ in range(2):
+        a.key("KEYCODE_APP_SWITCH")
+        overview = a.find(resource="overview_panel", required=False)
+        if overview is not None and overview.get("package") == LAUNCHER_PACKAGE:
+            a.capture("system-overview")
+            return overview
+        screen = a.tree()
+        panels = a.matches(screen, resource="overview_panel")
+        if panels and panels[-1].get("package") == LAUNCHER_PACKAGE:
+            a.capture("system-overview")
+            return panels[-1]
+        if not any(node.get("package") == LAUNCHER_PACKAGE for node in a.matches(screen, resource="hotseat")):
+            break
+    raise Unavailable("Android не открыл системный обзор недавних приложений после сворачивания.")
+
+
+def central_argon_task(a, overview):
+    panel = bounds(overview)
+    if panel is None:
+        raise Unavailable("Android не подтвердил видимые границы системного обзора.")
+    left, _, right, _ = panel
+    center = (left + right) / 2
+    # Launcher3 can show two Argon tasks. The centered task is the regular
+    # fixture we just minimized; a partially visible task can be incognito.
+    tasks = []
+    for task in a.matches(overview, resource="task_view_single"):
+        card = bounds(task)
+        if card and card[0] < center < card[2] and a.matches(task, r"Argon Test|Argon", resource="snapshot"):
+            tasks.append(task)
+    if len(tasks) != 1:
+        raise Unavailable("В системном обзоре не подтверждена одна центральная карточка Argon с видимыми границами.")
+    return tasks[0]
+
+
+def recent_closed_group(a, list_view):
+    header = None
+    entries = []
+    end = False
+    for row in list_view:
+        if a.matches(row, resource="recent_tabs_group_view"):
+            if header is not None:
+                break
+            if a.matches(row, r"Recently closed|Недавно закрытые(?: вкладки)?", resource="device_label"):
+                header = row
+        elif header is not None and a.matches(row, resource="recent_tabs_list_item_layout"):
+            if a.matches(row, r"Show full history|Показать всю историю|Вся история"):
+                end = True
+                break
+            entries.append([node.get("text") for node in row.iter("node") if node.get("text")])
+    return header, entries, end
+
+
+def check_recent_tabs(a):
+    a.open_menu()
+    recent = r"Recent tabs|Недавние вкладки"
+    if not a.tap(recent, resource="menu_item_text", required=False):
+        a.tap(r"History|История", scroll=True)
+        a.tap(recent, resource="menu_item_text", scroll=True)
+    a.find(resource="recent_tabs_root")
+    recent_list = a.find(resource="odp_listview")
+    header, entries, end = recent_closed_group(a, recent_list)
+    if header is not None and not entries and not end:
+        a.tap_node(header)
+        _, entries, end = recent_closed_group(a, a.find(resource="odp_listview"))
+    a.capture("recent-tabs-after-exit")
+    a.observe("recently-closed-after-exit", {"entries": entries, "history_link_visible": end})
+    expect(not entries, "Закрытая сессия добавлена в недавно закрытые вкладки.")
+    if not end:
+        raise Unavailable("Не подтверждён конец списка недавно закрытых вкладок.")
+    a.key("KEYCODE_BACK")
+
+
+def set_short_manual_period(a):
+    quick_clear(a)
+    spinner = a.find(resource="quick_delete_spinner")
+    if not a.matches(spinner, TIME_RANGES["last_hour"]):
+        a.tap(resource="quick_delete_spinner_row")
+        a.tap(TIME_RANGES["last_hour"])
+    a.tap(r"Cancel|Отмена", resource="negative_button")
+    quick_clear(a)
+    spinner = a.find(resource="quick_delete_spinner")
+    choices = a.matches(spinner, TIME_RANGES["last_hour"])
+    expect(bool(choices), "Перед явным выходом не сохранён короткий период ручной очистки.")
+    a.observe("manual-period-before-explicit-exit", choices[0].get("text") or choices[0].get("content-desc"))
+    a.capture("manual-period-before-explicit-exit")
+    a.tap(r"Cancel|Отмена", resource="negative_button")
+
+
+def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, selected, close_tabs)
+        a.step(2)
+        background = seed_state(a, url)
+        if verify_cleanup_age:
+            set_short_manual_period(a)
+        history_before = tab_navigation(a)
+        if history_before != {"current": url + "another", "previous": url}:
+            raise Unavailable("Для контрольной вкладки не создан переход между двумя страницами.")
+        initial_cache = seed_http_cache(a)
+        check_private_session(a, True)
+        a.key("KEYCODE_HOME")
+        a.launch()
+        before = site_data(a)
+        a.observe("site-data-before-exit", before)
+        expect(before == CONTROL_DATA, "Сворачивание удалило контрольные данные.")
+        check_history(a, True, before_exit=True)
+        a.step(3)
+        explicit_exit(a)
+        tabs = after_launch(a)
+        a.observe("restored-tabs", tabs)
+        titles = check_private_session(a, False)
+        a.observe("regular-overview-after-exit", titles)
+        restored = [tab for tab in tabs if tab["url"] == history_before["current"]]
+        if close_tabs:
+            expect(len(titles) == 1 and not restored, "Завершённая обычная сессия восстановила старые вкладки.")
+            expect_restored_home(a)
+            a.capture("closed-session-start")
+        else:
+            homes = [tab for tab in tabs if tab["url"] in HOME_TAB_URLS]
+            expect(len(titles) == 2 and titles.count(FIXTURE_TITLE) == 1 and len(restored) == 1 and len(homes) == 1,
+                   "Сеанс не восстановил две обычные вкладки и прежний адрес контрольной вкладки.")
+            a.use_tab(restored[0]["id"])
+            a.wait_web("document.readyState === 'complete' && document.visibilityState === 'visible'")
+            history_after = tab_navigation(a)
+            a.observe("restored-navigation-history", history_after)
+            expect(history_after["current"] == history_before["current"],
+                   "Изменился текущий адрес восстановленной контрольной вкладки.")
+            previous = None if 0 in selected else history_before["previous"]
+            expect(history_after["previous"] == previous,
+                   "Сохранность предыдущего адреса не соответствует настройке очистки истории.")
+        a.step(4)
+        data_expectation = 2 if close_tabs else 1
+        check_history(a, 0 not in selected, number=data_expectation)
+        if restored:
+            a.use_tab(restored[0]["id"])
+        elif a.navigate(url):
+            raise Unavailable("Не удалось открыть контрольный сайт после закрытия вкладок.")
+        a.wait_web("document.title === 'Argon adapter exit fixture' && document.readyState === 'complete'")
+        stored = 1 not in selected
+        after = site_data(a)
+        a.observe("site-data-after-exit", after)
+        expect(after["cookie"] == stored, "Сохранность контрольной cookie после выхода не соответствует настройке.",
+               data_expectation)
+        expect(after["storage"] == stored, "Сохранность контрольной записи localStorage после выхода не соответствует настройке.",
+               data_expectation)
+        final_cache = cache_token(a)
+        a.observe("cache-after-exit", final_cache)
+        expect((final_cache != initial_cache) == (2 in selected),
+               "Сохранность контрольного ответа HTTP не соответствует настройке очистки кэша.", data_expectation)
+        if close_tabs:
+            check_recent_tabs(a)
+        native_new_tab(a)
+        preserved_home(a, background)
+        if verify_cleanup_age:
+            a.finish_step()
+            raise Unavailable("Восстановление обычной сессии, закрытие приватной и сохранность оформления подтверждены. "
+                              "При ручном периоде «Последний час» явный выход удалил свежие историю и cookie, "
+                              "сохранил кэш. Для полной проверки нужны записи старше часа, тестовый пароль и разрешение сайта.",
+                              reason="PRECONDITION", passed_expectations=(2,))
+        if len(selected) == len(DATA):
+            raise Unavailable("Проверены закрытие сеанса, оформление, очистка истории, cookie, localStorage и HTTP-кэша. "
+                              "Нужны данные старше выбранного периода, фикстуры паролей, автозаполнения, разрешений, "
+                              "расширений, скачанного файла и проверка первых кадров.",
+                              reason="PRECONDITION", passed_expectations=(1,))
+        if close_tabs:
+            return "Обычные и приватные вкладки закрыты, отмены и недавно закрытого сеанса нет. История, cookie и оформление сохранены."
+        return "Обычная вкладка и её навигация восстановлены, приватный сеанс закрыт. История, cookie и кэш соответствуют выбору, новая вкладка сохранила оформление."
+
+
+def exit_selective(a):
+    return exit_matrix(a, {0, 1}, False, verify_cleanup_age=True)
+
+
+def exit_keep(a):
+    return exit_matrix(a, set(), False)
+
+
+def exit_close(a):
+    return exit_matrix(a, set(), True)
+
+
+def exit_all(a):
+    return exit_matrix(a, set(range(len(DATA))), True)
+
+
+def exit_active_home(a):
+    with fixture(a) as url:
+        a.step(1)
+        for selected in (set(), {0, 1, 2}):
+            if selected:
+                a.prepare()
+            exit_settings(a, selected, False)
+            a.step(2)
+            background = seed_state(a, url)
+            before_cache = seed_http_cache(a)
+            check_history(a, True, before_exit=True)
+            before_tabs = a.tabs()
+            active = next((tab for tab in before_tabs if tab["id"] == a.target), None)
+            previous_home = next((tab for tab in before_tabs if tab["url"] in HOME_TAB_URLS), None)
+            if active is None or active["url"] != url + "another" or previous_home is None:
+                raise Unavailable("До выхода не подтверждены обе обычные вкладки.")
+            activate_tab(a, previous_home)
+            if a.navigate(url + "another"):
+                raise Unavailable("Не удалось оставить контрольный сайт в отдельной вкладке.")
+            a.wait_web("location.pathname === '/another' && document.title === 'Argon adapter exit fixture'")
+            activate_tab(a, active)
+            a.tap(resource="home_button")
+            a.wait_web(HOME_READY)
+            a.observe("active-before-background-" + str(len(selected)), background)
+            a.observe("active-before-exit-" + str(len(selected)), a.tabs())
+            a.step(3)
+            explicit_exit(a, keyboard=True)
+            tabs = after_launch(a)
+            a.observe("active-restored-tabs-" + str(len(selected)), tabs)
+            # DevTools can list the background site first after restarting the app.
+            # Inspect the original active CDP ID even if its reported URL changed.
+            a.use_tab(active["id"])
+            expect_restored_home(a)
+            a.capture("active-restored-home-" + str(len(selected)))
+            tabs = a.tabs()
+            if not any(tab["id"] == active["id"] for tab in tabs):
+                raise Unavailable("Android DevTools не подтвердил список вкладок после готовности главной.")
+            sites = [tab for tab in tabs if tab["url"] == url + "another"]
+            duplicate_home = any(tab["id"] != active["id"] and tab["url"] in HOME_TAB_URLS for tab in tabs)
+            expect(len(tabs) == 2 and not duplicate_home,
+                   "При восстановлении сеанса не сохранились две обычные вкладки с одной главной.")
+            expect(len(sites) == 1 and sites[0]["id"] == previous_home["id"],
+                   "При восстановлении активной главной изменилась вкладка контрольного сайта.", 3)
+            a.step(4)
+            if a.evaluate("document.documentElement.classList.contains('browser-search-ready') && "
+                          "!document.documentElement.classList.contains('native-tablet-search')"):
+                expect_home_omnibox_hidden(a, "после восстановления активной вкладки")
+            preserved_home(a, background, f"restored-home-settings-{len(selected)}")
+            a.wait_web("!!document.querySelector('#search-input:not(:disabled)')?.getClientRects().length")
+            check_history(a, not selected, number=3)
+            activate_tab(a, sites[0])
+            a.wait_web("location.pathname === '/another' && document.title === 'Argon adapter exit fixture' && "
+                       "document.readyState === 'complete' && document.visibilityState === 'visible'")
+            data = site_data(a)
+            a.observe("active-restored-site-data-" + str(len(selected)), data)
+            expected = not selected
+            expect(data == {"cookie": expected, "storage": expected},
+                   "Данные контрольного сайта после восстановления главной не соответствуют настройке.", 3)
+            final_cache = cache_token(a)
+            a.observe("active-restored-site-cache-" + str(len(selected)), {"before": before_cache, "after": final_cache})
+            expect((final_cache == before_cache) == expected,
+                   "Сохранность кэша после восстановления главной не соответствует настройке.", 3)
+            native_new_tab(a)
+            a.wait_web(HOME_READY)
+    a.finish_step()
+    raise Unavailable("В обоих вариантах проверены активная и новая домашние вкладки, история, cookie, "
+                      "localStorage и кэш. Переход от заставки к WebUI и отсутствие вспышки требуют сверки видео.",
+                      reason="MANUAL_REVIEW")
+
+
+def exit_background_only(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, set(range(len(DATA))), True)
+        background = seed_state(a, url)
+        before = site_data(a)
+        if before != CONTROL_DATA:
+            raise Unavailable("Перед сворачиванием не подтверждены контрольные данные.")
+        initial_cache = seed_http_cache(a)
+        control_tab = a.target
+        initial_tabs = a.tabs()
+        control = next((tab for tab in initial_tabs if tab["id"] == control_tab), None)
+        home = next((tab for tab in initial_tabs if tab["url"] in HOME_TAB_URLS), None)
+        private = next((tab for tab in initial_tabs if tab["url"] == "chrome-native://newtab/"
+                        and re.fullmatch(PRIVATE_TAB_LABEL, tab["title"], re.IGNORECASE)), None)
+        if control is None or home is None or private is None:
+            raise Unavailable("Перед сворачиванием не подтверждены обе обычные и приватная вкладки.")
+        initial_ids = {control_tab, home["id"], private["id"]}
+        navigation = tab_navigation(a)
+        if navigation != {"current": url + "another", "previous": url}:
+            raise Unavailable("Перед сворачиванием не подтверждён переход между контрольными страницами.")
+
+        def verify_background_state(action):
+            ids = {tab["id"] for tab in a.tabs()}
+            expect(initial_ids <= ids, f"{action} закрыло одну из контрольных вкладок.")
+            a.use_tab(control_tab)
+            a.wait_web("location.pathname === '/another' && document.visibilityState === 'visible'")
+            expect(tab_navigation(a) == navigation, f"{action} изменило историю переходов контрольной вкладки.")
+            expect(site_data(a) == before, f"{action} удалило контрольные данные.")
+            expect(cache_token(a) == initial_cache, f"{action} очистило контрольный HTTP-кэш.")
+
+        a.step(2)
+        a.tap_node(central_argon_task(a, system_overview(a)))
+        a.find(r"Customize and control .*|Настройка и управление .*", resource="menu_button")
+        verify_background_state("Сворачивание")
+        a.step(3)
+        a.key("KEYCODE_SLEEP")
+        time.sleep(2)
+        power_state = a.shell("dumpsys", "power")
+        slept = re.search(r"mWakefulness=(?:Asleep|Dozing)\b", power_state) is not None
+        a.observe("screen-off-confirmed", slept)
+        a.key("KEYCODE_WAKEUP")
+        a.shell("wm", "dismiss-keyguard")
+        a.find(resource="menu_button")
+        verify_background_state("Выключение экрана")
+        a.step(4)
+        check_history(a, True, before_exit=True)
+        activate_tab(a, home)
+        preserved_home(a, background, "home-after-background", number=1)
+        activate_tab(a, control)
+        explicit_exit(a)
+        tabs = after_launch(a)
+        titles = check_private_session(a, False, number=2)
+        expect(len(titles) == 1 and not any(tab["url"].startswith(url) for tab in tabs),
+               "Явный выход не закрыл обычный сеанс.", 2)
+        expect_restored_home(a, 2)
+        check_history(a, False, number=2)
+        if a.navigate(url):
+            raise Unavailable("Не удалось открыть контрольный сайт после явного выхода.")
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        expect(site_data(a) == {"cookie": False, "storage": False},
+               "Контрольные данные сохранились после явного Выхода.", 2)
+        expect(cache_token(a) != initial_cache, "Контрольный HTTP-кэш сохранился после явного Выхода.", 2)
+        native_new_tab(a)
+        preserved_home(a, background)
+        if not slept:
+            raise Unavailable("Сворачивание и явный выход проверены. Устройство не подтвердило выключение экрана.",
+                              reason="PRECONDITION")
+    return "Сворачивание и выключение экрана сохранили данные. Явный Выход закрыл вкладки и очистил контрольные данные."
+
+
+def exit_interrupted(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, {0, 1}, False)
+        seed_state(a, url)
+        a.capture("ready-for-interrupted-exit")
+        try:
+            marker = a.shell("run-as", APP, "ls", "shared_prefs")
+        except Unavailable as error:
+            raise Unavailable("Подписанный APK не позволяет наблюдать запись журнала прерванной очистки.",
+                              reason="PRECONDITION") from error
+        if not re.search(r".*argon.*exit.*", marker, re.IGNORECASE):
+            raise Unavailable("На подписанном APK недоступна наблюдаемая точка записи журнала прерванной очистки.",
+                              reason="PRECONDITION")
+        a.observe("exit-journal-availability", {"preference_files": marker.splitlines()})
+        a.step(2)
+        raise Unavailable("Файлы профиля видны, но не подтверждён сигнал между записью журнала и завершением очистки.",
+                          reason="PRECONDITION")
+
+
+def exit_windows(a):
+    with fixture(a) as url:
+        a.step(1)
+        exit_settings(a, set(), False)
+        background = seed_state(a, url)
+        a.open_menu()
+        if not a.tap(r"New window|Новое окно", scroll=True, required=False):
+            raise Unavailable("На Android-воркере не доступно второе окно браузера.", reason="PRECONDITION")
+        a.navigate(url)
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.web_click("#download")
+        a.capture("multiple-windows")
+        a.step(2)
+        explicit_exit(a)
+        a.step(3)
+        after_launch(a)
+        preserved_home(a, background)
+        raise Unavailable("Выход при нескольких окнах выполнен. Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры.",
+                          reason="PRECONDITION")
+
+
+def verify_clear_cancel(a):
+    with fixture(a) as url:
+        if a.navigate(url):
+            raise Unavailable("Не удалось открыть контрольный сайт для проверки отмены очистки.")
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        a.web_click("#data")
+        before = site_data(a)
+        if before != CONTROL_DATA:
+            raise Unavailable("Контрольные cookie и хранилище не созданы до ручной очистки.")
+        a.observe("site-data-before-cancel", before)
+        clear_period(a)
+        a.launch()
+        if a.navigate(url):
+            raise Unavailable("Не удалось повторно открыть контрольный сайт после отмены очистки.")
+        a.wait_web("document.title === 'Argon adapter exit fixture'")
+        after = site_data(a)
+        a.observe("site-data-after-cancel", after)
+        expect(before == after, "Отмена очистки удалила контрольные данные.")
+    return "Период меняется в обоих окнах и сохраняется. Отмена сохранила контрольные cookie и данные сайта."
+
+
+CASES = {
+    "CLEAR-001": verify_clear_cancel,
+    "EXIT-001": exit_selective, "EXIT-002": exit_keep, "EXIT-003": exit_close, "EXIT-004": exit_all,
+    "EXIT-005": exit_active_home, "EXIT-006": exit_background_only,
+    "EXIT-007": exit_interrupted, "EXIT-008": exit_windows,
+}
