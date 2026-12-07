@@ -177,14 +177,18 @@ STARTUP_FRAME_BEFORE = '''                } else {
                 }'''
 STARTUP_FRAME_AFTER = '''                } else {
                     org.chromium.chrome.browser.ntp.ArgonHomeStartup.waitForFirstFrame(
-                            currentTab, mAppLaunchDrawBlocker::onActiveTabAvailable);
+                            currentTab,
+                            getCompositorViewHolderSupplier()::get,
+                            mAppLaunchDrawBlocker::onActiveTabAvailable);
                 }'''
 INITIAL_TAB_SIGNATURE = '    private void createInitialTab() {'
 INITIAL_TAB_DIGEST = 'af29387383df44396d7b8f95fc6148f0cf2fa9afe4e95cc7fe4f5c1bcbfe8588'
 INITIAL_TAB_BEFORE = '''        mAppLaunchDrawBlocker.onActiveTabAvailable();
         mAppLaunchDrawBlocker.onActiveTabAvailableForRecreation();'''
 INITIAL_TAB_AFTER = '''        org.chromium.chrome.browser.ntp.ArgonHomeStartup.waitForFirstFrame(
-                getActivityTab(), mAppLaunchDrawBlocker::onActiveTabAvailable);
+                getActivityTab(),
+                getCompositorViewHolderSupplier()::get,
+                mAppLaunchDrawBlocker::onActiveTabAvailable);
         mAppLaunchDrawBlocker.onActiveTabAvailableForRecreation();'''
 
 RESOLVER_BEFORE = '''        UrlConstantResolver resolver = new UrlConstantResolver();
