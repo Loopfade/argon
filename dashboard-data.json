@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T04:18:15Z",
+  "generated_at": "2026-12-07T05:14:37Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -112136,25 +112136,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-07T04:17:37Z",
+      "updated_at": "2026-12-07T05:14:09Z",
       "merged_at": null,
-      "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
-      "merge_commit_sha": "a9b8e1823b27e126a6fe63c1b8d05c756cd17d32",
+      "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
+      "merge_commit_sha": "87a103f799670c579c910fdf52ed3eb8b25d60bc",
       "author": "Loopfade",
-      "additions": 6332,
-      "deletions": 351,
+      "additions": 6391,
+      "deletions": 352,
       "changed_files": 37,
-      "commits": 23,
+      "commits": 24,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
+        "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
-        "commits": 30,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720",
+        "commits": 31,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 69,
-        "additions": 11659,
+        "additions": 11717,
         "deletions": 110,
         "files": [
           {
@@ -112392,7 +112392,7 @@
             "filename": "tests/test_visual_evidence.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 70,
+            "additions": 91,
             "deletions": 0
           },
           {
@@ -112406,7 +112406,7 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 173,
+            "additions": 189,
             "deletions": 0
           },
           {
@@ -112483,7 +112483,7 @@
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 261,
+            "additions": 262,
             "deletions": 0
           },
           {
@@ -112609,7 +112609,7 @@
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 456,
+            "additions": 461,
             "deletions": 0
           },
           {
@@ -112637,7 +112637,7 @@
             "filename": "tests/visual/ua_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 161,
+            "additions": 176,
             "deletions": 0
           }
         ]
@@ -122697,16 +122697,17 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
+      "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
-      "commits": 30,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720",
+      "commits": 31,
       "commit_shas": [
         "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
         "08bc7b21070e5253d0748603396c7653af334026",
         "118b47ddfec79a33c265fc72953b0548a7a77d23",
+        "393b7758d2df2267506e06586544f1ab5c00d720",
         "3ddb9d6da282c297030a36158b81f84bfde3b865",
         "3f2075677347c60b094c411f08a8fb0c4b5ed7f5",
         "410e5f424d9779ff07354f6a265dee3315f773d2",
@@ -122738,7 +122739,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 69,
-      "additions": 11659,
+      "additions": 11717,
       "deletions": 110,
       "files": [
         {
@@ -122976,7 +122977,7 @@
           "filename": "tests/test_visual_evidence.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 70,
+          "additions": 91,
           "deletions": 0
         },
         {
@@ -122990,7 +122991,7 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 173,
+          "additions": 189,
           "deletions": 0
         },
         {
@@ -123067,7 +123068,7 @@
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 261,
+          "additions": 262,
           "deletions": 0
         },
         {
@@ -123193,7 +123194,7 @@
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 456,
+          "additions": 461,
           "deletions": 0
         },
         {
@@ -123221,7 +123222,7 @@
           "filename": "tests/visual/ua_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 161,
+          "additions": 176,
           "deletions": 0
         }
       ]
