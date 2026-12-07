@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T01:51:12Z",
+  "generated_at": "2026-12-07T03:56:37Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -112136,25 +112136,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-07T01:13:21Z",
+      "updated_at": "2026-12-07T03:56:15Z",
       "merged_at": null,
-      "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
-      "merge_commit_sha": "e8e711c8fd102e8534299426b4e5f06e2b52a5f2",
+      "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
+      "merge_commit_sha": "e9e6635de130eba1c2b254a14ac288e39805b8d6",
       "author": "Loopfade",
-      "additions": 6007,
-      "deletions": 290,
-      "changed_files": 34,
-      "commits": 21,
+      "additions": 6326,
+      "deletions": 289,
+      "changed_files": 35,
+      "commits": 22,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
+        "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490",
-        "commits": 28,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc",
+        "commits": 29,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 68,
-        "additions": 11333,
+        "additions": 11653,
         "deletions": 48,
         "files": [
           {
@@ -112252,7 +112252,7 @@
             "filename": "tests/android/maestro/install-pwa.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 31,
+            "additions": 39,
             "deletions": 0
           },
           {
@@ -112308,7 +112308,7 @@
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 169,
+            "additions": 175,
             "deletions": 0
           },
           {
@@ -112399,7 +112399,7 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 156,
+            "additions": 173,
             "deletions": 0
           },
           {
@@ -112455,7 +112455,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 428,
+            "additions": 433,
             "deletions": 0
           },
           {
@@ -112469,14 +112469,14 @@
             "filename": "tests/visual/android_cdp.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 106,
+            "additions": 118,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 255,
+            "additions": 261,
             "deletions": 0
           },
           {
@@ -112490,7 +112490,7 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 587,
+            "additions": 647,
             "deletions": 0
           },
           {
@@ -112504,49 +112504,49 @@
             "filename": "tests/visual/android_home.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1284,
+            "additions": 1318,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_media.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 109,
+            "additions": 134,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 135,
+            "additions": 151,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1105,
+            "additions": 1183,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_settings.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 550,
+            "additions": 589,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_site.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 239,
+            "additions": 240,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_theme.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 164,
+            "additions": 165,
             "deletions": 0
           },
           {
@@ -112602,7 +112602,7 @@
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 444,
+            "additions": 456,
             "deletions": 0
           },
           {
@@ -122690,12 +122690,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
+      "head_sha": "bb109475288fccd9cba65f46655844e5e11ec7cc",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5097f1d096fba1215ce1f6c2f0452ce5c7add490",
-      "commits": 28,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...bb109475288fccd9cba65f46655844e5e11ec7cc",
+      "commits": 29,
       "commit_shas": [
         "08bc7b21070e5253d0748603396c7653af334026",
         "118b47ddfec79a33c265fc72953b0548a7a77d23",
@@ -122719,6 +122719,7 @@
         "adb3bd987b0d5a491966a8c7807a9dbbe4f0cdc7",
         "afa78933079b4b041b940f78af60ab0ce2bc1362",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
+        "bb109475288fccd9cba65f46655844e5e11ec7cc",
         "c61d6de18f2c772f57d3f3815bcb5ca3c9a8bc8d",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
@@ -122729,7 +122730,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 68,
-      "additions": 11333,
+      "additions": 11653,
       "deletions": 48,
       "files": [
         {
@@ -122827,7 +122828,7 @@
           "filename": "tests/android/maestro/install-pwa.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 31,
+          "additions": 39,
           "deletions": 0
         },
         {
@@ -122883,7 +122884,7 @@
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 169,
+          "additions": 175,
           "deletions": 0
         },
         {
@@ -122974,7 +122975,7 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 156,
+          "additions": 173,
           "deletions": 0
         },
         {
@@ -123030,7 +123031,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 428,
+          "additions": 433,
           "deletions": 0
         },
         {
@@ -123044,14 +123045,14 @@
           "filename": "tests/visual/android_cdp.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 106,
+          "additions": 118,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 255,
+          "additions": 261,
           "deletions": 0
         },
         {
@@ -123065,7 +123066,7 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 587,
+          "additions": 647,
           "deletions": 0
         },
         {
@@ -123079,49 +123080,49 @@
           "filename": "tests/visual/android_home.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1284,
+          "additions": 1318,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_media.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 109,
+          "additions": 134,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 135,
+          "additions": 151,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1105,
+          "additions": 1183,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_settings.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 550,
+          "additions": 589,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_site.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 239,
+          "additions": 240,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_theme.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 164,
+          "additions": 165,
           "deletions": 0
         },
         {
@@ -123177,7 +123178,7 @@
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 444,
+          "additions": 456,
           "deletions": 0
         },
         {
