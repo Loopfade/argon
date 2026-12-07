@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-07T05:14:37Z",
+  "generated_at": "2026-12-07T07:50:44Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -112136,26 +112136,26 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-06T14:14:51Z",
-      "updated_at": "2026-12-07T05:14:09Z",
+      "updated_at": "2026-12-07T07:50:17Z",
       "merged_at": null,
-      "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
-      "merge_commit_sha": "87a103f799670c579c910fdf52ed3eb8b25d60bc",
+      "head_sha": "5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
+      "merge_commit_sha": "d9ffeb1c4489b905b6c1d3e0b2b6947b25eba8bd",
       "author": "Loopfade",
-      "additions": 6391,
-      "deletions": 352,
-      "changed_files": 37,
-      "commits": 24,
+      "additions": 7644,
+      "deletions": 394,
+      "changed_files": 49,
+      "commits": 25,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
+        "head_sha": "5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720",
-        "commits": 31,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
+        "commits": 32,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 69,
-        "additions": 11717,
-        "deletions": 110,
+        "changed_files": 81,
+        "additions": 12966,
+        "deletions": 148,
         "files": [
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -112242,11 +112242,25 @@
             "deletions": 7
           },
           {
+            "filename": "docs/user-agent.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "index.html",
             "previous_filename": null,
             "status": "modified",
             "additions": 2,
             "deletions": 2
+          },
+          {
+            "filename": "scripts/apply_user_agent.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 30,
+            "deletions": 16
           },
           {
             "filename": "tests/android/maestro/input-test-text.yml",
@@ -112340,6 +112354,20 @@
             "deletions": 1
           },
           {
+            "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 96,
+            "deletions": 14
+          },
+          {
+            "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
             "filename": "tests/homepage/ui-check.mjs",
             "previous_filename": null,
             "status": "modified",
@@ -112368,6 +112396,13 @@
             "deletions": 2
           },
           {
+            "filename": "tests/test_user_agent_scale.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 2
+          },
+          {
             "filename": "tests/test_validation_scope.py",
             "previous_filename": null,
             "status": "modified",
@@ -112379,6 +112414,20 @@
             "previous_filename": null,
             "status": "added",
             "additions": 66,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_android_navigation.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 99,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_certificates.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 76,
             "deletions": 0
           },
           {
@@ -112396,6 +112445,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_visual_exit.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 179,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_visual_logs.py",
             "previous_filename": null,
             "status": "added",
@@ -112406,7 +112462,7 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 189,
+            "additions": 216,
             "deletions": 0
           },
           {
@@ -112417,10 +112473,24 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_visual_user_agent.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 105,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
             "additions": 14,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/user_agent_scale_flow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
             "deletions": 5
           },
           {
@@ -112476,14 +112546,28 @@
             "filename": "tests/visual/android_cdp.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 118,
+            "additions": 76,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp_navigation.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 162,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp_navigation.test.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 145,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 262,
+            "additions": 335,
             "deletions": 0
           },
           {
@@ -112497,7 +112581,7 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 647,
+            "additions": 733,
             "deletions": 0
           },
           {
@@ -112511,7 +112595,7 @@
             "filename": "tests/visual/android_home.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1318,
+            "additions": 1322,
             "deletions": 0
           },
           {
@@ -112532,7 +112616,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1183,
+            "additions": 1327,
             "deletions": 0
           },
           {
@@ -112546,7 +112630,7 @@
             "filename": "tests/visual/android_site.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 240,
+            "additions": 243,
             "deletions": 0
           },
           {
@@ -112637,7 +112721,7 @@
             "filename": "tests/visual/ua_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 176,
+            "additions": 196,
             "deletions": 0
           }
         ]
@@ -122697,12 +122781,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5d797f8686db2a0eaaece2ec2cb1b0859661d7ec": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "393b7758d2df2267506e06586544f1ab5c00d720",
+      "head_sha": "5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...393b7758d2df2267506e06586544f1ab5c00d720",
-      "commits": 31,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
+      "commits": 32,
       "commit_shas": [
         "02ca5127b7ab452ab509bffbae6df66bc8f3c1db",
         "08bc7b21070e5253d0748603396c7653af334026",
@@ -122716,6 +122800,7 @@
         "5097f1d096fba1215ce1f6c2f0452ce5c7add490",
         "55dedae6db4300a6f75d05e674ef9cc9b681586b",
         "5bbf6e7522fe5eaf82537c93f433dbfee85edf62",
+        "5d797f8686db2a0eaaece2ec2cb1b0859661d7ec",
         "5f06078eec9422e2abb3d2f0e0444ed98e54e8c3",
         "607249ff6deaa38c9ad02c631831983de1cade7b",
         "711d019cda45b2109257aabdd268010536bd4924",
@@ -122738,9 +122823,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 69,
-      "additions": 11717,
-      "deletions": 110,
+      "changed_files": 81,
+      "additions": 12966,
+      "deletions": 148,
       "files": [
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
@@ -122827,11 +122912,25 @@
           "deletions": 7
         },
         {
+          "filename": "docs/user-agent.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "index.html",
           "previous_filename": null,
           "status": "modified",
           "additions": 2,
           "deletions": 2
+        },
+        {
+          "filename": "scripts/apply_user_agent.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 30,
+          "deletions": 16
         },
         {
           "filename": "tests/android/maestro/input-test-text.yml",
@@ -122925,6 +123024,20 @@
           "deletions": 1
         },
         {
+          "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 96,
+          "deletions": 14
+        },
+        {
+          "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
           "filename": "tests/homepage/ui-check.mjs",
           "previous_filename": null,
           "status": "modified",
@@ -122953,6 +123066,13 @@
           "deletions": 2
         },
         {
+          "filename": "tests/test_user_agent_scale.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 2
+        },
+        {
           "filename": "tests/test_validation_scope.py",
           "previous_filename": null,
           "status": "modified",
@@ -122964,6 +123084,20 @@
           "previous_filename": null,
           "status": "added",
           "additions": 66,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_android_navigation.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 99,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_certificates.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 76,
           "deletions": 0
         },
         {
@@ -122981,6 +123115,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_visual_exit.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 179,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_visual_logs.py",
           "previous_filename": null,
           "status": "added",
@@ -122991,7 +123132,7 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 189,
+          "additions": 216,
           "deletions": 0
         },
         {
@@ -123002,10 +123143,24 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_visual_user_agent.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 105,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
           "additions": 14,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/user_agent_scale_flow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
           "deletions": 5
         },
         {
@@ -123061,14 +123216,28 @@
           "filename": "tests/visual/android_cdp.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 118,
+          "additions": 76,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp_navigation.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 162,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp_navigation.test.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 145,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 262,
+          "additions": 335,
           "deletions": 0
         },
         {
@@ -123082,7 +123251,7 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 647,
+          "additions": 733,
           "deletions": 0
         },
         {
@@ -123096,7 +123265,7 @@
           "filename": "tests/visual/android_home.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1318,
+          "additions": 1322,
           "deletions": 0
         },
         {
@@ -123117,7 +123286,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1183,
+          "additions": 1327,
           "deletions": 0
         },
         {
@@ -123131,7 +123300,7 @@
           "filename": "tests/visual/android_site.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 240,
+          "additions": 243,
           "deletions": 0
         },
         {
@@ -123222,7 +123391,7 @@
           "filename": "tests/visual/ua_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 176,
+          "additions": 196,
           "deletions": 0
         }
       ]
