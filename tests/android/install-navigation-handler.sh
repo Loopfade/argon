@@ -5,9 +5,12 @@ out="$1"
 mkdir -p "$out"
 package=org.argon.regression.linkhandler
 host=argon-visual.example.com
-adb pull /system/framework/framework-res.apk "$out/framework-res.apk"
+# Use resources built with the host aapt package, not the newer guest
+# Android 15 resource table (the latter cannot be parsed by host aapt).
+framework="$(dpkg -L android-framework-res | grep '/framework-res\.apk$')"
+test -f "$framework"
 aapt package -f -M tests/android/fixtures/navigation/AndroidManifest.xml \
-    -I "$out/framework-res.apk" -F "$out/unsigned.apk"
+    -I "$framework" -F "$out/unsigned.apk"
 keytool -genkeypair -keystore "$out/key.p12" -storetype PKCS12 \
     -storepass fixture-password -keypass fixture-password -alias local-test \
     -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Argon local fixture' -noprompt
@@ -24,9 +27,9 @@ resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.act
     -c android.intent.category.BROWSABLE -d "https://$host/" | tr -d '\r')"
 printf '%s\n' "$resolved"
 grep -q "^$package/" <<<"$resolved"
-started="$(adb shell am start -W -a android.intent.action.VIEW -d "https://$host/" \
+started="$(adb shell am start -W -S -a android.intent.action.VIEW -d "https://$host/" \
     -n "$package/android.app.Activity" | tr -d '\r')"
 printf '%s\n' "$started"
-grep -q '^Status: ok <<<"$started"
+grep -Fxq 'Status: ok' <<<"$started"
 grep -q "^Activity: $package/" <<<"$started"
 adb shell input keyevent KEYCODE_BACK

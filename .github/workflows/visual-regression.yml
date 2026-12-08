@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Квалификация правок №31 · PR №${{ inputs.pr_number || '107' }} · ${{ inputs.mode || 'targeted' }}
+run-name: Повторная квалификация №31 · PR №${{ inputs.pr_number || '107' }} · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
@@ -55,7 +55,8 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          bash -n tests/android/run-on-arm64.sh tests/android/install-navigation-handler.sh
+          bash -n tests/android/run-on-arm64.sh
+          bash -n tests/android/install-navigation-handler.sh
           python3 -m compileall -q tests/visual
           python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
 
@@ -292,6 +293,7 @@ jobs:
 
   dispatch_test_build:
     name: Запустить тестовую сборку только после успешной квалификации
+    timeout-minutes: 45
     needs: [test_adapters, regression]
     if: github.event_name == 'push' && github.run_attempt == 1 && needs.regression.outputs.ready == 'true'
     runs-on: ubuntu-24.04
@@ -304,11 +306,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED_SHA: 5ac90558716e39c75befd06e1fffbac63281f572
+          EXPECTED_SHA: dcfb054a95ab8662cdbba141fea99f631cc2d71c
         run: |
           set -euo pipefail
           actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)
           test "$actual" = "$EXPECTED_SHA"
+          validation=$(gh run list --repo "$GH_REPO" --workflow validate.yml --commit "$EXPECTED_SHA" --event pull_request --limit 10 --json databaseId --jq '.[0].databaseId')
+          [[ "$validation" =~ ^[0-9]+$ ]]
+          gh run watch "$validation" --repo "$GH_REPO" --exit-status
+          test "$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)" = "$EXPECTED_SHA"
           gh workflow run build-test-branch.yml --repo "$GH_REPO" --ref main -f pr_number=107
           printf 'Тестовая сборка запрошена для PR #107, ожидаемый SHA %s\n' "$EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
 

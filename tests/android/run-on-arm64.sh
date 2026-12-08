@@ -95,7 +95,8 @@ fi
 if [[ -n "${ARGON_VISUAL_TLS_DIR:-}" ]] && python3 -c \
     'import json,sys; sys.exit("NAV-001" not in json.load(open(sys.argv[1]))["case_ids"])' \
     "$ARGON_UI_DIR/selection.json"; then
-    if bash tests/android/install-navigation-handler.sh "$fixture/nav-handler" > "$reports/nav-handler.log" 2>&1; then
+    if { sudo apt-get install -y --no-install-recommends android-framework-res &&
+         bash tests/android/install-navigation-handler.sh "$fixture/nav-handler"; } > "$reports/nav-handler.log" 2>&1; then
         export ARGON_VISUAL_NAV_HANDLER=org.argon.regression.linkhandler
     fi
 fi

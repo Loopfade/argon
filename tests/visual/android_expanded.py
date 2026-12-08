@@ -12,7 +12,7 @@ from android_certificates import configure_zones, fresh_certificate_navigation, 
 from android_exit import exit_settings, explicit_exit, activate_tab
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import (HOME_URL, HOME_READY, HOME_BACKGROUNDS, configure_home_plus, open_home_tab,
-    native_new_tab, wait_foreground_document, wait_bookmark, native_add, theme, open_panel,
+    native_new_tab, wait_new_tab, wait_foreground_document, wait_bookmark, native_add, theme, open_panel,
     fixture_file, downloaded, new_engine, present, expect_home_omnibox_hidden)
 from android_media import open_media, play, media_state, moves, sample_background
 from android_platform import (desktop, rds_defaults, open_ua_site, measured_ua, chrome_client_hints,
@@ -315,39 +315,41 @@ def ca_unrelated_issuer(a):
 
 
 def theme_independence(a):
-    a.step(1)
-    a.home()
-    theme(a, "light")
-    ready_home(a, "home-before-native-theme")
-    home_target = a.target
-    control_target = native_new_tab(a)
-    if a.navigate("about:blank"):
-        raise Unavailable("Не открылась отдельная контрольная вкладка настроек темы.")
-    a.wait_web("location.href === 'about:blank' && document.visibilityState === 'visible'")
-    theme_settings(a, "dark_amoled", select=True)
-    a.browser_toolbar()
-    activate_tab(a, {"id": home_target})
-    ready_home(a, "manual-light-browser-amoled")
-    expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
-    a.wait_web("document.documentElement.dataset.browserTheme === 'amoled'")
-    expect(a.evaluate("document.documentElement.dataset.theme") == "light"
-           and a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
-           "Ручная светлая Home изменилась вслед за темой браузера.")
-    theme(a, "system")
-    a.wait_web("document.documentElement.dataset.theme === 'amoled'")
-    expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["amoled"],
-           "Автоматическая Home не получила AMOLED браузера.")
-    activate_tab(a, {"id": control_target})
-    a.wait_web("location.href === 'about:blank' && document.visibilityState === 'visible'")
-    theme_settings(a, "light", select=True)
-    a.browser_toolbar()
-    activate_tab(a, {"id": home_target})
-    ready_home(a, "automatic-light")
-    expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
-    a.wait_web("document.documentElement.dataset.browserTheme === 'light' && document.documentElement.dataset.theme === 'light'")
-    expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
-           "Автоматическая Home не вернула светлый фон.")
-    return "Ручной режим независим от браузера; автоматический следует переходу AMOLED → светлый."
+    with Fixture(a.folder / "theme-independence-http.jsonl") as port, a.reverse(port):
+        control_url = f"http://127.0.0.1:{port}/?case=theme-control"
+        a.step(1)
+        a.home()
+        theme(a, "light")
+        ready_home(a, "home-before-native-theme")
+        home_target = a.target
+        previous = {tab["id"] for tab in a.tabs()}
+        a.open(control_url)
+        control_target = wait_new_tab(a, previous)
+        ready_site(a, control_url, "native-theme-control")
+        theme_settings(a, "dark_amoled", select=True)
+        a.browser_toolbar()
+        activate_tab(a, {"id": home_target})
+        ready_home(a, "manual-light-browser-amoled")
+        expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
+        a.wait_web("document.documentElement.dataset.browserTheme === 'amoled'")
+        expect(a.evaluate("document.documentElement.dataset.theme") == "light"
+               and a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
+               "Ручная светлая Home изменилась вслед за темой браузера.")
+        theme(a, "system")
+        a.wait_web("document.documentElement.dataset.theme === 'amoled'")
+        expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["amoled"],
+               "Автоматическая Home не получила AMOLED браузера.")
+        activate_tab(a, {"id": control_target})
+        ready_site(a, control_url, "native-theme-control-return")
+        theme_settings(a, "light", select=True)
+        a.browser_toolbar()
+        activate_tab(a, {"id": home_target})
+        ready_home(a, "automatic-light")
+        expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
+        a.wait_web("document.documentElement.dataset.browserTheme === 'light' && document.documentElement.dataset.theme === 'light'")
+        expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
+               "Автоматическая Home не вернула светлый фон.")
+        return "Ручной режим независим от браузера; автоматический следует переходу AMOLED → светлый."
 
 
 def search_encoding(a):

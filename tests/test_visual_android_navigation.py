@@ -50,6 +50,25 @@ class KeyboardAndMenuTests(unittest.TestCase):
             self.assertIs(Android.browser_toolbar(device), browser[1])
         device.key.assert_not_called()
 
+    def test_clipped_home_toolbar_reveal_requires_visible_home_and_real_geometry(self):
+        device = Mock(spec=Android)
+        screen = self.native_tree("toolbar", "url_bar", "compositor_view_holder")
+        screen[0].set("bounds", "[0,48][720,160]")
+        screen[1].set("bounds", "[144,156][688,160]")
+        screen[2].set("bounds", "[0,160][720,1168]")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.evaluate.return_value = True
+        self.assertTrue(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_called_once_with("input", "swipe", 360, 412, 360, 916, 380)
+        device.key.assert_not_called()
+        device.shell.reset_mock()
+        device.evaluate.return_value = False
+        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_not_called()
+        screen[1].set("bounds", "[144,48][688,160]")
+        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_not_called()
+
     def test_menu_does_not_use_hardware_menu_fallback(self):
         device = Mock(spec=Android)
         device.tree.return_value = self.native_tree("compositor_view_holder", "menu_button")

@@ -619,7 +619,14 @@ def home_cold(a):
         a.capture(label)
 
     def exit_and_launch(label, effective):
-        a.exit_app()
+        # The restored-background case deliberately exits with Home active.
+        # Its native controls can be clipped after editing; Ctrl+Q invokes the
+        # same verified Exit command without changing the active document.
+        if a.evaluate("location.href === 'chrome://argon/' && document.visibilityState === 'visible'"):
+            from android_exit import explicit_exit
+            explicit_exit(a, keyboard=True)
+        else:
+            a.exit_app()
         requested = time.time_ns()
         a.launch()
         capture_home(label, effective, requested)

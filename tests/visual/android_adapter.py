@@ -214,6 +214,32 @@ class Android:
             raise Unavailable(f"Не подтверждено закрытие нативного окна {resource}.")
         return True
 
+    def reveal_clipped_home_toolbar(self, screen):
+        # A long WebUI dialog can leave browser controls translated offscreen.
+        # Only attempt a real downward gesture on the ready foreground Home,
+        # when geometry confirms that its native address bar is clipped.
+        toolbar = self.matches(screen, resource="toolbar")
+        bar = self.matches(screen, resource="url_bar")
+        compositor = self.matches(screen, resource="compositor_view_holder")
+        if not (toolbar and bar and compositor):
+            return False
+        t, b, c = (bounds(nodes[-1]) for nodes in (toolbar, bar, compositor))
+        if (b[3] - b[1]) * 4 >= t[3] - t[1]:
+            return False
+        try:
+            visible = self.evaluate("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
+                                    "document.visibilityState === 'visible' && !document.querySelector('.dialog')")
+        except Unavailable:
+            return False
+        if visible is not True:
+            return False
+        left, top, right, bottom = c
+        x = (left + right) // 2
+        upper = top + (bottom - top) // 4
+        lower = top + (bottom - top) * 3 // 4
+        self.shell("input", "swipe", x, upper, x, lower, 380)
+        return True
+
     def browser_toolbar(self):
         for attempt in range(12):
             screen = self.tree()
@@ -240,7 +266,9 @@ class Android:
             if self.matches(screen, resource="compositor_view_holder"):
                 # Never unwind the history of a live browser document. A
                 # resumed NTP can expose its toolbar later than its compositor.
-                if attempt == 5:
+                if attempt in (2, 8):
+                    self.reveal_clipped_home_toolbar(screen)
+                elif attempt == 5:
                     self.launch()
                 time.sleep(.5)
                 continue
