@@ -1134,6 +1134,292 @@
         "tests/test_background_playback_controller.py",
         "tests/test_background_playback_settings.py"
       ]
+    },
+    {
+      "id": "HOME-010",
+      "target": "android",
+      "priority": "P0",
+      "area": "Главная",
+      "title": "Активная Home после явного выхода",
+      "preconditions": "Чистый профиль; локальная HTTP-страница; сохранение вкладок.",
+      "steps": [
+        "Создать контрольный сайт и активную Home с закладкой; явно выйти; запустить."
+      ],
+      "expected": [
+        "Видна восстановленная Home, закладка и тема сохранены; контрольный сайт присутствует; нет лишней Home."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "docs/exit.md",
+        "tests/test_homepage_startup.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "HOME-011",
+      "target": "android",
+      "priority": "P0",
+      "area": "Главная",
+      "title": "Активный обычный сайт после явного выхода",
+      "preconditions": "Чистый профиль; локальная HTTP-страница; сохранение вкладок.",
+      "steps": [
+        "Оставить Home в фоне и активировать локальный сайт; явно выйти и запустить."
+      ],
+      "expected": [
+        "Видим тот же URL и документ контрольного сайта, Home осталась в фоне; нет подмены или дублирования."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "docs/exit.md",
+        "tests/test_homepage_startup.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "HOME-012",
+      "target": "android",
+      "priority": "P0",
+      "area": "Главная",
+      "title": "Повторные циклы Home / сайт / Exit",
+      "preconditions": "Телефон; локальная HTTP-страница; сохранение вкладок.",
+      "steps": [
+        "Трижды открыть новый URL через настоящий omnibox, нажать Home, выйти и восстановить сеанс."
+      ],
+      "expected": [
+        "В каждом цикле восстановлена готовая Home с прежней закладкой; количество вкладок не растёт."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "tests/test_homepage_startup.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "HOME-014",
+      "target": "android",
+      "priority": "P0",
+      "area": "Главная",
+      "title": "Пять последовательных новых вкладок через +",
+      "preconditions": "Телефон; штатная настройка кнопки на панели.",
+      "steps": [
+        "Настроить + и пять раз нажать её, проверяя видимость новой Home после каждого нажатия."
+      ],
+      "expected": [
+        "Каждое нажатие создаёт ровно одну готовую вкладку; все предыдущие остаются."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "tests/test_homepage_native.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "HOME-015",
+      "target": "android",
+      "priority": "P1",
+      "area": "Главная",
+      "title": "Телефон / планшет / телефон",
+      "preconditions": "Изолированный Android с доступными wm size/density.",
+      "steps": [
+        "Создать закладку, сменить форм-фактор на планшет и вернуть телефон."
+      ],
+      "expected": [
+        "На телефоне центральный поиск видим, нативный адрес скрыт; на планшете наоборот; данные и вкладка сохранены."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "tests/test_homepage_native.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "UA-007",
+      "target": "android",
+      "priority": "P0",
+      "area": "User-Agent",
+      "title": "Ручной режим при междоменных 302 и 307",
+      "preconditions": "Контролируемый HTTPS, два домена с разными правилами.",
+      "steps": [
+        "Закрепить Desktop на A, перейти через 302 на B; закрепить Mobile на B, перейти через 307 на A."
+      ],
+      "expected": [
+        "UA навигации и подресурсов, JS, hints и viewport сохраняют ручной режим на обеих цепочках."
+      ],
+      "sources": [
+        "docs/user-agent.md",
+        "tests/test_user_agent_tab.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "UA-008",
+      "target": "android",
+      "priority": "P0",
+      "area": "User-Agent",
+      "title": "Ручной режим при renderer-навигации",
+      "preconditions": "Контролируемый HTTPS, два домена с разными правилами.",
+      "steps": [
+        "Закрепить Desktop на A, нажать ссылку B; снять закрепление; открыть независимую вкладку A."
+      ],
+      "expected": [
+        "В первой вкладке сохраняется Desktop до сброса, после сброса B использует Mobile, новая A следует автоматическому Desktop."
+      ],
+      "sources": [
+        "docs/user-agent.md",
+        "tests/test_user_agent_observer.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "CA-006",
+      "target": "android",
+      "priority": "P0",
+      "area": "Сертификаты",
+      "title": "Unicode / Punycode одной записи",
+      "preconditions": "Чистый профиль; зоны выключены; сеть не нужна.",
+      "steps": [
+        "Добавить IDN в ASCII, повторить Unicode; перезапустить и удалить через отображаемое имя."
+      ],
+      "expected": [
+        "Обе формы относятся к одному правилу; дубликат отклонён; запись сохранена и удаляется без остатка."
+      ],
+      "sources": [
+        "README.md",
+        "tests/domain_settings_lists.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "CA-009",
+      "target": "android",
+      "priority": "P0",
+      "area": "Сертификаты",
+      "title": "Правило домена не доверяет произвольному УЦ",
+      "preconditions": "Контролируемый HTTPS DNS; отдельный самоподписанный сертификат.",
+      "steps": [
+        "Проверить отказ до добавления правила и после добавления с перезапуском."
+      ],
+      "expected": [
+        "В обоих состояниях подтверждён отказ ERR_CERT_AUTHORITY_INVALID для того же тестового хоста; обход предупреждения не используется."
+      ],
+      "sources": [
+        "README.md",
+        "tests/scoped_ca_test.cc",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "THEME-002",
+      "target": "android",
+      "priority": "P0",
+      "area": "Темы",
+      "title": "Установившиеся цвета нативных поверхностей",
+      "preconditions": "Контролируемая HTTP-страница; доступно изменение темы ОС.",
+      "steps": [
+        "Проверить три ручных режима и системную светлую тему.",
+        "Перезапустить AMOLED; сменить системную тему на тёмную и проверить."
+      ],
+      "expected": [
+        "Все цвета соответствуют порогам THEME-001; выбранная тема сохраняется; системный режим следует ОС."
+      ],
+      "sources": [
+        "docs/dark-themes.md",
+        "tests/test_dark_theme_prepaint.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "THEME-004",
+      "target": "android",
+      "priority": "P1",
+      "area": "Темы",
+      "title": "Независимость ручной темы Home от браузера",
+      "preconditions": "Чистый профиль; нативные настройки темы.",
+      "steps": [
+        "Выбрать ручную светлую тему Home, переключить браузер в AMOLED; затем Home в системную тему и браузер в светлую."
+      ],
+      "expected": [
+        "Ручная тема остаётся светлой при AMOLED браузера; системная следует фактической теме браузера."
+      ],
+      "sources": [
+        "docs/dark-themes.md",
+        "docs/homepage.md",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "HOME-018",
+      "target": "android",
+      "priority": "P1",
+      "area": "Главная",
+      "title": "Кодирование сложного поискового запроса",
+      "preconditions": "Телефон; локальный HTTPS-поисковик; поддержка Unicode-ввода Maestro.",
+      "steps": [
+        "Добавить свой HTTPS-поисковик; через нативную строку ввести запросы со спецсимволами и кириллицей."
+      ],
+      "expected": [
+        "URL декодируется в исходный текст ровно один раз; сервер получает тот же запрос; нет потери символов."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "BM-007",
+      "target": "android",
+      "priority": "P1",
+      "area": "Закладки",
+      "title": "Отклонение повреждённой резервной копии",
+      "preconditions": "Чистый профиль; существующая закладка и ручная тема.",
+      "steps": [
+        "Создать копию состояния; загрузить повреждённый JSON и копию с неподдерживаемой схемой; повторно экспортировать."
+      ],
+      "expected": [
+        "Показана ошибка без подтверждения восстановления; закладки, тема и состояние не изменились."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "docs/homepage-bookmarks.md",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "MEDIA-004",
+      "target": "android",
+      "priority": "P1",
+      "area": "Фоновое воспроизведение",
+      "title": "Изоляция политики двух вкладок",
+      "preconditions": "Два локальных HTTPS-хоста с аудио; фоновая функция включена.",
+      "steps": [
+        "Разрешить A, открыть и запустить аудио, создать B без разрешения; проверить A в фоне; остановить A, запустить B и свернуть; вернуться к A."
+      ],
+      "expected": [
+        "A продолжает играть в фоне, B останавливается, повторная проверка A сохраняет разрешение."
+      ],
+      "sources": [
+        "README.md",
+        "tests/visual/android_media.py",
+        "tests/visual/android_expanded.py"
+      ]
+    },
+    {
+      "id": "EXT-004",
+      "target": "android",
+      "priority": "P0",
+      "area": "Расширения",
+      "title": "Приоритет NTP-расширения и восстановление Home",
+      "preconditions": "Поддержка локальных распакованных MV3-расширений.",
+      "steps": [
+        "Установить локальное расширение с chrome_url_overrides.newtab; открыть новую вкладку; отключить расширение; открыть новую вкладку."
+      ],
+      "expected": [
+        "При включении отображается собственная страница расширения; после отключения готовая Argon Home."
+      ],
+      "sources": [
+        "docs/homepage.md",
+        "tests/visual/android_expanded.py"
+      ]
     }
   ],
   "retired_cases": [

@@ -24,7 +24,7 @@ function navigate(scenario, onCertificate = () => {}) {
     if (method === "Page.getFrameTree") return {frameTree: {frame: {id: "main", loaderId: "previous", url: startUrl}}};
     if (method === "Page.navigate") {
       assert.deepEqual(params, {url: startUrl, frameId: "main"});
-      assert.equal(timeout, 35_000);
+      assert.equal(timeout, 45_000);
       return scenario({request, response, commit, failure});
     }
     if (method === "Network.getCertificate") {

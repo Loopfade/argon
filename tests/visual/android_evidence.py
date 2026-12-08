@@ -33,14 +33,16 @@ class AndroidEvidence:
             self.events.append({"kind": kind, "status": status, "at": utc(), **fields})
             (self.folder / "capture.json").write_text(json.dumps(self.events, indent=2) + "\n")
 
-    def snapshot(self, label, dump=False):
+    def snapshot(self, label, dump=False, *, png=None):
         if not re.fullmatch(r"[A-Za-z0-9_-]+", label):
             raise ValueError("Invalid snapshot label")
         try:
-            result = adb(["exec-out", "screencap", "-p"])
-            if result.returncode == 0 and result.stdout.startswith(b"\x89PNG\r\n\x1a\n"):
+            if png is None:
+                result = adb(["exec-out", "screencap", "-p"])
+                png = result.stdout if result.returncode == 0 else b""
+            if png.startswith(b"\x89PNG\r\n\x1a\n"):
                 path = self.folder / (label + ".png")
-                path.write_bytes(result.stdout)
+                path.write_bytes(png)
                 self.note("screenshot", "SAVED", file=path.name)
             else:
                 self.note("screenshot", "MISSING", label=label)

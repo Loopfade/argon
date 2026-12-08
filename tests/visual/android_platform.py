@@ -39,7 +39,7 @@ def verify_https(a, url):
 
 
 def desktop_menu(a):
-    a.open_menu()
+    a.open_menu(dismiss_keyboard=False)
     item = a.find(r"Desktop site|Версия для ПК", scroll=True)
     description = item.get("content-desc", "").lower()
     if description.startswith(("turn on ", "включить ")):
@@ -54,7 +54,7 @@ def desktop_menu(a):
 def desktop(a, enabled):
     item, previous = desktop_menu(a)
     if enabled == previous:
-        a.key("KEYCODE_BACK")
+        a.dismiss_menu()
         return False
     a.tap_node(item)
     return True
@@ -163,9 +163,19 @@ def change_viewport(a):
 
 def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foreground=False):
     visibility = "document.visibilityState === 'visible' && " if foreground else ""
-    return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
-                      f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
-                      f"performance.timeOrigin > {previous} && performance.timeOrigin")
+    try:
+        return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
+                          f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
+                          f"performance.timeOrigin > {previous} && performance.timeOrigin", timeout=25)
+    except Unavailable:
+        detail = {"expected_url": url, "previous_time_origin": previous, "target": a.target}
+        try:
+            detail["tabs"] = a.tabs()
+            detail["history"] = a.cdp("Page.getNavigationHistory")
+        except Unavailable as error:
+            detail["diagnostic_error"] = str(error)
+        a.observe("ua-navigation-timeout", detail)
+        raise
 
 
 def foreground_ua_document(a, *, url=None, target=None):
@@ -199,15 +209,28 @@ def open_ua_site(a, url, title="Argon UA fixture"):
     a.browser_toolbar()
     page = foreground_ua_document(a, target=a.target)
     if page["url"] == "chrome://argon/":
+        # Tablet home deliberately hides the central search field. Prefer the
+        # real toolbar when it is present; only use the phone WebUI entry point
+        # when the native address bar is not exposed yet.
         a.home()
-        a.web_click("#search-input")
+        native_bar = a.find(resource="url_bar", required=False)
+        if native_bar is None:
+            a.web_click("#search-input")
+        elif native_bar.get("focused") != "true":
+            a.tap_node(native_bar)
     bar = a.find(resource="url_bar", kind="EditText")
     if bar.get("focused") != "true":
         a.tap_node(bar)
     a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
     a.text(url)
     a.key("KEYCODE_ENTER")
-    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    committed = wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    a.wait_keyboard_hidden()
+    # Do not let a subsequent menu operation run on a different document.
+    if not a.wait_web(f"location.href === {json.dumps(url)} && document.visibilityState === 'visible' && "
+                      f"performance.timeOrigin === {committed}", timeout=5):
+        raise Unavailable("Документ изменился при закрытии адресной строки.")
+    return committed
 
 
 def chrome_ua_viewport(a):
@@ -489,12 +512,54 @@ def user_agent_families(a):
     return "В HTTPS подтверждены восемь комбинаций UA и сетевые заголовки, отложенное применение и отмена, восстановление Chrome и независимые правила двух сайтов."
 
 
+RELOAD_LABEL = r"Refresh(?: page)?|Reload(?: page)?|Обновить(?: страницу)?|Перезагрузить(?: страницу)?"
+
+
+def reload_node(a, screen):
+    for resource in ("reload_menu_id", "reload_button", "refresh_button"):
+        nodes = [node for node in a.matches(screen, resource=resource)
+                 if node.get("enabled") != "false" and not re.search(
+                     r"Stop|Остановить", node.get("content-desc", ""), re.IGNORECASE)]
+        if len(nodes) == 1:
+            return nodes[0]
+    nodes = [node for node in a.matches(screen, RELOAD_LABEL)
+             if node.get("enabled") != "false"
+             and node.get("resource-id", "").startswith(APP + ":id/")]
+    return nodes[0] if len(nodes) == 1 else None
+
+
+def native_reload(a):
+    """Native refresh: toolbar, entire live popup (including icon row), or Ctrl+R."""
+    a.wait_keyboard_hidden()
+    for _ in range(2):
+        screen = a.tree()
+        node = reload_node(a, screen)
+        if node is not None:
+            a.tap_node(node)
+            return "native-button"
+        a.open_menu(dismiss_keyboard=False)
+        screen = a.tree()
+        node = reload_node(a, screen)
+        if node is not None:
+            a.tap_node(node)
+            return "native-menu"
+        a.dismiss_menu()
+    a.capture("native-reload-keyboard-fallback")
+    a.wait_keyboard_hidden()
+    a.browser_toolbar()
+    a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_R")
+    return "native-ctrl-r"
+
+
 def reload_ua_document(a, url, *, title="Argon UA fixture"):
     page = foreground_ua_document(a, url=url, target=a.target)
-    a.open_menu()
-    if not a.tap(resource="reload_menu_id", required=False):
-        a.tap(r"Refresh|Reload|Обновить|Перезагрузить", resource="button_five")
-    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    action = native_reload(a)
+    try:
+        committed = wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    finally:
+        a.observe("native-reload-action", {"action": action, "url": url, "target": a.target,
+                                           "previous_time_origin": page["time_origin"]})
+    return committed
 
 
 @contextmanager
@@ -710,11 +775,16 @@ def user_agent_history(a):
                "При обычном обновлении изменился User-Agent записи A.")
         view_state("mobile-reload", scaled_a)
         a.evaluate("document.querySelector('input').focus({preventScroll: true}); true")
+        a.wait_web("document.activeElement === document.querySelector('input')")
         a.cdp("Input.insertText", {"text": "argon-ua-history"})
+        a.wait_web("document.querySelector('input')?.value === 'argon-ua-history'")
         a.evaluate("document.querySelector('input').blur(); true")
-        a.hide_keyboard()
-        if ua_measurement(a)["form"] != "argon-ua-history":
-            raise Unavailable("Контрольный текст не попал в поле формы A до навигации.")
+        # Never send KEYCODE_BACK after blur; the browser can already own it.
+        a.wait_keyboard_hidden()
+        prepared = ua_measurement(a)
+        a.observe("history-form-prepared", prepared)
+        if prepared["url"] != first or prepared["form"] != "argon-ua-history":
+            raise Unavailable("После скрытия IME не подтверждены документ A и контрольный текст.")
         a.evaluate(f"document.querySelector('a').href = {json.dumps(second)}; true")
         a.web_click("a[href]")
         loaded(second)
@@ -816,7 +886,7 @@ def user_agent_history(a):
                 held_path = None
             loaded(url, started)
             _, selected_mode = desktop_menu(a)
-            a.key("KEYCODE_BACK")
+            a.dismiss_menu()
             expect(selected_mode == enabled, "Меню не сохранило последний ручной выбор во время загрузки.", 3)
             observation = f"race-last-{label}"
             final = race_user_agent(a, traffic, url, previous, expected, observation)
@@ -1172,7 +1242,7 @@ def pwa_permission_requests(a, *, allow_prompt=False):
 
 
 def pwa_permissions(a):
-    from android_theme import screen_color
+    from android_theme import sample_rendered
 
     source = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
     endpoint = urlsplit(source)
@@ -1196,7 +1266,7 @@ def pwa_permissions(a):
         })()""")
         if not manifest:
             raise Unavailable("Тестовый HTTPS-сайт не сообщил название устанавливаемого PWA.", reason="PRECONDITION")
-        normal_color = screen_color(a)
+        normal_color = sample_rendered(a, "pwa-ordinary-color", {"site": None})["site"]
         if min(normal_color) < 225:
             raise Unavailable("Светлый контрольный фон PWA не подтверждён в обычной вкладке.", reason="PRECONDITION")
         allowed = pwa_permission_requests(a, allow_prompt=True)
@@ -1220,7 +1290,7 @@ def pwa_permissions(a):
         a.step(3)
         launch_webapk(a, package, source)
         a.wait_web("matchMedia('(prefers-color-scheme: dark)').matches")
-        pwa_color = screen_color(a)
+        pwa_color = sample_rendered(a, "pwa-amoled-color", {"site": None})["site"]
         a.observe("pwa-theme-colors", {"ordinary": normal_color, "webapp": pwa_color})
         expect(pwa_color == (0, 0, 0), "Автозатемнение PWA в AMOLED не отрисовало чёрный фон.")
         denied = pwa_permission_requests(a)

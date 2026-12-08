@@ -20,7 +20,7 @@ finally:
 class CertificateTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for DevTools protocol tests")
     def test_navigation_correlation(self):
-        subprocess.run(["node", "--test", str(VISUAL / "android_cdp_navigation.test.mjs")], timeout=15, check=True)
+        subprocess.run(["node", "--test", str(VISUAL / "android_cdp_navigation.test.mjs")], timeout=45, check=True)
 
     def test_timeout_remains_unknown_without_corroborating_transport_failure(self):
         for independent in ({"http_status": 200, "exit_code": 0}, {"http_status": 0, "exit_code": 60}):
@@ -30,10 +30,12 @@ class CertificateTests(unittest.TestCase):
                     "navigationCommandTimedOut": True, "elapsedMs": 35000,
                     "documentProgress": [{"mainFrame": True, "url": certificates.ROSREESTR}],
                 }
-                with patch.object(certificates, "cert_directory"), patch.object(
+                with patch.object(certificates, "foreground_ua_document") as foreground, patch.object(
+                        certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value=independent) as probe:
                     with self.assertRaisesRegex(Unavailable, "Page.navigate") as error:
                         certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")
+                foreground.assert_called_once_with(device, target=None)
                 self.assertIsNone(error.exception.reason)
                 self.assertEqual(probe.call_args.args[0], certificates.ROSREESTR)
                 device.capture.assert_called_once_with("observation")
@@ -45,7 +47,8 @@ class CertificateTests(unittest.TestCase):
                 device.cdp.return_value = {
                     "navigationCommandTimedOut": True, "elapsedMs": 35000, "documentProgress": progress,
                 }
-                with patch.object(certificates, "cert_directory"), patch.object(
+                with patch.object(certificates, "foreground_ua_document") as foreground, patch.object(
+                        certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value={"http_status": 0, "exit_code": 28}) as probe:
                     with self.assertRaises(Unavailable) as error:
                         certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")
@@ -65,12 +68,52 @@ class CertificateTests(unittest.TestCase):
             certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_CONNECTION_TIMED_OUT"}, certificates.ROSREESTR)
         self.assertIsNone(error.exception.reason)
 
-    def test_two_site_baseline_checks_the_second_host_after_a_transport_failure(self):
+    def test_fresh_navigation_never_reuses_previous_target(self):
+        device = Mock()
+        with patch.object(certificates, "native_new_tab", return_value="fresh") as new, patch.object(
+                certificates, "chrome_navigation") as navigation:
+            certificates.fresh_certificate_navigation(device, certificates.IDN, "next")
+        new.assert_called_once_with(device)
+        navigation.assert_called_once_with(device, certificates.IDN, "next", target="fresh")
+
+    def test_two_site_matrix_continues_available_host_after_transport_failure(self):
         reason = Unavailable("transport", reason="DEPENDENCY")
+        def navigate(device, url, label):
+            if url == certificates.ROSREESTR:
+                raise reason
+            if label in ("both-denied-1", "first-allowed-1"):
+                return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}
+            return {"final": url, "lockedChain": True}
+        device = Mock()
         with (patch.object(certificates, "configure_zones"),
-              patch.object(certificates, "chrome_navigation", side_effect=[reason, {"final": certificates.IDN}]) as navigate,
-              patch.object(certificates, "require_ministry_connection")):
+              patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate) as call,
+              patch.object(certificates, "require_ministry_connection"),
+              patch.object(certificates, "restart"),
+              patch.object(certificates, "settings_page"),
+              patch.object(certificates, "add_ca"),
+              patch.object(certificates, "remove_ca"),
+              patch.object(certificates, "cert_directory"),
+              patch.object(certificates, "direct_ministry_peer", return_value=True),
+              patch.object(certificates, "authority_warning") as warning,
+              patch.object(certificates, "secure_https", return_value=True)):
             with self.assertRaises(Unavailable) as error:
-                certificates.ca_sites(Mock())
-        self.assertIs(error.exception, reason)
-        self.assertEqual([call.args[1] for call in navigate.call_args_list], [certificates.ROSREESTR, certificates.IDN])
+                certificates.ca_sites(device)
+        self.assertEqual(error.exception.reason, "DEPENDENCY")
+        self.assertEqual([x.args[2] for x in call.call_args_list],
+                         ["allowed-0", "allowed-1", "both-denied-1", "first-allowed-1",
+                          "both-allowed-1", "first-revoked-1", "public-zones-off"])
+        self.assertEqual(warning.call_count, 2)
+        matrix = device.observe.call_args.args[1]
+        self.assertEqual(len([x for x in matrix if x["status"] == "PASS"]), 5)
+        self.assertEqual(len([x for x in matrix if x["status"] == "NOT_RUN"]), 5)
+
+    def test_two_site_denied_chain_is_a_failure_not_an_unavailable_case(self):
+        device = Mock()
+        def navigate(device, url, label):
+            return {"final": url, "lockedChain": True}
+        with (patch.object(certificates, "configure_zones"),
+              patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate),
+              patch.object(certificates, "require_ministry_connection"),
+              patch.object(certificates, "restart")):
+            with self.assertRaises(ExpectationFailed):
+                certificates.ca_sites(device)

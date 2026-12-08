@@ -30,9 +30,13 @@ class UserAgentMeasurementTests(unittest.TestCase):
                   "home": {"url": "chrome://argon/", "time_origin": 123, "ready": True, "visible": True}}
         device.use_tab.side_effect = lambda tab_id: setattr(device, "target", tab_id)
         device.evaluate.side_effect = lambda _: states[device.target or "background"]
-        device.find.return_value = {"focused": "true"}
+        device.find.side_effect = [None, {"focused": "true"}]
 
-        def loaded(expression):
+        def loaded(expression, *, timeout):
+            if timeout == 5:
+                self.assertIn("performance.timeOrigin === 124", expression)
+                return True
+            self.assertEqual(timeout, 25)
             self.assertEqual(device.target, "home")
             self.assertIn(f'location.href === "{destination}"', expression)
             self.assertIn("document.visibilityState === 'visible'", expression)
@@ -44,6 +48,19 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.web_click.assert_called_once_with("#search-input")
         device.text.assert_called_once_with(destination)
         device.key.assert_called_once_with("KEYCODE_ENTER")
+        device.wait_keyboard_hidden.assert_called_once_with()
+
+    def test_tablet_home_uses_native_address_bar_without_hidden_search(self):
+        device = Mock(target="home")
+        bar = {"focused": "false"}
+        device.find.side_effect = [bar, {"focused": "true"}]
+        with patch.object(adapter, "foreground_ua_document",
+                          return_value={"url": "chrome://argon/", "time_origin": 123}), patch.object(
+                              adapter, "wait_for_ua_navigation", return_value=124) as wait:
+            self.assertEqual(adapter.open_ua_site(device, "https://example.com/fixture"), 124)
+        device.web_click.assert_not_called()
+        device.tap_node.assert_called_once_with(bar)
+        wait.assert_called_once_with(device, "https://example.com/fixture", 123, "Argon UA fixture", foreground=True)
 
     def test_an_explicit_background_target_does_not_reload_the_foreground_tab(self):
         url = "https://example.com/fixture"
@@ -56,6 +73,35 @@ class UserAgentMeasurementTests(unittest.TestCase):
             adapter.reload_ua_document(device, url)
         device.open_menu.assert_not_called()
         device.use_tab.assert_called_with("background")
+
+    def test_reload_uses_icon_outside_menu_list(self):
+        from xml.etree import ElementTree
+        from android_adapter import Android
+        screen = ElementTree.fromstring('''<hierarchy>
+            <node resource-id="app.titaniumru.browser.test:id/app_menu_list" bounds="[0,0][100,100]"/>
+            <node resource-id="app.titaniumru.browser.test:id/reload_menu_id" enabled="true" bounds="[0,100][100,150]"/>
+            </hierarchy>''')
+        device = Mock()
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.tree.return_value = screen
+        self.assertEqual(adapter.native_reload(device), "native-button")
+        device.tap_node.assert_called_once_with(screen[-1])
+        device.key.assert_not_called()
+
+    def test_missing_reload_button_uses_native_shortcut_not_cdp(self):
+        device = Mock()
+        device.matches.return_value = []
+        self.assertEqual(adapter.native_reload(device), "native-ctrl-r")
+        device.shell.assert_called_once_with("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_R")
+        device.cdp.assert_not_called()
+
+    def test_desktop_noop_dismisses_only_a_confirmed_menu(self):
+        device = Mock()
+        with patch.object(adapter, "desktop_menu", return_value=("item", True)):
+            self.assertFalse(adapter.desktop(device, True))
+        device.dismiss_menu.assert_called_once_with()
+        device.key.assert_not_called()
+        device.tap_node.assert_not_called()
 
     def test_selects_current_document_even_if_an_old_subresource_arrived_last(self):
         with TemporaryDirectory() as working:

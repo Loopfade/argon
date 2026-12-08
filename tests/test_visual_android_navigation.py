@@ -17,6 +17,29 @@ finally:
     sys.path.pop(0)
 
 
+class KeyboardAndMenuTests(unittest.TestCase):
+    def test_passive_ime_wait_never_sends_back(self):
+        device = Mock(spec=Android)
+        device.keyboard_shown.side_effect = [True, False, False]
+        with patch("android_adapter.time.sleep"):
+            Android.wait_keyboard_hidden(device)
+        device.key.assert_not_called()
+
+    def test_dismiss_menu_does_not_send_back_to_visible_document(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = []
+        Android.dismiss_menu(device)
+        device.wait_keyboard_hidden.assert_called_once_with()
+        device.key.assert_not_called()
+
+    def test_dismiss_confirmed_menu_sends_single_back(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = [Mock()]
+        device.find.return_value = None
+        Android.dismiss_menu(device)
+        device.key.assert_called_once_with("KEYCODE_BACK")
+
+
 class ForegroundDocumentTests(unittest.TestCase):
     def test_virtual_new_tab_url_requires_the_ready_foreground_argon_document(self):
         device = Mock(spec=Android)
