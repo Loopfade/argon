@@ -13,6 +13,7 @@ try:
     from android_adapter import Android, ExpectationFailed, Unavailable
     from android_home import HOME_READY, HOME_URL, wait_foreground_document
     from android_site import SITE_B, native_site
+    from android_navigation import HANDLER_APP, resolved_package
 finally:
     sys.path.pop(0)
 
@@ -87,6 +88,25 @@ class KeyboardAndMenuTests(unittest.TestCase):
         device.find.return_value = None
         Android.dismiss_menu(device)
         device.key.assert_called_once_with("KEYCODE_BACK")
+
+
+class NavigationHandlerTests(unittest.TestCase):
+    def test_https_resolver_requires_the_exact_fixture_package(self):
+        device = Mock(spec=Android)
+        device.shell.return_value = "priority=0\n" + HANDLER_APP + "/android.app.Activity\n"
+        self.assertEqual(resolved_package(device, "https://argon-visual.example.com/"), HANDLER_APP)
+        device.shell.return_value = "No activity found"
+        self.assertIsNone(resolved_package(device, "https://argon-visual.example.com/"))
+
+    def test_fixture_manifest_has_only_synthetic_https_destination(self):
+        manifest = ElementTree.parse(ROOT / "tests/android/fixtures/navigation/AndroidManifest.xml").getroot()
+        ns = "{http://schemas.android.com/apk/res/android}"
+        self.assertEqual(manifest.get("package"), HANDLER_APP)
+        self.assertFalse(manifest.findall("uses-permission"))
+        self.assertEqual(manifest.find("application").get(ns + "hasCode"), "false")
+        data = manifest.findall(".//intent-filter/data")
+        self.assertEqual([(node.get(ns + "scheme"), node.get(ns + "host")) for node in data],
+                         [("https", "argon-visual.example.com")])
 
 
 class ForegroundDocumentTests(unittest.TestCase):

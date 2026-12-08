@@ -90,6 +90,16 @@ if [[ -n "$tls_ca" ]]; then
     fi
 fi
 
+# A real, disposable framework Activity handles only the local test HTTPS
+# origin. No real banking, telephone or account app is installed or modified.
+if [[ -n "${ARGON_VISUAL_TLS_DIR:-}" ]] && python3 -c \
+    'import json,sys; sys.exit("NAV-001" not in json.load(open(sys.argv[1]))["case_ids"])' \
+    "$ARGON_UI_DIR/selection.json"; then
+    if bash tests/android/install-navigation-handler.sh "$fixture/nav-handler" > "$reports/nav-handler.log" 2>&1; then
+        export ARGON_VISUAL_NAV_HANDLER=org.argon.regression.linkhandler
+    fi
+fi
+
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 "$@"

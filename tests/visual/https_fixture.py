@@ -11,7 +11,7 @@ CHILD_HOST = f"child.{FIRST_HOST}"
 SECOND_HOST = "argon-visual.example.org"
 HOSTS = (FIRST_HOST, CHILD_HOST, SECOND_HOST)
 HTTPS_CASES = {"UA-001", "UA-002", "UA-003", "UA-004", "UA-007", "UA-008", "CA-009",
-               "HOME-018", "MEDIA-001", "MEDIA-002", "MEDIA-004"}
+               "HOME-018", "MEDIA-001", "MEDIA-002", "MEDIA-004", "NAV-001"}
 
 
 def openssl(*args):
