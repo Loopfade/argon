@@ -39,7 +39,7 @@ def verify_https(a, url):
 
 
 def desktop_menu(a):
-    a.open_menu()
+    a.open_menu(dismiss_keyboard=False)
     item = a.find(r"Desktop site|Версия для ПК", scroll=True)
     description = item.get("content-desc", "").lower()
     if description.startswith(("turn on ", "включить ")):
@@ -54,7 +54,7 @@ def desktop_menu(a):
 def desktop(a, enabled):
     item, previous = desktop_menu(a)
     if enabled == previous:
-        a.key("KEYCODE_BACK")
+        a.dismiss_menu()
         return False
     a.tap_node(item)
     return True
@@ -163,9 +163,19 @@ def change_viewport(a):
 
 def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foreground=False):
     visibility = "document.visibilityState === 'visible' && " if foreground else ""
-    return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
-                      f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
-                      f"performance.timeOrigin > {previous} && performance.timeOrigin", timeout=25)
+    try:
+        return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
+                          f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
+                          f"performance.timeOrigin > {previous} && performance.timeOrigin", timeout=25)
+    except Unavailable:
+        detail = {"expected_url": url, "previous_time_origin": previous, "target": a.target}
+        try:
+            detail["tabs"] = a.tabs()
+            detail["history"] = a.cdp("Page.getNavigationHistory")
+        except Unavailable as error:
+            detail["diagnostic_error"] = str(error)
+        a.observe("ua-navigation-timeout", detail)
+        raise
 
 
 def foreground_ua_document(a, *, url=None, target=None):
@@ -214,7 +224,13 @@ def open_ua_site(a, url, title="Argon UA fixture"):
     a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_A")
     a.text(url)
     a.key("KEYCODE_ENTER")
-    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    committed = wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    a.wait_keyboard_hidden()
+    # Do not let a subsequent menu operation run on a different document.
+    if not a.wait_web(f"location.href === {json.dumps(url)} && document.visibilityState === 'visible' && "
+                      f"performance.timeOrigin === {committed}", timeout=5):
+        raise Unavailable("Документ изменился при закрытии адресной строки.")
+    return committed
 
 
 def chrome_ua_viewport(a):
@@ -496,11 +512,36 @@ def user_agent_families(a):
     return "В HTTPS подтверждены восемь комбинаций UA и сетевые заголовки, отложенное применение и отмена, восстановление Chrome и независимые правила двух сайтов."
 
 
+def native_reload(a):
+    """Use the native toolbar or a live popup, not a stale menu node."""
+    label = r"Refresh|Reload|Обновить|Перезагрузить"
+    a.wait_keyboard_hidden()
+    for _ in range(3):
+        screen = a.tree()
+        if not a.matches(screen, resource="app_menu_list"):
+            for resource in ("reload_button", "reload_menu_id"):
+                toolbar = a.matches(screen, label, resource=resource)
+                if toolbar:
+                    a.tap_node(toolbar[-1])
+                    return
+        a.open_menu(dismiss_keyboard=False)
+        menu = a.find(resource="app_menu_list", required=False)
+        if menu is None:
+            continue
+        for resource in ("reload_menu_id", "button_five", None):
+            nodes = a.matches(menu, label, resource=resource)
+            if nodes:
+                a.tap_node(nodes[-1])
+                return
+        # Some layouts place Refresh in the native toolbar instead.
+        a.dismiss_menu()
+    a.capture("native-reload-unavailable")
+    raise Unavailable("В актуальном меню и панели не найдена штатная команда обновления.")
+
+
 def reload_ua_document(a, url, *, title="Argon UA fixture"):
     page = foreground_ua_document(a, url=url, target=a.target)
-    a.open_menu()
-    if not a.tap(resource="reload_menu_id", required=False):
-        a.tap(r"Refresh|Reload|Обновить|Перезагрузить", resource="button_five")
+    native_reload(a)
     return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
 
 
@@ -717,11 +758,16 @@ def user_agent_history(a):
                "При обычном обновлении изменился User-Agent записи A.")
         view_state("mobile-reload", scaled_a)
         a.evaluate("document.querySelector('input').focus({preventScroll: true}); true")
+        a.wait_web("document.activeElement === document.querySelector('input')")
         a.cdp("Input.insertText", {"text": "argon-ua-history"})
+        a.wait_web("document.querySelector('input')?.value === 'argon-ua-history'")
         a.evaluate("document.querySelector('input').blur(); true")
-        a.hide_keyboard()
-        if ua_measurement(a)["form"] != "argon-ua-history":
-            raise Unavailable("Контрольный текст не попал в поле формы A до навигации.")
+        # Never send KEYCODE_BACK after blur; the browser can already own it.
+        a.wait_keyboard_hidden()
+        prepared = ua_measurement(a)
+        a.observe("history-form-prepared", prepared)
+        if prepared["url"] != first or prepared["form"] != "argon-ua-history":
+            raise Unavailable("После скрытия IME не подтверждены документ A и контрольный текст.")
         a.evaluate(f"document.querySelector('a').href = {json.dumps(second)}; true")
         a.web_click("a[href]")
         loaded(second)
@@ -823,7 +869,7 @@ def user_agent_history(a):
                 held_path = None
             loaded(url, started)
             _, selected_mode = desktop_menu(a)
-            a.key("KEYCODE_BACK")
+            a.dismiss_menu()
             expect(selected_mode == enabled, "Меню не сохранило последний ручной выбор во время загрузки.", 3)
             observation = f"race-last-{label}"
             final = race_user_agent(a, traffic, url, previous, expected, observation)

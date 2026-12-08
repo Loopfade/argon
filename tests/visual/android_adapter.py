@@ -160,8 +160,23 @@ class Android:
     def key(self, key):
         self.shell("input", "keyevent", key)
 
+    def keyboard_shown(self):
+        return bool(re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")))
+
+    def wait_keyboard_hidden(self, timeout=6):
+        # Enter and blur can hide the IME asynchronously. Back during that
+        # transition can instead be delivered to Chrome as history navigation.
+        deadline = time.monotonic() + timeout
+        consecutive = 0
+        while time.monotonic() < deadline:
+            consecutive = 0 if self.keyboard_shown() else consecutive + 1
+            if consecutive >= 2:
+                return
+            time.sleep(.25)
+        raise Unavailable("IME не завершила скрытие; команда Назад не отправлена.")
+
     def hide_keyboard(self):
-        if re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")):
+        if self.keyboard_shown():
             self.key("KEYCODE_BACK")
 
     def text(self, value, *, via_maestro=False):
@@ -200,22 +215,40 @@ class Android:
             menus = self.matches(screen, resource="menu_button")
             if menus:
                 return menus[-1]
+            if self.matches(screen, resource="compositor_view_holder"):
+                # Browser chrome may not have drawn yet. Never unwind its
+                # history as if a transient browser frame were Settings.
+                time.sleep(.35)
+                continue
             if any(node.get("package") == APP for node in screen.iter("node")):
                 self.key("KEYCODE_BACK")
             elif attempt in (0, 3, 5):
                 self.launch()
         raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
 
-    def open_menu(self):
-        self.hide_keyboard()
+    def open_menu(self, *, dismiss_keyboard=True):
         if self.matches(self.tree(), resource="app_menu_list"):
             return
-        for _ in range(2):
+        if dismiss_keyboard:
+            self.hide_keyboard()
+        else:
+            self.wait_keyboard_hidden()
+        for _ in range(3):
+            if self.matches(self.tree(), resource="app_menu_list"):
+                return
             self.tap_node(self.browser_toolbar())
             if self.find(resource="app_menu_list", required=False) is not None:
                 return
         self.key("KEYCODE_MENU")
         self.find(resource="app_menu_list")
+
+    def dismiss_menu(self):
+        self.wait_keyboard_hidden()
+        if not self.matches(self.tree(), resource="app_menu_list"):
+            return
+        self.key("KEYCODE_BACK")
+        if self.find(resource="app_menu_list", required=False) is not None:
+            raise Unavailable("Не подтверждено закрытие штатного меню.")
 
     def process_id(self):
         return self.shell("sh", "-c", f"pidof {APP} || true").strip()

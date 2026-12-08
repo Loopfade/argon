@@ -33,6 +33,9 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.find.side_effect = [None, {"focused": "true"}]
 
         def loaded(expression, *, timeout):
+            if timeout == 5:
+                self.assertIn("performance.timeOrigin === 124", expression)
+                return True
             self.assertEqual(timeout, 25)
             self.assertEqual(device.target, "home")
             self.assertIn(f'location.href === "{destination}"', expression)
@@ -45,6 +48,7 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.web_click.assert_called_once_with("#search-input")
         device.text.assert_called_once_with(destination)
         device.key.assert_called_once_with("KEYCODE_ENTER")
+        device.wait_keyboard_hidden.assert_called_once_with()
 
     def test_tablet_home_uses_native_address_bar_without_hidden_search(self):
         device = Mock(target="home")
@@ -69,6 +73,23 @@ class UserAgentMeasurementTests(unittest.TestCase):
             adapter.reload_ua_document(device, url)
         device.open_menu.assert_not_called()
         device.use_tab.assert_called_with("background")
+
+    def test_reload_uses_visible_menu_node_without_fixed_icon_position(self):
+        device = Mock()
+        device.matches.side_effect = [[], [], [], [], [], ["refresh"]]
+        device.find.return_value = "live-menu"
+        adapter.native_reload(device)
+        device.open_menu.assert_called_once_with(dismiss_keyboard=False)
+        device.tap_node.assert_called_once_with("refresh")
+        device.key.assert_not_called()
+
+    def test_desktop_noop_dismisses_only_a_confirmed_menu(self):
+        device = Mock()
+        with patch.object(adapter, "desktop_menu", return_value=("item", True)):
+            self.assertFalse(adapter.desktop(device, True))
+        device.dismiss_menu.assert_called_once_with()
+        device.key.assert_not_called()
+        device.tap_node.assert_not_called()
 
     def test_selects_current_document_even_if_an_old_subresource_arrived_last(self):
         with TemporaryDirectory() as working:

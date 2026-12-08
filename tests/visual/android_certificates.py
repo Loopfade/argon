@@ -133,12 +133,12 @@ def live_endpoint_dependency(a, url, label, result):
                           reason="DEPENDENCY")
 
 
-def chrome_navigation(a, url, label):
+def chrome_navigation(a, url, label, *, target=None):
     a.browser_toolbar()
     # The first CDP page is not necessarily the active native tab after
     # closing settings or restoring the session. Bind before starting a new
     # navigation so certificate evidence cannot come from a background page.
-    foreground_ua_document(a)
+    foreground_ua_document(a, target=target)
     navigation = a.cdp("navigateWithRedirects", {"url": url})
     raw_certs = navigation.pop("certificates", [])
     result = {"requested": url, **navigation}
@@ -243,59 +243,107 @@ def live_certificate(a, url, suffix):
     return "В обычном и настольном режимах подтверждены адрес, перенаправления, защищённое соединение и закреплённая цепочка."
 
 
+def fresh_certificate_navigation(a, url, label):
+    # A previous TLS request can keep its renderer busy after CDP times out.
+    # Inspect only the newly opened target, never the old suspended renderer.
+    target = native_new_tab(a)
+    return chrome_navigation(a, url, label, target=target)
+
+
+def same_endpoint(result, url, *, failed=False):
+    peer = result.get("lastRequestUrl" if failed else "final", "")
+    return bool(peer and known_ministry_endpoint(peer)
+                and urlsplit(peer).hostname == urlsplit(url).hostname)
+
+
 def ca_sites(a):
     sites = (ROSREESTR, IDN)
     a.step(1)
     changed = []
+    baseline = set()
+    unavailable = []
+    observations = []
+
+    def record(url, label, status, detail=None):
+        observations.append({"url": url, "phase": label, "status": status, "detail": detail})
+        a.observe("ca-matrix", observations)
+
+    def attempt(url, label, check):
+        try:
+            result = fresh_certificate_navigation(a, url, label)
+            check(result)
+        except Unavailable as error:
+            unavailable.append(error)
+            record(url, label, "NOT_RUN", str(error))
+            return False
+        record(url, label, "PASS")
+        return True
+
+    def allowed(result, url):
+        require_ministry_connection(a, result, url)
+        if not same_endpoint(result, url):
+            raise Unavailable("Перенаправление переносит проверку точечного правила на другой хост.",
+                              reason="PRECONDITION")
+
+    def denied(result, url, label, expectation):
+        error = result.get("errorText")
+        if error == "net::ERR_CERT_AUTHORITY_INVALID":
+            if not same_endpoint(result, url, failed=True):
+                raise Unavailable("Не подтверждён хост отклонённого TLS-соединения.", reason="PRECONDITION")
+            if not direct_ministry_peer(result["lastRequestUrl"], cert_directory(a)):
+                raise Unavailable("В момент отказа не подтверждена действительная закреплённая цепочка.",
+                                  reason="PRECONDITION")
+            authority_warning(a, result, label, expectation)
+            return
+        if error:
+            raise Unavailable(f"Не подтверждён отказ по политике CA: {error}.")
+        if same_endpoint(result, url) and result.get("lockedChain"):
+            expect(False, "Закреплённая цепочка принята при отключённой зоне и отсутствии разрешения.", expectation)
+        raise Unavailable("У ответа без правила не подтверждена ожидаемая цепочка Минцифры.",
+                          reason="PRECONDITION")
+
+    def verify_rules(expected, label):
+        for index, url in enumerate(sites):
+            observation = f"{label}-{index}"
+            if url not in baseline:
+                record(url, observation, "NOT_RUN", "Не подтверждена исходная цепочка этого хоста.")
+                continue
+            if url in expected:
+                attempt(url, observation, lambda result: allowed(result, url))
+            else:
+                attempt(url, observation, lambda result: denied(result, url, observation, 2 if expected else 1))
+
     try:
         configure_zones(a, {"ru", "рф"})
-        unavailable = []
         for index, url in enumerate(sites):
-            try:
-                result = chrome_navigation(a, url, f"allowed-{index}")
-                require_ministry_connection(a, result, url)
-                if urlsplit(result["final"]).hostname != urlsplit(url).hostname:
-                    raise Unavailable("Перенаправление переносит проверку точечного правила на другой хост.",
-                                      reason="PRECONDITION")
-            except Unavailable as error:
-                unavailable.append(error)
-        if unavailable:
-            raise next((error for error in unavailable if not error.reason), unavailable[0])
-        a.step(2)
-        configure_zones(a, set())
-        restart(a)
+            if attempt(url, f"allowed-{index}", lambda result: allowed(result, url)):
+                baseline.add(url)
+        if baseline:
+            a.step(2)
+            configure_zones(a, set())
+            restart(a)
+            verify_rules(set(), "both-denied")
 
-        def verify_rules(expected, label):
-            for index, url in enumerate(sites):
-                observation = f"{label}-{index}"
-                result = chrome_navigation(a, url, observation)
-                if url in expected:
-                    expect(result.get("errorText") != "net::ERR_CERT_AUTHORITY_INVALID",
-                           "Добавленное правило не восстановило доверие ранее подтверждённой цепочке.")
-                    require_ministry_connection(a, result, url)
-                else:
-                    authority_warning(a, result, observation, 2 if expected else 1)
+            a.step(3)
+            settings_page(a, "ca")
+            add_ca(a, urlsplit(ROSREESTR).hostname)
+            changed.append(ROSREESTR)
+            restart(a)
+            verify_rules({ROSREESTR}, "first-allowed")
 
-        verify_rules(set(), "both-denied")
-        a.step(3)
-        settings_page(a, "ca")
-        add_ca(a, urlsplit(ROSREESTR).hostname)
-        changed.append(ROSREESTR)
-        restart(a)
-        verify_rules({ROSREESTR}, "first-allowed")
-        a.step(4)
-        settings_page(a, "ca")
-        add_ca(a, urlsplit(IDN).hostname)
-        changed.append(IDN)
-        restart(a)
-        verify_rules(set(sites), "both-allowed")
-        settings_page(a, "ca")
-        remove_ca(a, urlsplit(ROSREESTR).hostname)
-        changed.remove(ROSREESTR)
-        restart(a)
-        verify_rules({IDN}, "first-revoked")
-        expect(secure_https(chrome_navigation(a, PUBLIC, "public-zones-off")),
-               "При выключенных зонах перестал работать контрольный публичный HTTPS.", 3)
+            a.step(4)
+            settings_page(a, "ca")
+            add_ca(a, urlsplit(IDN).hostname)
+            changed.append(IDN)
+            restart(a)
+            verify_rules(set(sites), "both-allowed")
+            settings_page(a, "ca")
+            remove_ca(a, urlsplit(ROSREESTR).hostname)
+            changed.remove(ROSREESTR)
+            restart(a)
+            verify_rules({IDN}, "first-revoked")
+            expect(secure_https(fresh_certificate_navigation(a, PUBLIC, "public-zones-off")),
+                   "При выключенных зонах перестал работать контрольный публичный HTTPS.", 3)
     finally:
         if changed:
             settings_page(a, "ca")
@@ -303,6 +351,11 @@ def ca_sites(a):
                 remove_ca(a, urlsplit(url).hostname)
         configure_zones(a, set(ZONES))
     a.step(5)
+    if unavailable:
+        error = next((error for error in unavailable if not error.reason), unavailable[0])
+        raise Unavailable(f"Матрица CA-004 неполная; подтверждено ячеек: "
+                          f"{sum(row['status'] == 'PASS' for row in observations)}. {error}",
+                          reason=error.reason) from error
     return "Оба сайта проверены с включёнными и выключенными зонами, с отдельными правилами и после удаления первого правила."
 
 

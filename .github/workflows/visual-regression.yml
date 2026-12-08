@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №107 · сборка №30 · full
+run-name: Регрессия · PR №107 · сборка №30 · targeted fixes
 
 on:
   push:
@@ -54,8 +54,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: full
-          CASE_IDS: ''
+          MODE: targeted
+          CASE_IDS: THEME-001,UA-001,UA-002,UA-004,CA-004
           PREVIOUS: ''
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -75,6 +75,11 @@ jobs:
         with:
           node-version: '22'
         continue-on-error: true
+
+      - name: Проверить синтаксис и unit-тесты адаптеров
+        run: |
+          python3 -m compileall -q tests/visual
+          python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
 
       - name: Установить Maestro
         id: maestro
@@ -154,6 +159,19 @@ jobs:
             ${{ runner.temp }}/regression-publish/analysis-summary.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Проверить полноту целевого прогона
+        if: always() && !cancelled() && steps.report.outputs.ready == 'true'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          summary = json.loads((Path(os.environ["RUNNER_TEMP"]) / "regression-publish/analysis-summary.json").read_text())
+          results = {case["case_id"]: case["status"] for target in summary["targets"] for case in target["cases"]}
+          missing = [f"{case}: {results.get(case, 'MISSING')}" for case in summary["selected_ids"] if results.get(case) != "PASS"]
+          if missing:
+              raise SystemExit("Неполный целевой регресс: " + ", ".join(missing))
+          PY
 
       - name: Проверить итог автоматизированных кейсов
         if: always() && !cancelled() && steps.report.outputs.failures != ''
