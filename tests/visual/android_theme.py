@@ -159,7 +159,7 @@ def set_os_theme(a, mode):
         raise Unavailable("Устройство не позволило переключить системную тему Android.", reason="PRECONDITION")
 
 
-def theme_native(a):
+def theme_native(a, *, settled_only=False):
     with Fixture(a.folder / "theme-http.jsonl", page=THEME_PAGE) as port, a.reverse(port):
         url = f"http://127.0.0.1:{port}/"
         os_theme = current_os_theme(a)
@@ -186,6 +186,8 @@ def theme_native(a):
             theme_settings(a, "system_default", select=False)
             measure_theme(a, url, "system-dark", "dark")
 
+            if settled_only:
+                return "Измерены четыре режима, сохранение AMOLED и смена системной темы; первые кадры проверяются отдельно."
             a.step(3)
             for mode, expected in (("no", "light"), ("yes", "dark")):
                 set_os_theme(a, mode)
@@ -206,3 +208,7 @@ def theme_native(a):
     raise Unavailable("Подтверждены цвета настроек, панели, меню и сайта, сохранение темы и смена темы Android. "
                       "Для светлого и тёмного запуска сохранены временные метки. Первый кадр требует просмотра видео.",
                       reason="MANUAL_REVIEW")
+
+
+def theme_settled(a):
+    return theme_native(a, settled_only=True)

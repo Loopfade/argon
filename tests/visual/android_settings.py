@@ -284,11 +284,33 @@ def type_field(a, value):
     a.replace_text(node, value)
 
 
+def domain_labels(domain):
+    labels = {domain}
+    try:
+        # Only alternative representations of the same host, not arbitrary
+        # substring matches. Chromium's security display can retain punycode.
+        ascii_host = domain.encode("idna").decode("ascii").lower()
+        unicode_host = ascii_host.encode("ascii").decode("idna")
+        if unicode_host.encode("idna").decode("ascii").lower() == ascii_host:
+            labels.update((ascii_host, unicode_host))
+    except UnicodeError:
+        pass
+    return tuple(sorted(labels))
+
+
+def domain_label_pattern(domain):
+    return "(?:" + "|".join(re.escape(label) for label in domain_labels(domain)) + ")"
+
+
+def domain_action_pattern(domain):
+    return rf"(?:Actions for |Действия с доменом ){domain_label_pattern(domain)}"
+
+
 def add_ca(a, domain, *, rejected_by=None):
     a.tap(r"Add domain|Добавить домен", scroll=True)
     type_field(a, domain)
     if rejected_by:
-        message = rf"(?:Trust is already provided through:|Доверие уже обеспечено:)\s+.*{exact(rejected_by)}.*"
+        message = rf"(?:Trust is already provided through:|Доверие уже обеспечено:)\s+.*{domain_label_pattern(rejected_by)}.*"
         error = a.find(message, required=False)
         button = a.find(r"Add|Добавить", resource="button1")
         expect(error is not None and button.get("enabled") == "false",
@@ -296,7 +318,9 @@ def add_ca(a, domain, *, rejected_by=None):
         a.tap(r"Cancel|Отмена")
         return
     a.tap(r"Add|Добавить", resource="button1")
-    expect(a.find(exact(domain), scroll=True, required=False) is not None, f"Домен {domain} не появился в списке.")
+    row = a.find(domain_label_pattern(domain), resource="title", scroll=True, required=False)
+    expect(row is not None, f"Домен {domain} не появился в списке ни в канонической, ни в отображаемой форме.")
+    return row
 
 
 def zone(a, zone, value):
@@ -356,7 +380,7 @@ def certificate_domains(a):
 
 
 def remove_ca(a, domain, *, cancel=False):
-    a.tap(rf".*{exact(domain)}.*", resource="argon_certificate_actions", scroll=True)
+    a.tap(domain_action_pattern(domain), resource="argon_certificate_actions", scroll=True)
     a.tap(r"Remove|Удалить")
     if cancel:
         a.tap(r"Cancel|Отмена", resource="button2")

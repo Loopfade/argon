@@ -512,37 +512,54 @@ def user_agent_families(a):
     return "В HTTPS подтверждены восемь комбинаций UA и сетевые заголовки, отложенное применение и отмена, восстановление Chrome и независимые правила двух сайтов."
 
 
+RELOAD_LABEL = r"Refresh(?: page)?|Reload(?: page)?|Обновить(?: страницу)?|Перезагрузить(?: страницу)?"
+
+
+def reload_node(a, screen):
+    for resource in ("reload_menu_id", "reload_button", "refresh_button"):
+        nodes = [node for node in a.matches(screen, resource=resource)
+                 if node.get("enabled") != "false" and not re.search(
+                     r"Stop|Остановить", node.get("content-desc", ""), re.IGNORECASE)]
+        if len(nodes) == 1:
+            return nodes[0]
+    nodes = [node for node in a.matches(screen, RELOAD_LABEL)
+             if node.get("enabled") != "false"
+             and node.get("resource-id", "").startswith(APP + ":id/")]
+    return nodes[0] if len(nodes) == 1 else None
+
+
 def native_reload(a):
-    """Use the native toolbar or a live popup, not a stale menu node."""
-    label = r"Refresh|Reload|Обновить|Перезагрузить"
+    """Native refresh: toolbar, entire live popup (including icon row), or Ctrl+R."""
     a.wait_keyboard_hidden()
-    for _ in range(3):
+    for _ in range(2):
         screen = a.tree()
-        if not a.matches(screen, resource="app_menu_list"):
-            for resource in ("reload_button", "reload_menu_id"):
-                toolbar = a.matches(screen, label, resource=resource)
-                if toolbar:
-                    a.tap_node(toolbar[-1])
-                    return
+        node = reload_node(a, screen)
+        if node is not None:
+            a.tap_node(node)
+            return "native-button"
         a.open_menu(dismiss_keyboard=False)
-        menu = a.find(resource="app_menu_list", required=False)
-        if menu is None:
-            continue
-        for resource in ("reload_menu_id", "button_five", None):
-            nodes = a.matches(menu, label, resource=resource)
-            if nodes:
-                a.tap_node(nodes[-1])
-                return
-        # Some layouts place Refresh in the native toolbar instead.
+        screen = a.tree()
+        node = reload_node(a, screen)
+        if node is not None:
+            a.tap_node(node)
+            return "native-menu"
         a.dismiss_menu()
-    a.capture("native-reload-unavailable")
-    raise Unavailable("В актуальном меню и панели не найдена штатная команда обновления.")
+    a.capture("native-reload-keyboard-fallback")
+    a.wait_keyboard_hidden()
+    a.browser_toolbar()
+    a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_R")
+    return "native-ctrl-r"
 
 
 def reload_ua_document(a, url, *, title="Argon UA fixture"):
     page = foreground_ua_document(a, url=url, target=a.target)
-    native_reload(a)
-    return wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    action = native_reload(a)
+    try:
+        committed = wait_for_ua_navigation(a, url, page["time_origin"], title, foreground=True)
+    finally:
+        a.observe("native-reload-action", {"action": action, "url": url, "target": a.target,
+                                           "previous_time_origin": page["time_origin"]})
+    return committed
 
 
 @contextmanager
@@ -1225,7 +1242,7 @@ def pwa_permission_requests(a, *, allow_prompt=False):
 
 
 def pwa_permissions(a):
-    from android_theme import screen_color
+    from android_theme import sample_rendered
 
     source = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
     endpoint = urlsplit(source)
@@ -1249,7 +1266,7 @@ def pwa_permissions(a):
         })()""")
         if not manifest:
             raise Unavailable("Тестовый HTTPS-сайт не сообщил название устанавливаемого PWA.", reason="PRECONDITION")
-        normal_color = screen_color(a)
+        normal_color = sample_rendered(a, "pwa-ordinary-color", {"site": None})["site"]
         if min(normal_color) < 225:
             raise Unavailable("Светлый контрольный фон PWA не подтверждён в обычной вкладке.", reason="PRECONDITION")
         allowed = pwa_permission_requests(a, allow_prompt=True)
@@ -1273,7 +1290,7 @@ def pwa_permissions(a):
         a.step(3)
         launch_webapk(a, package, source)
         a.wait_web("matchMedia('(prefers-color-scheme: dark)').matches")
-        pwa_color = screen_color(a)
+        pwa_color = sample_rendered(a, "pwa-amoled-color", {"site": None})["site"]
         a.observe("pwa-theme-colors", {"ordinary": normal_color, "webapp": pwa_color})
         expect(pwa_color == (0, 0, 0), "Автозатемнение PWA в AMOLED не отрисовало чёрный фон.")
         denied = pwa_permission_requests(a)

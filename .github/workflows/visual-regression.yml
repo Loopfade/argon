@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка · ${{ inputs.mode || 'targeted' }}
+run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №30 · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
@@ -42,7 +42,46 @@ concurrency:
   queue: max
 
 jobs:
+  test_adapters:
+    name: Проверить синтаксис и unit-тесты расширенного набора
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '22'
+      - run: |
+          python3 -m compileall -q tests/visual
+          python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
+
+  dispatch_test_build:
+    name: Запустить штатную тестовую сборку PR из main
+    needs: test_adapters
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
+    steps:
+      - name: Проверить SHA PR и отправить workflow_dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_SHA: bceab8da737d4cb52e8a2bb2c3b6303c8f94a7fb
+        run: |
+          set -euo pipefail
+          actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)
+          test "$actual" = "$EXPECTED_SHA"
+          gh workflow run build-test-branch.yml --repo "$GH_REPO" --ref main -f pr_number=107
+          printf 'Тестовая сборка запрошена для PR #107, ожидаемый SHA %s\n' "$EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
+
   regression:
+    needs: test_adapters
     name: Выполнить доступные сценарии полного плана
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 210
@@ -83,7 +122,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
-          CASE_IDS: ${{ github.event_name == 'push' && 'THEME-001,UA-001,UA-002,UA-004,CA-004' || inputs.case_ids }}
+          CASE_IDS: ${{ github.event_name == 'push' && 'UA-002,CA-004,HOME-010,HOME-011,HOME-012,HOME-014,HOME-015,UA-007,UA-008,CA-006,CA-009,THEME-002,THEME-004,HOME-018,BM-007,MEDIA-004,EXT-004' || inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -103,11 +142,6 @@ jobs:
         with:
           node-version: '22'
         continue-on-error: true
-
-      - name: Проверить синтаксис и unit-тесты адаптеров
-        run: |
-          python3 -m compileall -q tests/visual
-          python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
 
       - name: Установить Maestro
         id: maestro

@@ -74,14 +74,26 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.open_menu.assert_not_called()
         device.use_tab.assert_called_with("background")
 
-    def test_reload_uses_visible_menu_node_without_fixed_icon_position(self):
+    def test_reload_uses_icon_outside_menu_list(self):
+        from xml.etree import ElementTree
+        from android_adapter import Android
+        screen = ElementTree.fromstring('''<hierarchy>
+            <node resource-id="app.titaniumru.browser.test:id/app_menu_list" bounds="[0,0][100,100]"/>
+            <node resource-id="app.titaniumru.browser.test:id/reload_menu_id" enabled="true" bounds="[0,100][100,150]"/>
+            </hierarchy>''')
         device = Mock()
-        device.matches.side_effect = [[], [], [], [], [], ["refresh"]]
-        device.find.return_value = "live-menu"
-        adapter.native_reload(device)
-        device.open_menu.assert_called_once_with(dismiss_keyboard=False)
-        device.tap_node.assert_called_once_with("refresh")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.tree.return_value = screen
+        self.assertEqual(adapter.native_reload(device), "native-button")
+        device.tap_node.assert_called_once_with(screen[-1])
         device.key.assert_not_called()
+
+    def test_missing_reload_button_uses_native_shortcut_not_cdp(self):
+        device = Mock()
+        device.matches.return_value = []
+        self.assertEqual(adapter.native_reload(device), "native-ctrl-r")
+        device.shell.assert_called_once_with("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_R")
+        device.cdp.assert_not_called()
 
     def test_desktop_noop_dismisses_only_a_confirmed_menu(self):
         device = Mock()
