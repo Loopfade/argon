@@ -204,26 +204,54 @@ class Android:
     def launch(self):
         self.shell("am", "start", "-W", "-n", ACTIVITY, timeout=40)
 
+    def dismiss_native_popup(self, resource):
+        # Only send Back when the requested native popup is actually present.
+        # KEYCODE_MENU on Argon Home can open the unrelated page context menu.
+        if not self.matches(self.tree(), resource=resource):
+            return False
+        self.key("KEYCODE_BACK")
+        if self.find(resource=resource, required=False) is not None:
+            raise Unavailable(f"Не подтверждено закрытие нативного окна {resource}.")
+        return True
+
     def browser_toolbar(self):
-        for attempt in range(7):
+        for attempt in range(12):
             screen = self.tree()
             if self.matches(screen, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"):
                 cancel = self.matches(screen, r"Cancel|Отмена", resource="button2")
                 if cancel:
                     self.tap_node(cancel[-1])
+                    time.sleep(.35)
                     continue
-            menus = self.matches(screen, resource="menu_button")
+            if self.matches(screen, resource="context_menu_list_view"):
+                self.dismiss_native_popup("context_menu_list_view")
+                continue
+            if self.matches(screen, resource="app_menu_list"):
+                self.dismiss_native_popup("app_menu_list")
+                continue
+            if self.matches(screen, resource="settings_activity"):
+                self.key("KEYCODE_BACK")
+                time.sleep(.5)
+                continue
+            menus = [node for node in self.matches(screen, resource="menu_button")
+                     if node.get("package") == APP and node.get("enabled", "true") == "true"]
             if menus:
                 return menus[-1]
             if self.matches(screen, resource="compositor_view_holder"):
-                # Browser chrome may not have drawn yet. Never unwind its
-                # history as if a transient browser frame were Settings.
-                time.sleep(.35)
+                # Never unwind the history of a live browser document. A
+                # resumed NTP can expose its toolbar later than its compositor.
+                if attempt == 5:
+                    self.launch()
+                time.sleep(.5)
                 continue
-            if any(node.get("package") == APP for node in screen.iter("node")):
+            if (self.matches(screen, resource="tab_list_recycler_view") or
+                    self.matches(screen, resource="action_bar")) and any(
+                    node.get("package") == APP for node in screen.iter("node")):
                 self.key("KEYCODE_BACK")
-            elif attempt in (0, 3, 5):
+                time.sleep(.5)
+            elif attempt in (0, 3, 6, 9):
                 self.launch()
+        self.capture("native-toolbar-unavailable")
         raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
 
     def open_menu(self, *, dismiss_keyboard=True):
@@ -231,16 +259,21 @@ class Android:
             return
         if dismiss_keyboard:
             self.hide_keyboard()
-        else:
-            self.wait_keyboard_hidden()
+        self.wait_keyboard_hidden()
         for _ in range(3):
-            if self.matches(self.tree(), resource="app_menu_list"):
+            screen = self.tree()
+            if self.matches(screen, resource="app_menu_list"):
                 return
+            if self.matches(screen, resource="context_menu_list_view"):
+                self.dismiss_native_popup("context_menu_list_view")
             self.tap_node(self.browser_toolbar())
             if self.find(resource="app_menu_list", required=False) is not None:
                 return
-        self.key("KEYCODE_MENU")
-        self.find(resource="app_menu_list")
+            # A context menu is not the app menu. Close it before another
+            # native toolbar attempt; never issue a blind KEYCODE_MENU.
+            self.dismiss_native_popup("context_menu_list_view")
+        self.capture("native-app-menu-unavailable")
+        raise Unavailable("Не подтверждено открытие штатного меню браузера.")
 
     def dismiss_menu(self):
         self.wait_keyboard_hidden()

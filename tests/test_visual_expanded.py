@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_expanded import CASES
+    from android_expanded import CASES, invalid_backup_payloads
     from android_settings import domain_label_pattern, domain_action_pattern
     from https_fixture import HTTPS_CASES
     from publish_dashboard import catalog_index
@@ -27,6 +27,20 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ExpandedTests(unittest.TestCase):
+    def test_backup_rejection_mutates_real_schema_and_envelope_without_touching_original(self):
+        original = {"app": "argon-start", "version": 1, "state": {"schemaVersion": 2, "theme": "amoled"}}
+        payloads = dict(invalid_backup_payloads(original))
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(payloads["truncated.json"])
+        schema = json.loads(payloads["future-schema.json"])
+        envelope = json.loads(payloads["future-envelope.json"])
+        self.assertEqual(schema["state"]["schemaVersion"], 999999)
+        self.assertEqual(schema["version"], 1)
+        self.assertEqual(envelope["version"], 999999)
+        self.assertEqual(envelope["state"], original["state"])
+        self.assertEqual(original["state"]["schemaVersion"], 2)
+        self.assertNotIn("schemaVersion", schema)
+
     def test_catalog_has_executable_unique_cases_and_https_setup(self):
         catalog = json.loads((ROOT / "tests/visual/cases.json").read_text())
         plan = json.loads((ROOT / "tests/visual/plan.json").read_text())

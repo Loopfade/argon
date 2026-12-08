@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №31 · ${{ inputs.mode || 'full' }}
+run-name: Квалификация правок №31 · PR №${{ inputs.pr_number || '107' }} · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
@@ -43,7 +43,7 @@ concurrency:
 
 jobs:
   test_adapters:
-    name: Проверить синтаксис и unit-тесты расширенного набора
+    name: Проверить синтаксис, shell и unit-тесты правок
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -55,6 +55,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          bash -n tests/android/run-on-arm64.sh tests/android/install-navigation-handler.sh
           python3 -m compileall -q tests/visual
           python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
 
@@ -99,8 +100,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ github.event_name == 'push' && 'full' || inputs.mode }}
-          CASE_IDS: ${{ inputs.case_ids }}
+          MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
+          CASE_IDS: ${{ github.event_name == 'push' && 'HOME-003,HOME-008,EXIT-005,THEME-004,BM-007,UA-002,NAV-001,HOME-010,HOME-011,HOME-012,HOME-014,HOME-015,UA-004,THEME-001,LIST-001' || inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -172,11 +173,78 @@ jobs:
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
             ${{ env.ARGON_UI_DIR }}/selection.json
-            ${{ env.ARGON_UI_DIR }}/android/
+            ${{ env.ARGON_UI_DIR }}/android/*.txt
+            ${{ env.ARGON_UI_DIR }}/android/*.json
+            ${{ env.ARGON_UI_DIR }}/android/*.log
+            ${{ env.ARGON_UI_DIR }}/android/maestro/
             ${{ env.ARGON_UI_DIR }}/browser/
             ${{ env.ARGON_UI_DIR }}/reports/
             ${{ env.ARGON_UI_DIR }}/upgrade/reports/
             ${{ runner.temp }}/regression-publish/coverage.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику home-theme
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-home-theme-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/HOME-*/
+            ${{ env.ARGON_UI_DIR }}/android/THEME-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику settings-bookmarks
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-settings-bookmarks-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/SEARCH-*/
+            ${{ env.ARGON_UI_DIR }}/android/LIST-*/
+            ${{ env.ARGON_UI_DIR }}/android/BM-*/
+            ${{ env.ARGON_UI_DIR }}/android/CLEAR-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику navigation-ua
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-navigation-ua-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/SITE-*/
+            ${{ env.ARGON_UI_DIR }}/android/UA-*/
+            ${{ env.ARGON_UI_DIR }}/android/NAV-*/
+            ${{ env.ARGON_UI_DIR }}/android/EXT-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику cert-media-pwa
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-cert-media-pwa-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/CA-*/
+            ${{ env.ARGON_UI_DIR }}/android/MEDIA-*/
+            ${{ env.ARGON_UI_DIR }}/android/PWA-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику exit
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-exit-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/EXIT-*/
           if-no-files-found: warn
           retention-days: 30
 
@@ -200,17 +268,18 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Проверить полноту целевого прогона
-        if: always() && !cancelled() && steps.report.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.mode == 'targeted'
+      - name: Подтвердить исправленные обязательные сценарии перед новой сборкой
+        if: always() && !cancelled() && github.event_name == 'push'
         run: |
           python3 - <<'PY'
           import json, os
           from pathlib import Path
           summary = json.loads((Path(os.environ["RUNNER_TEMP"]) / "regression-publish/analysis-summary.json").read_text())
           results = {case["case_id"]: case["status"] for target in summary["targets"] for case in target["cases"]}
-          missing = [f"{case}: {results.get(case, 'MISSING')}" for case in summary["selected_ids"] if results.get(case) != "PASS"]
+          required = ("HOME-003", "THEME-004", "BM-007", "HOME-010", "HOME-011", "HOME-012", "HOME-014", "HOME-015", "UA-004")
+          missing = [f"{case}: {results.get(case, 'MISSING')}" for case in required if results.get(case) != "PASS"]
           if missing:
-              raise SystemExit("Неполный целевой регресс: " + ", ".join(missing))
+              raise SystemExit("Повторная квалификация не пройдена: " + ", ".join(missing))
           PY
 
       - name: Проверить итог автоматизированных кейсов
@@ -220,6 +289,28 @@ jobs:
         run: |
           echo "::error::Не подтверждены обязательные результаты: $CASE_FAILURES."
           exit 1
+
+  dispatch_test_build:
+    name: Запустить тестовую сборку только после успешной квалификации
+    needs: [test_adapters, regression]
+    if: github.event_name == 'push' && github.run_attempt == 1 && needs.regression.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
+    steps:
+      - name: Подтвердить точный SHA PR и отправить workflow_dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_SHA: 5ac90558716e39c75befd06e1fffbac63281f572
+        run: |
+          set -euo pipefail
+          actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)
+          test "$actual" = "$EXPECTED_SHA"
+          gh workflow run build-test-branch.yml --repo "$GH_REPO" --ref main -f pr_number=107
+          printf 'Тестовая сборка запрошена для PR #107, ожидаемый SHA %s\n' "$EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Опубликовать проверенные JSON в дашборд

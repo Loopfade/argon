@@ -68,7 +68,9 @@ def restart_for_saved_home_settings(a):
     # edited document before using the browser's regular app menu.
     if a.navigate("about:blank"):
         raise Unavailable("Не удалось выйти из WebUI перед проверкой сохранённых настроек.")
-    a.wait_web("location.href === 'about:blank' && document.readyState === 'complete'")
+    a.wait_web("location.href === 'about:blank' && document.readyState === 'complete' && "
+               "document.visibilityState === 'visible'")
+    a.wait_keyboard_hidden()
     restart(a)
     a.home()
 
@@ -286,8 +288,7 @@ def home_scale(a):
     a.web_click('[data-shortcut-size="manual"]')
     expect(scale_value(a) == "125", "Ручной масштаб потерян после смены пресета.")
     close_dialog(a)
-    restart(a)
-    a.home()
+    restart_for_saved_home_settings(a)
     open_panel(a, "#shortcut-settings")
     expect(scale_value(a) == "125" and a.evaluate(
         "document.querySelector('#density-select [aria-pressed=true]')?.dataset.shortcutSize") == "manual",
