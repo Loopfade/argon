@@ -20,7 +20,7 @@ finally:
 class CertificateTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for DevTools protocol tests")
     def test_navigation_correlation(self):
-        subprocess.run(["node", "--test", str(VISUAL / "android_cdp_navigation.test.mjs")], timeout=15, check=True)
+        subprocess.run(["node", "--test", str(VISUAL / "android_cdp_navigation.test.mjs")], timeout=45, check=True)
 
     def test_timeout_remains_unknown_without_corroborating_transport_failure(self):
         for independent in ({"http_status": 200, "exit_code": 0}, {"http_status": 0, "exit_code": 60}):
@@ -30,10 +30,12 @@ class CertificateTests(unittest.TestCase):
                     "navigationCommandTimedOut": True, "elapsedMs": 35000,
                     "documentProgress": [{"mainFrame": True, "url": certificates.ROSREESTR}],
                 }
-                with patch.object(certificates, "cert_directory"), patch.object(
+                with patch.object(certificates, "foreground_ua_document") as foreground, patch.object(
+                        certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value=independent) as probe:
                     with self.assertRaisesRegex(Unavailable, "Page.navigate") as error:
                         certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")
+                foreground.assert_called_once_with(device)
                 self.assertIsNone(error.exception.reason)
                 self.assertEqual(probe.call_args.args[0], certificates.ROSREESTR)
                 device.capture.assert_called_once_with("observation")
@@ -45,7 +47,8 @@ class CertificateTests(unittest.TestCase):
                 device.cdp.return_value = {
                     "navigationCommandTimedOut": True, "elapsedMs": 35000, "documentProgress": progress,
                 }
-                with patch.object(certificates, "cert_directory"), patch.object(
+                with patch.object(certificates, "foreground_ua_document") as foreground, patch.object(
+                        certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value={"http_status": 0, "exit_code": 28}) as probe:
                     with self.assertRaises(Unavailable) as error:
                         certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")

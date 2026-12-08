@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from android_adapter import ROOT, Unavailable, expect
 from android_home import native_new_tab, restart
-from android_platform import desktop
+from android_platform import desktop, foreground_ua_document
 from android_settings import add_ca, remove_ca, settings_page, zone
 from ua_fixture import Fixture
 
@@ -135,6 +135,10 @@ def live_endpoint_dependency(a, url, label, result):
 
 def chrome_navigation(a, url, label):
     a.browser_toolbar()
+    # The first CDP page is not necessarily the active native tab after
+    # closing settings or restoring the session. Bind before starting a new
+    # navigation so certificate evidence cannot come from a background page.
+    foreground_ua_document(a)
     navigation = a.cdp("navigateWithRedirects", {"url": url})
     raw_certs = navigation.pop("certificates", [])
     result = {"requested": url, **navigation}

@@ -165,7 +165,7 @@ def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foregr
     visibility = "document.visibilityState === 'visible' && " if foreground else ""
     return a.wait_web(f"location.href === {json.dumps(url)} && isSecureContext && "
                       f"{visibility}document.readyState === 'complete' && document.title === {json.dumps(title)} && "
-                      f"performance.timeOrigin > {previous} && performance.timeOrigin")
+                      f"performance.timeOrigin > {previous} && performance.timeOrigin", timeout=25)
 
 
 def foreground_ua_document(a, *, url=None, target=None):
@@ -199,8 +199,15 @@ def open_ua_site(a, url, title="Argon UA fixture"):
     a.browser_toolbar()
     page = foreground_ua_document(a, target=a.target)
     if page["url"] == "chrome://argon/":
+        # Tablet home deliberately hides the central search field. Prefer the
+        # real toolbar when it is present; only use the phone WebUI entry point
+        # when the native address bar is not exposed yet.
         a.home()
-        a.web_click("#search-input")
+        native_bar = a.find(resource="url_bar", required=False)
+        if native_bar is None:
+            a.web_click("#search-input")
+        elif native_bar.get("focused") != "true":
+            a.tap_node(native_bar)
     bar = a.find(resource="url_bar", kind="EditText")
     if bar.get("focused") != "true":
         a.tap_node(bar)

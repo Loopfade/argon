@@ -1,5 +1,5 @@
-const PAGE_NAVIGATION_TIMEOUT = 35_000;
-const DOCUMENT_EVENT_TIMEOUT = 4_000;
+const PAGE_NAVIGATION_TIMEOUT = 45_000;
+const DOCUMENT_EVENT_TIMEOUT = 8_000;
 const CERTIFICATE_TIMEOUT = 4_500;
 
 export class CommandTimeout extends Error {

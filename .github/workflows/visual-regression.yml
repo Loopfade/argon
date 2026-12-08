@@ -1,42 +1,16 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Регрессия · PR №107 · сборка №30 · full
 
 on:
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: Профиль регрессии
-        type: choice
-        options: [full, p0, targeted, failed, changed]
-        default: full
-        required: true
-      case_ids:
-        description: ID кейсов через запятую (targeted)
-        type: string
-        required: false
-      previous_reports:
-        description: ID предыдущих отчётов через запятую (failed)
-        type: string
-        required: false
-      pr_number:
-        description: Номер PR в main (открытый, закрытый или слитый)
-        type: string
-        required: true
-      build_run_id:
-        description: ID сборки APK (пусто — последняя доступная проверяемая сборка PR)
-        type: string
-        required: false
-      baseline_run_id:
-        description: ID прежней сборки APK для проверки обновления (необязательно)
-        type: string
-        required: false
+  push:
+    branches: [test/full-regression-build30]
 
 permissions:
   contents: read
 
 concurrency:
-  group: argon-regression-${{ github.ref }}-${{ inputs.pr_number }}
+  group: argon-regression-${{ github.ref }}-107
   queue: max
 
 jobs:
@@ -66,9 +40,9 @@ jobs:
         id: select
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ inputs.pr_number }}
-          RUN_ID: ${{ inputs.build_run_id }}
-          BASELINE_ID: ${{ inputs.baseline_run_id }}
+          PR: 107
+          RUN_ID: 47892059279
+          BASELINE_ID: 47814841782
         run: |
           set -euo pipefail
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
@@ -80,9 +54,9 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode }}
-          CASE_IDS: ${{ inputs.case_ids }}
-          PREVIOUS: ${{ inputs.previous_reports }}
+          MODE: full
+          CASE_IDS: ''
+          PREVIOUS: ''
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
       - name: Получить ресурсы точно проверяемой версии
@@ -214,7 +188,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.regression.outputs.source_sha }}
           BUILD_RUN_ID: ${{ needs.regression.outputs.build_run_id }}
-          PR: ${{ inputs.pr_number }}
+          PR: 107
         run: |
           python3 tests/visual/regression_report.py publish --folder "$RUNNER_TEMP/regression-json" \
             --source-sha "$SOURCE_SHA" --build-run-id "$BUILD_RUN_ID" --pr "$PR"

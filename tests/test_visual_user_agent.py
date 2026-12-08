@@ -30,9 +30,10 @@ class UserAgentMeasurementTests(unittest.TestCase):
                   "home": {"url": "chrome://argon/", "time_origin": 123, "ready": True, "visible": True}}
         device.use_tab.side_effect = lambda tab_id: setattr(device, "target", tab_id)
         device.evaluate.side_effect = lambda _: states[device.target or "background"]
-        device.find.return_value = {"focused": "true"}
+        device.find.side_effect = [None, {"focused": "true"}]
 
-        def loaded(expression):
+        def loaded(expression, *, timeout):
+            self.assertEqual(timeout, 25)
             self.assertEqual(device.target, "home")
             self.assertIn(f'location.href === "{destination}"', expression)
             self.assertIn("document.visibilityState === 'visible'", expression)
@@ -44,6 +45,18 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.web_click.assert_called_once_with("#search-input")
         device.text.assert_called_once_with(destination)
         device.key.assert_called_once_with("KEYCODE_ENTER")
+
+    def test_tablet_home_uses_native_address_bar_without_hidden_search(self):
+        device = Mock(target="home")
+        bar = {"focused": "false"}
+        device.find.side_effect = [bar, {"focused": "true"}]
+        with patch.object(adapter, "foreground_ua_document",
+                          return_value={"url": "chrome://argon/", "time_origin": 123}), patch.object(
+                              adapter, "wait_for_ua_navigation", return_value=124) as wait:
+            self.assertEqual(adapter.open_ua_site(device, "https://example.com/fixture"), 124)
+        device.web_click.assert_not_called()
+        device.tap_node.assert_called_once_with(bar)
+        wait.assert_called_once_with(device, "https://example.com/fixture", 123, "Argon UA fixture", foreground=True)
 
     def test_an_explicit_background_target_does_not_reload_the_foreground_tab(self):
         url = "https://example.com/fixture"
