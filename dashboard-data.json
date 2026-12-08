@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-08T22:36:01Z",
+  "generated_at": "2026-12-08T22:41:49Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -120184,25 +120184,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-08T22:35:42Z",
+      "updated_at": "2026-12-08T22:40:52Z",
       "merged_at": null,
-      "head_sha": "8a1cb45fa98e5b631951bf76085d453f71bdce27",
-      "merge_commit_sha": "8ddff607f4463f9e1ac57008e1b5a8f0ca057ba4",
+      "head_sha": "dcfb054a95ab8662cdbba141fea99f631cc2d71c",
+      "merge_commit_sha": "7921d512bb69c39a30d3bc3da24d6df86022e2d7",
       "author": "Loopfade",
-      "additions": 2083,
-      "deletions": 244,
+      "additions": 2146,
+      "deletions": 245,
       "changed_files": 37,
-      "commits": 8,
+      "commits": 10,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "8a1cb45fa98e5b631951bf76085d453f71bdce27",
+        "head_sha": "dcfb054a95ab8662cdbba141fea99f631cc2d71c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8a1cb45fa98e5b631951bf76085d453f71bdce27",
-        "commits": 18,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...dcfb054a95ab8662cdbba141fea99f631cc2d71c",
+        "commits": 20,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 93,
-        "additions": 14876,
+        "additions": 14938,
         "deletions": 219,
         "files": [
           {
@@ -120349,7 +120349,7 @@
             "filename": "tests/android/install-navigation-handler.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 32,
+            "additions": 35,
             "deletions": 0
           },
           {
@@ -120412,7 +120412,7 @@
             "filename": "tests/android/run-on-arm64.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 105,
+            "additions": 106,
             "deletions": 0
           },
           {
@@ -120531,7 +120531,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 191,
+            "additions": 210,
             "deletions": 0
           },
           {
@@ -120629,7 +120629,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 337,
+            "additions": 339,
             "deletions": 0
           },
           {
@@ -120657,7 +120657,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 499,
+            "additions": 527,
             "deletions": 0
           },
           {
@@ -120713,7 +120713,7 @@
             "filename": "tests/visual/android_expanded.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 520,
+            "additions": 522,
             "deletions": 0
           },
           {
@@ -120727,7 +120727,7 @@
             "filename": "tests/visual/android_home.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1323,
+            "additions": 1330,
             "deletions": 0
           },
           {
@@ -133498,12 +133498,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8a1cb45fa98e5b631951bf76085d453f71bdce27": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...dcfb054a95ab8662cdbba141fea99f631cc2d71c": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "8a1cb45fa98e5b631951bf76085d453f71bdce27",
+      "head_sha": "dcfb054a95ab8662cdbba141fea99f631cc2d71c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8a1cb45fa98e5b631951bf76085d453f71bdce27",
-      "commits": 18,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...dcfb054a95ab8662cdbba141fea99f631cc2d71c",
+      "commits": 20,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "42af1bf8a34e245f465e358d43d39720da4b46e7",
@@ -133517,8 +133517,10 @@
         "8a1cb45fa98e5b631951bf76085d453f71bdce27",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
+        "b617b78524aab9b62e2aca2420225ac3c75d47ff",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bceab8da737d4cb52e8a2bb2c3b6303c8f94a7fb",
+        "dcfb054a95ab8662cdbba141fea99f631cc2d71c",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
@@ -133527,7 +133529,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 93,
-      "additions": 14876,
+      "additions": 14938,
       "deletions": 219,
       "files": [
         {
@@ -133674,7 +133676,7 @@
           "filename": "tests/android/install-navigation-handler.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 32,
+          "additions": 35,
           "deletions": 0
         },
         {
@@ -133737,7 +133739,7 @@
           "filename": "tests/android/run-on-arm64.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 105,
+          "additions": 106,
           "deletions": 0
         },
         {
@@ -133856,7 +133858,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 191,
+          "additions": 210,
           "deletions": 0
         },
         {
@@ -133954,7 +133956,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 337,
+          "additions": 339,
           "deletions": 0
         },
         {
@@ -133982,7 +133984,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 499,
+          "additions": 527,
           "deletions": 0
         },
         {
@@ -134038,7 +134040,7 @@
           "filename": "tests/visual/android_expanded.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 520,
+          "additions": 522,
           "deletions": 0
         },
         {
@@ -134052,7 +134054,7 @@
           "filename": "tests/visual/android_home.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1323,
+          "additions": 1330,
           "deletions": 0
         },
         {
