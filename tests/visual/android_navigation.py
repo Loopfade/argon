@@ -134,6 +134,7 @@ def check_https_handler(a, source, destination, allowed):
     tap_link(a, "https-handler")
     deadline = time.monotonic() + 12
     committed = False
+    committed_since = None
     while time.monotonic() < deadline:
         active = foreground_packages(a)
         if HANDLER_APP in active:
@@ -150,8 +151,16 @@ def check_https_handler(a, source, destination, allowed):
             except Unavailable:
                 committed = False
             if committed and not allowed:
-                a.capture("https-handler-blocked")
-                return "browser"
+                if committed_since is None:
+                    committed_since = time.monotonic()
+                elif time.monotonic() - committed_since >= 2:
+                    a.capture("https-handler-blocked")
+                    return "browser"
+            else:
+                committed_since = None
+        else:
+            committed = False
+            committed_since = None
         time.sleep(.25)
     if committed and allowed:
         expect(False, "Разрешённый HTTPS-домен остался в браузере при подтверждённом внешнем обработчике.")

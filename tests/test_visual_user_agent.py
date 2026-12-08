@@ -20,6 +20,25 @@ finally:
 
 
 class UserAgentMeasurementTests(unittest.TestCase):
+    def test_native_duplicate_uses_real_tab_action_and_never_new_tab(self):
+        device = Mock()
+        strip = object()
+        device.tap.return_value = True
+        self.assertEqual(adapter.native_duplicate_tab(device, strip), "tab-strip")
+        device.long_press.assert_called_once_with(strip)
+        device.tap.assert_called_once_with(adapter.DUPLICATE_TAB, required=False)
+        device.open_menu.assert_not_called()
+
+    def test_native_duplicate_missing_strip_tries_menu_then_preserves_unavailable(self):
+        device = Mock()
+        device.tap.return_value = False
+        self.assertIsNone(adapter.native_duplicate_tab(device, None))
+        device.long_press.assert_not_called()
+        device.open_menu.assert_called_once_with(dismiss_keyboard=False)
+        device.tap.assert_called_once_with(adapter.DUPLICATE_TAB, scroll=True, required=False)
+        device.dismiss_menu.assert_called_once_with()
+        device.key.assert_not_called()
+
     def test_native_navigation_tracks_the_visible_home_target_even_if_it_is_not_listed_first(self):
         background_url = "https://example.com/background"
         destination = "https://example.com/fixture"

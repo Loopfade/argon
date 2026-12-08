@@ -24,3 +24,9 @@ resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.act
     -c android.intent.category.BROWSABLE -d "https://$host/" | tr -d '\r')"
 printf '%s\n' "$resolved"
 grep -q "^$package/" <<<"$resolved"
+started="$(adb shell am start -W -a android.intent.action.VIEW -d "https://$host/" \
+    -n "$package/android.app.Activity" | tr -d '\r')"
+printf '%s\n' "$started"
+grep -q '^Status: ok <<<"$started"
+grep -q "^Activity: $package/" <<<"$started"
+adb shell input keyevent KEYCODE_BACK
