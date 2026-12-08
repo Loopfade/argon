@@ -18,6 +18,55 @@ finally:
 
 
 class KeyboardAndMenuTests(unittest.TestCase):
+    @staticmethod
+    def native_tree(*resources):
+        root = ElementTree.Element("hierarchy")
+        for resource in resources:
+            ElementTree.SubElement(root, "node", package="app.titaniumru.browser.test",
+                                   attrib={"resource-id": "app.titaniumru.browser.test:id/" + resource,
+                                           "bounds": "[0,0][100,100]", "enabled": "true"})
+        return root
+
+    def test_toolbar_dismisses_context_then_unwinds_only_confirmed_settings(self):
+        device = Mock(spec=Android)
+        context = self.native_tree("context_menu_list_view")
+        settings = self.native_tree("settings_activity", "menu_button")
+        browser = self.native_tree("compositor_view_holder", "menu_button")
+        device.tree.side_effect = [context, settings, browser]
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with patch("android_adapter.time.sleep"):
+            self.assertIs(Android.browser_toolbar(device), browser[1])
+        device.dismiss_native_popup.assert_called_once_with("context_menu_list_view")
+        device.key.assert_called_once_with("KEYCODE_BACK")
+
+    def test_toolbar_waits_for_compositor_without_history_back(self):
+        device = Mock(spec=Android)
+        compositor = self.native_tree("compositor_view_holder")
+        browser = self.native_tree("compositor_view_holder", "menu_button")
+        device.tree.side_effect = [compositor, compositor, browser]
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with patch("android_adapter.time.sleep"):
+            self.assertIs(Android.browser_toolbar(device), browser[1])
+        device.key.assert_not_called()
+
+    def test_menu_does_not_use_hardware_menu_fallback(self):
+        device = Mock(spec=Android)
+        device.tree.return_value = self.native_tree("compositor_view_holder", "menu_button")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.find.return_value = None
+        with self.assertRaisesRegex(Unavailable, "штатного меню"):
+            Android.open_menu(device, dismiss_keyboard=False)
+        self.assertEqual(device.tap_node.call_count, 3)
+        device.key.assert_not_called()
+        device.capture.assert_called_once_with("native-app-menu-unavailable")
+
+    def test_context_dismiss_requires_native_popup(self):
+        device = Mock(spec=Android)
+        device.tree.return_value = self.native_tree("compositor_view_holder", "menu_button")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        self.assertFalse(Android.dismiss_native_popup(device, "context_menu_list_view"))
+        device.key.assert_not_called()
+
     def test_passive_ime_wait_never_sends_back(self):
         device = Mock(spec=Android)
         device.keyboard_shown.side_effect = [True, False, False]

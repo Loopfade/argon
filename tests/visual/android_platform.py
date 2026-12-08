@@ -576,6 +576,27 @@ def tablet_tabs(a):
         a.shell("wm", "size", old_size[1] if old_size else "reset")
 
 
+DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
+
+
+def native_duplicate_tab(a, strip):
+    """Use only the actual Chromium duplicate action, never a new-tab substitute."""
+    a.browser_toolbar()
+    if strip is not None:
+        a.long_press(strip)
+        if a.tap(DUPLICATE_TAB, required=False):
+            return "tab-strip"
+        a.capture("ua-duplicate-strip-action-unavailable")
+        a.dismiss_native_popup("context_menu_list_view")
+        a.dismiss_menu()
+    a.open_menu(dismiss_keyboard=False)
+    if a.tap(DUPLICATE_TAB, scroll=True, required=False):
+        return "app-menu"
+    a.dismiss_menu()
+    a.capture("ua-duplicate-action-unavailable")
+    return None
+
+
 def user_agent_tab(a):
     with secure_fixture(a, "tab") as (port, traffic), tablet_tabs(a):
         first = f"https://{FIRST_HOST}:{port}/"
@@ -658,28 +679,28 @@ def user_agent_tab(a):
 
         a.step(3)
         clone = None
+        # Settings may leave the prior DevTools target selected but not the
+        # corresponding Android tab. Reconfirm the visible pinned document.
+        foreground_ua_document(a, url=pinned_url, target=original)
         strip = tab_control(pinned_title, required=False)
-        if strip is not None:
-            offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
-            previous = {tab["id"] for tab in a.tabs()}
-            a.long_press(strip)
-            if a.tap(r"Duplicate(?: tab)?|Дублировать(?: вкладку)?", required=False):
-                clone = wait_new_tab(a, previous)
-                foreground_ua_document(a, url=pinned_url, target=clone)
-                duplicate = measured_ua(a, traffic, pinned_url, offsets=offsets, expectation=2)
-                first_request = ua_traffic(traffic, pinned_url)[0][offsets[0]]
-                a.observe("first-load-of-duplicate", {"first_request": first_request, "document": duplicate})
-                expect(first_request["ua"] == duplicate["ua"] == automatic_desktop["ua"],
-                       "Первый запрос дубликата потерял закреплённый режим.", 2)
-                a.capture("ua-duplicated-tab")
-                # Give the duplicate its own title using the real address bar so
-                # later native tab selections can distinguish the two copies.
-                open_ua_site(a, duplicate_url, duplicate_title)
-                expect(measured_ua(a, traffic, duplicate_url, expectation=2)["ua"] == automatic_desktop["ua"],
-                       "Дубликат потерял закреплённый режим при навигации.", 2)
-            else:
-                a.capture("ua-duplicate-action-unavailable")
-                a.key("KEYCODE_BACK")
+        offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
+        previous = {tab["id"] for tab in a.tabs()}
+        action = native_duplicate_tab(a, strip)
+        a.observe("native-duplicate-action", {"action": action, "target": original})
+        if action:
+            clone = wait_new_tab(a, previous)
+            foreground_ua_document(a, url=pinned_url, target=clone)
+            duplicate = measured_ua(a, traffic, pinned_url, offsets=offsets, expectation=2)
+            first_request = ua_traffic(traffic, pinned_url)[0][offsets[0]]
+            a.observe("first-load-of-duplicate", {"first_request": first_request, "document": duplicate})
+            expect(first_request["ua"] == duplicate["ua"] == automatic_desktop["ua"],
+                   "Первый запрос дубликата потерял закреплённый режим.", 2)
+            a.capture("ua-duplicated-tab")
+            # Give the duplicate its own title using the real address bar so
+            # later native tab selections can distinguish the two copies.
+            open_ua_site(a, duplicate_url, duplicate_title)
+            expect(measured_ua(a, traffic, duplicate_url, expectation=2)["ua"] == automatic_desktop["ua"],
+                   "Дубликат потерял закреплённый режим при навигации.", 2)
         native_new_tab(a)
         ordinary = second + "?case=ordinary"
         open_ua_site(a, ordinary)
@@ -711,7 +732,7 @@ def user_agent_tab(a):
         read_rules()
         a.observe("tab-mode-after-restart", {"restored": preserved, "automatic": automatic})
         if clone is None:
-            raise Unavailable("Два HTTPS-правила, изоляция, перезапуск и сброс измерены. В планшетной полосе недоступно штатное дублирование.",
+            raise Unavailable("Два HTTPS-правила, изоляция, перезапуск и сброс измерены. В полосе вкладок и меню недоступно штатное дублирование.",
                               reason="PRECONDITION")
     return "Подтверждены отдельные HTTPS-правила, совпадающий ручной выбор, первый запрос дубликата, восстановление закрепления и автоматический сброс только текущей вкладки."
 

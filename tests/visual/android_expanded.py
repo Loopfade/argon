@@ -318,10 +318,17 @@ def theme_independence(a):
     a.step(1)
     a.home()
     theme(a, "light")
+    ready_home(a, "home-before-native-theme")
+    home_target = a.target
+    control_target = native_new_tab(a)
+    if a.navigate("about:blank"):
+        raise Unavailable("Не открылась отдельная контрольная вкладка настроек темы.")
+    a.wait_web("location.href === 'about:blank' && document.visibilityState === 'visible'")
     theme_settings(a, "dark_amoled", select=True)
     a.browser_toolbar()
-    a.use_tab(None)
+    activate_tab(a, {"id": home_target})
     ready_home(a, "manual-light-browser-amoled")
+    expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
     a.wait_web("document.documentElement.dataset.browserTheme === 'amoled'")
     expect(a.evaluate("document.documentElement.dataset.theme") == "light"
            and a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
@@ -330,10 +337,13 @@ def theme_independence(a):
     a.wait_web("document.documentElement.dataset.theme === 'amoled'")
     expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["amoled"],
            "Автоматическая Home не получила AMOLED браузера.")
+    activate_tab(a, {"id": control_target})
+    a.wait_web("location.href === 'about:blank' && document.visibilityState === 'visible'")
     theme_settings(a, "light", select=True)
     a.browser_toolbar()
-    a.use_tab(None)
+    activate_tab(a, {"id": home_target})
     ready_home(a, "automatic-light")
+    expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
     a.wait_web("document.documentElement.dataset.browserTheme === 'light' && document.documentElement.dataset.theme === 'light'")
     expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["light"],
            "Автоматическая Home не вернула светлый фон.")
@@ -371,6 +381,18 @@ def search_encoding(a):
     return "Сложные ASCII и Unicode-запросы декодируются в исходный текст в DOM и в журнале HTTP."
 
 
+def invalid_backup_payloads(original):
+    # The envelope version and nested state schema are separate production
+    # contracts. An extra top-level schemaVersion is harmless metadata.
+    invalid_state = json.loads(json.dumps(original))
+    invalid_state["state"]["schemaVersion"] = 999999
+    invalid_version = json.loads(json.dumps(original))
+    invalid_version["version"] = 999999
+    return (("truncated.json", b'{"app":"argon-start","state":'),
+            ("future-schema.json", json.dumps(invalid_state).encode()),
+            ("future-envelope.json", json.dumps(invalid_version).encode()))
+
+
 def rejected_backup(a):
     a.step(1)
     a.home()
@@ -384,16 +406,20 @@ def rejected_backup(a):
         return json.loads(a.adb("exec-out", "cat", backup))
 
     original = snapshot()
-    invalid = json.loads(json.dumps(original))
-    invalid["schemaVersion"] = 999999
-    for name, payload in (("truncated.json", b'{"app":"argon-start","state":'),
-                          ("future.json", json.dumps(invalid).encode())):
+    for name, payload in invalid_backup_payloads(original):
         open_panel(a, "#data-settings")
         path = fixture_file(a, name, payload)
         a.file_input("#backup-file", path)
-        a.wait_web("!!document.querySelector('#backup-error:not([hidden])')?.textContent.trim()")
-        expect(not present(a, "#confirm-restore") and not present(a, "#confirm-bookmarks"),
-               "Повреждённая или несовместимая копия получила кнопку подтверждения.")
+        outcome = a.wait_web("""(() => {
+            const visible = id => !!document.getElementById(id)?.getClientRects().length;
+            const error = document.querySelector('#backup-error:not([hidden])');
+            if (visible('confirm-restore') || visible('confirm-bookmarks')) return {confirmation: true};
+            if (error?.getClientRects().length && error.textContent.trim()) return {error: error.textContent.trim()};
+            return false;
+        })()""")
+        a.observe("backup-outcome-" + name.split(".")[0], outcome)
+        expect(not outcome.get("confirmation") and bool(outcome.get("error")),
+               f"Повреждённая или несовместимая копия {name} получила кнопку подтверждения.")
         a.capture("rejected-" + name.split(".")[0])
     after = snapshot()
     a.observe("backup-state-before-after", {"before": original["state"], "after": after["state"]})
@@ -401,7 +427,7 @@ def rejected_backup(a):
     a.web_click(".dialog-header [data-close]")
     expect(wait_bookmark(a, "Backup atomic control")["id"] == item["id"],
            "Отклонённый файл изменил существующую закладку.")
-    return "Два некорректных файла отклонены без подтверждения и без изменения сохранённого состояния."
+    return "Повреждённый JSON, неизвестная схема состояния и версия дампа отклонены без изменения сохранённого состояния."
 
 
 def media_two_tabs(a):
