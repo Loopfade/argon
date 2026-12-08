@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №30 · ${{ inputs.mode || 'targeted' }}
+run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №31 · ${{ inputs.mode || 'full' }}
 
 on:
   push:
@@ -58,33 +58,11 @@ jobs:
           python3 -m compileall -q tests/visual
           python3 -m unittest discover -s tests -p 'test_visual_*.py' -v
 
-  dispatch_test_build:
-    name: Запустить штатную тестовую сборку PR из main
-    needs: test_adapters
-    if: github.event_name == 'push' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-      pull-requests: read
-      contents: read
-    steps:
-      - name: Проверить SHA PR и отправить workflow_dispatch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EXPECTED_SHA: bceab8da737d4cb52e8a2bb2c3b6303c8f94a7fb
-        run: |
-          set -euo pipefail
-          actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)
-          test "$actual" = "$EXPECTED_SHA"
-          gh workflow run build-test-branch.yml --repo "$GH_REPO" --ref main -f pr_number=107
-          printf 'Тестовая сборка запрошена для PR #107, ожидаемый SHA %s\n' "$EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
-
   regression:
     needs: test_adapters
     name: Выполнить доступные сценарии полного плана
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 210
+    timeout-minutes: 330
     permissions:
       contents: read
       actions: read
@@ -108,8 +86,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event_name == 'push' && '107' || inputs.pr_number }}
-          RUN_ID: ${{ github.event_name == 'push' && '47892059279' || inputs.build_run_id }}
-          BASELINE_ID: ${{ github.event_name == 'push' && '47814841782' || inputs.baseline_run_id }}
+          RUN_ID: ${{ github.event_name == 'push' && '48037554631' || inputs.build_run_id }}
+          BASELINE_ID: ${{ github.event_name == 'push' && '47892059279' || inputs.baseline_run_id }}
         run: |
           set -euo pipefail
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
@@ -121,8 +99,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
-          CASE_IDS: ${{ github.event_name == 'push' && 'UA-002,CA-004,HOME-010,HOME-011,HOME-012,HOME-014,HOME-015,UA-007,UA-008,CA-006,CA-009,THEME-002,THEME-004,HOME-018,BM-007,MEDIA-004,EXT-004' || inputs.case_ids }}
+          MODE: ${{ github.event_name == 'push' && 'full' || inputs.mode }}
+          CASE_IDS: ${{ inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -162,7 +140,7 @@ jobs:
       - name: Выполнить Android-сценарии на ARM64 с выбранным APK
         if: steps.maestro.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 180
+        timeout-minutes: 300
         env:
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: bash tests/android/run-on-arm64.sh python3 tests/visual/run_regression.py android --root "$ARGON_UI_DIR"
@@ -223,7 +201,7 @@ jobs:
           retention-days: 30
 
       - name: Проверить полноту целевого прогона
-        if: always() && !cancelled() && steps.report.outputs.ready == 'true' && (github.event_name == 'push' || inputs.mode == 'targeted')
+        if: always() && !cancelled() && steps.report.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && inputs.mode == 'targeted'
         run: |
           python3 - <<'PY'
           import json, os
