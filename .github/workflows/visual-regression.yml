@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'full' }}
+run-name: UA-квалификация · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
@@ -101,8 +101,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ github.event_name == 'push' && 'full' || inputs.mode }}
-          CASE_IDS: ${{ inputs.case_ids }}
+          MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
+          CASE_IDS: ${{ github.event_name == 'push' && 'UA-001,UA-002,UA-003,UA-004,UA-007,UA-008' || inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 

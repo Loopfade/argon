@@ -2,6 +2,7 @@
 
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 from xml.etree import ElementTree
@@ -16,6 +17,41 @@ try:
     from android_navigation import HANDLER_APP, resolved_package
 finally:
     sys.path.pop(0)
+
+
+class HierarchyRecoveryTests(unittest.TestCase):
+    def test_invalid_dump_is_retried_with_a_new_file_not_old_screen(self):
+        device = Mock(spec=Android)
+        device.remote = "/data/local/tmp/test.xml"
+        good = b'<hierarchy><node bounds="[0,0][100,100]"/></hierarchy>'
+        with TemporaryDirectory() as folder, patch("android_adapter.time.sleep") as sleep:
+            device.folder = Path(folder)
+            (device.folder / "screen.xml").write_bytes(b"<old/>")
+            device.shell.return_value = "UI hierarchy dumped"
+            device.adb.side_effect = [b"", good]
+            root = Android.tree(device)
+            self.assertEqual(root.tag, "hierarchy")
+            self.assertEqual((device.folder / "screen.xml").read_bytes(), good)
+            self.assertIn("attempt=1", (device.folder / "uiautomator-retries.log").read_text())
+            self.assertEqual(device.shell.call_args_list, [
+                call("rm", "-f", device.remote), call("uiautomator", "dump", device.remote, timeout=20),
+                call("rm", "-f", device.remote), call("uiautomator", "dump", device.remote, timeout=20)])
+            sleep.assert_called_once_with(.5)
+        device.key.assert_not_called()
+        device.tap_node.assert_not_called()
+
+    def test_three_failed_observations_do_not_return_old_or_empty_hierarchy(self):
+        device = Mock(spec=Android)
+        device.remote = "/data/local/tmp/test.xml"
+        with TemporaryDirectory() as folder, patch("android_adapter.time.sleep"):
+            device.folder = Path(folder)
+            device.shell.return_value = ""
+            device.adb.side_effect = [Unavailable("missing dump"), b"<hierarchy/>", b"<broken"]
+            with self.assertRaisesRegex(Unavailable, "трёх новых запросов"):
+                Android.tree(device)
+            self.assertFalse((device.folder / "screen.xml").exists())
+            self.assertEqual(device.adb.call_count, 3)
+        device.key.assert_not_called()
 
 
 class KeyboardAndMenuTests(unittest.TestCase):

@@ -198,8 +198,31 @@ def baseline_ua(a, port, traffic):
 
 
 def click_destination(a, url, stamp):
-    a.evaluate(f"document.querySelector('a').href = {json.dumps(url)}; true")
-    a.web_click("a[href]")
+    # The renderer navigation must originate from the exact committed document.
+    # A previous menu or viewport transition can leave an obsolete renderer
+    # or a clipped link. Verify the destination and actual hit target before
+    # sending a single genuine input event; do not retry an uncertain click.
+    a.wait_keyboard_hidden()
+    a.browser_toolbar()
+    point = a.wait_web(f"""(() => {{
+        if (!isSecureContext || document.visibilityState !== 'visible' ||
+            document.readyState !== 'complete' || performance.timeOrigin !== {json.dumps(stamp)} ||
+            !window.argonFixtureDocument) return false;
+        const link = document.querySelector('a[href]');
+        if (!link) return false;
+        link.href = {json.dumps(url)};
+        if (link.href !== {json.dumps(url)}) return false;
+        link.scrollIntoView({{block: 'center', inline: 'center', behavior: 'instant'}});
+        const rect = link.getBoundingClientRect();
+        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        if (!link.contains(document.elementFromPoint(x, y))) return false;
+        return {{x, y, source: location.href, document: window.argonFixtureDocument,
+                 time_origin: performance.timeOrigin, destination: link.href}};
+    }})()""", timeout=15)
+    a.observe("renderer-link-" + str(stamp).replace(".", "-"), point)
+    for event in ("mousePressed", "mouseReleased"):
+        a.cdp("Input.dispatchMouseEvent", {"type": event, "x": point["x"], "y": point["y"],
+                                           "button": "left", "clickCount": 1})
 
 
 def check_ua_mode(a, traffic, url, baseline, enabled, label):
@@ -225,10 +248,19 @@ def ua_redirects(a):
                 expect(desktop(a, False), "Не удалось закрепить Mobile перед обратным редиректом.")
                 stamp = wait_for_ua_navigation(a, second + "?redirect=302", stamp, foreground=True)
             start = source.rstrip("/") + route
-            click_destination(a, start, stamp)
-            stamp = wait_for_ua_navigation(a, final, stamp, foreground=True)
-            chain = requests(traffic, host=urlsplit(start).netloc, path=route)
-            a.observe(f"redirect-{status}-request", chain)
+            # Keep both HTTP legs even if the click or final DOM wait times
+            # out. This distinguishes no click, missing redirect, and an
+            # observed destination that did not become the visible document.
+            try:
+                click_destination(a, start, stamp)
+                stamp = wait_for_ua_navigation(a, final, stamp, foreground=True)
+            finally:
+                chain = requests(traffic, host=urlsplit(start).netloc, path=route)
+                endpoint = urlsplit(final)
+                path = endpoint.path + ("?" + endpoint.query if endpoint.query else "")
+                a.observe(f"redirect-{status}-request", chain)
+                a.observe(f"redirect-{status}-destination-requests",
+                          requests(traffic, host=endpoint.netloc, path=path))
             if len(chain) != 1:
                 raise Unavailable("Контрольный стенд не подтвердил единственный запрос перенаправления.")
             expect(chain[0]["ua"] == baseline["ua"], "Начальный запрос редиректа потерял ручной User-Agent.")
