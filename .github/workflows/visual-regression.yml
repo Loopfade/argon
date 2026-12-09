@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Повторная квалификация №31 · PR №${{ inputs.pr_number || '107' }} · ${{ inputs.mode || 'targeted' }}
+run-name: Регрессия · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'full' }}
 
 on:
   push:
@@ -88,8 +88,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event_name == 'push' && '107' || inputs.pr_number }}
-          RUN_ID: ${{ github.event_name == 'push' && '48037554631' || inputs.build_run_id }}
-          BASELINE_ID: ${{ github.event_name == 'push' && '47892059279' || inputs.baseline_run_id }}
+          RUN_ID: ${{ github.event_name == 'push' && '48236777485' || inputs.build_run_id }}
+          BASELINE_ID: ${{ github.event_name == 'push' && '48037554631' || inputs.baseline_run_id }}
         run: |
           set -euo pipefail
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
@@ -101,8 +101,8 @@ jobs:
         id: selection
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
-          CASE_IDS: ${{ github.event_name == 'push' && 'HOME-003,HOME-008,EXIT-005,THEME-004,BM-007,UA-002,NAV-001,HOME-010,HOME-011,HOME-012,HOME-014,HOME-015,UA-004,THEME-001,LIST-001' || inputs.case_ids }}
+          MODE: ${{ github.event_name == 'push' && 'full' || inputs.mode }}
+          CASE_IDS: ${{ inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
@@ -269,20 +269,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Подтвердить исправленные обязательные сценарии перед новой сборкой
-        if: always() && !cancelled() && github.event_name == 'push'
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          summary = json.loads((Path(os.environ["RUNNER_TEMP"]) / "regression-publish/analysis-summary.json").read_text())
-          results = {case["case_id"]: case["status"] for target in summary["targets"] for case in target["cases"]}
-          required = ("HOME-003", "THEME-004", "BM-007", "HOME-010", "HOME-011", "HOME-012", "HOME-014", "HOME-015", "UA-004")
-          missing = [f"{case}: {results.get(case, 'MISSING')}" for case in required if results.get(case) != "PASS"]
-          if missing:
-              raise SystemExit("Повторная квалификация не пройдена: " + ", ".join(missing))
-          PY
-
       - name: Проверить итог автоматизированных кейсов
         if: always() && !cancelled() && steps.report.outputs.failures != ''
         env:
@@ -290,33 +276,6 @@ jobs:
         run: |
           echo "::error::Не подтверждены обязательные результаты: $CASE_FAILURES."
           exit 1
-
-  dispatch_test_build:
-    name: Запустить тестовую сборку только после успешной квалификации
-    timeout-minutes: 45
-    needs: [test_adapters, regression]
-    if: github.event_name == 'push' && github.run_attempt == 1 && needs.regression.outputs.ready == 'true'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-      pull-requests: read
-      contents: read
-    steps:
-      - name: Подтвердить точный SHA PR и отправить workflow_dispatch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EXPECTED_SHA: 538b3b0615e936711664267987ac1805985fe6e4
-        run: |
-          set -euo pipefail
-          actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)
-          test "$actual" = "$EXPECTED_SHA"
-          validation=$(gh run list --repo "$GH_REPO" --workflow validate.yml --commit "$EXPECTED_SHA" --event pull_request --limit 10 --json databaseId --jq '.[0].databaseId')
-          [[ "$validation" =~ ^[0-9]+$ ]]
-          gh run watch "$validation" --repo "$GH_REPO" --exit-status
-          test "$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)" = "$EXPECTED_SHA"
-          gh workflow run build-test-branch.yml --repo "$GH_REPO" --ref main -f pr_number=107
-          printf 'Тестовая сборка запрошена для PR #107, ожидаемый SHA %s\n' "$EXPECTED_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   publish:
     name: Опубликовать проверенные JSON в дашборд
