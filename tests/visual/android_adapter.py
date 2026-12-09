@@ -93,15 +93,31 @@ class Android:
             pass
 
     def tree(self):
-        self.shell("rm", "-f", self.remote)
-        self.shell("uiautomator", "dump", self.remote, timeout=20)
-        raw = self.adb("exec-out", "cat", self.remote)
-        try:
-            root = ElementTree.fromstring(raw)
-        except ElementTree.ParseError as error:
-            raise Unavailable("Android не вернул читаемое дерево интерфейса.") from error
-        (self.folder / "screen.xml").write_bytes(raw)
-        return root
+        # UIAutomator may exit successfully without producing XML while an
+        # activity is changing or accessibility is busy. Retry the observation,
+        # not the user action. Never use an old dump or cached screen.
+        last_error = None
+        for attempt in range(3):
+            raw = b""
+            dump = ""
+            try:
+                self.shell("rm", "-f", self.remote)
+                dump = self.shell("uiautomator", "dump", self.remote, timeout=20)
+                raw = self.adb("exec-out", "cat", self.remote)
+                root = ElementTree.fromstring(raw)
+                if root.tag != "hierarchy" or root.find(".//node") is None:
+                    raise ValueError("Empty or unexpected UIAutomator hierarchy")
+            except (Unavailable, ElementTree.ParseError, ValueError) as error:
+                last_error = error
+                with (self.folder / "uiautomator-retries.log").open("a", encoding="utf-8") as stream:
+                    stream.write(f"{time.time():.3f} attempt={attempt + 1} error={error!s} "
+                                 f"dump={dump[:500]!r} bytes={len(raw)} head={raw[:160]!r}\n")
+                if attempt < 2:
+                    time.sleep(.5 * (attempt + 1))
+                continue
+            (self.folder / "screen.xml").write_bytes(raw)
+            return root
+        raise Unavailable("Android не вернул читаемое дерево интерфейса после трёх новых запросов.") from last_error
 
     def matches(self, tree, pattern=None, *, resource=None, kind=None):
         output = []

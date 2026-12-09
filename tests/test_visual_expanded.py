@@ -5,14 +5,14 @@ import re
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from urllib.request import HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_expanded import CASES, invalid_backup_payloads, activate_theme_tab
+    from android_expanded import CASES, invalid_backup_payloads, activate_theme_tab, click_destination
     from android_adapter import Unavailable
     from android_settings import domain_label_pattern, domain_action_pattern
     from https_fixture import HTTPS_CASES
@@ -29,6 +29,32 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ExpandedTests(unittest.TestCase):
+    def test_renderer_link_requires_original_generation_and_hit_test(self):
+        device = Mock()
+        url = "https://argon-visual.example.com:12345/redirect-307"
+        point = {"x": 40, "y": 120, "source": "https://argon-visual.example.org:12345/",
+                 "document": "abc", "time_origin": 123.5, "destination": url}
+        device.wait_web.return_value = point
+        click_destination(device, url, 123.5)
+        predicate = device.wait_web.call_args.args[0]
+        self.assertIn("performance.timeOrigin !== 123.5", predicate)
+        self.assertIn("document.elementFromPoint(x, y)", predicate)
+        self.assertIn(json.dumps(url), predicate)
+        self.assertEqual(device.cdp.call_args_list, [
+            call("Input.dispatchMouseEvent", {"type": "mousePressed", "x": 40, "y": 120,
+                 "button": "left", "clickCount": 1}),
+            call("Input.dispatchMouseEvent", {"type": "mouseReleased", "x": 40, "y": 120,
+                 "button": "left", "clickCount": 1})])
+        device.web_click.assert_not_called()
+
+    def test_renderer_link_does_not_click_when_origin_is_unavailable(self):
+        device = Mock()
+        device.wait_web.side_effect = Unavailable("stale generation")
+        with self.assertRaises(Unavailable):
+            click_destination(device, "https://argon-visual.example.com/redirect-307", 123)
+        device.cdp.assert_not_called()
+
+
     def theme_device(self):
         device = Mock()
         device.tabs.return_value = [{"id": "home"}, {"id": "control"}]
