@@ -306,7 +306,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED_SHA: dcfb054a95ab8662cdbba141fea99f631cc2d71c
+          EXPECTED_SHA: 538b3b0615e936711664267987ac1805985fe6e4
         run: |
           set -euo pipefail
           actual=$(gh pr view 107 --repo "$GH_REPO" --json headRefOid --jq .headRefOid)

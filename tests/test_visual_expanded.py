@@ -5,13 +5,15 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 from urllib.request import HTTPRedirectHandler, build_opener
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_expanded import CASES, invalid_backup_payloads
+    from android_expanded import CASES, invalid_backup_payloads, activate_theme_tab
+    from android_adapter import Unavailable
     from android_settings import domain_label_pattern, domain_action_pattern
     from https_fixture import HTTPS_CASES
     from publish_dashboard import catalog_index
@@ -27,6 +29,41 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ExpandedTests(unittest.TestCase):
+    def theme_device(self):
+        device = Mock()
+        device.tabs.return_value = [{"id": "home"}, {"id": "control"}]
+        device.use_tab.side_effect = lambda target: setattr(device, "target", target)
+        return device
+
+    def test_theme_tab_uses_native_shortcut_and_proves_target(self):
+        device = self.theme_device()
+        device.evaluate.side_effect = [False, True]
+        activate_theme_tab(device, "home", "theme")
+        device.shell.assert_called_once_with("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_TAB")
+        device.wait_web.assert_called_once_with("document.visibilityState === 'visible'", timeout=8)
+        device.observe.assert_called_once_with("theme-activation", {"target": "home", "action": "native-ctrl-tab"})
+
+    def test_theme_tab_can_fall_back_to_overview(self):
+        device = self.theme_device()
+        device.evaluate.side_effect = [False, True]
+        device.wait_web.side_effect = Unavailable("shortcut unavailable")
+        with patch("android_expanded.activate_tab") as overview:
+            activate_theme_tab(device, "control", "theme")
+        overview.assert_called_once_with(device, {"id": "control"})
+        device.observe.assert_called_once_with("theme-activation", {"target": "control", "action": "overview"})
+
+    def test_theme_tab_rejects_hidden_or_missing_target(self):
+        device = self.theme_device()
+        device.evaluate.return_value = False
+        with self.assertRaises(Unavailable):
+            activate_theme_tab(device, "home", "theme")
+        device.observe.assert_not_called()
+        device.shell.reset_mock()
+        with self.assertRaises(Unavailable):
+            activate_theme_tab(device, "missing", "theme")
+        device.shell.assert_not_called()
+
+
     def test_backup_rejection_mutates_real_schema_and_envelope_without_touching_original(self):
         original = {"app": "argon-start", "version": 1, "state": {"schemaVersion": 2, "theme": "amoled"}}
         payloads = dict(invalid_backup_payloads(original))

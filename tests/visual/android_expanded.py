@@ -314,6 +314,36 @@ def ca_unrelated_issuer(a):
     return "Самоподписанный сертификат того же локального домена отвергнут до и после добавления правила Минцифры."
 
 
+def activate_theme_tab(a, target, label):
+    """Select a known real tab without depending solely on overview animation."""
+    tabs = a.tabs()
+    if len(tabs) != 2 or target not in {tab["id"] for tab in tabs}:
+        raise Unavailable("Не подтверждены две контрольные вкладки для проверки темы.")
+    a.browser_toolbar()
+    a.wait_keyboard_hidden()
+    a.use_tab(target)
+    predicate = "document.visibilityState === 'visible'"
+    try:
+        if a.evaluate(predicate) is True:
+            a.observe(label + "-activation", {"target": target, "action": "already-visible"})
+            return
+    except Unavailable:
+        pass
+    # Native next-tab command: two known tabs imply exactly one destination.
+    # Do not accept the key event itself as evidence.
+    a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_TAB")
+    try:
+        a.wait_web(predicate, timeout=8)
+    except Unavailable:
+        activate_tab(a, {"id": target})
+        action = "overview"
+    else:
+        action = "native-ctrl-tab"
+    if a.target != target or a.evaluate(predicate) is not True:
+        raise Unavailable("После переключения не подтверждена исходная контрольная вкладка.")
+    a.observe(label + "-activation", {"target": target, "action": action})
+
+
 def theme_independence(a):
     with Fixture(a.folder / "theme-independence-http.jsonl") as port, a.reverse(port):
         control_url = f"http://127.0.0.1:{port}/?case=theme-control"
@@ -328,7 +358,7 @@ def theme_independence(a):
         ready_site(a, control_url, "native-theme-control")
         theme_settings(a, "dark_amoled", select=True)
         a.browser_toolbar()
-        activate_tab(a, {"id": home_target})
+        activate_theme_tab(a, home_target, "manual-light-browser-amoled")
         ready_home(a, "manual-light-browser-amoled")
         expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
         a.wait_web("document.documentElement.dataset.browserTheme === 'amoled'")
@@ -339,11 +369,11 @@ def theme_independence(a):
         a.wait_web("document.documentElement.dataset.theme === 'amoled'")
         expect(a.evaluate("getComputedStyle(document.body).backgroundColor") == HOME_BACKGROUNDS["amoled"],
                "Автоматическая Home не получила AMOLED браузера.")
-        activate_tab(a, {"id": control_target})
+        activate_theme_tab(a, control_target, "native-theme-control-return")
         ready_site(a, control_url, "native-theme-control-return")
         theme_settings(a, "light", select=True)
         a.browser_toolbar()
-        activate_tab(a, {"id": home_target})
+        activate_theme_tab(a, home_target, "automatic-light")
         ready_home(a, "automatic-light")
         expect(a.target == home_target, "Проверка темы перешла на другую домашнюю вкладку.")
         a.wait_web("document.documentElement.dataset.browserTheme === 'light' && document.documentElement.dataset.theme === 'light'")

@@ -54,6 +54,19 @@ class ThemeEvidenceTests(unittest.TestCase):
         self.assertEqual(captures[1].kwargs["png"], frame_png(decode_frame(white)))
         self.assertEqual(device.observe.call_args.args[1][0]["colors"], {"site": (0, 0, 0)})
 
+    def test_slow_adb_frames_can_still_prove_three_identical_samples(self):
+        color = raw((56, 57, 63))
+        device = Mock()
+        device.adb.side_effect = [color, color, color]
+        with patch("android_theme.time.monotonic", side_effect=[0, 0, 4.2, 4.5, 6.7, 7.0, 10.1]), patch(
+                "android_theme.time.sleep"):
+            self.assertEqual(sample_rendered(device, "system-dark-menu", {"menu": None}),
+                             {"menu": (56, 57, 63)})
+        self.assertEqual(device.adb.call_count, 3)
+        samples = device.observe.call_args.args[1]
+        self.assertEqual(len(samples), 3)
+        self.assertTrue(stable_tail(samples))
+
     def test_unsupported_format_is_not_a_color_failure(self):
         with self.assertRaises(Unavailable):
             decode_frame(raw((0, 0, 0), fmt=4))
