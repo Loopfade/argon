@@ -18,10 +18,13 @@ apksigner sign --ks "$out/key.p12" --ks-key-alias local-test \
     --ks-pass pass:fixture-password --key-pass pass:fixture-password \
     --out "$out/handler.apk" "$out/unsigned.apk"
 apksigner verify "$out/handler.apk"
-adb install -r "$out/handler.apk"
+adb install --no-incremental -r "$out/handler.apk"
 # Approve this synthetic domain only, inside this disposable test device.
 adb shell pm set-app-links --package "$package" 2 "$host"
 adb shell pm set-app-links-allowed --user 0 --package "$package" true
+# Domain verification and per-user selection are distinct. The Android 15
+# fixture previously showed "approved" but user 0 still had Disabled.
+adb shell pm set-app-links-user-selection --user 0 --package "$package" true "$host"
 adb shell pm get-app-links --user 0 "$package"
 resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW \
     -c android.intent.category.BROWSABLE -d "https://$host/" | tr -d '\r')"

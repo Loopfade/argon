@@ -65,8 +65,12 @@ def stable_tail(samples):
         sample["colors"] == samples[-1]["colors"] for sample in samples[-3:])
 
 
-def sample_rendered(a, label, regions, *, timeout=6):
-    """Judge settled pixels irrespective of whether they match the expected theme."""
+def sample_rendered(a, label, regions, *, timeout=25):
+    """Judge settled pixels irrespective of whether they match the expected theme.
+
+    ADB screencap can take several seconds on loaded reDroid workers. Allow
+    enough time for three independent captures without changing the RGB oracle.
+    """
     started = time.monotonic()
     samples = []
     first = frame = None
