@@ -471,6 +471,7 @@ def remove_media(a, domain):
 
 
 def first_rule_cards(a):
+    from android_list_visual import capture_cards
     domains = ("one.example.org", "two.example.net")
     empty = {
         "media": r"No sites yet|Сайтов пока нет",
@@ -483,28 +484,33 @@ def first_rule_cards(a):
         a.launch()
         settings_page(a, key)
         a.find(empty[key], scroll=True)
+        add_label = r"Add domain|Добавить домен" if key == "ca" else r"Add site|Добавить сайт"
+        capture_cards(a, f"{key}-empty-before", add_label, (empty[key],))
+        added = []
         for n, domain in enumerate(domains, 1):
             add(a, domain)
-            a.capture(f"{key}-add-{n}")
+            added.append(exact(domain))
+            capture_cards(a, f"{key}-add-{n}", add_label, tuple(added))
+        a.step(2)
         a.key("KEYCODE_BACK")
         a.launch()
         settings_page(a, key)
         for domain in domains:
             a.find(exact(domain), scroll=True)
-        a.capture(f"{key}-reopened")
+        capture_cards(a, f"{key}-reopened", add_label, tuple(added))
+        a.step(3)
         for n, domain in enumerate(domains, 1):
             remove(a, domain)
             if n == 1:
                 a.find(exact(domains[1]), scroll=True)
+                remaining = (exact(domains[1]),)
             else:
                 a.find(empty[key], scroll=True)
+                remaining = (empty[key],)
             expect(not a.matches(a.tree(), exact(domain), resource="title"),
-                   f"Правило {domain} осталось после удаления.")
-            a.capture(f"{key}-remove-{n}")
-    a.step(2)
-    a.step(3)
-    raise Unavailable("Карточки добавлены, повторно открыты и удалены. Пустое состояние и удаление проверены. Для цветов, отступов и скруглений сохранены кадры.",
-                      reason="MANUAL_REVIEW")
+                   f"Правило {domain} осталось после удаления.", 3)
+            capture_cards(a, f"{key}-remove-{n}", add_label, remaining)
+    return "На каждом этапе трёх списков измерены реальные фон, боковые отступы, промежутки и внутренние скругления карточек; повторное открытие и удаление сохранили оформление."
 
 
 TIME_RANGES = {
