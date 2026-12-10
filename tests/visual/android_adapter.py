@@ -422,7 +422,7 @@ class Android:
         try:
             result = subprocess.run(["node", str(ROOT / "tests/visual/android_cdp.mjs")],
                                     input=json.dumps(request), text=True, capture_output=True,
-                                    timeout=80 if method == "navigateWithRedirects" else 16, check=False)
+                                    timeout=105 if method == "navigateWithRedirects" else 16, check=False)
         except (OSError, subprocess.SubprocessError) as error:
             error_log(type(error).__name__)
             raise Unavailable("Android DevTools не ответил на команду.") from error

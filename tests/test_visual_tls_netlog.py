@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
     from android_tls_netlog import scoped_policy_failure
-    from android_certificates import verify_committed_loader
+    from android_certificates import verify_visible_document
     from android_adapter import Unavailable
 finally:
     sys.path.pop(0)
@@ -41,11 +41,18 @@ class TLSNetLogTests(unittest.TestCase):
                 report, fingerprints = self.report(**kwargs)
                 self.assertEqual(scoped_policy_failure(report, "mkb.ru", fingerprints), [])
 
-    def test_same_url_but_stale_loader_cannot_confirm_tls_document(self):
+    def test_same_url_but_stale_document_cannot_confirm_tls_document(self):
         device = Mock()
-        navigation = {"frameId": "frame", "loaderId": "new"}
-        device.cdp.return_value = {"frameTree": {"frame": {"id": "frame", "loaderId": "old"}}}
+        device.target = "tab"
+        snapshot = {"final": "https://mkb.ru/", "timeOrigin": 100}
+        state = {**snapshot, "visible": True, "ready": "interactive"}
+        for update in ({"timeOrigin": 101}, {"visible": False}, {"final": "https://other.invalid/"},
+                       {"ready": "loading"}):
+            device.evaluate.return_value = {**state, **update}
+            with self.assertRaises(Unavailable):
+                verify_visible_document(device, snapshot, "tab", "check")
+        device.evaluate.return_value = state
+        verify_visible_document(device, snapshot, "tab", "check")
+        device.target = "other"
         with self.assertRaises(Unavailable):
-            verify_committed_loader(device, navigation)
-        device.cdp.return_value = {"frameTree": {"frame": {"id": "frame", "loaderId": "new"}}}
-        verify_committed_loader(device, navigation)
+            verify_visible_document(device, snapshot, "tab", "check")

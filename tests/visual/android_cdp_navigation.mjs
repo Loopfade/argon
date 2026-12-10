@@ -1,3 +1,15 @@
+async function readVisibleDocument(command) {
+  const {result, exceptionDetails} = await command("Runtime.evaluate", {
+    expression: `({final:location.href, visible:document.visibilityState === 'visible',
+      ready:document.readyState, secureContext:isSecureContext,
+      title:document.title, status:performance.getEntriesByType('navigation')[0]?.responseStatus,
+      hasContent:!!document.body?.innerText.trim(), ua:navigator.userAgent,
+      timeOrigin:performance.timeOrigin})`,
+    returnByValue: true,
+  }, 3500);
+  return exceptionDetails ? null : result?.value;
+}
+
 const PAGE_NAVIGATION_TIMEOUT = 45_000;
 const DOCUMENT_EVENT_TIMEOUT = 8_000;
 const CERTIFICATE_TIMEOUT = 4_500;
@@ -23,7 +35,7 @@ function networkError(document) {
   return undefined;
 }
 
-export async function navigateWithRedirects(socket, command, url) {
+export async function navigateWithRedirects(socket, command, url, {captureVisibleDocument = false} = {}) {
   const [{frameTree}] = await Promise.all([
     command("Page.getFrameTree"),
     command("Page.enable"),
@@ -31,6 +43,13 @@ export async function navigateWithRedirects(socket, command, url) {
     command("Network.setCacheDisabled", {cacheDisabled: true}),
   ]);
   const frameId = frameTree.frame.id;
+  // The navigation, commit events, TLS peer and DOM snapshot are collected
+  // on one WebSocket. A later CDP attachment can expose a different loader
+  // token even when the visible Document did not change.
+  const before = captureVisibleDocument ? await readVisibleDocument(command) : null;
+  if (captureVisibleDocument && (!before || !before.visible || !Number.isFinite(before.timeOrigin))) {
+    return {frameId, visibleDocumentError: "No confirmed foreground document before navigation"};
+  }
   const requested = documentUrl(url);
   const started = performance.now();
   const requests = new Map();
@@ -88,7 +107,7 @@ export async function navigateWithRedirects(socket, command, url) {
   }
 
   function committedResponse(document) {
-    if (!document?.response || !document.loaderId || document.loaderId === frameTree.frame.loaderId ||
+    if (!document?.mainFrame || !document.response || !document.loaderId || document.loaderId === frameTree.frame.loaderId ||
         committedFrame?.loaderId !== document.loaderId || committedFrame.unreachableUrl) return undefined;
     const finalUrl = documentUrl(document.response.url);
     if (documentUrl(document.url) === finalUrl && documentUrl(committedFrame.url) === finalUrl) return document.response;
@@ -155,7 +174,36 @@ export async function navigateWithRedirects(socket, command, url) {
     if (committedResponse(document) !== response || document.failure) {
       return {...result, errorText: networkError(document), documentProgress: progress()};
     }
-    return {...result, ...certificateEvidence, documentResponse: response};
+    if (!captureVisibleDocument) return {...result, ...certificateEvidence, documentResponse: response};
+
+    // Keep the frameNavigated listener active until the renderer snapshot
+    // has been received. Same-URL reloads and background tabs cannot supply
+    // the evidence for this navigation.
+    const deadline = performance.now() + 22_000;
+    let snapshot;
+    do {
+      try {
+        snapshot = await readVisibleDocument(command);
+      } catch (error) {
+        if (!(error instanceof CommandTimeout)) {
+          // A renderer/context swap may briefly make Runtime.evaluate fail.
+          snapshot = null;
+        }
+      }
+      if (committedResponse(document) !== response || document.failure) {
+        return {...result, errorText: networkError(document), documentProgress: progress(),
+                visibleDocumentError: "Main document changed during DOM snapshot"};
+      }
+      if (snapshot && snapshot.visible && ["interactive", "complete"].includes(snapshot.ready) &&
+          snapshot.hasContent && Number.isFinite(snapshot.timeOrigin) &&
+          snapshot.timeOrigin !== before.timeOrigin && documentUrl(snapshot.final) === documentUrl(response.url)) {
+        return {...result, ...certificateEvidence, documentResponse: response,
+                visibleDocument: snapshot, previousTimeOrigin: before.timeOrigin};
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    } while (performance.now() < deadline);
+    return {...result, ...certificateEvidence, documentResponse: response, previousTimeOrigin: before.timeOrigin,
+            visibleDocumentError: "No fresh visible rendered main document", lastVisibleDocument: snapshot};
   } finally {
     socket.removeEventListener("message", observe);
   }
