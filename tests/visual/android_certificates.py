@@ -18,7 +18,7 @@ from android_settings import add_ca, remove_ca, settings_page, zone
 from ua_fixture import Fixture
 
 
-ROSREESTR = "https://rosreestr.gov.ru/"
+MINISTRY_CHECK_RU = "https://check.russian-trusted.ru/"
 IDN = "https://xn--b1afabzvcegckfhg.xn--p1ai/lkrp/landing_fl.html"
 PUBLIC = "https://example.com/"
 ZONES = ("ru", "рф", "su")
@@ -109,12 +109,12 @@ def direct_https_probe(url, directory):
 
 def known_ministry_endpoint(url):
     endpoint = urlsplit(url)
-    return (endpoint.scheme == "https" and endpoint.hostname in {urlsplit(ROSREESTR).hostname, urlsplit(IDN).hostname}
+    return (endpoint.scheme == "https" and endpoint.hostname in {urlsplit(MINISTRY_CHECK_RU).hostname, urlsplit(IDN).hostname}
             and endpoint.port in (None, 443) and endpoint.username is None and endpoint.password is None)
 
 
 def live_endpoint_dependency(a, url, label, result):
-    if url not in (ROSREESTR, IDN):
+    if url not in (MINISTRY_CHECK_RU, IDN):
         return
     last_request = result.get("lastRequestUrl") if result.get("errorText") in TRANSPORT_ERRORS else None
     observations = result.get("documentProgress", [])
@@ -257,7 +257,7 @@ def same_endpoint(result, url, *, failed=False):
 
 
 def ca_sites(a):
-    sites = (ROSREESTR, IDN)
+    sites = (MINISTRY_CHECK_RU, IDN)
     a.step(1)
     changed = []
     baseline = set()
@@ -326,10 +326,10 @@ def ca_sites(a):
 
             a.step(3)
             settings_page(a, "ca")
-            add_ca(a, urlsplit(ROSREESTR).hostname)
-            changed.append(ROSREESTR)
+            add_ca(a, urlsplit(MINISTRY_CHECK_RU).hostname)
+            changed.append(MINISTRY_CHECK_RU)
             restart(a)
-            verify_rules({ROSREESTR}, "first-allowed")
+            verify_rules({MINISTRY_CHECK_RU}, "first-allowed")
 
             a.step(4)
             settings_page(a, "ca")
@@ -338,8 +338,8 @@ def ca_sites(a):
             restart(a)
             verify_rules(set(sites), "both-allowed")
             settings_page(a, "ca")
-            remove_ca(a, urlsplit(ROSREESTR).hostname)
-            changed.remove(ROSREESTR)
+            remove_ca(a, urlsplit(MINISTRY_CHECK_RU).hostname)
+            changed.remove(MINISTRY_CHECK_RU)
             restart(a)
             verify_rules({IDN}, "first-revoked")
             expect(secure_https(fresh_certificate_navigation(a, PUBLIC, "public-zones-off")),
@@ -387,6 +387,6 @@ def ca_public(a):
                       reason="PRECONDITION", passed_expectations=(1,))
 
 
-CASES = {"CA-002": lambda a: live_certificate(a, ROSREESTR, "ru"),
+CASES = {"CA-002": lambda a: live_certificate(a, MINISTRY_CHECK_RU, "ru"),
          "CA-003": lambda a: live_certificate(a, IDN, "рф"),
          "CA-004": ca_sites, "CA-005": ca_public}
