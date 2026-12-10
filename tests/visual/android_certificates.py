@@ -128,11 +128,18 @@ def live_endpoint_dependency(a, url, label, result):
                           reason="DEPENDENCY")
 
 
-def verify_committed_loader(a, navigation):
-    frame = a.cdp("Page.getFrameTree").get("frameTree", {}).get("frame", {})
-    if (not navigation.get("loaderId") or frame.get("loaderId") != navigation["loaderId"]
-            or frame.get("id") != navigation.get("frameId") or frame.get("unreachableUrl")):
-        raise Unavailable("Главный документ изменился после подтверждения TLS-ответа.")
+def verify_visible_document(a, snapshot, target, label):
+    # The loader token is checked in the original CDP session. Across new
+    # connections use the stable target and the document's navigation origin.
+    state = a.evaluate("""({final:location.href, visible:document.visibilityState === 'visible',
+        ready:document.readyState, timeOrigin:performance.timeOrigin})""")
+    a.observe(label + "-document-check", {"expected_target": target, "actual_target": a.target,
+              "expected": snapshot, "actual": state})
+    if (a.target != target or not state or not state.get("visible")
+            or state.get("ready") not in ("interactive", "complete")
+            or state.get("timeOrigin") != snapshot["timeOrigin"]
+            or state.get("final", "").split("#", 1)[0] != snapshot["final"].split("#", 1)[0]):
+        raise Unavailable("Видимый документ изменился после подтверждения TLS-ответа.")
 
 
 def chrome_navigation(a, url, label, *, target=None):
@@ -141,9 +148,12 @@ def chrome_navigation(a, url, label, *, target=None):
     # closing settings or restoring the session. Bind before starting a new
     # navigation so certificate evidence cannot come from a background page.
     foreground_ua_document(a, target=target, allow_interactive=True)
-    navigation = a.cdp("navigateWithRedirects", {"url": url})
+    actual_target = a.target
+    navigation = a.cdp("navigateWithRedirects", {"url": url, "captureVisibleDocument": True})
     raw_certs = navigation.pop("certificates", [])
     result = {"requested": url, **navigation}
+    certs = [base64.b64decode(item, validate=True) for item in raw_certs]
+    result["fingerprints"] = [hashlib.sha256(cert).hexdigest() for cert in certs]
     a.observe(label, result)
     if navigation.get("errorText"):
         a.capture(label)
@@ -158,34 +168,28 @@ def chrome_navigation(a, url, label, *, target=None):
             raise Unavailable(f"Page.navigate не подтвердил завершение перехода на {urlsplit(url).hostname} "
                               f"за {navigation['elapsedMs'] / 1000:.1f} с. См. события главного документа.")
         raise Unavailable("DevTools не подтвердил сетевой ответ открытого HTTPS-документа.")
-    # TLS does not depend on third-party analytics finishing. Require the
-    # newly committed main document, visible rendered text and a real 2xx
-    # response; verify its loader again after collecting the DOM snapshot.
-    expected_url = response["url"].split("#", 1)[0]
-    expression = """(() => {
-        if (document.visibilityState !== 'visible' ||
-            !['interactive', 'complete'].includes(document.readyState) ||
-            location.href.split('#', 1)[0] !== %s || !document.body?.innerText.trim()) return null;
-        return {final: location.href, secureContext: isSecureContext, ready: document.readyState,
-                title: document.title, status: performance.getEntriesByType('navigation')[0]?.responseStatus,
-                hasContent: true, ua: navigator.userAgent, timeOrigin: performance.timeOrigin};
-    })()""" % json.dumps(expected_url)
+    snapshot = navigation.get("visibleDocument")
+    if (not snapshot or navigation.get("visibleDocumentError")
+            or snapshot.get("timeOrigin") == navigation.get("previousTimeOrigin")
+            or not snapshot.get("visible") or not snapshot.get("hasContent")
+            or snapshot.get("final", "").split("#", 1)[0] != response["url"].split("#", 1)[0]):
+        a.capture(label)
+        raise Unavailable("DevTools не подтвердил свежий видимый документ в одной TLS-навигации: "
+                          + str(navigation.get("visibleDocumentError", "")))
+    result.update(snapshot)
     try:
-        verify_committed_loader(a, navigation)
-        result.update(a.wait_web(expression, timeout=25))
-        verify_committed_loader(a, navigation)
+        verify_visible_document(a, snapshot, actual_target, label + "-before-icon")
+        status_icon = a.find(resource="location_bar_status_icon")
+        result["connection_indicator"] = status_icon.get("content-desc", "")
+        verify_visible_document(a, snapshot, actual_target, label + "-after-icon")
     except Unavailable:
         a.capture(label)
         raise
-    status_icon = a.find(resource="location_bar_status_icon")
-    result["connection_indicator"] = status_icon.get("content-desc", "")
-    verify_committed_loader(a, navigation)
-    certs = [base64.b64decode(item, validate=True) for item in raw_certs]
-    result["fingerprints"] = [hashlib.sha256(cert).hexdigest() for cert in certs]
     final = urlsplit(result["final"])
     result["lockedChain"] = bool(certs and final.hostname and pinned_chain(certs, final.hostname, cert_directory(a)))
     a.observe(label, result)
     a.capture(label)
+    verify_visible_document(a, snapshot, actual_target, label + "-after-capture")
     return result
 
 

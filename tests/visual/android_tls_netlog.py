@@ -12,6 +12,7 @@ from android_home import native_new_tab
 
 START = "#start-logging, #export-view-start-data"
 STOP = "#stop-logging, #export-view-stop-data"
+STOPPED = "#startover"
 
 
 def read_disposable_netlog():
@@ -61,7 +62,8 @@ def capture_navigation(a, label, navigate):
         raise Unavailable("Не открылась штатная страница NetLog.")
     a.wait_web("location.href === 'chrome://net-export/' && document.readyState === 'complete'", timeout=12)
     button_ready(a, START)
-    a.web_click(START)  # default capture strips cookies/credentials
+    a.wait_web("document.querySelector('#strip-private-data-button')?.checked === true")
+    a.web_click(START)  # verified privacy-stripping capture mode
     button_ready(a, STOP)
     result = None
     filtered = None
@@ -73,7 +75,7 @@ def capture_navigation(a, label, navigate):
             a.use_tab(logging_tab)
             button_ready(a, STOP)
             a.web_click(STOP)
-            button_ready(a, START)
+            button_ready(a, STOPPED)
             report = read_disposable_netlog()
             # Preserve only verifier events and type mappings, not unrelated
             # requests, browsing history, cookies or headers.

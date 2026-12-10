@@ -6,7 +6,7 @@ const startUrl = "https://example.com/";
 const finalUrl = "https://example.com/returned";
 const navigation = {frameId: "main", loaderId: "loader"};
 
-function navigate(scenario, onCertificate = () => {}) {
+function navigate(scenario, onCertificate = () => {}, snapshotScenario = null) {
   const socket = new EventTarget();
   const emit = (method, params) => socket.dispatchEvent(new MessageEvent("message", {
     data: JSON.stringify({method, params}),
@@ -20,7 +20,12 @@ function navigate(scenario, onCertificate = () => {}) {
   const failure = (errorText, canceled = false) =>
     emit("Network.loadingFailed", {type: "Document", requestId: "request", errorText, canceled});
   let certificatesRequested = 0;
+  let snapshotCount = 0;
   return navigateWithRedirects(socket, async (method, params, timeout) => {
+    if (method === "Runtime.evaluate") {
+      const value = snapshotScenario(snapshotCount++, {commit});
+      return {result: {value}};
+    }
     if (method === "Page.getFrameTree") return {frameTree: {frame: {id: "main", loaderId: "previous", url: startUrl}}};
     if (method === "Page.navigate") {
       assert.deepEqual(params, {url: startUrl, frameId: "main"});
@@ -34,7 +39,7 @@ function navigate(scenario, onCertificate = () => {}) {
       return {tableNames: ["observed-peer"]};
     }
     return {};
-  }, startUrl).then(result => ({result, certificatesRequested}));
+  }, startUrl, {captureVisibleDocument: snapshotScenario !== null}).then(result => ({result, certificatesRequested}));
 }
 
 test("keeps redirects and waits for the acknowledged main document to commit", async () => {
@@ -142,4 +147,42 @@ test("preserves a real main-document certificate refusal and does not infer a ca
 
 test("propagates protocol errors from a different command", async () => {
   await assert.rejects(navigate(() => { throw new CommandTimeout("Network.enable"); }), /Network.enable timed out/);
+});
+
+test("correlates a visible interactive DOM with the new main-frame TLS commit in the same session", async () => {
+  const before = {final: startUrl, timeOrigin: 100, ready: "complete", visible: true, hasContent: true};
+  const after = {...before, timeOrigin: 101, final: finalUrl, ready: "interactive", secureContext: true};
+  const {result} = await navigate(({request, response, commit}) => {
+    request();
+    request({url: finalUrl, redirectResponse: {url: startUrl, status: 302}});
+    response();
+    commit();
+    return navigation;
+  }, () => {}, n => n === 0 ? before : after);
+  assert.equal(result.documentResponse.url, finalUrl);
+  assert.deepEqual(result.visibleDocument, after);
+  assert.equal(result.previousTimeOrigin, 100);
+});
+
+test("discards a visible DOM snapshot if a second same-URL document commits during evaluation", async () => {
+  const sample = {final: startUrl, timeOrigin: 100, ready: "interactive", visible: true, hasContent: true};
+  const {result} = await navigate(({request, response, commit}) => {
+    request(); response({url: startUrl}); commit({url: startUrl});
+    return navigation;
+  }, () => {}, (n, {commit}) => {
+    if (n === 0) return sample;
+    commit({loaderId: "replacement", url: startUrl});
+    return {...sample, timeOrigin: 101};
+  });
+  assert.equal(result.documentResponse, undefined);
+  assert.equal(result.visibleDocument, undefined);
+  assert.match(result.visibleDocumentError, /changed/);
+});
+
+test("does not navigate from an unconfirmed background document", async () => {
+  const {result, certificatesRequested} = await navigate(() => {
+    assert.fail("must not navigate from a background target");
+  }, () => {}, () => ({timeOrigin: 100, visible: false}));
+  assert.match(result.visibleDocumentError, /foreground/);
+  assert.equal(certificatesRequested, 0);
 });
