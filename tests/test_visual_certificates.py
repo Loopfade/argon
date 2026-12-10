@@ -18,6 +18,18 @@ finally:
 
 
 class CertificateTests(unittest.TestCase):
+    def test_primary_live_ministry_endpoint_is_exact_and_https(self):
+        self.assertEqual(certificates.MINISTRY_CHECK_RU, "https://check.russian-trusted.ru/")
+        self.assertTrue(certificates.known_ministry_endpoint(certificates.MINISTRY_CHECK_RU))
+        self.assertTrue(certificates.known_ministry_endpoint(certificates.IDN))
+        for url in ("http://check.russian-trusted.ru/", "https://russian-trusted.ru/",
+                    "https://check.russian-trusted.ru.example.org/",
+                    "https://check.russian-trusted.ru:8443/",
+                    "https://user@check.russian-trusted.ru/", "https://rosreestr.gov.ru/"):
+            with self.subTest(url=url):
+                self.assertFalse(certificates.known_ministry_endpoint(url))
+
+
     @unittest.skipUnless(shutil.which("node"), "Node.js is required for DevTools protocol tests")
     def test_navigation_correlation(self):
         subprocess.run(["node", "--test", str(VISUAL / "android_cdp_navigation.test.mjs")], timeout=45, check=True)
@@ -28,20 +40,20 @@ class CertificateTests(unittest.TestCase):
                 device = Mock()
                 device.cdp.return_value = {
                     "navigationCommandTimedOut": True, "elapsedMs": 35000,
-                    "documentProgress": [{"mainFrame": True, "url": certificates.ROSREESTR}],
+                    "documentProgress": [{"mainFrame": True, "url": certificates.MINISTRY_CHECK_RU}],
                 }
                 with patch.object(certificates, "foreground_ua_document") as foreground, patch.object(
                         certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value=independent) as probe:
                     with self.assertRaisesRegex(Unavailable, "Page.navigate") as error:
-                        certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")
+                        certificates.chrome_navigation(device, certificates.MINISTRY_CHECK_RU, "observation")
                 foreground.assert_called_once_with(device, target=None)
                 self.assertIsNone(error.exception.reason)
-                self.assertEqual(probe.call_args.args[0], certificates.ROSREESTR)
+                self.assertEqual(probe.call_args.args[0], certificates.MINISTRY_CHECK_RU)
                 device.capture.assert_called_once_with("observation")
 
     def test_dependency_requires_the_same_observed_main_frame_request(self):
-        for progress in ([], [{"mainFrame": True, "url": certificates.ROSREESTR}]):
+        for progress in ([], [{"mainFrame": True, "url": certificates.MINISTRY_CHECK_RU}]):
             with self.subTest(progress=progress):
                 device = Mock()
                 device.cdp.return_value = {
@@ -51,7 +63,7 @@ class CertificateTests(unittest.TestCase):
                         certificates, "cert_directory"), patch.object(
                         certificates, "direct_https_probe", return_value={"http_status": 0, "exit_code": 28}) as probe:
                     with self.assertRaises(Unavailable) as error:
-                        certificates.chrome_navigation(device, certificates.ROSREESTR, "observation")
+                        certificates.chrome_navigation(device, certificates.MINISTRY_CHECK_RU, "observation")
                 self.assertEqual(error.exception.reason, "DEPENDENCY" if progress else None)
                 self.assertEqual(probe.call_count, int(bool(progress)))
 
@@ -60,12 +72,12 @@ class CertificateTests(unittest.TestCase):
         with patch.object(certificates, "cert_directory"), patch.object(certificates, "direct_ministry_peer", return_value=True) as peer:
             with self.assertRaises(ExpectationFailed):
                 certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_CERT_AUTHORITY_INVALID",
-                                                                  "lastRequestUrl": attempted}, certificates.ROSREESTR)
+                                                                  "lastRequestUrl": attempted}, certificates.MINISTRY_CHECK_RU)
         self.assertEqual(peer.call_args.args[0], attempted)
 
     def test_unconfirmed_transport_error_is_not_an_allowed_precondition(self):
         with self.assertRaises(Unavailable) as error:
-            certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_CONNECTION_TIMED_OUT"}, certificates.ROSREESTR)
+            certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_CONNECTION_TIMED_OUT"}, certificates.MINISTRY_CHECK_RU)
         self.assertIsNone(error.exception.reason)
 
     def test_fresh_navigation_never_reuses_previous_target(self):
@@ -79,7 +91,7 @@ class CertificateTests(unittest.TestCase):
     def test_two_site_matrix_continues_available_host_after_transport_failure(self):
         reason = Unavailable("transport", reason="DEPENDENCY")
         def navigate(device, url, label):
-            if url == certificates.ROSREESTR:
+            if url == certificates.MINISTRY_CHECK_RU:
                 raise reason
             if label in ("both-denied-1", "first-allowed-1"):
                 return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}

@@ -91,26 +91,32 @@ def card_metrics(frame, view, rows, dp):
             failures.append(f"Карточка {index}: неверный отступ текста.")
         if not (near(fill_left, reference) and near(fill_right, reference)):
             failures.append(f"Карточка {index}: фон отличается от Add.")
-        # The Add row has large outside top corners; only its bottom
+        # The Add row has large outside top corners. Its bottom
         # corners border the inserted rows. Other rows here are internal
         # (each list has an explanation following the individual entries).
         for name, cx, cy, dx, dy in (
             ("top-left", l, t, 1, 1), ("top-right", r-1, t, -1, 1),
             ("bottom-left", l, b-1, 1, -1), ("bottom-right", r-1, b-1, -1, -1)):
-            if index == 0 and name.startswith("top"):
-                continue
+            outer_top = index == 0 and name.startswith("top")
             corner = pixel(frame, cx, cy)
             horizontal = pixel(frame, cx+dx*px(5), cy)
             vertical = pixel(frame, cx, cy+dy*px(5))
             record["corners"][name] = [corner, horizontal, vertical]
-            if not (near(corner, gutter) and near(horizontal, reference) and near(vertical, reference)):
+            if outer_top:
+                far_horizontal = pixel(frame, cx+dx*px(28), cy)
+                far_vertical = pixel(frame, cx, cy+dy*px(28))
+                record["corners"][name] += [far_horizontal, far_vertical]
+                if not (near(corner, gutter) and near(horizontal, gutter) and near(vertical, gutter)
+                        and near(far_horizontal, reference) and near(far_vertical, reference)):
+                    failures.append(f"Карточка {index}: неверное внешнее скругление {name}.")
+            elif not (near(corner, gutter) and near(horizontal, reference) and near(vertical, reference)):
                 failures.append(f"Карточка {index}: неверное внутреннее скругление {name}.")
         records.append(record)
         previous = row
     return {"reference": reference, "gutter": gutter, "rows": records, "failures": failures}
 
 
-def capture_cards(a, label, add_label, item_labels):
+def capture_cards(a, label, add_label, item_labels, *, expectation=1):
     labels = (add_label, *item_labels)
     dp = density(a)
     a.find(labels[-1], scroll=True)
@@ -148,7 +154,7 @@ def capture_cards(a, label, add_label, item_labels):
         if last == measured:
             a.observe(label+"-card-metrics", measured)
             a.run.capture.snapshot(label, dump=True, png=frame_png(frame))
-            expect(not measured["failures"], "; ".join(measured["failures"]))
+            expect(not measured["failures"], "; ".join(measured["failures"]), expectation)
             return measured
         last = measured
     if last is not None:
