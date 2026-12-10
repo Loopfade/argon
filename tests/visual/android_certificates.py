@@ -16,9 +16,10 @@ from android_home import native_new_tab, restart
 from android_platform import desktop, foreground_ua_document
 from android_settings import add_ca, remove_ca, settings_page, zone
 from ua_fixture import Fixture
+from ministry_tls_probe import EXPIRED_URL, known_endpoint, inspect_chain, probe, qualify
 
 
-MINISTRY_CHECK_RU = "https://check.russian-trusted.ru/"
+MINISTRY_CHECK_RU = EXPIRED_URL  # historical name, now negative-only
 ZONES = ("ru", "рф", "su")
 TRANSPORT_ERRORS = {
     "net::ERR_NAME_NOT_RESOLVED", "net::ERR_ADDRESS_UNREACHABLE", "net::ERR_CONNECTION_REFUSED",
@@ -47,26 +48,7 @@ def configure_zones(a, enabled):
 
 
 def pinned_chain(certs, host, directory):
-    lock = json.loads((directory / "ministry-ca-lock.json").read_text())
-    fingerprints = [hashlib.sha256(cert).hexdigest() for cert in certs]
-    allowed_issuers = {record["der_sha256"] for record in lock["intermediates"]}
-    if len(certs) not in (2, 3) or fingerprints[1] not in allowed_issuers:
-        return False
-    if len(certs) == 3 and fingerprints[2] != lock["der_sha256"]:
-        return False
-
-    root = directory / "russian_trusted_root_ca.pem"
-    root_digest = hashlib.sha256(ssl.PEM_cert_to_DER_cert(root.read_text())).hexdigest()
-    if root_digest != lock["der_sha256"]:
-        raise RuntimeError("The local Ministry CA root disagrees with ministry-ca-lock.json")
-    with TemporaryDirectory() as working:
-        leaf, intermediate = Path(working, "leaf.pem"), Path(working, "intermediate.pem")
-        leaf.write_text(ssl.DER_cert_to_PEM_cert(certs[0]))
-        intermediate.write_text(ssl.DER_cert_to_PEM_cert(certs[1]))
-        result = subprocess.run(["openssl", "verify", "-no-CApath", "-no-CAstore", "-CAfile", str(root),
-                                 "-untrusted", str(intermediate), "-purpose", "sslserver",
-                                 "-verify_hostname", host, str(leaf)], capture_output=True, timeout=8, check=False)
-        return result.returncode == 0
+    return inspect_chain(certs, host, directory)["valid"]
 
 
 def direct_ministry_peer(url, directory):
@@ -106,13 +88,27 @@ def direct_https_probe(url, directory):
 
 
 def known_ministry_endpoint(url):
-    endpoint = urlsplit(url)
-    return (endpoint.scheme == "https" and endpoint.hostname == urlsplit(MINISTRY_CHECK_RU).hostname
-            and endpoint.port in (None, 443) and endpoint.username is None and endpoint.password is None)
+    return known_endpoint(url)
+
+
+def select_live_endpoint(a):
+    # Cache only within this Android run, using the worker that drives
+    # the emulator. Never switch host after a browser result.
+    report = getattr(a.run, "ministry_tls_selection", None)
+    if report is None:
+        report = qualify(cert_directory(a))
+        a.run.ministry_tls_selection = report
+        (a.run.dir / "ministry-tls-selection.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    a.observe("ministry-tls-selection", report)
+    if not report["selected"]:
+        raise Unavailable("Ни один разрешённый резервный сервер не подтвердил доступность, действительную "
+                          "закреплённую TLS-цепочку и HTTP-ответ на этом воркере.", reason="PRECONDITION")
+    return report["selected"]
 
 
 def live_endpoint_dependency(a, url, label, result):
-    if url != MINISTRY_CHECK_RU:
+    if not known_ministry_endpoint(url):
         return
     last_request = result.get("lastRequestUrl") if result.get("errorText") in TRANSPORT_ERRORS else None
     observations = result.get("documentProgress", [])
@@ -121,7 +117,7 @@ def live_endpoint_dependency(a, url, label, result):
         if (pending.get("mainFrame") and pending.get("responseStatus") is None and not pending.get("committedUrl")
                 and not (pending.get("failure") or {}).get("canceled")):
             last_request = pending["url"]
-    if not last_request or not known_ministry_endpoint(last_request):
+    if not last_request or not same_endpoint({"final": last_request}, url):
         return
     probe = direct_https_probe(last_request, cert_directory(a))
     a.observe(label + "-runner-connection", probe)
@@ -188,7 +184,7 @@ def require_ministry_connection(a, result, url):
         if error.startswith("net::ERR_CERT_"):
             attempted = result.get("lastRequestUrl") or url
             endpoint = urlsplit(attempted)
-            if known_ministry_endpoint(attempted) and direct_ministry_peer(attempted, cert_directory(a)):
+            if same_endpoint({"final": attempted}, url) and direct_ministry_peer(attempted, cert_directory(a)):
                 expect(False, f"Argon отклонил сайт {endpoint.hostname}, хотя контрольное соединение с закреплённым УЦ прошло.")
         elif error:
             raise Unavailable(f"Переход на {host} завершился {error}. Внешняя недоступность не подтверждена.")
@@ -260,7 +256,7 @@ def same_endpoint(result, url, *, failed=False):
 def ca_sites(a):
     # All positive and negative live TLS checks target the SAME host.
     # An unrelated rule is synthetic; it is never navigated to.
-    url = MINISTRY_CHECK_RU
+    url = select_live_endpoint(a)
     host = urlsplit(url).hostname
     unrelated = "unrelated.invalid"
     changed = []
@@ -378,5 +374,55 @@ def ca_negative_local(a):
                       reason="PRECONDITION", passed_expectations=(1,))
 
 
-CASES = {"CA-002": lambda a: live_certificate(a, MINISTRY_CHECK_RU, "ru"),
-         "CA-004": ca_sites, "CA-005": ca_negative_local}
+def expired_certificate(a):
+    url = EXPIRED_URL
+    host = urlsplit(url).hostname
+    directory = cert_directory(a)
+    before = probe(url, directory)
+    a.observe("expired-peer-before", before)
+    if not before.get("chain", {}).get("expired_only"):
+        raise Unavailable("Контрольный сайт не подтвердил доступную закреплённую цепочку, "
+                          "единственный дефект которой — истёкший срок.", reason="PRECONDITION")
+    fingerprints = before["chain"]["fingerprints"]
+    changed = False
+    try:
+        a.step(1)
+        configure_zones(a, {"ru"})
+        restart(a)
+        a.step(2)
+        for label in ("expired-zone", "expired-exact-rule"):
+            if label == "expired-exact-rule":
+                a.step(3)
+                configure_zones(a, set())
+                settings_page(a, "ca")
+                add_ca(a, host)
+                changed = True
+                restart(a)
+            result = fresh_certificate_navigation(a, url, label)
+            after = probe(url, directory)
+            a.observe(label + "-peer", after)
+            if (not after.get("chain", {}).get("expired_only")
+                    or after["chain"]["fingerprints"] != fingerprints):
+                raise Unavailable("Сертификат контрольного сайта изменился во время проверки.",
+                                  reason="PRECONDITION")
+            if not result.get("errorText") and same_endpoint(result, url):
+                if result.get("fingerprints", [])[:2] == fingerprints[:2]:
+                    expect(False, "Argon принял просроченную закреплённую цепочку.")
+            if not same_endpoint(result, url, failed=True):
+                raise Unavailable("Не подтверждён хост отказа просроченной цепочке.")
+            if result.get("errorText") != "net::ERR_CERT_DATE_INVALID":
+                raise Unavailable("Не подтверждена именно ошибка срока действия: " +
+                                  str(result.get("errorText")))
+            warning = a.wait_web("document.querySelector('#error-code, .error-code')?.textContent.trim()")
+            expect("ERR_CERT_DATE_INVALID" in warning, "Не показана штатная ошибка срока действия.")
+            a.capture(label + "-warning")
+    finally:
+        if changed:
+            settings_page(a, "ca")
+            remove_ca(a, host)
+        configure_zones(a, set(ZONES))
+    return "Одна и та же просроченная закреплённая цепочка отклонена по сроку при зоне .ru и точечном правиле."
+
+
+CASES = {"CA-002": lambda a: live_certificate(a, select_live_endpoint(a), "ru"),
+         "CA-004": ca_sites, "CA-005": ca_negative_local, "CA-010": expired_certificate}

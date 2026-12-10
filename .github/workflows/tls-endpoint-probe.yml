@@ -1,0 +1,51 @@
+name: Доступность TLS-серверов Минцифры
+run-name: TLS endpoints · x64 и ARM64 · сборка №32
+
+on:
+  push:
+    branches: [test/full-regression-build30]
+    paths:
+      - tests/visual/ministry_tls_probe.py
+      - .github/workflows/tls-endpoint-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: argon-tls-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: TLS probe · ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - name: Получить проверочный скрипт
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Получить сертификаты из точного SHA сборки №32
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 538b3b0615e936711664267987ac1805985fe6e4
+          path: _regression_source
+          persist-credentials: false
+      - name: Проверить DNS TCP TLS HTTP без обхода предупреждений
+        run: |
+          set -euo pipefail
+          test "$(git -C _regression_source rev-parse HEAD)" = 538b3b0615e936711664267987ac1805985fe6e4
+          python3 tests/visual/ministry_tls_probe.py --certificates _regression_source/certificates --output "$RUNNER_TEMP/ministry-tls-probe.json"
+      - name: Сохранить измерения
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ministry-tls-probe-${{ matrix.runner }}
+          path: ${{ runner.temp }}/ministry-tls-probe.json
+          if-no-files-found: warn
+          retention-days: 30
