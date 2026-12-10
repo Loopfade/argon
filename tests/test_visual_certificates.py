@@ -21,6 +21,10 @@ class CertificateTests(unittest.TestCase):
     def test_primary_live_ministry_endpoint_is_exact_and_https(self):
         self.assertEqual(certificates.MINISTRY_CHECK_RU, "https://check.russian-trusted.ru/")
         self.assertTrue(certificates.known_ministry_endpoint(certificates.MINISTRY_CHECK_RU))
+        self.assertTrue(certificates.known_ministry_endpoint("https://26.ctlog.digital.gov.ru/2026/ct/v1/get-sth"))
+        self.assertFalse(certificates.known_ministry_endpoint("https://sberbank.ru/"))
+        self.assertFalse(certificates.known_ministry_endpoint("https://sberbank.com/"))
+        self.assertFalse(certificates.known_ministry_endpoint("https://sbrf.ru/"))
         for url in ("http://check.russian-trusted.ru/", "https://russian-trusted.ru/",
                     "https://check.russian-trusted.ru.example.org/",
                     "https://check.russian-trusted.ru:8443/",
@@ -90,13 +94,14 @@ class CertificateTests(unittest.TestCase):
 
     def test_single_site_matrix_uses_only_exact_host_for_all_seven_cells(self):
         device = Mock()
-        url = certificates.MINISTRY_CHECK_RU
+        url = "https://26.ctlog.digital.gov.ru/2026/ct/v1/get-sth"
         denied = {"all-zones-denied", "other-zones-denied", "unrelated-rule-denied", "exact-rule-revoked"}
         def navigate(device, url, label):
             if label in denied:
                 return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}
             return {"final": url, "lockedChain": True}
-        with (patch.object(certificates, "configure_zones"),
+        with (patch.object(certificates, "select_live_endpoint", return_value=url),
+              patch.object(certificates, "configure_zones"),
               patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate) as call,
               patch.object(certificates, "require_ministry_connection"),
               patch.object(certificates, "restart"),
@@ -112,28 +117,30 @@ class CertificateTests(unittest.TestCase):
                          ["ru-allowed", "all-zones-denied", "other-zones-denied",
                           "unrelated-rule-denied", "exact-rule-allowed", "exact-rule-revoked", "ru-restored"])
         self.assertEqual([x.args[1] for x in add.call_args_list],
-                         ["unrelated.invalid", "check.russian-trusted.ru"])
+                         ["unrelated.invalid", "26.ctlog.digital.gov.ru"])
         self.assertEqual([x.args[1] for x in remove.call_args_list],
-                         ["check.russian-trusted.ru", "unrelated.invalid"])
+                         ["26.ctlog.digital.gov.ru", "unrelated.invalid"])
         self.assertEqual(warning.call_count, 4)
         self.assertEqual(len([x for x in device.observe.call_args.args[1] if x["status"] == "PASS"]), 7)
 
     def test_single_site_matrix_stops_if_baseline_is_unavailable(self):
         device = Mock()
-        with (patch.object(certificates, "configure_zones"),
+        with (patch.object(certificates, "select_live_endpoint", return_value="https://bspb.ru/"),
+              patch.object(certificates, "configure_zones"),
               patch.object(certificates, "restart"),
               patch.object(certificates, "fresh_certificate_navigation",
                            side_effect=Unavailable("transport", reason="DEPENDENCY")) as nav):
             with self.assertRaises(Unavailable) as error:
                 certificates.ca_sites(device)
         self.assertEqual(error.exception.reason, "DEPENDENCY")
-        nav.assert_called_once_with(device, certificates.MINISTRY_CHECK_RU, "ru-allowed")
+        nav.assert_called_once_with(device, "https://bspb.ru/", "ru-allowed")
 
     def test_single_site_denied_chain_is_a_failure_not_an_unavailable_case(self):
         device = Mock()
         def navigate(device, url, label):
             return {"final": url, "lockedChain": True}
-        with (patch.object(certificates, "configure_zones"),
+        with (patch.object(certificates, "select_live_endpoint", return_value="https://bspb.ru/"),
+              patch.object(certificates, "configure_zones"),
               patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate),
               patch.object(certificates, "require_ministry_connection"),
               patch.object(certificates, "restart")):
