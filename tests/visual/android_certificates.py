@@ -19,8 +19,6 @@ from ua_fixture import Fixture
 
 
 MINISTRY_CHECK_RU = "https://check.russian-trusted.ru/"
-IDN = "https://xn--b1afabzvcegckfhg.xn--p1ai/lkrp/landing_fl.html"
-PUBLIC = "https://example.com/"
 ZONES = ("ru", "рф", "su")
 TRANSPORT_ERRORS = {
     "net::ERR_NAME_NOT_RESOLVED", "net::ERR_ADDRESS_UNREACHABLE", "net::ERR_CONNECTION_REFUSED",
@@ -109,12 +107,12 @@ def direct_https_probe(url, directory):
 
 def known_ministry_endpoint(url):
     endpoint = urlsplit(url)
-    return (endpoint.scheme == "https" and endpoint.hostname in {urlsplit(MINISTRY_CHECK_RU).hostname, urlsplit(IDN).hostname}
+    return (endpoint.scheme == "https" and endpoint.hostname == urlsplit(MINISTRY_CHECK_RU).hostname
             and endpoint.port in (None, 443) and endpoint.username is None and endpoint.password is None)
 
 
 def live_endpoint_dependency(a, url, label, result):
-    if url not in (MINISTRY_CHECK_RU, IDN):
+    if url != MINISTRY_CHECK_RU:
         return
     last_request = result.get("lastRequestUrl") if result.get("errorText") in TRANSPORT_ERRORS else None
     observations = result.get("documentProgress", [])
@@ -199,6 +197,9 @@ def require_ministry_connection(a, result, url):
         raise Unavailable(f"Для {host} не подтверждена действительная закреплённая цепочка Минцифры. "
                           "Проверьте фактический адрес, перенаправления и сведения TLS в диагностике.",
                           reason="PRECONDITION")
+    if not same_endpoint(result, url):
+        raise Unavailable("Конечный TLS-хост не совпал с единственным контрольным сайтом Минцифры.",
+                          reason="PRECONDITION")
     expect(secure_https(result), f"У {host} с закреплённой цепочкой появилось предупреждение TLS.")
     if result["documentResponse"]["status"] >= 400 or (result.get("status") or 0) >= 400 or not result.get("hasContent"):
         raise Unavailable(f"Удалённый сайт {host} установил TLS, но не вернул доступную страницу.",
@@ -257,118 +258,101 @@ def same_endpoint(result, url, *, failed=False):
 
 
 def ca_sites(a):
-    sites = (MINISTRY_CHECK_RU, IDN)
-    a.step(1)
+    # All positive and negative live TLS checks target the SAME host.
+    # An unrelated rule is synthetic; it is never navigated to.
+    url = MINISTRY_CHECK_RU
+    host = urlsplit(url).hostname
+    unrelated = "unrelated.invalid"
     changed = []
-    baseline = set()
-    unavailable = []
     observations = []
 
-    def record(url, label, status, detail=None):
-        observations.append({"url": url, "phase": label, "status": status, "detail": detail})
-        a.observe("ca-matrix", observations)
-
-    def attempt(url, label, check):
+    def cell(label, permitted, expectation):
         try:
             result = fresh_certificate_navigation(a, url, label)
-            check(result)
-        except Unavailable as error:
-            unavailable.append(error)
-            record(url, label, "NOT_RUN", str(error))
-            return False
-        record(url, label, "PASS")
-        return True
-
-    def allowed(result, url):
-        require_ministry_connection(a, result, url)
-        if not same_endpoint(result, url):
-            raise Unavailable("Перенаправление переносит проверку точечного правила на другой хост.",
-                              reason="PRECONDITION")
-
-    def denied(result, url, label, expectation):
-        error = result.get("errorText")
-        if error == "net::ERR_CERT_AUTHORITY_INVALID":
-            if not same_endpoint(result, url, failed=True):
-                raise Unavailable("Не подтверждён хост отклонённого TLS-соединения.", reason="PRECONDITION")
-            if not direct_ministry_peer(result["lastRequestUrl"], cert_directory(a)):
-                raise Unavailable("В момент отказа не подтверждена действительная закреплённая цепочка.",
-                                  reason="PRECONDITION")
-            authority_warning(a, result, label, expectation)
-            return
-        if error:
-            raise Unavailable(f"Не подтверждён отказ по политике CA: {error}.")
-        if same_endpoint(result, url) and result.get("lockedChain"):
-            expect(False, "Закреплённая цепочка принята при отключённой зоне и отсутствии разрешения.", expectation)
-        raise Unavailable("У ответа без правила не подтверждена ожидаемая цепочка Минцифры.",
-                          reason="PRECONDITION")
-
-    def verify_rules(expected, label):
-        for index, url in enumerate(sites):
-            observation = f"{label}-{index}"
-            if url not in baseline:
-                record(url, observation, "NOT_RUN", "Не подтверждена исходная цепочка этого хоста.")
-                continue
-            if url in expected:
-                attempt(url, observation, lambda result: allowed(result, url))
+            if permitted:
+                require_ministry_connection(a, result, url)
             else:
-                attempt(url, observation, lambda result: denied(result, url, observation, 2 if expected else 1))
+                error = result.get("errorText")
+                if error == "net::ERR_CERT_AUTHORITY_INVALID":
+                    if not same_endpoint(result, url, failed=True):
+                        raise Unavailable("Не подтверждён хост отклонённого TLS-соединения.",
+                                          reason="PRECONDITION")
+                    if not direct_ministry_peer(result["lastRequestUrl"], cert_directory(a)):
+                        raise Unavailable("В момент отказа не подтверждена действительная закреплённая цепочка.",
+                                          reason="PRECONDITION")
+                    authority_warning(a, result, label, expectation)
+                elif error:
+                    raise Unavailable(f"Не подтверждён отказ по политике CA: {error}.")
+                elif same_endpoint(result, url) and result.get("lockedChain"):
+                    expect(False, "Закреплённая цепочка принята без разрешающего правила.", expectation)
+                else:
+                    raise Unavailable("У ответа без правила не подтверждена ожидаемая цепочка Минцифры.",
+                                      reason="PRECONDITION")
+        except (Unavailable, AssertionError) as error:
+            observations.append({"url": url, "phase": label, "status":
+                                 "NOT_RUN" if isinstance(error, Unavailable) else "FAIL", "detail": str(error)})
+            a.observe("ca-matrix", observations)
+            raise
+        observations.append({"url": url, "phase": label, "status": "PASS", "detail": None})
+        a.observe("ca-matrix", observations)
+
+    def add_rule(domain):
+        settings_page(a, "ca")
+        add_ca(a, domain)
+        changed.append(domain)
+        restart(a)
+
+    def remove_rule(domain):
+        settings_page(a, "ca")
+        remove_ca(a, domain)
+        changed.remove(domain)
+        restart(a)
 
     try:
-        configure_zones(a, {"ru", "рф"})
-        for index, url in enumerate(sites):
-            if attempt(url, f"allowed-{index}", lambda result: allowed(result, url)):
-                baseline.add(url)
-        if baseline:
-            a.step(2)
-            configure_zones(a, set())
-            restart(a)
-            verify_rules(set(), "both-denied")
+        a.step(1)
+        configure_zones(a, {"ru"})
+        restart(a)
+        cell("ru-allowed", True, 1)
 
-            a.step(3)
-            settings_page(a, "ca")
-            add_ca(a, urlsplit(MINISTRY_CHECK_RU).hostname)
-            changed.append(MINISTRY_CHECK_RU)
-            restart(a)
-            verify_rules({MINISTRY_CHECK_RU}, "first-allowed")
+        a.step(2)
+        configure_zones(a, set())
+        restart(a)
+        cell("all-zones-denied", False, 1)
+        configure_zones(a, {"рф", "su"})
+        restart(a)
+        cell("other-zones-denied", False, 1)
+        configure_zones(a, set())
+        restart(a)
 
-            a.step(4)
-            settings_page(a, "ca")
-            add_ca(a, urlsplit(IDN).hostname)
-            changed.append(IDN)
-            restart(a)
-            verify_rules(set(sites), "both-allowed")
-            settings_page(a, "ca")
-            remove_ca(a, urlsplit(MINISTRY_CHECK_RU).hostname)
-            changed.remove(MINISTRY_CHECK_RU)
-            restart(a)
-            verify_rules({IDN}, "first-revoked")
-            expect(secure_https(fresh_certificate_navigation(a, PUBLIC, "public-zones-off")),
-                   "При выключенных зонах перестал работать контрольный публичный HTTPS.", 3)
+        a.step(3)
+        add_rule(unrelated)
+        cell("unrelated-rule-denied", False, 2)
+        add_rule(host)
+        cell("exact-rule-allowed", True, 2)
+
+        a.step(4)
+        remove_rule(host)
+        cell("exact-rule-revoked", False, 2)
+        remove_rule(unrelated)
+        configure_zones(a, {"ru"})
+        restart(a)
+        cell("ru-restored", True, 2)
     finally:
         if changed:
             settings_page(a, "ca")
-            for url in changed:
-                remove_ca(a, urlsplit(url).hostname)
+            for domain in changed:
+                remove_ca(a, domain)
         configure_zones(a, set(ZONES))
     a.step(5)
-    if unavailable:
-        error = next((error for error in unavailable if not error.reason), unavailable[0])
-        raise Unavailable(f"Матрица CA-004 неполная; подтверждено ячеек: "
-                          f"{sum(row['status'] == 'PASS' for row in observations)}. {error}",
-                          reason=error.reason) from error
-    return "Оба сайта проверены с включёнными и выключенными зонами, с отдельными правилами и после удаления первого правила."
+    return "На единственном контрольном сайте подтверждены разрешение зоны .ru, отказ без правила, изоляция других зон и чужого правила, точечное разрешение, отзыв и восстановление доверия."
 
 
-def ca_public(a):
+def ca_negative_local(a):
+    # No other external website is used by certificate cases. A disposable
+    # local self-signed server supplies an independent negative control.
     a.step(1)
-    for enabled in (True, False):
-        configure_zones(a, set(ZONES) if enabled else set())
-        restart(a)
-        label = "public-zones-on" if enabled else "public-zones-off"
-        expect(secure_https(chrome_navigation(a, PUBLIC, label)),
-               "Контрольный публичный HTTPS не подтвердил защищённое соединение.")
-        connection_panel(a, label + "-connection")
-
+    configure_zones(a, set(ZONES))
+    restart(a)
     a.step(2)
     with TemporaryDirectory() as folder:
         certs = Path(folder)
@@ -378,15 +362,21 @@ def ca_public(a):
                        capture_output=True, timeout=8, check=True)
         with Fixture(a.folder / "untrusted-traffic.jsonl", tls_dir=certs,
                      expect_certificate_rejection=True) as port, a.reverse(port):
-            result = chrome_navigation(a, f"https://127.0.0.1:{port}/", "untrusted-local-issuer")
+            url = f"https://127.0.0.1:{port}/"
             a.step(3)
-            authority_warning(a, result, "untrusted-local", 2)
+            for enabled in (True, False):
+                configure_zones(a, set(ZONES) if enabled else set())
+                restart(a)
+                label = "untrusted-local-" + ("zones-on" if enabled else "zones-off")
+                result = fresh_certificate_navigation(a, url, label)
+                if result.get("errorText") not in (None, "net::ERR_CERT_AUTHORITY_INVALID"):
+                    raise Unavailable("Не подтверждён отказ недоверенному локальному УЦ.")
+                authority_warning(a, result, label, 1)
     a.finish_step()
-    raise Unavailable("Публичный HTTPS проверен при обоих состояниях зон, отдельный локальный сайт с недоверенным УЦ "
-                      "отклонён. Остальная отрицательная матрица требует контролируемой закреплённой PKI Минцифры.",
+    raise Unavailable("Локальная недоверенная цепочка отклонена при обоих состояниях зон. "
+                      "Остальная отрицательная матрица требует управляемой закреплённой PKI Минцифры.",
                       reason="PRECONDITION", passed_expectations=(1,))
 
 
 CASES = {"CA-002": lambda a: live_certificate(a, MINISTRY_CHECK_RU, "ru"),
-         "CA-003": lambda a: live_certificate(a, IDN, "рф"),
-         "CA-004": ca_sites, "CA-005": ca_public}
+         "CA-004": ca_sites, "CA-005": ca_negative_local}

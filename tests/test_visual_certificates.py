@@ -21,11 +21,11 @@ class CertificateTests(unittest.TestCase):
     def test_primary_live_ministry_endpoint_is_exact_and_https(self):
         self.assertEqual(certificates.MINISTRY_CHECK_RU, "https://check.russian-trusted.ru/")
         self.assertTrue(certificates.known_ministry_endpoint(certificates.MINISTRY_CHECK_RU))
-        self.assertTrue(certificates.known_ministry_endpoint(certificates.IDN))
         for url in ("http://check.russian-trusted.ru/", "https://russian-trusted.ru/",
                     "https://check.russian-trusted.ru.example.org/",
                     "https://check.russian-trusted.ru:8443/",
-                    "https://user@check.russian-trusted.ru/", "https://rosreestr.gov.ru/"):
+                    "https://user@check.russian-trusted.ru/", "https://rosreestr.gov.ru/",
+                    "https://xn--b1afabzvcegckfhg.xn--p1ai/", "https://example.com/"):
             with self.subTest(url=url):
                 self.assertFalse(certificates.known_ministry_endpoint(url))
 
@@ -67,8 +67,8 @@ class CertificateTests(unittest.TestCase):
                 self.assertEqual(error.exception.reason, "DEPENDENCY" if progress else None)
                 self.assertEqual(probe.call_count, int(bool(progress)))
 
-    def test_real_certificate_refusal_uses_the_peer_of_the_failed_redirect(self):
-        attempted = certificates.IDN
+    def test_real_certificate_refusal_uses_the_peer_of_the_failed_request(self):
+        attempted = certificates.MINISTRY_CHECK_RU
         with patch.object(certificates, "cert_directory"), patch.object(certificates, "direct_ministry_peer", return_value=True) as peer:
             with self.assertRaises(ExpectationFailed):
                 certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_CERT_AUTHORITY_INVALID",
@@ -84,42 +84,52 @@ class CertificateTests(unittest.TestCase):
         device = Mock()
         with patch.object(certificates, "native_new_tab", return_value="fresh") as new, patch.object(
                 certificates, "chrome_navigation") as navigation:
-            certificates.fresh_certificate_navigation(device, certificates.IDN, "next")
+            certificates.fresh_certificate_navigation(device, certificates.MINISTRY_CHECK_RU, "next")
         new.assert_called_once_with(device)
-        navigation.assert_called_once_with(device, certificates.IDN, "next", target="fresh")
+        navigation.assert_called_once_with(device, certificates.MINISTRY_CHECK_RU, "next", target="fresh")
 
-    def test_two_site_matrix_continues_available_host_after_transport_failure(self):
-        reason = Unavailable("transport", reason="DEPENDENCY")
+    def test_single_site_matrix_uses_only_exact_host_for_all_seven_cells(self):
+        device = Mock()
+        url = certificates.MINISTRY_CHECK_RU
+        denied = {"all-zones-denied", "other-zones-denied", "unrelated-rule-denied", "exact-rule-revoked"}
         def navigate(device, url, label):
-            if url == certificates.MINISTRY_CHECK_RU:
-                raise reason
-            if label in ("both-denied-1", "first-allowed-1"):
+            if label in denied:
                 return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}
             return {"final": url, "lockedChain": True}
-        device = Mock()
         with (patch.object(certificates, "configure_zones"),
               patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate) as call,
               patch.object(certificates, "require_ministry_connection"),
               patch.object(certificates, "restart"),
               patch.object(certificates, "settings_page"),
-              patch.object(certificates, "add_ca"),
-              patch.object(certificates, "remove_ca"),
+              patch.object(certificates, "add_ca") as add,
+              patch.object(certificates, "remove_ca") as remove,
               patch.object(certificates, "cert_directory"),
               patch.object(certificates, "direct_ministry_peer", return_value=True),
-              patch.object(certificates, "authority_warning") as warning,
-              patch.object(certificates, "secure_https", return_value=True)):
+              patch.object(certificates, "authority_warning") as warning):
+            certificates.ca_sites(device)
+        self.assertEqual([x.args[1] for x in call.call_args_list], [url] * 7)
+        self.assertEqual([x.args[2] for x in call.call_args_list],
+                         ["ru-allowed", "all-zones-denied", "other-zones-denied",
+                          "unrelated-rule-denied", "exact-rule-allowed", "exact-rule-revoked", "ru-restored"])
+        self.assertEqual([x.args[1] for x in add.call_args_list],
+                         ["unrelated.invalid", "check.russian-trusted.ru"])
+        self.assertEqual([x.args[1] for x in remove.call_args_list],
+                         ["check.russian-trusted.ru", "unrelated.invalid"])
+        self.assertEqual(warning.call_count, 4)
+        self.assertEqual(len([x for x in device.observe.call_args.args[1] if x["status"] == "PASS"]), 7)
+
+    def test_single_site_matrix_stops_if_baseline_is_unavailable(self):
+        device = Mock()
+        with (patch.object(certificates, "configure_zones"),
+              patch.object(certificates, "restart"),
+              patch.object(certificates, "fresh_certificate_navigation",
+                           side_effect=Unavailable("transport", reason="DEPENDENCY")) as nav):
             with self.assertRaises(Unavailable) as error:
                 certificates.ca_sites(device)
         self.assertEqual(error.exception.reason, "DEPENDENCY")
-        self.assertEqual([x.args[2] for x in call.call_args_list],
-                         ["allowed-0", "allowed-1", "both-denied-1", "first-allowed-1",
-                          "both-allowed-1", "first-revoked-1", "public-zones-off"])
-        self.assertEqual(warning.call_count, 2)
-        matrix = device.observe.call_args.args[1]
-        self.assertEqual(len([x for x in matrix if x["status"] == "PASS"]), 5)
-        self.assertEqual(len([x for x in matrix if x["status"] == "NOT_RUN"]), 5)
+        nav.assert_called_once_with(device, certificates.MINISTRY_CHECK_RU, "ru-allowed")
 
-    def test_two_site_denied_chain_is_a_failure_not_an_unavailable_case(self):
+    def test_single_site_denied_chain_is_a_failure_not_an_unavailable_case(self):
         device = Mock()
         def navigate(device, url, label):
             return {"final": url, "lockedChain": True}
@@ -129,3 +139,9 @@ class CertificateTests(unittest.TestCase):
               patch.object(certificates, "restart")):
             with self.assertRaises(ExpectationFailed):
                 certificates.ca_sites(device)
+
+    def test_pinned_chain_on_other_final_host_is_not_the_control_site(self):
+        with self.assertRaises(Unavailable) as error:
+            certificates.require_ministry_connection(Mock(), {"lockedChain": True,
+                "final": "https://other.invalid/"}, certificates.MINISTRY_CHECK_RU)
+        self.assertEqual(error.exception.reason, "PRECONDITION")
