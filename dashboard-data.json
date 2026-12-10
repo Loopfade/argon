@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-10T17:33:46Z",
+  "generated_at": "2026-12-10T19:59:01Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-10T17:33:21Z",
+      "updated_at": "2026-12-10T19:58:28Z",
       "merged_at": null,
-      "head_sha": "4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
-      "merge_commit_sha": "30794a497f1b1d25e502fc6bf50c51b584a78036",
+      "head_sha": "122b5a935b4f6fdf43f3549d535b85795a291a0d",
+      "merge_commit_sha": "e2f687e3c8dbd326bf9be19d0127a3a3ffa8fd92",
       "author": "Loopfade",
-      "additions": 3533,
-      "deletions": 405,
+      "additions": 3723,
+      "deletions": 418,
       "changed_files": 44,
-      "commits": 19,
+      "commits": 21,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
+        "head_sha": "122b5a935b4f6fdf43f3549d535b85795a291a0d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
-        "commits": 29,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...122b5a935b4f6fdf43f3549d535b85795a291a0d",
+        "commits": 31,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 99,
-        "additions": 16165,
+        "additions": 16342,
         "deletions": 219,
         "files": [
           {
@@ -123997,7 +123997,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 352,
+            "additions": 354,
             "deletions": 0
           },
           {
@@ -124046,21 +124046,21 @@
             "filename": "tests/visual/android_cdp_navigation.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 210,
+            "additions": 320,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_cdp_navigation.test.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 188,
+            "additions": 252,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 477,
+            "additions": 478,
             "deletions": 0
           },
           {
@@ -137583,15 +137583,17 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...4e096c34eb8a45c5685cf8eb99e8827c887aa9b5": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...122b5a935b4f6fdf43f3549d535b85795a291a0d": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
+      "head_sha": "122b5a935b4f6fdf43f3549d535b85795a291a0d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
-      "commits": 29,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...122b5a935b4f6fdf43f3549d535b85795a291a0d",
+      "commits": 31,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
+        "122b5a935b4f6fdf43f3549d535b85795a291a0d",
+        "352374a2363d1c2c60e3841d4c51c27eeced305a",
         "42af1bf8a34e245f465e358d43d39720da4b46e7",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "4e096c34eb8a45c5685cf8eb99e8827c887aa9b5",
@@ -137623,7 +137625,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 99,
-      "additions": 16165,
+      "additions": 16342,
       "deletions": 219,
       "files": [
         {
@@ -138071,7 +138073,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 352,
+          "additions": 354,
           "deletions": 0
         },
         {
@@ -138120,21 +138122,21 @@
           "filename": "tests/visual/android_cdp_navigation.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 210,
+          "additions": 320,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_cdp_navigation.test.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 188,
+          "additions": 252,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 477,
+          "additions": 478,
           "deletions": 0
         },
         {
