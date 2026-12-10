@@ -16,8 +16,8 @@ from urllib.parse import urljoin, urlsplit
 
 EXPIRED_URL = "https://check.russian-trusted.ru/"
 CANDIDATES = (
-    "https://26.ctlog.digital.gov.ru/2026/ct/v1/get-sth",
-    "https://bspb.ru/", "https://mkb.ru/", "https://uralsib.ru/",
+    "https://mkb.ru/", "https://26.ctlog.digital.gov.ru/2026/ct/v1/get-sth",
+    "https://bspb.ru/", "https://uralsib.ru/",
     "https://alfabank.ru/", "https://psbank.ru/", "https://rshb.ru/",
     "https://vtb.ru/", "https://tinkoff.ru/",
 )
@@ -45,44 +45,75 @@ def run(command, *, timeout=10, data=None):
         return None, b"", str(error).encode()
 
 
-def inspect_chain(certs, host, directory):
+def inspect_chain(certs, host, directory, *, allow_pinned_hint=False):
+    """Validate the presented path or diagnose an omitted, exactly pinned issuer.
+
+    The hint is restricted to the expired control; it is not an alternate
+    trust anchor and never permits a positive HTTPS qualification.
+    """
     lock = json.loads((directory / "ministry-ca-lock.json").read_text())
     hashes = [hashlib.sha256(cert).hexdigest() for cert in certs]
-    result = {"fingerprints": hashes, "pinned": False, "valid": False, "expired_only": False}
+    result = {"fingerprints": hashes, "pinned": False, "valid": False, "expired_only": False,
+              "issuer_from_lock": False}
     root = directory / "russian_trusted_root_ca.pem"
     root_bytes = ssl.PEM_cert_to_DER_cert(root.read_text())
     if hashlib.sha256(root_bytes).hexdigest() != lock["der_sha256"]:
         raise RuntimeError("Ministry root SHA-256 disagrees with lock")
-    if len(certs) not in (2, 3) or hashes[1] not in {i["der_sha256"] for i in lock["intermediates"]}:
+    allowed = {i["der_sha256"] for i in lock["intermediates"]}
+    if len(certs) in (2, 3) and hashes[1] in allowed and (len(certs) == 2 or hashes[2] == lock["der_sha256"]):
+        issuers = [certs[1]]
+    elif len(certs) == 1 and allow_pinned_hint:
+        issuers = []
+        for record in lock["intermediates"]:
+            der = ssl.PEM_cert_to_DER_cert((directory / record["file"]).read_text())
+            if hashlib.sha256(der).hexdigest() != record["der_sha256"]:
+                raise RuntimeError("Ministry intermediate SHA-256 disagrees with lock")
+            issuers.append(der)
+    else:
         return result
-    if len(certs) == 3 and hashes[2] != lock["der_sha256"]:
-        return result
-    result["pinned"] = True
+
+    matches = []
+    attempts = []
     with TemporaryDirectory() as working:
         leaf, intermediate = Path(working, "leaf.pem"), Path(working, "intermediate.pem")
         leaf.write_text(ssl.DER_cert_to_PEM_cert(certs[0]))
-        intermediate.write_text(ssl.DER_cert_to_PEM_cert(certs[1]))
-        dates = []
-        now = time.time()
-        for path in (leaf, intermediate, root):
-            code, out, err = run(["openssl", "x509", "-in", str(path), "-noout", "-dates"])
-            fields = dict(line.split("=", 1) for line in out.decode().splitlines() if "=" in line)
-            if code != 0 or not {"notBefore", "notAfter"} <= fields.keys():
-                return result
-            dates.append({"not_before": fields["notBefore"], "not_after": fields["notAfter"],
-                          "future": ssl.cert_time_to_seconds(fields["notBefore"]) > now,
-                          "expired": ssl.cert_time_to_seconds(fields["notAfter"]) < now})
-        result["dates"] = dates
-        command = ["openssl", "verify", "-no-CApath", "-no-CAstore", "-CAfile", str(root),
-                   "-untrusted", str(intermediate), "-purpose", "sslserver", "-verify_hostname", host]
-        code, out, err = run([*command, str(leaf)])
-        result["verify"] = (out + err).decode(errors="replace")[:2000]
-        result["valid"] = code == 0 and not any(d["future"] or d["expired"] for d in dates)
-        if not result["valid"] and any(d["expired"] for d in dates) and not any(d["future"] for d in dates):
-            # Offline diagnosis only: prove dates are the sole defect. Never
-            # send HTTP or change trust with the date check disabled.
-            ignore_code, _, _ = run([*command, "-no_check_time", str(leaf)])
-            result["expired_only"] = ignore_code == 0 and "error 10" in result["verify"]
+        for issuer in issuers:
+            intermediate.write_text(ssl.DER_cert_to_PEM_cert(issuer))
+            digest = hashlib.sha256(issuer).hexdigest()
+            dates = []
+            now = time.time()
+            for path in (leaf, intermediate, root):
+                code, out, err = run(["openssl", "x509", "-in", str(path), "-noout", "-dates"])
+                fields = dict(line.split("=", 1) for line in out.decode().splitlines() if "=" in line)
+                if code != 0 or not {"notBefore", "notAfter"} <= fields.keys():
+                    return result
+                dates.append({"not_before": fields["notBefore"], "not_after": fields["notAfter"],
+                              "future": ssl.cert_time_to_seconds(fields["notBefore"]) > now,
+                              "expired": ssl.cert_time_to_seconds(fields["notAfter"]) < now})
+            command = ["openssl", "verify", "-no-CApath", "-no-CAstore", "-CAfile", str(root),
+                       "-untrusted", str(intermediate), "-purpose", "sslserver", "-verify_hostname", host]
+            code, out, err = run([*command, str(leaf)])
+            verify = (out + err).decode(errors="replace")[:2000]
+            valid = code == 0 and not any(d["future"] or d["expired"] for d in dates)
+            expired = False
+            if (not valid and any(d["expired"] for d in dates) and not any(d["future"] for d in dates)
+                    and re.search(r"\berror 10\b", verify)):
+                # Offline diagnosis only; no HTTP and no changes to trust.
+                ignore_code, _, _ = run([*command, "-no_check_time", str(leaf)])
+                expired = ignore_code == 0
+            attempts.append({"issuer_sha256": digest, "verify": verify, "dates": dates})
+            if valid or expired:
+                matches.append({"verified_fingerprints": [hashes[0], digest, lock["der_sha256"]],
+                                "dates": dates, "verify": verify, "valid": valid, "expired_only": expired})
+    result["attempts"] = attempts
+    if len(matches) == 1:
+        result.update(matches[0])
+        result["pinned"] = True
+        result["issuer_from_lock"] = len(certs) == 1
+        # A reconstructed but valid chain is diagnostic only; the candidate
+        # selector must not treat it as a valid server-presented chain.
+        if result["issuer_from_lock"]:
+            result["valid"] = False
     return result
 
 
@@ -113,7 +144,8 @@ def probe(url, directory):
     row["tls_exit"] = code
     row["tls_detail"] = err.decode(errors="replace")[:2000]
     blocks = re.findall(rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", out, re.DOTALL)
-    row["chain"] = inspect_chain([ssl.PEM_cert_to_DER_cert(block.decode()) for block in blocks], host, directory)
+    row["chain"] = inspect_chain([ssl.PEM_cert_to_DER_cert(block.decode()) for block in blocks], host, directory,
+                                 allow_pinned_hint=url == EXPIRED_URL)
     if not row["chain"]["valid"] or url == EXPIRED_URL:
         return row
     # Only verified HTTPS GETs. No curl -k, no cookies, no credentials,

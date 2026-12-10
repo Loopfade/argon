@@ -178,7 +178,7 @@ def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foregr
         raise
 
 
-def foreground_ua_document(a, *, url=None, target=None):
+def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False):
     previous_target = a.target
     until = time.monotonic() + 10
     while time.monotonic() < until:
@@ -189,10 +189,12 @@ def foreground_ua_document(a, *, url=None, target=None):
             a.use_tab(tab["id"])
             try:
                 state = a.evaluate("""({url:location.href, time_origin:performance.timeOrigin,
-                    ready:document.readyState === 'complete', visible:document.visibilityState === 'visible'})""")
+                    ready:document.readyState === 'complete', interactive:document.readyState === 'interactive',
+                    visible:document.visibilityState === 'visible'})""")
             except Unavailable:
                 continue
-            if state and state["ready"] and state["visible"] and (url is None or state["url"] == url):
+            if (state and (state["ready"] or (allow_interactive and state.get("interactive")))
+                    and state["visible"] and (url is None or state["url"] == url)):
                 visible.append((tab["id"], state))
         if len(visible) == 1:
             tab_id, state = visible[0]

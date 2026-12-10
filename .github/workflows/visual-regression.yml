@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: TLS-квалификация и срок · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'targeted' }}
+run-name: TLS · NetLog и просроченная цепочка · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
@@ -102,7 +102,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ github.event_name == 'push' && 'targeted' || inputs.mode }}
-          CASE_IDS: ${{ github.event_name == 'push' && 'CA-001,CA-002,CA-004,CA-005,CA-006,CA-009,CA-010,LIST-001' || inputs.case_ids }}
+          CASE_IDS: ${{ github.event_name == 'push' && 'CA-002,CA-004,CA-005,CA-010' || inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
         run: python3 tests/visual/select_cases.py --root "$ARGON_UI_DIR" --mode "$MODE" --cases "$CASE_IDS" --previous "$PREVIOUS"
 
