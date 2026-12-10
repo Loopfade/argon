@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-10T03:29:40Z",
+  "generated_at": "2026-12-10T11:42:09Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-10T03:28:52Z",
+      "updated_at": "2026-12-10T11:41:46Z",
       "merged_at": null,
-      "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
-      "merge_commit_sha": "278d159268d77595d9f6f5a9bb6346c4bf937004",
+      "head_sha": "564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
+      "merge_commit_sha": "34a91137ec8225fa7f2aaedf1eb2a30e2d82a10d",
       "author": "Loopfade",
-      "additions": 3040,
-      "deletions": 381,
-      "changed_files": 41,
-      "commits": 16,
+      "additions": 3415,
+      "deletions": 394,
+      "changed_files": 43,
+      "commits": 18,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
+        "head_sha": "564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344",
-        "commits": 26,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
+        "commits": 28,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 97,
-        "additions": 15696,
+        "changed_files": 99,
+        "additions": 16058,
         "deletions": 219,
         "files": [
           {
@@ -123759,7 +123759,7 @@
             "filename": "tests/android/run-on-arm64.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 106,
+            "additions": 108,
             "deletions": 0
           },
           {
@@ -123885,7 +123885,7 @@
             "filename": "tests/test_visual_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 154,
+            "additions": 155,
             "deletions": 0
           },
           {
@@ -123934,7 +123934,7 @@
             "filename": "tests/test_visual_ministry_probe.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 59,
+            "additions": 149,
             "deletions": 0
           },
           {
@@ -123956,6 +123956,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 72,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_tls_netlog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 51,
             "deletions": 0
           },
           {
@@ -123990,7 +123997,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 348,
+            "additions": 350,
             "deletions": 0
           },
           {
@@ -124053,7 +124060,7 @@
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 428,
+            "additions": 473,
             "deletions": 0
           },
           {
@@ -124116,7 +124123,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1418,
+            "additions": 1420,
             "deletions": 0
           },
           {
@@ -124138,6 +124145,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 218,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_tls_netlog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 137,
             "deletions": 0
           },
           {
@@ -124172,7 +124186,7 @@
             "filename": "tests/visual/ministry_tls_probe.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 183,
+            "additions": 215,
             "deletions": 0
           },
           {
@@ -137569,18 +137583,20 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...564c97aa8f9bba553a27c4a7184dc9a3910dc64d": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
+      "head_sha": "564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344",
-      "commits": 26,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
+      "commits": 28,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
         "42af1bf8a34e245f465e358d43d39720da4b46e7",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "538b3b0615e936711664267987ac1805985fe6e4",
+        "5504fe9933ea5f4affb08bc3f36603662310d7ac",
+        "564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
         "5ac90558716e39c75befd06e1fffbac63281f572",
         "66f559fdcec0545d27bc3d987b3ee56335d2e608",
         "68de16d4dc3c9167702e7e3a61249c0ec9598344",
@@ -137605,8 +137621,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 97,
-      "additions": 15696,
+      "changed_files": 99,
+      "additions": 16058,
       "deletions": 219,
       "files": [
         {
@@ -137816,7 +137832,7 @@
           "filename": "tests/android/run-on-arm64.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 106,
+          "additions": 108,
           "deletions": 0
         },
         {
@@ -137942,7 +137958,7 @@
           "filename": "tests/test_visual_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 154,
+          "additions": 155,
           "deletions": 0
         },
         {
@@ -137991,7 +138007,7 @@
           "filename": "tests/test_visual_ministry_probe.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 59,
+          "additions": 149,
           "deletions": 0
         },
         {
@@ -138013,6 +138029,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 72,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_tls_netlog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 51,
           "deletions": 0
         },
         {
@@ -138047,7 +138070,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 348,
+          "additions": 350,
           "deletions": 0
         },
         {
@@ -138110,7 +138133,7 @@
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 428,
+          "additions": 473,
           "deletions": 0
         },
         {
@@ -138173,7 +138196,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1418,
+          "additions": 1420,
           "deletions": 0
         },
         {
@@ -138195,6 +138218,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 218,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_tls_netlog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 137,
           "deletions": 0
         },
         {
@@ -138229,7 +138259,7 @@
           "filename": "tests/visual/ministry_tls_probe.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 183,
+          "additions": 215,
           "deletions": 0
         },
         {
