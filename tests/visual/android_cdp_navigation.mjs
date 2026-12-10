@@ -152,8 +152,10 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     const response = committedResponse(latest);
     if (!response) return {};
     // A later main-frame request may not have committed yet.
-    if ([...requests.values()].some(doc => doc.mainFrame && doc.order > latest.order && !doc.failure))
-      return {};
+    const later = [...requests.values()].filter(doc => doc.mainFrame && doc.order > latest.order);
+    if (later.some(doc => doc.failure))
+      return {invalid: "Later main-frame request failed; earlier TLS evidence is stale"};
+    if (later.length) return {};
     return {document: latest, response};
   }
 

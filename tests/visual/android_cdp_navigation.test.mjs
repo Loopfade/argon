@@ -17,8 +17,8 @@ function navigate(scenario, onCertificate = () => {}, snapshotScenario = null) {
     emit("Network.responseReceived", {type: "Document", loaderId, requestId, response: {url, status: 200, securityState: "secure"}});
   const commit = ({loaderId = "loader", frameId = "main", url = finalUrl, unreachableUrl} = {}) =>
     emit("Page.frameNavigated", {frame: {id: frameId, loaderId, url, unreachableUrl}});
-  const failure = (errorText, canceled = false) =>
-    emit("Network.loadingFailed", {type: "Document", requestId: "request", errorText, canceled});
+  const failure = (errorText, canceled = false, requestId = "request") =>
+    emit("Network.loadingFailed", {type: "Document", requestId, errorText, canceled});
   let certificatesRequested = 0;
   let snapshotCount = 0;
   return navigateWithRedirects(socket, async (method, params, timeout) => {
@@ -236,4 +236,17 @@ test("does not accept a replacement document on a different URL even with HTTP 2
   assert.equal(result.documentResponse, undefined);
   assert.equal(certificatesRequested, 0);
   assert.match(result.visibleDocumentError, /replaced/);
+});
+
+test("never returns the earlier secure document after a later main-frame TLS failure", async () => {
+  const sample = {final: startUrl, timeOrigin: 100, ready: "complete", visible: true, hasContent: true};
+  const {result, certificatesRequested} = await navigate(({request, response, commit, failure}) => {
+    request(); response({url: startUrl}); commit({url: startUrl});
+    request({loaderId: "reload", requestId: "reload", url: startUrl});
+    failure("net::ERR_CERT_DATE_INVALID", false, "reload");
+    return navigation;
+  }, () => assert.fail("must not retrieve stale peer"), n => n === 0 ? sample : {...sample, timeOrigin: 101});
+  assert.equal(result.documentResponse, undefined);
+  assert.equal(certificatesRequested, 0);
+  assert.match(result.visibleDocumentError, /failed/);
 });
