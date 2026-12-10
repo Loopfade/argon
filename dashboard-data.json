@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-10T03:04:28Z",
+  "generated_at": "2026-12-10T03:29:40Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-10T03:03:38Z",
+      "updated_at": "2026-12-10T03:28:52Z",
       "merged_at": null,
-      "head_sha": "dafb1422f84cba64eccf6315f0215c66f232a450",
-      "merge_commit_sha": "099e0a8720b142913785c575e70dee736fe17fa4",
+      "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
+      "merge_commit_sha": "278d159268d77595d9f6f5a9bb6346c4bf937004",
       "author": "Loopfade",
-      "additions": 2694,
-      "deletions": 356,
-      "changed_files": 39,
-      "commits": 15,
+      "additions": 3040,
+      "deletions": 381,
+      "changed_files": 41,
+      "commits": 16,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "dafb1422f84cba64eccf6315f0215c66f232a450",
+        "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...dafb1422f84cba64eccf6315f0215c66f232a450",
-        "commits": 25,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344",
+        "commits": 26,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 95,
-        "additions": 15375,
+        "changed_files": 97,
+        "additions": 15696,
         "deletions": 219,
         "files": [
           {
@@ -123885,7 +123885,7 @@
             "filename": "tests/test_visual_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 147,
+            "additions": 154,
             "deletions": 0
           },
           {
@@ -123928,6 +123928,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 32,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_ministry_probe.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 59,
             "deletions": 0
           },
           {
@@ -123983,7 +123990,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 346,
+            "additions": 348,
             "deletions": 0
           },
           {
@@ -124046,7 +124053,7 @@
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 382,
+            "additions": 428,
             "deletions": 0
           },
           {
@@ -124144,7 +124151,7 @@
             "filename": "tests/visual/cases.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 1416,
+            "additions": 1438,
             "deletions": 0
           },
           {
@@ -124162,10 +124169,17 @@
             "deletions": 0
           },
           {
+            "filename": "tests/visual/ministry_tls_probe.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 183,
+            "deletions": 0
+          },
+          {
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 282,
+            "additions": 284,
             "deletions": 0
           },
           {
@@ -137555,12 +137569,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...dafb1422f84cba64eccf6315f0215c66f232a450": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "dafb1422f84cba64eccf6315f0215c66f232a450",
+      "head_sha": "68de16d4dc3c9167702e7e3a61249c0ec9598344",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...dafb1422f84cba64eccf6315f0215c66f232a450",
-      "commits": 25,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...68de16d4dc3c9167702e7e3a61249c0ec9598344",
+      "commits": 26,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -137569,6 +137583,7 @@
         "538b3b0615e936711664267987ac1805985fe6e4",
         "5ac90558716e39c75befd06e1fffbac63281f572",
         "66f559fdcec0545d27bc3d987b3ee56335d2e608",
+        "68de16d4dc3c9167702e7e3a61249c0ec9598344",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "70d08f9dd8fb49e134c04a9b29e62a7f1db9e354",
         "70e0cda86dbe101a395549ee10ec7fcfd9407ee8",
@@ -137590,8 +137605,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 95,
-      "additions": 15375,
+      "changed_files": 97,
+      "additions": 15696,
       "deletions": 219,
       "files": [
         {
@@ -137927,7 +137942,7 @@
           "filename": "tests/test_visual_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 147,
+          "additions": 154,
           "deletions": 0
         },
         {
@@ -137970,6 +137985,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 32,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_ministry_probe.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 59,
           "deletions": 0
         },
         {
@@ -138025,7 +138047,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 346,
+          "additions": 348,
           "deletions": 0
         },
         {
@@ -138088,7 +138110,7 @@
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 382,
+          "additions": 428,
           "deletions": 0
         },
         {
@@ -138186,7 +138208,7 @@
           "filename": "tests/visual/cases.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 1416,
+          "additions": 1438,
           "deletions": 0
         },
         {
@@ -138204,10 +138226,17 @@
           "deletions": 0
         },
         {
+          "filename": "tests/visual/ministry_tls_probe.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 183,
+          "deletions": 0
+        },
+        {
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 282,
+          "additions": 284,
           "deletions": 0
         },
         {
