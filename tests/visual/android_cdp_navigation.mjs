@@ -54,6 +54,8 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
   const started = performance.now();
   const requests = new Map();
   const commits = new Map();
+  const commitHistory = [];
+  let eventOrder = 0;
   let committedFrame;
   let documentChanged;
 
@@ -63,11 +65,15 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     if (method === "Page.frameNavigated" && params.frame.id === frameId) {
       committedFrame = params.frame;
       commits.set(params.frame.loaderId, params.frame);
+      commitHistory.push({frame: params.frame, order: ++eventOrder});
     } else if (method === "Network.requestWillBeSent" && params.type === "Document" &&
                (!params.frameId || params.frameId === frameId)) {
       const {loaderId, requestId, request, redirectResponse} = params;
-      if (!redirectResponse && request.method === "GET" && documentUrl(request.url) === requested) {
-        requests.set(requestId, {loaderId, mainFrame: params.frameId === frameId, url: request.url, redirects: []});
+      if (!redirectResponse && ((request.method === "GET" && documentUrl(request.url) === requested) ||
+          (captureVisibleDocument && params.frameId === frameId))) {
+        requests.set(requestId, {loaderId, mainFrame: params.frameId === frameId,
+          initialUrl: request.url, method: request.method, url: request.url,
+          order: ++eventOrder, redirects: []});
       } else if (redirectResponse && requests.get(requestId)?.loaderId === loaderId) {
         const document = requests.get(requestId);
         document.redirects.push({from: redirectResponse.url, to: request.url, status: redirectResponse.status});
@@ -95,7 +101,8 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
       }
       documentChanged = () => {
         const document = documentForLoader(loaderId);
-        if (document?.failure || committedResponse(document)) finish(document);
+        if (document?.failure || (captureVisibleDocument
+            ? responseForFrame(document, commits.get(loaderId)) : committedResponse(document))) finish(document);
       };
       documentChanged();
     });
@@ -106,21 +113,63 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     return docs.length === 1 ? docs[0] : undefined;
   }
 
-  function committedResponse(document) {
+  function responseForFrame(document, frame) {
     if (!document?.mainFrame || !document.response || !document.loaderId || document.loaderId === frameTree.frame.loaderId ||
-        committedFrame?.loaderId !== document.loaderId || committedFrame.unreachableUrl) return undefined;
+        frame?.loaderId !== document.loaderId || frame.unreachableUrl) return undefined;
     const finalUrl = documentUrl(document.response.url);
-    if (documentUrl(document.url) === finalUrl && documentUrl(committedFrame.url) === finalUrl) return document.response;
+    if (documentUrl(document.url) === finalUrl && documentUrl(frame.url) === finalUrl) return document.response;
     return undefined;
+  }
+
+  function committedResponse(document) {
+    return responseForFrame(document, committedFrame);
+  }
+
+  // Follow only a directly observed sequence of fresh same-URL GET commits.
+  // Never reuse a previous loader's certificate or accept an unobserved reload,
+  // a different URL, an error document, or a request that is still in flight.
+  function latestSameUrlDocument(initial) {
+    if (!initial || initial.method !== "GET" || documentUrl(initial.initialUrl) !== requested)
+      return {invalid: "No acknowledged original main-document request"};
+    const first = commitHistory.findIndex(item => item.frame.loaderId === initial.loaderId);
+    if (first < 0) return {};
+    const initialResponse = responseForFrame(initial, commitHistory[first].frame);
+    if (!initialResponse) return {};
+    if (initial.failure) return {invalid: "Original document failed"};
+    const exactUrl = documentUrl(initialResponse.url);
+    let latest = initial;
+    for (const {frame} of commitHistory.slice(first + 1)) {
+      if (frame.loaderId === latest.loaderId) continue;
+      const successor = documentForLoader(frame.loaderId);
+      if (!successor || !successor.mainFrame || successor.method !== "GET" ||
+          successor.order <= latest.order || successor.redirects.length ||
+          documentUrl(successor.initialUrl) !== exactUrl || documentUrl(successor.url) !== exactUrl ||
+          documentUrl(frame.url) !== exactUrl || frame.unreachableUrl || successor.failure)
+        return {invalid: "Uncorrelated or different main document replaced original navigation"};
+      if (!responseForFrame(successor, frame)) return {};
+      latest = successor;
+    }
+    const response = committedResponse(latest);
+    if (!response) return {};
+    // A later main-frame request may not have committed yet.
+    const later = [...requests.values()].filter(doc => doc.mainFrame && doc.order > latest.order);
+    if (later.some(doc => doc.failure))
+      return {invalid: "Later main-frame request failed; earlier TLS evidence is stale"};
+    if (later.length) return {};
+    return {document: latest, response};
   }
 
   function progress() {
     return [...requests.values()].map(document => ({
       loaderId: document.loaderId,
       mainFrame: document.mainFrame,
+      method: document.method,
+      initialUrl: document.initialUrl,
+      requestOrder: document.order,
       url: document.url,
       redirects: document.redirects,
       responseStatus: document.response?.status,
+      securityState: document.response?.securityState,
       committedUrl: commits.get(document.loaderId)?.url,
       failure: document.failure,
     }));
@@ -135,9 +184,14 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
       if (!(error instanceof CommandTimeout) || error.method !== "Page.navigate") throw error;
       navigationCommandTimedOut = true;
       const candidates = [...requests.values()];
-      const candidate = candidates.length === 1 ? candidates[0] : null;
+      const firstObserved = candidates[0];
+      const candidate = candidates.length === 1 ? firstObserved :
+        (captureVisibleDocument && latestSameUrlDocument(firstObserved).document ? firstObserved : null);
       const observedError = candidate?.mainFrame && networkError(candidate);
-      if (!committedResponse(candidate) && !observedError) {
+      const confirmed = captureVisibleDocument
+        ? candidate && responseForFrame(candidate, commits.get(candidate.loaderId))
+        : committedResponse(candidate);
+      if (!confirmed && !observedError) {
         return {frameId, navigationCommandTimedOut, elapsedMs: Math.round(performance.now() - started),
                 documentProgress: progress()};
       }
@@ -149,7 +203,8 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     if (navigation.frameId !== frameId) throw new Error("DevTools answered for a different frame");
     if (!document && navigation.loaderId) {
       document = documentForLoader(navigation.loaderId);
-      if (!navigation.errorText && !navigation.isDownload && !document?.failure && !committedResponse(document)) {
+      if (!navigation.errorText && !navigation.isDownload && !document?.failure &&
+          !(captureVisibleDocument ? responseForFrame(document, commits.get(navigation.loaderId)) : committedResponse(document))) {
         document = await waitForDocument(navigation.loaderId);
       }
     }
@@ -158,6 +213,90 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
                     navigationCommandTimedOut};
     result.errorText ||= networkError(document);
     if (result.errorText || navigation.isDownload) return result;
+
+    if (captureVisibleDocument) {
+      const deadline = performance.now() + 25_000;
+      let snapshot, previousSample, certificateEvidence = {}, lastReason;
+      const discardedLoaders = new Set();
+      const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const validSnapshot = (sample, response) => sample && sample.visible &&
+        ["interactive", "complete"].includes(sample.ready) && sample.hasContent &&
+        Number.isFinite(sample.timeOrigin) && sample.timeOrigin !== before.timeOrigin &&
+        documentUrl(sample.final) === documentUrl(response.url);
+      const readSnapshot = async () => {
+        try {
+          return await readVisibleDocument(command);
+        } catch {
+          return null; // renderer/context transition
+        }
+      };
+      do {
+        const current = latestSameUrlDocument(document);
+        if (current.invalid) {
+          return {...result, documentProgress: progress(), visibleDocumentError: current.invalid};
+        }
+        if (!current.document) {
+          previousSample = null;
+          lastReason = "No committed main document or pending reload";
+          await sleep(250);
+          continue;
+        }
+        const active = current.document;
+        snapshot = await readSnapshot();
+        const observed = latestSameUrlDocument(document);
+        if (observed.document !== active || !validSnapshot(snapshot, current.response)) {
+          discardedLoaders.add(active.loaderId);
+          previousSample = null;
+          lastReason = "Main document changed or DOM not ready";
+          await sleep(250);
+          continue;
+        }
+        // Two readings from the same committed loader/document separated by
+        // a quiet interval protect against the immediate script reload.
+        const now = performance.now();
+        if (!previousSample || previousSample.loaderId !== active.loaderId ||
+            previousSample.timeOrigin !== snapshot.timeOrigin) {
+          previousSample = {loaderId: active.loaderId, timeOrigin: snapshot.timeOrigin, since: now};
+          await sleep(250);
+          continue;
+        }
+        if (now - previousSample.since < 1000) {
+          await sleep(250);
+          continue;
+        }
+
+        // Obtain the DER evidence only after the final document is settled.
+        // On any later commit discard it and collect from the new document.
+        certificateEvidence = {};
+        const peer = new URL(current.response.url);
+        if (peer.protocol === "https:") {
+          try {
+            const {tableNames} = await command("Network.getCertificate", {origin: peer.origin}, CERTIFICATE_TIMEOUT);
+            certificateEvidence = {certificates: tableNames};
+          } catch (error) {
+            certificateEvidence = {certificateError: error.message};
+          }
+        }
+        const finalSnapshot = await readSnapshot();
+        const final = latestSameUrlDocument(document);
+        if (final.document !== active || !validSnapshot(finalSnapshot, current.response) ||
+            finalSnapshot.timeOrigin !== snapshot.timeOrigin) {
+          discardedLoaders.add(active.loaderId);
+          previousSample = null;
+          certificateEvidence = {};
+          lastReason = "Document changed during certificate retrieval";
+          await sleep(250);
+          continue;
+        }
+        return {...result, originalLoaderId: navigation.loaderId, loaderId: active.loaderId,
+                lastRequestUrl: active.url, ...certificateEvidence, documentResponse: current.response,
+                visibleDocument: finalSnapshot, previousTimeOrigin: before.timeOrigin,
+                documentProgress: progress(), discardedLoaders: [...discardedLoaders]};
+      } while (performance.now() < deadline);
+      return {...result, previousTimeOrigin: before.timeOrigin, documentProgress: progress(),
+              visibleDocumentError: lastReason || "No fresh visible rendered main document",
+              lastVisibleDocument: snapshot};
+    }
 
     const response = committedResponse(document);
     if (!response || document.failure) return {...result, documentProgress: progress()};
@@ -174,36 +313,7 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     if (committedResponse(document) !== response || document.failure) {
       return {...result, errorText: networkError(document), documentProgress: progress()};
     }
-    if (!captureVisibleDocument) return {...result, ...certificateEvidence, documentResponse: response};
-
-    // Keep the frameNavigated listener active until the renderer snapshot
-    // has been received. Same-URL reloads and background tabs cannot supply
-    // the evidence for this navigation.
-    const deadline = performance.now() + 22_000;
-    let snapshot;
-    do {
-      try {
-        snapshot = await readVisibleDocument(command);
-      } catch (error) {
-        if (!(error instanceof CommandTimeout)) {
-          // A renderer/context swap may briefly make Runtime.evaluate fail.
-          snapshot = null;
-        }
-      }
-      if (committedResponse(document) !== response || document.failure) {
-        return {...result, errorText: networkError(document), documentProgress: progress(),
-                visibleDocumentError: "Main document changed during DOM snapshot"};
-      }
-      if (snapshot && snapshot.visible && ["interactive", "complete"].includes(snapshot.ready) &&
-          snapshot.hasContent && Number.isFinite(snapshot.timeOrigin) &&
-          snapshot.timeOrigin !== before.timeOrigin && documentUrl(snapshot.final) === documentUrl(response.url)) {
-        return {...result, ...certificateEvidence, documentResponse: response,
-                visibleDocument: snapshot, previousTimeOrigin: before.timeOrigin};
-      }
-      await new Promise(resolve => setTimeout(resolve, 250));
-    } while (performance.now() < deadline);
-    return {...result, ...certificateEvidence, documentResponse: response, previousTimeOrigin: before.timeOrigin,
-            visibleDocumentError: "No fresh visible rendered main document", lastVisibleDocument: snapshot};
+    return {...result, ...certificateEvidence, documentResponse: response};
   } finally {
     socket.removeEventListener("message", observe);
   }

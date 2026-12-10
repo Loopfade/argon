@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: TLS · единая CDP-сессия · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'targeted' }}
+run-name: TLS · повторная загрузка МКБ · PR №${{ inputs.pr_number || '107' }} · сборка №32 · ${{ inputs.mode || 'targeted' }}
 
 on:
   push:
