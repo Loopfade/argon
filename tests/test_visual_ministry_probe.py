@@ -57,3 +57,15 @@ class MinistryProbeTests(unittest.TestCase):
         self.assertEqual([x.args[1] for x in navigate.call_args_list], [tls.EXPIRED_URL]*2)
         add.assert_called_once_with(device, "check.russian-trusted.ru")
         remove.assert_called_once_with(device, "check.russian-trusted.ru")
+
+    def test_expired_peer_cannot_be_substituted_mid_case(self):
+        device = Mock()
+        first = {"chain": {"expired_only": True, "fingerprints": ["leaf"], "verified_fingerprints": ["leaf", "issuer", "root"]}}
+        second = {"chain": {"expired_only": True, "fingerprints": ["leaf"], "verified_fingerprints": ["leaf", "different", "root"]}}
+        denial = {"errorText": "net::ERR_CERT_DATE_INVALID", "lastRequestUrl": tls.EXPIRED_URL}
+        with (patch.object(certificates, "cert_directory"),
+              patch.object(certificates, "probe", side_effect=[first, second]),
+              patch.object(certificates, "configure_zones"), patch.object(certificates, "restart"),
+              patch.object(certificates, "fresh_certificate_navigation", return_value=denial)):
+            with self.assertRaises(Unavailable):
+                certificates.expired_certificate(device)

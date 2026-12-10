@@ -56,6 +56,8 @@ fi
 
 ANDROID_SERIAL="$(docker port "$container" 5555/tcp)"
 export ANDROID_SERIAL
+# Read-only diagnostic access to the disposable test application's own NetLog.
+export ARGON_VISUAL_REDRIOD_CONTAINER="$container"
 deadline=$((SECONDS + 180))
 until [[ "$(timeout 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
     if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]] || (( SECONDS >= deadline )); then

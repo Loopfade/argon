@@ -17,6 +17,7 @@ from android_platform import desktop, foreground_ua_document
 from android_settings import add_ca, remove_ca, settings_page, zone
 from ua_fixture import Fixture
 from ministry_tls_probe import EXPIRED_URL, known_endpoint, inspect_chain, probe, qualify
+from android_tls_netlog import capture_navigation, scoped_policy_failure
 
 
 MINISTRY_CHECK_RU = EXPIRED_URL  # historical name, now negative-only
@@ -127,12 +128,19 @@ def live_endpoint_dependency(a, url, label, result):
                           reason="DEPENDENCY")
 
 
+def verify_committed_loader(a, navigation):
+    frame = a.cdp("Page.getFrameTree").get("frameTree", {}).get("frame", {})
+    if (not navigation.get("loaderId") or frame.get("loaderId") != navigation["loaderId"]
+            or frame.get("id") != navigation.get("frameId") or frame.get("unreachableUrl")):
+        raise Unavailable("Главный документ изменился после подтверждения TLS-ответа.")
+
+
 def chrome_navigation(a, url, label, *, target=None):
     a.browser_toolbar()
     # The first CDP page is not necessarily the active native tab after
     # closing settings or restoring the session. Bind before starting a new
     # navigation so certificate evidence cannot come from a background page.
-    foreground_ua_document(a, target=target)
+    foreground_ua_document(a, target=target, allow_interactive=True)
     navigation = a.cdp("navigateWithRedirects", {"url": url})
     raw_certs = navigation.pop("certificates", [])
     result = {"requested": url, **navigation}
@@ -150,17 +158,28 @@ def chrome_navigation(a, url, label, *, target=None):
             raise Unavailable(f"Page.navigate не подтвердил завершение перехода на {urlsplit(url).hostname} "
                               f"за {navigation['elapsedMs'] / 1000:.1f} с. См. события главного документа.")
         raise Unavailable("DevTools не подтвердил сетевой ответ открытого HTTPS-документа.")
+    # TLS does not depend on third-party analytics finishing. Require the
+    # newly committed main document, visible rendered text and a real 2xx
+    # response; verify its loader again after collecting the DOM snapshot.
+    expected_url = response["url"].split("#", 1)[0]
+    expression = """(() => {
+        if (document.visibilityState !== 'visible' ||
+            !['interactive', 'complete'].includes(document.readyState) ||
+            location.href.split('#', 1)[0] !== %s || !document.body?.innerText.trim()) return null;
+        return {final: location.href, secureContext: isSecureContext, ready: document.readyState,
+                title: document.title, status: performance.getEntriesByType('navigation')[0]?.responseStatus,
+                hasContent: true, ua: navigator.userAgent, timeOrigin: performance.timeOrigin};
+    })()""" % json.dumps(expected_url)
     try:
-        a.wait_web("document.visibilityState === 'visible' && document.readyState === 'complete'"
-                   f" && location.href.split('#', 1)[0] === {json.dumps(response['url'].split('#', 1)[0])}", timeout=15)
+        verify_committed_loader(a, navigation)
+        result.update(a.wait_web(expression, timeout=25))
+        verify_committed_loader(a, navigation)
     except Unavailable:
         a.capture(label)
         raise
-    result.update(a.evaluate("""({final: location.href, secureContext: isSecureContext,
-               title: document.title, status: performance.getEntriesByType('navigation')[0]?.responseStatus,
-               hasContent: (document.body?.innerText.trim().length ?? 0) > 0, ua: navigator.userAgent})"""))
     status_icon = a.find(resource="location_bar_status_icon")
     result["connection_indicator"] = status_icon.get("content-desc", "")
+    verify_committed_loader(a, navigation)
     certs = [base64.b64decode(item, validate=True) for item in raw_certs]
     result["fingerprints"] = [hashlib.sha256(cert).hexdigest() for cert in certs]
     final = urlsplit(result["final"])
@@ -197,7 +216,7 @@ def require_ministry_connection(a, result, url):
         raise Unavailable("Конечный TLS-хост не совпал с единственным контрольным сайтом Минцифры.",
                           reason="PRECONDITION")
     expect(secure_https(result), f"У {host} с закреплённой цепочкой появилось предупреждение TLS.")
-    if result["documentResponse"]["status"] >= 400 or (result.get("status") or 0) >= 400 or not result.get("hasContent"):
+    if not 200 <= result["documentResponse"]["status"] < 300 or (result.get("status") or 0) >= 400 or not result.get("hasContent"):
         raise Unavailable(f"Удалённый сайт {host} установил TLS, но не вернул доступную страницу.",
                           reason="PRECONDITION")
 
@@ -222,8 +241,8 @@ def live_certificate(a, url, suffix):
     configure_zones(a, {suffix})
     a.capture("zone-selected")
     a.step(2)
-    native_new_tab(a)
-    baseline = chrome_navigation(a, url, "mobile-initial")
+    target = native_new_tab(a)
+    baseline = chrome_navigation(a, url, "mobile-initial", target=target)
     if not baseline.get("errorText"):
         connection_panel(a, "connection-initial")
     a.step(3)
@@ -233,7 +252,7 @@ def live_certificate(a, url, suffix):
     for enabled in (True, False):
         desktop(a, enabled)
         label = "desktop" if enabled else "mobile-return"
-        result = chrome_navigation(a, url, label)
+        result = chrome_navigation(a, url, label, target=target)
         require_ministry_connection(a, result, url)
         expect(("Android" not in result["ua"]) == enabled, f"User-Agent не подтвердил режим {label}.", 2)
         connection_panel(a, "connection-" + label)
@@ -261,22 +280,45 @@ def ca_sites(a):
     unrelated = "unrelated.invalid"
     changed = []
     observations = []
+    baseline_fingerprints = []
 
     def cell(label, permitted, expectation):
         try:
-            result = fresh_certificate_navigation(a, url, label)
+            if permitted or label == "all-zones-denied":
+                result = fresh_certificate_navigation(a, url, label)
+                netlog = None
+            else:
+                # A nonempty but nonmatching policy installs a constrained
+                # anchor. Generic CERT_INVALID is accepted ONLY when a fresh
+                # browser NetLog proves the precise name-constraint error.
+                result, netlog = capture_navigation(a, label, lambda: fresh_certificate_navigation(a, url, label))
             if permitted:
                 require_ministry_connection(a, result, url)
+                if not baseline_fingerprints:
+                    baseline_fingerprints.extend(result.get("fingerprints", []))
+                elif result.get("fingerprints", [])[:2] != baseline_fingerprints[:2]:
+                    raise Unavailable("Положительная цепочка изменилась во время матрицы.", reason="PRECONDITION")
             else:
                 error = result.get("errorText")
-                if error == "net::ERR_CERT_AUTHORITY_INVALID":
+                if error in ("net::ERR_CERT_AUTHORITY_INVALID", "net::ERR_CERT_INVALID",
+                             "net::ERR_CERT_NAME_CONSTRAINT_VIOLATION"):
                     if not same_endpoint(result, url, failed=True):
                         raise Unavailable("Не подтверждён хост отклонённого TLS-соединения.",
                                           reason="PRECONDITION")
                     if not direct_ministry_peer(result["lastRequestUrl"], cert_directory(a)):
                         raise Unavailable("В момент отказа не подтверждена действительная закреплённая цепочка.",
                                           reason="PRECONDITION")
-                    authority_warning(a, result, label, expectation)
+                    if error == "net::ERR_CERT_AUTHORITY_INVALID":
+                        authority_warning(a, result, label, expectation)
+                    else:
+                        evidence = scoped_policy_failure(netlog, host, baseline_fingerprints)
+                        a.observe(label + "-scoped-policy", evidence)
+                        if not evidence:
+                            raise Unavailable("Общая TLS-ошибка не подтверждена журналом ограничения имени хоста.")
+                        code = error.removeprefix("net::")
+                        warning = a.wait_web("document.querySelector('#error-code, .error-code')?.textContent.trim()")
+                        expect(code in warning, "Не показано соответствующее TLS-предупреждение.", expectation)
+                        a.capture(label + "-warning")
                 elif error:
                     raise Unavailable(f"Не подтверждён отказ по политике CA: {error}.")
                 elif same_endpoint(result, url) and result.get("lockedChain"):
@@ -384,6 +426,7 @@ def expired_certificate(a):
         raise Unavailable("Контрольный сайт не подтвердил доступную закреплённую цепочку, "
                           "единственный дефект которой — истёкший срок.", reason="PRECONDITION")
     fingerprints = before["chain"]["fingerprints"]
+    verified_fingerprints = before["chain"].get("verified_fingerprints", fingerprints)
     changed = False
     try:
         a.step(1)
@@ -402,11 +445,12 @@ def expired_certificate(a):
             after = probe(url, directory)
             a.observe(label + "-peer", after)
             if (not after.get("chain", {}).get("expired_only")
-                    or after["chain"]["fingerprints"] != fingerprints):
+                    or after["chain"]["fingerprints"] != fingerprints
+                    or after["chain"].get("verified_fingerprints", after["chain"]["fingerprints"]) != verified_fingerprints):
                 raise Unavailable("Сертификат контрольного сайта изменился во время проверки.",
                                   reason="PRECONDITION")
             if not result.get("errorText") and same_endpoint(result, url):
-                if result.get("fingerprints", [])[:2] == fingerprints[:2]:
+                if result.get("fingerprints", [])[:1] == fingerprints[:1]:
                     expect(False, "Argon принял просроченную закреплённую цепочку.")
             if not same_endpoint(result, url, failed=True):
                 raise Unavailable("Не подтверждён хост отказа просроченной цепочке.")
