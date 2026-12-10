@@ -167,7 +167,8 @@ def chrome_navigation(a, url, label, *, target=None):
         if navigation.get("navigationCommandTimedOut"):
             raise Unavailable(f"Page.navigate не подтвердил завершение перехода на {urlsplit(url).hostname} "
                               f"за {navigation['elapsedMs'] / 1000:.1f} с. См. события главного документа.")
-        raise Unavailable("DevTools не подтвердил сетевой ответ открытого HTTPS-документа.")
+        raise Unavailable("DevTools не подтвердил сетевой ответ открытого HTTPS-документа: "
+                          + str(navigation.get("visibleDocumentError", "нет согласованного коммита")))
     snapshot = navigation.get("visibleDocument")
     if (not snapshot or navigation.get("visibleDocumentError")
             or snapshot.get("timeOrigin") == navigation.get("previousTimeOrigin")
