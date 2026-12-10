@@ -34,7 +34,7 @@ class TLSNetLogTests(unittest.TestCase):
         self.assertEqual(scoped_policy_failure(report, "mkb.ru", ["wrong", *fingerprints[1:]]), [])
 
     def test_rejects_unrelated_or_ambiguous_failures(self):
-        for kwargs in ({"host": "other.invalid"}, {"code": 0}, {"same_source": False},
+        for kwargs in ({"host": "other.invalid"}, {"code": 0}, {"code": -212}, {"same_source": False},
                        {"error": "ERROR: Certificate expired"},
                        {"error": "ERROR: Not permitted by name constraints\nERROR: Invalid signature"}):
             with self.subTest(kwargs=kwargs):

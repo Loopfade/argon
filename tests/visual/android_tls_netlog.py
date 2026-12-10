@@ -64,11 +64,11 @@ def capture_navigation(a, label, navigate):
     a.web_click(START)  # default capture strips cookies/credentials
     button_ready(a, STOP)
     result = None
-    original = logging_tab
+    filtered = None
     try:
         result = navigate()
-        original = a.target
     finally:
+        original = a.target
         try:
             a.use_tab(logging_tab)
             button_ready(a, STOP)
@@ -84,18 +84,22 @@ def capture_navigation(a, label, navigate):
                                       "netError": constants.get("netError", {})},
                         "events": [e for e in report["events"] if e.get("type") in keys]}
             a.observe(label + "-netlog", filtered)
+        except Unavailable as error:
+            # Do not let a diagnostic failure erase an observed successful
+            # navigation in a denied state; the caller will still fail it.
+            a.observe(label + "-netlog-unavailable", {"detail": str(error)})
         finally:
             a.use_tab(original)
     return result, filtered
 
 
-def scoped_policy_failure(report, host, fingerprints):
+def scoped_policy_failure(report, host, fingerprints, error_code=-207):
     """Require the same host, same leaf/issuer/root and exact failed path.
 
     A generic ERR_CERT_INVALID alone, a different host, a different certificate,
     or a path with additional high-severity errors cannot establish the policy.
     """
-    if not report or len(fingerprints) != 3:
+    if not report or len(fingerprints) != 3 or error_code not in (-207, -212):
         return []
     types = report.get("constants", {}).get("logEventTypes", {})
     phases = report.get("constants", {}).get("logEventPhase", {})
@@ -128,6 +132,6 @@ def scoped_policy_failure(report, host, fingerprints):
                 pending[key].append({"source": src, "fingerprints": hashes, "errors": errors})
         elif event.get("type") == proc and event.get("phase") == end and key in pending:
             paths = pending.pop(key)
-            if params.get("net_error") in (-207, -212):
+            if params.get("net_error") == error_code:
                 matches.extend(paths)
     return matches

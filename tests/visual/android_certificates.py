@@ -311,7 +311,8 @@ def ca_sites(a):
                     if error == "net::ERR_CERT_AUTHORITY_INVALID":
                         authority_warning(a, result, label, expectation)
                     else:
-                        evidence = scoped_policy_failure(netlog, host, baseline_fingerprints)
+                        net_error = -207 if error == "net::ERR_CERT_INVALID" else -212
+                        evidence = scoped_policy_failure(netlog, host, baseline_fingerprints, net_error)
                         a.observe(label + "-scoped-policy", evidence)
                         if not evidence:
                             raise Unavailable("Общая TLS-ошибка не подтверждена журналом ограничения имени хоста.")
