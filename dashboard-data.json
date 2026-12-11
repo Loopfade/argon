@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T02:47:49Z",
+  "generated_at": "2026-12-11T02:54:29Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-11T02:47:02Z",
+      "updated_at": "2026-12-11T02:53:45Z",
       "merged_at": null,
-      "head_sha": "435363ae8aff83ccf135aaec623e287eb4233bcb",
-      "merge_commit_sha": "a5bdcc3d18bbff04024291bee2abe9806edaedaf",
+      "head_sha": "5a78f8585723c378e8be99fdadfd7519260aa516",
+      "merge_commit_sha": "c710216b662e4bc2e0d4a15fafb579d2b217000a",
       "author": "Loopfade",
-      "additions": 4039,
-      "deletions": 422,
+      "additions": 4117,
+      "deletions": 425,
       "changed_files": 44,
-      "commits": 24,
+      "commits": 25,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "435363ae8aff83ccf135aaec623e287eb4233bcb",
+        "head_sha": "5a78f8585723c378e8be99fdadfd7519260aa516",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...435363ae8aff83ccf135aaec623e287eb4233bcb",
-        "commits": 34,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5a78f8585723c378e8be99fdadfd7519260aa516",
+        "commits": 35,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 99,
-        "additions": 16654,
+        "additions": 16729,
         "deletions": 219,
         "files": [
           {
@@ -124046,14 +124046,14 @@
             "filename": "tests/visual/android_cdp_navigation.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 320,
+            "additions": 351,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_cdp_navigation.test.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 252,
+            "additions": 296,
             "deletions": 0
           },
           {
@@ -137583,12 +137583,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...435363ae8aff83ccf135aaec623e287eb4233bcb": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5a78f8585723c378e8be99fdadfd7519260aa516": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "435363ae8aff83ccf135aaec623e287eb4233bcb",
+      "head_sha": "5a78f8585723c378e8be99fdadfd7519260aa516",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...435363ae8aff83ccf135aaec623e287eb4233bcb",
-      "commits": 34,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5a78f8585723c378e8be99fdadfd7519260aa516",
+      "commits": 35,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -137602,6 +137602,7 @@
         "538b3b0615e936711664267987ac1805985fe6e4",
         "5504fe9933ea5f4affb08bc3f36603662310d7ac",
         "564c97aa8f9bba553a27c4a7184dc9a3910dc64d",
+        "5a78f8585723c378e8be99fdadfd7519260aa516",
         "5ac90558716e39c75befd06e1fffbac63281f572",
         "66f559fdcec0545d27bc3d987b3ee56335d2e608",
         "68de16d4dc3c9167702e7e3a61249c0ec9598344",
@@ -137628,7 +137629,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 99,
-      "additions": 16654,
+      "additions": 16729,
       "deletions": 219,
       "files": [
         {
@@ -138125,14 +138126,14 @@
           "filename": "tests/visual/android_cdp_navigation.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 320,
+          "additions": 351,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_cdp_navigation.test.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 252,
+          "additions": 296,
           "deletions": 0
         },
         {
