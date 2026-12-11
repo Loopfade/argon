@@ -250,3 +250,47 @@ test("never returns the earlier secure document after a later main-frame TLS fai
   assert.equal(certificatesRequested, 0);
   assert.match(result.visibleDocumentError, /failed/);
 });
+
+test("certificate command error waits for a matching main-document loadingFailed", async () => {
+  for (const withLoader of [true, false]) {
+    const {result} = await navigate(({request, failure}) => {
+      request();
+      setImmediate(() => failure("net::ERR_CERT_AUTHORITY_INVALID"));
+      return {frameId: "main", ...(withLoader ? {loaderId: "loader"} : {}),
+              errorText: "net::ERR_CERT_AUTHORITY_INVALID"};
+    });
+    assert.equal(result.errorText, "net::ERR_CERT_AUTHORITY_INVALID");
+    assert.equal(result.loaderId, "loader");
+    assert.equal(result.documentProgress[0].failure.canceled, false);
+  }
+});
+
+test("rejects command-only, canceled, contradictory or stale certificate errors", async () => {
+  const errorText = "net::ERR_CERT_AUTHORITY_INVALID";
+  for (const mode of ["response", "canceled", "different-error", "old-loader", "later-request", "no-frame"]) {
+    const {result, certificatesRequested} = await navigate(({request, response, failure}) => {
+      const loaderId = mode === "old-loader" ? "previous" : "loader";
+      request({loaderId, frameId: mode === "no-frame" ? null : "main"});
+      if (mode === "response") response({url: startUrl});
+      else failure(mode === "different-error" ? "net::ERR_CERT_DATE_INVALID" : errorText,
+                   mode === "canceled");
+      if (mode === "later-request") request({loaderId: "next", requestId: "next"});
+      return {frameId: "main", loaderId, errorText};
+    });
+    assert.equal(result.errorText, undefined, mode);
+    assert.equal(result.reportedErrorText, errorText, mode);
+    assert.match(result.visibleDocumentError, /matching fresh main-document/, mode);
+    assert.equal(certificatesRequested, 0, mode);
+  }
+});
+
+test("rejects a certificate failure of a different observed initial main document", async () => {
+  const sample = {final: startUrl, timeOrigin: 100, ready: "complete", visible: true, hasContent: true};
+  const {result} = await navigate(({request, failure}) => {
+    request({url: finalUrl});
+    failure("net::ERR_CERT_AUTHORITY_INVALID");
+    return {...navigation, errorText: "net::ERR_CERT_AUTHORITY_INVALID"};
+  }, () => {}, () => sample);
+  assert.equal(result.errorText, undefined);
+  assert.equal(result.reportedErrorText, "net::ERR_CERT_AUTHORITY_INVALID");
+});
