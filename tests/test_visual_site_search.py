@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 from unittest.mock import Mock, patch
+from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
@@ -100,3 +101,54 @@ class SiteSearchTests(unittest.TestCase):
              patch("android_native_fields.read_field", side_effect=[entered, lost]):
             with self.assertRaises(ExpectationFailed):
                 fill_native(a, "url_input", "abc", "fill")
+
+    def test_scoped_idless_editors_require_unique_known_container(self):
+        from android_native_fields import resource_id, field_nodes
+        from android_adapter import APP
+        def node(parent, name="", kind="android.widget.FrameLayout"):
+            return ET.SubElement(parent, "node", {"resource-id": name, "package": APP,
+                "class": kind, "bounds": "[0,0][100,50]"})
+        tree = ET.Element("hierarchy")
+        title = node(tree, APP + ":id/title_text")
+        url = node(tree, APP + ":id/url_text")
+        name_edit = node(title, kind="android.widget.EditText")
+        url_edit = node(url, kind="android.widget.EditText")
+        self.assertEqual(resource_id(name_edit, tree, containers=("title_text",)), "@title_text")
+        self.assertEqual(resource_id(url_edit, tree, containers=("url_text",)), "@url_text")
+        self.assertEqual(field_nodes(tree, "@url_text"), [url_edit])
+        with self.assertRaises(Unavailable):
+            resource_id(url_edit, tree, containers=("title_text",))
+        node(url, kind="android.widget.EditText")
+        with self.assertRaises(Unavailable):
+            resource_id(url_edit, tree, containers=("url_text",))
+        self.assertEqual(len(field_nodes(tree, "@url_text")), 2)
+
+    def test_missing_field_in_confirmed_non_scrollable_modal_is_product_failure(self):
+        from android_native_fields import obstructed_site_field, read_field
+        from android_adapter import APP, ExpectationFailed
+        def node(parent, name, kind="android.widget.FrameLayout", **attrs):
+            return ET.SubElement(parent, "node", {"resource-id": APP + ":id/" + name,
+                "package": APP, "class": kind, "bounds": "[0,0][100,50]", **attrs})
+        tree = ET.Element("hierarchy")
+        modal = node(tree, "modal_dialog_view")
+        node(modal, "title", text="Add site search")
+        body = node(modal, "custom_view_not_in_scrollable")
+        node(body, "name_input", "android.widget.EditText")
+        node(body, "shortcut_input", "android.widget.EditText")
+        node(modal, "positive_button", "android.widget.Button")
+        node(modal, "negative_button", "android.widget.Button")
+        self.assertTrue(obstructed_site_field(tree, "url_input"))
+        self.assertFalse(obstructed_site_field(tree, "name_input"))
+        self.assertFalse(obstructed_site_field(tree, "unrelated"))
+        a = Mock()
+        a.tree.return_value = tree
+        a.keyboard_shown.return_value = True
+        with self.assertRaises(ExpectationFailed):
+            read_field(a, "url_input", scroll=True)
+        a.swipe.assert_not_called()
+        a.capture.assert_called_once_with("obstruction-url_input")
+        body.set("scrollable", "true")
+        self.assertFalse(obstructed_site_field(tree, "url_input"))
+        body.set("scrollable", "false")
+        modal.remove(modal.find("./node[@resource-id='" + APP + ":id/positive_button']"))
+        self.assertFalse(obstructed_site_field(tree, "url_input"))

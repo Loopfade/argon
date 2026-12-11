@@ -138,12 +138,22 @@ def site_search_dialogs(a):
                 open_list(a)
                 a.tap(ADD, scroll=True)
                 a.find(ADD_TITLE)
+                a.hide_keyboard()
+                a.wait_keyboard_hidden()
+                for resource in FIELD_IDS:
+                    read_field(a, resource, scroll=True)
+                a.capture(label + "-add-empty")
                 # Same prefix as URL for the glyph comparison; the constrained
                 # viewport configurations exercise a longer name as well.
                 name = PREFIX + f" {index}" + (" Regression very long search name" if viewport != "normal" else "")
                 values = (name, f"argonqa{index}", URL)
                 for resource, value in zip(FIELD_IDS, values, strict=True):
                     fill_native(a, resource, value, label + "-add-" + resource)
+                    # Verify every input is still accessible after each IME
+                    # transition. Do not equate a missing non-scrollable
+                    # field with an automation timeout.
+                    for candidate in FIELD_IDS:
+                        read_field(a, candidate, scroll=True)
                 found, reference = measure(a, label + "-add", values, theme)
                 errors.extend(found)
                 try:

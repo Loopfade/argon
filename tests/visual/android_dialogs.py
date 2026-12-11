@@ -13,10 +13,11 @@ UA = "ArgonVisualTest/1.0 (Android 15; Regression long custom User-Agent field) 
 
 def only_field(a):
     a.find(kind="EditText")
-    nodes = a.matches(a.tree(), kind="EditText")
+    tree = a.tree()
+    nodes = a.matches(tree, kind="EditText")
     if len(nodes) != 1:
         raise Unavailable("Не подтверждено единственное поле открытого редактора.")
-    return resource_id(nodes[0])
+    return resource_id(nodes[0], tree, containers=("custom",))
 
 
 def open_domain(a, kind):
@@ -49,12 +50,13 @@ def open_bookmark(a):
     bookmark_menu(a, title)
     a.tap(r"Edit|Edit bookmark|Изменить|Изменить закладку")
     a.find(kind="EditText")
-    nodes = a.matches(a.tree(), kind="EditText")
+    tree = a.tree()
+    nodes = a.matches(tree, kind="EditText")
     by_text = {node.get("text"): node for node in nodes}
     if len(nodes) != 2 or set(by_text) != {title, url}:
         raise Unavailable("Нативный редактор не показал известные имя и URL закладки.")
-    return [(resource_id(by_text[title]), "Regression bookmark", "Regression bookmark with a very long descriptive name"),
-            (resource_id(by_text[url]), "https://example.org", URL)]
+    return [(resource_id(by_text[title], tree, containers=("title_text",)), "Regression bookmark", "Regression bookmark with a very long descriptive name"),
+            (resource_id(by_text[url], tree, containers=("url_text",)), "https://example.org", URL)]
 
 
 EDITORS = (
