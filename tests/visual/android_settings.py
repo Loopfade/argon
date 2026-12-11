@@ -317,7 +317,11 @@ def add_ca(a, domain, *, rejected_by=None):
                f"Редактор не отклонил правило {domain} из-за покрытия {rejected_by}.")
         a.tap(r"Cancel|Отмена")
         return
-    a.tap(r"Add|Добавить", resource="button1")
+    button = a.find(r"Add|Добавить", resource="button1")
+    if button.get("enabled") != "true":
+        a.capture("ca-add-rejected-" + re.sub(r"[^a-zA-Z0-9_-]", "-", domain))
+        expect(False, f"Редактор отклонил правило {domain}: кнопка добавления неактивна.")
+    a.tap_node(button)
     row = a.find(domain_label_pattern(domain), resource="title", scroll=True, required=False)
     expect(row is not None, f"Домен {domain} не появился в списке ни в канонической, ни в отображаемой форме.")
     return row

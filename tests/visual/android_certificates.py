@@ -340,7 +340,9 @@ def ca_sites(a):
     # An unrelated rule is synthetic; it is never navigated to.
     url = select_live_endpoint(a)
     host = urlsplit(url).hostname
-    unrelated = "unrelated.invalid"
+    unrelated = "example.org"  # Reserved registrable domain; .invalid is rejected by policy.
+    if host == unrelated or host.endswith("." + unrelated):
+        raise Unavailable("Контрольное правило покрывает выбранный TLS-хост.", reason="PRECONDITION")
     changed = []
     observations = []
     baseline_fingerprints = []
