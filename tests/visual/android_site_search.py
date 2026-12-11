@@ -2,10 +2,10 @@
 import re
 import time
 
-from android_adapter import APP, ExpectationFailed, Unavailable, bounds, expect
-from android_list_visual import density
+from android_adapter import ExpectationFailed, Unavailable, bounds, expect
 from android_settings import locale
-from android_theme import decode_frame, frame_png
+from android_native_fields import (configure_display, field_render_errors, field_value, fill_native,
+                                   ink_metrics, read_field, restore_display, sample_field, snapshot_display)
 
 ADD_TITLE = r"Add site search|Добавить поиск по сайту"
 EDIT_TITLE = r"Edit site search|Настроить поиск по сайту|Изменить поиск по сайту"
@@ -15,56 +15,24 @@ URL = "https://example.org/search?source=argon-regression&query=%s&view=long"
 PREFIX = "https://example.org"
 
 
-def fields(a, title):
-    a.find(title)
-    tree = a.tree()
-    nodes = sorted(a.matches(tree, kind="EditText"), key=lambda node: bounds(node)[1])
-    if len(nodes) != 3:
-        raise Unavailable("Не подтверждены три нативных поля диалога поиска по сайту.")
-    return nodes
-
-
-def fill(a, title, index, value):
-    node = fields(a, title)[index]
-    a.tap_node(node)
-    a.key("KEYCODE_MOVE_END")
-    old = node.get("text", "")
-    if old:
-        a.shell("input", "keyevent", *("KEYCODE_DEL" for _ in old))
-    # Android input text treats %s as a space; Maestro must preserve it.
-    a.text(value, via_maestro=True)
-    a.hide_keyboard()
-    a.wait_keyboard_hidden()
-    node = fields(a, title)[index]
-    expect(node.get("text") == value, "Нативное поле не сохранило точный введённый текст.")
+FIELD_IDS = ("name_input", "shortcut_input", "url_input")
+# Pairwise coverage, not an exhaustive cross-product. All profiles use the
+# installed APK, not a Playwright viewport or an artificial layout.
+PROFILES = (
+    ("ru", "1.0", "light", "normal"),
+    ("en", "1.0", "dark", "normal"),
+    ("ru", "1.3", "dark", "narrow"),
+    ("en", "1.3", "light", "narrow"),
+    ("ru", "1.0", "dark", "landscape"),
+    ("en", "1.3", "light", "landscape"),
+)
 
 
 def ink_height(frame, rect):
-    """Height of the largest text band, excluding full-width underline."""
-    w, h, raw = frame
-    l, t, r, b = rect
-    if not (0 <= l < r <= w and 0 <= t < b <= h):
-        raise Unavailable("Поле выходит за границы кадра.")
-    # Sample the modal's background in this exact field; use foreground
-    # contrast rather than hard-coded light/dark palette values.
-    from collections import Counter
-    colors = Counter(bytes(raw[(y*w+x)*4:(y*w+x)*4+3])
-                     for y in range(t, b) for x in range(l, r))
-    background = colors.most_common(1)[0][0]
-    width = r-l
-    runs, run = [], 0
-    for y in range(t, b):
-        count = sum(max(abs(c-d) for c,d in zip(raw[(y*w+x)*4:(y*w+x)*4+3], background)) >= 40
-                    for x in range(l, r))
-        if max(3, width//100) <= count < width*.65:
-            run += 1
-        else:
-            runs.append(run)
-            run = 0
-    return max([run, *runs])
+    return ink_metrics(frame, rect)["ink_px"]
 
 
-def layout_errors(rects, ink, dp):
+def layout_errors(rects, ink, dp, *, compare_positions=True):
     """Compare URL against sibling controls and a same-prefix rendered reference."""
     if len(rects) != 3 or len(ink) != 3 or dp <= 0:
         raise ValueError("Invalid site-search geometry")
@@ -80,31 +48,47 @@ def layout_errors(rects, ink, dp):
         raise Unavailable("Не подтверждён видимый контрольный текст имени.")
     if ink[2] < .80*ink[0]:
         failures.append("Видимая высота глифов URL меньше контрольного текста")
-    if not (name[3] <= shortcut[1] and shortcut[3] <= url[1]):
+    if compare_positions and not (name[3] <= shortcut[1] and shortcut[3] <= url[1]):
         failures.append("Поля перекрывают друг друга")
     return failures
 
 
-def measure(a, title, label, expected_url=URL):
-    # Both fields begin with the same string, so ascenders/descenders and
-    # font-scale are compared in the same frame. Home positions the URL at
-    # the beginning; moving focus to name would scroll a long URL on blur.
-    url = fields(a, title)[2]
-    a.tap_node(url)
-    a.key("KEYCODE_MOVE_HOME")
-    a.hide_keyboard()
-    a.wait_keyboard_hidden()
-    time.sleep(.5)
-    nodes = fields(a, title)
-    rects = [bounds(n) for n in nodes]
-    frame = decode_frame(a.adb("exec-out", "screencap"))
-    dp = density(a)
-    ink = [ink_height(frame, rect) for rect in rects]
-    a.run.capture.snapshot(label, dump=True, png=frame_png(frame))
-    a.observe(label + "-metrics", {"bounds": rects, "ink_px": ink, "density": dp,
-                                    "text": [n.get("text") for n in nodes]})
-    expect(nodes[2].get("text") == expected_url, "URL изменён при редактировании или скрытии клавиатуры.")
-    return [label + ": " + error for error in layout_errors(rects, ink, dp)]
+def measure(a, label, values, theme):
+    # Individual focused samples also work for scrollable landscape dialogs.
+    # Relative width, height and glyph sizes are still compared at the same
+    # density; only simultaneous rectangles may be used for overlap checks.
+    samples = [sample_field(a, resource, value, label + "-" + resource)
+               for resource, value in zip(FIELD_IDS, values, strict=True)]
+    dp = samples[0]["density"]
+    if any(row["density"] != dp for row in samples):
+        raise Unavailable("Плотность изменилась во время измерения диалога.")
+    rects = [row["bounds"] for row in samples]
+    ink = [row["ink_px"] for row in samples]
+    errors = layout_errors(rects, ink, dp, compare_positions=False)
+    for resource, row in zip(FIELD_IDS, samples, strict=True):
+        errors.extend(resource + ": " + error for error in field_render_errors(row, theme))
+    tree = a.tree()
+    visible = [a.matches(tree, resource=resource, kind="EditText") for resource in FIELD_IDS]
+    if all(len(nodes) == 1 for nodes in visible):
+        positions = [bounds(nodes[0]) for nodes in visible]
+        if not (positions[0][3] <= positions[1][1] and positions[1][3] <= positions[2][1]):
+            errors.append("Поля перекрывают друг друга в одном кадре")
+    # Reach both real action buttons even if the dialog has to scroll.
+    for resource in ("negative_button", "positive_button"):
+        node = a.find(resource=resource, scroll=True)
+        expect(node.get("enabled") == "true", "Кнопка диалога недоступна после корректного заполнения: " + resource)
+    a.capture(label + "-actions")
+    a.observe(label + "-metrics", {"fields": samples, "errors": errors})
+    return [label + ": " + error for error in errors], samples[2]
+
+
+def measure_keyboard(a, label, value, theme, reference):
+    try:
+        sample = sample_field(a, "url_input", value, label + "-keyboard", keyboard=True)
+        return [label + ": " + error for error in field_render_errors(sample, theme, reference=reference)]
+    finally:
+        a.hide_keyboard()
+        a.wait_keyboard_hidden()
 
 
 def open_list(a):
@@ -140,55 +124,62 @@ def open_edit(a, name):
 
 
 def site_search_dialogs(a):
-    errors = []
-    unavailable = []
-    original = a.shell("settings", "get", "system", "font_scale").strip()
-    if original != "null" and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", original):
-        raise Unavailable("Не подтверждён исходный масштаб шрифта.")
+    errors, unavailable = [], []
+    original = snapshot_display(a)
     try:
-        for index, (lang, scale) in enumerate((("ru", "1.0"), ("en", "1.0"),
-                                               ("ru", "1.3"), ("en", "1.3"))):
-            label = f"site-search-{lang}-{scale.replace('.', '-')}"
+        for index, profile in enumerate(PROFILES):
+            lang, scale, theme, viewport = profile
+            label = f"site-search-{lang}-{scale.replace('.', '-')}-{theme}-{viewport}"
             try:
-                a.shell("settings", "put", "system", "font_scale", scale)
-                locale(a, lang)
-                if float(a.shell("settings", "get", "system", "font_scale").strip()) != float(scale):
-                    raise Unavailable("Android не подтвердил масштаб шрифта.")
+                a.observe(label + "-display", configure_display(a, profile))
                 a.step(1 if index == 0 else 3)
                 open_list(a)
                 a.tap(ADD, scroll=True)
-                name = PREFIX + f" {index}"
-                fill(a, ADD_TITLE, 0, name)
-                fill(a, ADD_TITLE, 1, f"argonqa{index}")
-                fill(a, ADD_TITLE, 2, URL)
-                errors.extend(measure(a, ADD_TITLE, label + "-add"))
-                a.tap(r"Add|Добавить")
+                a.find(ADD_TITLE)
+                # Same prefix as URL for the glyph comparison; the constrained
+                # viewport configurations exercise a longer name as well.
+                name = PREFIX + f" {index}" + (" Regression very long search name" if viewport != "normal" else "")
+                values = (name, f"argonqa{index}", URL)
+                for resource, value in zip(FIELD_IDS, values, strict=True):
+                    fill_native(a, resource, value, label + "-add-" + resource)
+                found, reference = measure(a, label + "-add", values, theme)
+                errors.extend(found)
+                try:
+                    errors.extend(measure_keyboard(a, label + "-add", URL, theme, reference))
+                except Unavailable as error:
+                    unavailable.append(label + "-add-keyboard: " + str(error))
+                a.tap(resource="positive_button", scroll=True)
                 a.step(2 if index == 0 else 3)
                 open_edit(a, name)
-                expect(fields(a, EDIT_TITLE)[2].get("text") == URL, "Сохранённый URL не совпал с введённым.")
-                errors.extend(measure(a, EDIT_TITLE, label + "-edit"))
+                expect(field_value(read_field(a, "url_input", scroll=True)) == URL,
+                       "Сохранённый URL не совпал с введённым.")
+                found, reference = measure(a, label + "-edit", values, theme)
+                errors.extend(found)
+                try:
+                    errors.extend(measure_keyboard(a, label + "-edit", URL, theme, reference))
+                except Unavailable as error:
+                    unavailable.append(label + "-edit-keyboard: " + str(error))
                 edited_url = URL + "&edited=1"
-                fill(a, EDIT_TITLE, 2, edited_url)
-                a.tap(r"Save|Сохранить")
+                fill_native(a, "url_input", edited_url, label + "-edited-url")
+                a.tap(resource="positive_button", scroll=True)
                 open_edit(a, name)
-                expect(fields(a, EDIT_TITLE)[2].get("text") == edited_url,
+                expect(field_value(read_field(a, "url_input", scroll=True)) == edited_url,
                        "Изменённый URL не сохранился после повторного открытия.")
-                errors.extend(measure(a, EDIT_TITLE, label + "-edit-saved", edited_url))
-                a.tap(r"Cancel|Отмена")
-                # Clear only the disposable test profile between configurations.
-                a.prepare()
+                found, _ = measure(a, label + "-edit-saved", (*values[:2], edited_url), theme)
+                errors.extend(found)
+                a.tap(resource="negative_button", scroll=True)
             except (Unavailable, ExpectationFailed) as error:
                 (unavailable if isinstance(error, Unavailable) else errors).append(label + ": " + str(error))
                 a.capture(label + "-incomplete")
+            finally:
+                # Restore device-wide settings before preparing the next
+                # disposable profile, including when a configuration failed.
+                restore_display(a, original)
                 a.prepare()
     finally:
-        if original == "null":
-            a.shell("settings", "delete", "system", "font_scale")
-        else:
-            a.shell("settings", "put", "system", "font_scale", original)
-        # The runner owns an isolated browser profile; remove the locale override.
+        restore_display(a, original)
         locale(a, "")
     expect(not errors, "; ".join(errors))
     if unavailable:
         raise Unavailable("Не все конфигурации SEARCH-004 подтверждены: " + "; ".join(unavailable))
-    return "Проверены оба нативных диалога, точный URL и видимые глифы при RU/EN и масштабе 1.0/1.3."
+    return "Проверены оба нативных диалога, точный URL, глифы, контраст, IME и шесть конфигураций RU/EN, тем, шрифтов и viewport."
