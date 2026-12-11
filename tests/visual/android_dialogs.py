@@ -75,6 +75,7 @@ def editor_case(a):
             for name, open_editor in EDITORS:
                 label = "dialog-" + name + "-" + profile[0] + "-" + profile[2]
                 errors, unknown = [], []
+                completed = False
                 try:
                     a.step(1 if profile[0] == "en" else 2)
                     a.observe(label + "-display", configure_display(a, profile))
@@ -97,6 +98,7 @@ def editor_case(a):
                             a.wait_keyboard_hidden()
                     # Do not commit any changed rules, user-agent or bookmark
                     # edits. The runner clears only its disposable profile.
+                    completed = True
                 except ExpectationFailed as error:
                     errors.append(str(error))
                 except Unavailable as error:
@@ -104,7 +106,7 @@ def editor_case(a):
                 finally:
                     if errors or unknown:
                         a.capture(label + "-incomplete")
-                    status = "FAIL" if errors else "NOT_RUN" if unknown else "PASS"
+                    status = "FAIL" if errors else "NOT_RUN" if unknown or not completed else "PASS"
                     results.append({"editor": name, "profile": list(profile), "status": status,
                                     "errors": errors, "unverified": unknown})
                     a.observe("native-editor-matrix", results)

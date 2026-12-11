@@ -184,6 +184,7 @@ jobs:
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
             ${{ env.ARGON_UI_DIR }}/android/SEARCH-*/
+            ${{ env.ARGON_UI_DIR }}/android/DIALOG-*/
             ${{ env.ARGON_UI_DIR }}/android/LIST-*/
             ${{ env.ARGON_UI_DIR }}/android/BM-*/
             ${{ env.ARGON_UI_DIR }}/android/CLEAR-*/

@@ -124,12 +124,14 @@ def open_edit(a, name):
 
 
 def site_search_dialogs(a):
-    errors, unavailable = [], []
+    errors, unavailable, matrix = [], [], []
     original = snapshot_display(a)
     try:
         for index, profile in enumerate(PROFILES):
             lang, scale, theme, viewport = profile
             label = f"site-search-{lang}-{scale.replace('.', '-')}-{theme}-{viewport}"
+            error_start, unknown_start = len(errors), len(unavailable)
+            completed = False
             try:
                 a.observe(label + "-display", configure_display(a, profile))
                 a.step(1 if index == 0 else 3)
@@ -168,10 +170,17 @@ def site_search_dialogs(a):
                 found, _ = measure(a, label + "-edit-saved", (*values[:2], edited_url), theme)
                 errors.extend(found)
                 a.tap(resource="negative_button", scroll=True)
+                completed = True
             except (Unavailable, ExpectationFailed) as error:
                 (unavailable if isinstance(error, Unavailable) else errors).append(label + ": " + str(error))
                 a.capture(label + "-incomplete")
             finally:
+                row_errors, row_unknown = errors[error_start:], unavailable[unknown_start:]
+                matrix.append({"profile": list(profile), "completed": completed,
+                               "status": "FAIL" if row_errors else
+                               "NOT_RUN" if row_unknown or not completed else "PASS",
+                               "errors": row_errors, "unverified": row_unknown})
+                a.observe("site-search-matrix", matrix)
                 # Restore device-wide settings before preparing the next
                 # disposable profile, including when a configuration failed.
                 restore_display(a, original)
