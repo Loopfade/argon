@@ -2,7 +2,7 @@
 import re
 import time
 
-from android_adapter import APP, Unavailable, bounds, expect
+from android_adapter import APP, ExpectationFailed, Unavailable, bounds, expect
 from android_list_visual import density
 from android_settings import locale
 from android_theme import decode_frame, frame_png
@@ -48,7 +48,7 @@ def ink_height(frame, rect):
     # Sample the modal's background in this exact field; use foreground
     # contrast rather than hard-coded light/dark palette values.
     from collections import Counter
-    colors = Counter(raw[(y*w+x)*4:(y*w+x)*4+3]
+    colors = Counter(bytes(raw[(y*w+x)*4:(y*w+x)*4+3])
                      for y in range(t, b) for x in range(l, r))
     background = colors.most_common(1)[0][0]
     width = r-l
@@ -56,7 +56,7 @@ def ink_height(frame, rect):
     for y in range(t, b):
         count = sum(max(abs(c-d) for c,d in zip(raw[(y*w+x)*4:(y*w+x)*4+3], background)) >= 40
                     for x in range(l, r))
-        if max(2, width//100) <= count < width*.65:
+        if max(3, width//100) <= count < width*.65:
             run += 1
         else:
             runs.append(run)
@@ -85,7 +85,7 @@ def layout_errors(rects, ink, dp):
     return failures
 
 
-def measure(a, title, label):
+def measure(a, title, label, expected_url=URL):
     # Both fields begin with the same string, so ascenders/descenders and
     # font-scale are compared in the same frame. Home positions the URL at
     # the beginning; moving focus to name would scroll a long URL on blur.
@@ -103,13 +103,17 @@ def measure(a, title, label):
     a.run.capture.snapshot(label, dump=True, png=frame_png(frame))
     a.observe(label + "-metrics", {"bounds": rects, "ink_px": ink, "density": dp,
                                     "text": [n.get("text") for n in nodes]})
-    expect(nodes[2].get("text") == URL, "URL изменён при редактировании или скрытии клавиатуры.")
+    expect(nodes[2].get("text") == expected_url, "URL изменён при редактировании или скрытии клавиатуры.")
     return [label + ": " + error for error in layout_errors(rects, ink, dp)]
 
 
 def open_list(a):
-    a.settings(r"Search engine|Поисковая система")
-    a.tap(MANAGE, scroll=True)
+    a.settings()
+    manage = a.find(MANAGE, scroll=True, required=False)
+    if manage is None:
+        a.tap(r"Search engine|Поисковая система", scroll=True)
+        manage = a.find(MANAGE, scroll=True)
+    a.tap_node(manage)
 
 
 def open_edit(a, name):
@@ -139,7 +143,7 @@ def site_search_dialogs(a):
     errors = []
     unavailable = []
     original = a.shell("settings", "get", "system", "font_scale").strip()
-    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", original):
+    if original != "null" and not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", original):
         raise Unavailable("Не подтверждён исходный масштаб шрифта.")
     try:
         for index, (lang, scale) in enumerate((("ru", "1.0"), ("en", "1.0"),
@@ -163,16 +167,27 @@ def site_search_dialogs(a):
                 open_edit(a, name)
                 expect(fields(a, EDIT_TITLE)[2].get("text") == URL, "Сохранённый URL не совпал с введённым.")
                 errors.extend(measure(a, EDIT_TITLE, label + "-edit"))
+                edited_url = URL + "&edited=1"
+                fill(a, EDIT_TITLE, 2, edited_url)
+                a.tap(r"Save|Сохранить")
+                open_edit(a, name)
+                expect(fields(a, EDIT_TITLE)[2].get("text") == edited_url,
+                       "Изменённый URL не сохранился после повторного открытия.")
+                errors.extend(measure(a, EDIT_TITLE, label + "-edit-saved", edited_url))
                 a.tap(r"Cancel|Отмена")
                 # Clear only the disposable test profile between configurations.
                 a.prepare()
-            except Unavailable as error:
-                unavailable.append(label + ": " + str(error))
-                a.capture(label + "-unavailable")
+            except (Unavailable, ExpectationFailed) as error:
+                (unavailable if isinstance(error, Unavailable) else errors).append(label + ": " + str(error))
+                a.capture(label + "-incomplete")
                 a.prepare()
     finally:
-        a.shell("settings", "put", "system", "font_scale", original)
-        locale(a, "en")
+        if original == "null":
+            a.shell("settings", "delete", "system", "font_scale")
+        else:
+            a.shell("settings", "put", "system", "font_scale", original)
+        # The runner owns an isolated browser profile; remove the locale override.
+        locale(a, "")
     expect(not errors, "; ".join(errors))
     if unavailable:
         raise Unavailable("Не все конфигурации SEARCH-004 подтверждены: " + "; ".join(unavailable))

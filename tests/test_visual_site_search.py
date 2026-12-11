@@ -22,12 +22,12 @@ class SiteSearchTests(unittest.TestCase):
 
     def test_underline_is_not_glyph_evidence(self):
         w, h = 100, 40
-        pixels = bytearray(b"\\x20\\x20\\x20\\xff" * w*h)
+        pixels = bytearray(b"\x20\x20\x20\xff" * w*h)
         for y in (35, 36):
             for x in range(w):
-                pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\\xff"*3
+                pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\xff"*3
         self.assertEqual(ink_height((w,h,pixels), (0,0,w,h)), 0)
         for y in range(10, 25):
             for x in range(5, 25):
-                pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\\xff"*3
+                pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\xff"*3
         self.assertEqual(ink_height((w,h,pixels), (0,0,w,h)), 15)
