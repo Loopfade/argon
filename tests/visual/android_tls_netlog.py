@@ -15,38 +15,95 @@ STOP = "#stop-logging, #export-view-stop-data"
 STOPPED = "#startover"
 
 
-def read_disposable_netlog():
+MAX_NETLOG_SIZE = 32 * 1024 * 1024
+
+# On Android Q+ Chromium's default NetExportFileWriter uses
+# PathUtils.getDownloadsDirectory(): the app-specific external Download
+# directory. /data/media/0 is the backing directory of emulated storage
+# in this disposable user-0 reDroid device. Use only the exact filename
+# under this test package, not recursive searches of unrelated app data.
+def netlog_locations():
+    private_download = "/Android/data/" + APP + "/files/Download/net-export/chrome-net-export-log.json"
+    return {
+        "private-download": ("/data/media/0" + private_download,
+                             "/storage/emulated/0" + private_download),
+        "legacy-cache": ("/data/user/0/" + APP + "/cache/net-export/chrome-net-export-log.json",),
+    }
+
+
+def docker_command(*args):
     container = os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER", "")
     if not re.fullmatch(r"[a-f0-9]{64}", container):
         raise Unavailable("Нет доступа к изолированному Android NetLog.")
-    root = "/data/user/0/" + APP + "/cache"
-    def docker(*args):
-        try:
-            result = subprocess.run(["docker", "exec", container, *args], capture_output=True,
-                                    timeout=10, check=False)
-        except (OSError, subprocess.SubprocessError) as error:
-            raise Unavailable("Не удалось прочитать NetLog тестового контейнера.") from error
-        if result.returncode:
-            raise Unavailable("Не удалось прочитать NetLog тестового контейнера.")
-        return result.stdout
-    files = docker("/system/bin/find", root, "-name", "chrome-net-export-log.json", "-type", "f").decode().splitlines()
-    files = [p for p in files if p.startswith(root + "/") and p.endswith("/net-export/chrome-net-export-log.json")]
-    if len(files) != 1:
-        raise Unavailable("Не найден однозначный файл NetLog тестового приложения.")
-    path = files[0]
-    until = time.monotonic() + 10
+    try:
+        return subprocess.run(["docker", "exec", container, *args], capture_output=True,
+                              timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Unavailable("Не удалось прочитать NetLog тестового контейнера.") from error
+
+
+def netlog_snapshot():
+    """Only exact, bounded log files from the ephemeral test package."""
+    files = {}
+    diagnostics = []
+    for location, aliases in netlog_locations().items():
+        for path in aliases:
+            # Aliases refer to the same user-0 private Download file; use
+            # one readable representation, never count it as two captures.
+            stat = docker_command("/system/bin/stat", "-c", "%s", path)
+            if stat.returncode:
+                diagnostics.append({"location": location, "path": path, "stat": "unavailable",
+                                    "detail": stat.stderr.decode("utf-8", "replace")[:200]})
+                continue
+            try:
+                size = int(stat.stdout.strip())
+            except ValueError:
+                raise Unavailable("Не подтверждён размер NetLog.")
+            if not 0 <= size <= MAX_NETLOG_SIZE:
+                raise Unavailable("NetLog превысил допустимый размер.")
+            # head limits output even if the file grows between stat and read.
+            read = docker_command("/system/bin/head", "-c", str(MAX_NETLOG_SIZE + 1), path)
+            if read.returncode:
+                diagnostics.append({"location": location, "path": path, "read": "unavailable",
+                                    "detail": read.stderr.decode("utf-8", "replace")[:200]})
+                continue
+            raw = read.stdout
+            if len(raw) > MAX_NETLOG_SIZE:
+                raise Unavailable("NetLog превысил допустимый размер.")
+            digest = hashlib.sha256(raw).hexdigest()
+            files[location] = {"path": path, "size": len(raw), "sha256": digest, "raw": raw}
+            diagnostics.append({"location": location, "path": path, "size": len(raw), "sha256": digest})
+            break
+    return files, diagnostics
+
+
+def fresh_netlog(files, before):
+    changed = [record for location, record in files.items()
+               if record["sha256"] != before.get(location)]
+    if len(changed) != 1:
+        return None
+    try:
+        report = json.loads(changed[0]["raw"])
+    except (ValueError, UnicodeError):
+        return None
+    if not isinstance(report, dict) or not isinstance(report.get("events"), list) or not report.get("constants"):
+        return None
+    # Return the actual newly exported file; never an unchanged old journal.
+    return report, {key: value for key, value in changed[0].items() if key != "raw"}
+
+
+def read_disposable_netlog(a, label, before):
+    until = time.monotonic() + 15
     while time.monotonic() < until:
-        raw = docker("/system/bin/cat", path)
-        if len(raw) > 32 * 1024 * 1024:
-            raise Unavailable("NetLog превысил допустимый размер.")
-        try:
-            report = json.loads(raw)
-            if isinstance(report.get("events"), list) and report.get("constants"):
-                return report
-        except (ValueError, AttributeError):
-            pass
+        files, diagnostics = netlog_snapshot()
+        a.observe(label + "-netlog-file-search", diagnostics)
+        result = fresh_netlog(files, before)
+        if result is not None:
+            report, identity = result
+            a.observe(label + "-netlog-file-identity", identity)
+            return report
         time.sleep(0.5)
-    raise Unavailable("NetLog не завершил запись валидного JSON.")
+    raise Unavailable("Не найден однозначный новый завершённый NetLog тестового приложения.")
 
 
 def button_ready(a, selector):
@@ -63,6 +120,9 @@ def capture_navigation(a, label, navigate):
     a.wait_web("location.href === 'chrome://net-export/' && document.readyState === 'complete'", timeout=12)
     button_ready(a, START)
     a.wait_web("document.querySelector('#strip-private-data-button')?.checked === true")
+    existing, diagnostics = netlog_snapshot()
+    before = {location: record["sha256"] for location, record in existing.items()}
+    a.observe(label + "-netlog-before", diagnostics)
     a.web_click(START)  # verified privacy-stripping capture mode
     button_ready(a, STOP)
     result = None
@@ -76,16 +136,22 @@ def capture_navigation(a, label, navigate):
             button_ready(a, STOP)
             a.web_click(STOP)
             button_ready(a, STOPPED)
-            report = read_disposable_netlog()
+            report = read_disposable_netlog(a, label, before)
             # Preserve only verifier events and type mappings, not unrelated
             # requests, browsing history, cookies or headers.
             constants = report["constants"]
             types = constants.get("logEventTypes", {})
-            keys = {types.get("CERT_VERIFY_PROC"), types.get("CERT_VERIFY_PROC_PATH_BUILT")}
+            keys = {types.get("CERT_VERIFY_PROC"), types.get("CERT_VERIFY_PROC_PATH_BUILT")} - {None}
             filtered = {"constants": {"logEventTypes": types, "logEventPhase": constants.get("logEventPhase", {}),
                                       "netError": constants.get("netError", {})},
                         "events": [e for e in report["events"] if e.get("type") in keys]}
             a.observe(label + "-netlog", filtered)
+            a.observe(label + "-netlog-counts", {
+                "total_events": len(report["events"]),
+                "verifier_events": len(filtered["events"]),
+                "event_types": {name: types.get(name) for name in
+                                ("CERT_VERIFY_PROC", "CERT_VERIFY_PROC_PATH_BUILT")},
+            })
         except Unavailable as error:
             # Do not let a diagnostic failure erase an observed successful
             # navigation in a denied state; the caller will still fail it.

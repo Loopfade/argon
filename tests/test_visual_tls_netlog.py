@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
-    from android_tls_netlog import scoped_policy_failure
+    from android_tls_netlog import scoped_policy_failure, fresh_netlog, netlog_locations, netlog_snapshot
     from android_certificates import verify_visible_document
     from android_adapter import Unavailable
 finally:
@@ -56,3 +56,49 @@ class TLSNetLogTests(unittest.TestCase):
         device.target = "other"
         with self.assertRaises(Unavailable):
             verify_visible_document(device, snapshot, "tab", "check")
+
+
+    def test_android_netlog_locations_are_confined_to_test_app(self):
+        locations = netlog_locations()
+        self.assertIn("/data/media/0/Android/data/app.titaniumru.browser.test/files/Download/net-export/chrome-net-export-log.json",
+                      locations["private-download"])
+        self.assertEqual(len(locations["private-download"]), 2)
+        self.assertTrue(all("app.titaniumru.browser.test/" in path
+                            for aliases in locations.values() for path in aliases))
+
+    def test_only_one_changed_complete_netlog_is_accepted(self):
+        raw = b'{"events":[],"constants":{"logEventTypes":{"CERT_VERIFY_PROC":1}}}'
+        record = {"path": "/test", "sha256": hashlib.sha256(raw).hexdigest(), "raw": raw, "size": len(raw)}
+        files = {"private-download": record}
+        self.assertIsNone(fresh_netlog(files, {"private-download": record["sha256"]}))
+        report, identity = fresh_netlog(files, {"private-download": "old"})
+        self.assertEqual(report["events"], [])
+        self.assertNotIn("raw", identity)
+        self.assertIsNone(fresh_netlog({**files, "legacy-cache": {**record, "path": "/cache"}}, {}))
+        self.assertIsNone(fresh_netlog({"private-download": {**record, "raw": b'{"events":['}}, {}))
+
+    def test_android_external_alias_is_read_only_once(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        def docker(*args):
+            command, path = args[0], args[-1]
+            if "/data/media/0/" in path:
+                return SimpleNamespace(returncode=1, stdout=b"", stderr=b"not visible")
+            if "/storage/emulated/0/" in path:
+                return SimpleNamespace(returncode=0, stdout=b"3\n" if command.endswith("stat") else b"abc", stderr=b"")
+            return SimpleNamespace(returncode=1, stdout=b"", stderr=b"missing")
+        with patch("android_tls_netlog.docker_command", side_effect=docker) as command:
+            files, diagnostics = netlog_snapshot()
+        self.assertEqual(list(files), ["private-download"])
+        self.assertEqual(files["private-download"]["raw"], b"abc")
+        self.assertEqual(sum(call.args[0].endswith("head") for call in command.call_args_list), 1)
+        self.assertEqual(len(diagnostics), 3)
+
+    def test_netlog_size_limit_is_checked_before_reading(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        with patch("android_tls_netlog.docker_command",
+                   return_value=SimpleNamespace(returncode=0, stdout=b"33554433\n", stderr=b"")) as command:
+            with self.assertRaises(Unavailable):
+                netlog_snapshot()
+        self.assertEqual(command.call_count, 1)
