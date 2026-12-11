@@ -25,7 +25,7 @@ class TLSNetLogTests(unittest.TestCase):
                     {"type": 1, "phase": 1, "source": source, "params": {"host": host, "certificates": pems}},
                     {"type": 2, "phase": 2, "source": source if same_source else {"id": 10, "type": 9},
                      "params": {"is_valid": False, "certificates": pems, "errors": error}},
-                    {"type": 1, "phase": 2, "source": source, "params": {"net_error": code, "verified_cert": {"certificates": pems}}}]},
+                    {"type": 1, "phase": 2, "source": source, "params": {"net_error": code, "cert_status": 128 if code == -207 else 16384, "verified_cert": {"certificates": pems}}}]},
                 [hashlib.sha256(data).hexdigest() for data in (b"leaf", b"issuer", b"root")])
 
     def test_exact_host_path_and_specific_constraint(self):
@@ -129,3 +129,14 @@ class TLSNetLogTests(unittest.TestCase):
         device.tabs.return_value = [{"id": "home", "url": "chrome://argon/"},
                                     {"id": "restored", "url": "about:blank"}]
         assert_quiet_tabs(device, "before")
+
+    def test_generic_status_plus_another_certificate_error_is_not_policy_proof(self):
+        report, fingerprints = self.report()
+        for status in (0, 130, 192, None):
+            report["events"][-1]["params"]["cert_status"] = status
+            self.assertEqual(scoped_policy_failure(report, "mkb.ru", fingerprints), [])
+
+    def test_path_built_in_none_phase_is_supported_with_same_complete_lifecycle(self):
+        report, fingerprints = self.report()
+        report["events"][1]["phase"] = 0
+        self.assertEqual(len(scoped_policy_failure(report, "mkb.ru", fingerprints)), 1)

@@ -164,3 +164,29 @@ class CertificateTests(unittest.TestCase):
             certificates.require_ministry_connection(Mock(), {"lockedChain": True,
                 "final": "https://other.invalid/"}, certificates.MINISTRY_CHECK_RU)
         self.assertEqual(error.exception.reason, "PRECONDITION")
+
+    def test_incomplete_constraint_cell_does_not_skip_later_matrix_states(self):
+        device = Mock()
+        url = "https://mkb.ru/"
+        fingerprints = ["leaf", "issuer", "root"]
+        def navigate(device, url, label):
+            if label == "other-zones-denied":
+                return {"errorText": "net::ERR_CERT_INVALID", "lastRequestUrl": url}
+            if label in ("all-zones-denied", "unrelated-rule-denied", "exact-rule-revoked"):
+                return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}
+            return {"final": url, "lockedChain": True, "fingerprints": fingerprints}
+        with (patch.object(certificates, "select_live_endpoint", return_value=url),
+              patch.object(certificates, "capture_navigation", side_effect=lambda a, label, navigate: (navigate(), None)),
+              patch.object(certificates, "quiesce_matrix_tabs"),
+              patch.object(certificates, "matrix_restart"),
+              patch.object(certificates, "verify_matrix_policy"),
+              patch.object(certificates, "configure_zones"), patch.object(certificates, "settings_page"),
+              patch.object(certificates, "add_ca"), patch.object(certificates, "remove_ca"),
+              patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate) as call,
+              patch.object(certificates, "require_ministry_connection"), patch.object(certificates, "cert_directory"),
+              patch.object(certificates, "probe", return_value={"chain": {"valid": True, "verified_fingerprints": fingerprints}}),
+              patch.object(certificates, "authority_warning")):
+            with self.assertRaisesRegex(Unavailable, "Матрица CA-004 неполна"):
+                certificates.ca_sites(device)
+        self.assertEqual(len(call.call_args_list), 7)
+        self.assertEqual(call.call_args_list[-1].args[2], "ru-restored")

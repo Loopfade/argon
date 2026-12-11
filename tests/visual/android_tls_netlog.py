@@ -139,11 +139,11 @@ def capture_navigation(a, label, navigate):
     # Allow the logging observer to propagate to the network/verifier process
     # before the first navigation. The delay is not used as evidence; the
     # parser still demands a matched BEGIN/path/END from this new capture.
-    time.sleep(2)
-    assert_quiet_tabs(a, label + "-netlog-active-tabs")
     result = None
     filtered = None
     try:
+        time.sleep(2)
+        assert_quiet_tabs(a, label + "-netlog-active-tabs")
         result = navigate()
     finally:
         original = a.target
@@ -231,6 +231,12 @@ def scoped_policy_failure(report, host, fingerprints, error_code=-207):
         elif event.get("type") == proc and event.get("phase") == end and key in pending:
             paths = pending.pop(key)
             final_hashes = chain_hashes((params.get("verified_cert") or {}).get("certificates", []))
-            if params.get("net_error") == error_code and final_hashes == fingerprints:
+            # cert_status: Chromium error bits occupy 0..15 and 24..31.
+            # Do not mistake a generic INVALID plus expiry/revocation for
+            # an isolated policy refusal. Non-error status bits may coexist.
+            status = params.get("cert_status")
+            expected_status = 1 << (7 if error_code == -207 else 14)
+            if (params.get("net_error") == error_code and final_hashes == fingerprints
+                    and type(status) is int and status & 0xFF00FFFF == expected_status):
                 matches.extend(paths)
     return matches
