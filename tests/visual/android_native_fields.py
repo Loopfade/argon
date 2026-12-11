@@ -3,7 +3,7 @@ import re
 import time
 from collections import Counter
 
-from android_adapter import Unavailable, bounds, expect
+from android_adapter import APP, Unavailable, bounds, expect
 from android_list_visual import density
 from android_settings import locale
 from android_theme import decode_frame, frame_png, theme_settings
@@ -22,26 +22,96 @@ def adb_text_chunks(value):
     return [chunk.replace(" ", "%s") for chunk in re.split(r"(?<=%)(?=s)", value) if chunk]
 
 
-def resource_id(node):
+def app_edit(node):
+    return (node.get("package") == APP and
+            node.get("class", "").endswith("EditText") and bounds(node) is not None)
+
+
+def resource_id(node, tree=None, *, containers=()):
     name = node.get("resource-id", "").rsplit(":id/", 1)
-    if len(name) != 2 or not name[1]:
-        raise Unavailable("Не подтверждён стабильный resource-id нативного поля.")
-    return name[1]
+    if len(name) == 2 and name[1]:
+        return name[1]
+    # Native AlertDialog and bookmark editors may expose an ID only on
+    # their enclosing custom/title_text/url_text container. Never select
+    # an arbitrary EditText by ordinal, label or current text.
+    if tree is not None:
+        for container in containers:
+            selector = "@" + container
+            matches = field_nodes(tree, selector)
+            if len(matches) == 1 and matches[0] is node:
+                return selector
+    raise Unavailable("Не подтверждён стабильный resource-id или контейнер нативного поля.")
+
+
+def field_nodes(tree, resource):
+    if resource.startswith("@"):
+        name = resource[1:]
+        parents = [n for n in tree.iter("node") if bounds(n) and
+                   n.get("package") == APP and
+                   n.get("resource-id") in (APP + ":id/" + name, "android:id/" + name)]
+        if len(parents) != 1:
+            return []
+        return [n for n in parents[0].iter("node") if app_edit(n)]
+    return [n for n in tree.iter("node") if app_edit(n) and
+            n.get("resource-id", "").endswith(":id/" + resource)]
+
+
+SITE_FIELDS = frozenset(("name_input", "shortcut_input", "url_input"))
+
+
+def obstructed_site_field(tree, resource):
+    """Recognize the observed non-scrollable native site-search dialog.
+
+    An absent resource alone is not proof: require the actual modal,
+    expected input layouts, both actions, and a non-scrollable custom body.
+    """
+    if resource not in SITE_FIELDS or field_nodes(tree, resource):
+        return False
+    def identified(name):
+        return [n for n in tree.iter("node") if bounds(n) and
+                n.get("package") == APP and n.get("resource-id") == APP + ":id/" + name]
+    bodies = identified("custom_view_not_in_scrollable")
+    titles = identified("title")
+    if (len(bodies) != 1 or len(identified("modal_dialog_view")) != 1 or len(titles) != 1 or
+            not re.fullmatch(r"Add site search|Edit site search|Добавить поиск по сайту|Настроить поиск по сайту|Изменить поиск по сайту",
+                             titles[0].get("text", ""), re.I) or
+            any(len(identified(button)) != 1 for button in ("positive_button", "negative_button"))):
+        return False
+    if any(n.get("scrollable") == "true" for n in bodies[0].iter("node")):
+        return False
+    return any(field_nodes(tree, sibling) for sibling in SITE_FIELDS - {resource})
 
 
 def read_field(a, resource, *, scroll=False):
-    if scroll:
-        a.find(resource=resource, kind="EditText", scroll=True)
-    nodes = a.matches(a.tree(), resource=resource, kind="EditText")
-    if len(nodes) != 1:
-        raise Unavailable("Не подтверждено единственное поле " + resource)
-    return nodes[0]
+    # Scroll only a real scroll container. Swiping across a clipped
+    # non-scrollable modal can hit the IME or move focus to another field.
+    for attempt in range(9 if scroll else 1):
+        tree = a.tree()
+        nodes = field_nodes(tree, resource)
+        if len(nodes) == 1:
+            return nodes[0]
+        if len(nodes) > 1:
+            break
+        if obstructed_site_field(tree, resource):
+            a.observe("obstruction-" + resource, {"resource": resource,
+                      "keyboard": a.keyboard_shown(), "reason": "non-scrollable-site-search",
+                      "visible_fields": sorted(name for name in SITE_FIELDS if field_nodes(tree, name))})
+            a.capture("obstruction-" + resource)
+            expect(False, "Поле " + resource + " скрыто в нескроллируемом диалоге поиска по сайту.")
+        if not scroll or not any(bounds(n) and n.get("scrollable") == "true" and
+                                  n.get("package") == APP for n in tree.iter("node")):
+            break
+        if attempt < 8:
+            a.swipe(tree, down=attempt < 4)
+    raise Unavailable("Не подтверждено единственное поле " + resource)
 
 
 def focused_field(a, resource, *, show_keyboard=False):
     a.hide_keyboard()
     a.wait_keyboard_hidden()
     node = read_field(a, resource, scroll=True)
+    if node.get("focused") == "true" and not show_keyboard:
+        return node
     a.tap_node(node)
     for _ in range(4):
         try:
@@ -231,10 +301,22 @@ def configure_display(a, profile):
     locale(a, lang)
     if float(a.shell("settings", "get", "system", "font_scale").strip()) != float(scale):
         raise Unavailable("Android не подтвердил масштаб шрифта.")
-    w, h, _ = decode_frame(a.adb("exec-out", "screencap"))
     dp = density(a)
-    if (viewport == "landscape" and w <= h) or (viewport != "landscape" and w >= h):
-        raise Unavailable("Не подтверждена ориентация физического кадра.")
-    if viewport == "narrow" and not 315 <= w/dp <= 325:
-        raise Unavailable("Не подтверждён узкий экран 320dp.")
-    return {"profile": list(profile), "frame": [w, h], "density": dp}
+    # Activity recreation and SurfaceFlinger rotation are asynchronous.
+    # Require two consecutive correctly oriented frames; never infer the
+    # actual viewport merely from the settings command.
+    deadline = time.monotonic() + 15
+    previous = None
+    samples = []
+    while time.monotonic() < deadline:
+        w, h, _ = decode_frame(a.adb("exec-out", "screencap"))
+        samples.append([w, h])
+        valid = (w > h if viewport == "landscape" else w < h)
+        valid = valid and (viewport != "narrow" or 315 <= w/dp <= 325)
+        if valid and previous == (w, h):
+            return {"profile": list(profile), "frame": [w, h], "density": dp,
+                    "frame_samples": samples}
+        previous = (w, h) if valid else None
+        time.sleep(.5)
+    a.observe("display-orientation-" + "-".join(profile), {"frames": samples, "density": dp})
+    raise Unavailable("Не подтверждены стабильные физические размеры и ориентация кадра.")
