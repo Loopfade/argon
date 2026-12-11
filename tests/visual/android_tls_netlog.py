@@ -121,6 +121,29 @@ def button_ready(a, selector):
                ")).some(b => !b.disabled && b.getClientRects().length > 0)", timeout=12)
 
 
+def prepare_netlog_start(a, label):
+    # A completed export survives a browser restart on Android. The WebUI
+    # initially shows Start Over instead of Start Logging in that case.
+    # Do not adopt an already running log or delete any files.
+    state_js = """(() => {
+        const ready = selector => [...document.querySelectorAll(selector)].some(
+            b => !b.disabled && b.getClientRects().length > 0 &&
+                 getComputedStyle(b).visibility === 'visible');
+        const states = [["start", %s], ["completed", %s], ["recording", %s]]
+            .filter(([name, selector]) => ready(selector));
+        return states.length === 1 ? states[0][0] : null;
+    })()""" % (json.dumps(START), json.dumps(STOPPED), json.dumps(STOP))
+    state = a.wait_web(state_js, timeout=20)
+    a.observe(label + "-netlog-initial-state", {"state": state})
+    if state == "recording":
+        raise Unavailable("NetLog уже записывается; нельзя присвоить чужую запись новой TLS-навигации.")
+    if state == "completed":
+        a.web_click(STOPPED)
+    button_ready(a, START)
+    a.wait_web("document.querySelector('#strip-private-data-button')?.checked === true")
+    a.observe(label + "-netlog-start-ready", {"state": "start", "strip_private_data": True})
+
+
 def capture_navigation(a, label, navigate):
     # The export UI is a diagnostic tab, not a bypass of browser security.
     # It remains open while the real native navigation is exercised.
@@ -129,8 +152,16 @@ def capture_navigation(a, label, navigate):
     if a.navigate("chrome://net-export/"):
         raise Unavailable("Не открылась штатная страница NetLog.")
     a.wait_web("location.href === 'chrome://net-export/' && document.readyState === 'complete'", timeout=12)
-    button_ready(a, START)
-    a.wait_web("document.querySelector('#strip-private-data-button')?.checked === true")
+    try:
+        prepare_netlog_start(a, label)
+    except Unavailable:
+        a.observe(label + "-netlog-start-diagnostics", a.evaluate("""({
+            url: location.href, ready: document.readyState,
+            buttons: [...document.querySelectorAll('button')].map(b => ({
+                id:b.id, disabled:b.disabled, visible:!!b.getClientRects().length
+            }))
+        })"""))
+        raise
     existing, diagnostics = netlog_snapshot()
     before = {location: record["sha256"] for location, record in existing.items()}
     a.observe(label + "-netlog-before", diagnostics)
