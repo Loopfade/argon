@@ -91,18 +91,27 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
     documentChanged?.();
   }
 
-  function waitForDocument(loaderId) {
+  function certificateDocument(loaderId) {
+    if (loaderId) return documentForLoader(loaderId);
+    // Page.navigate may omit loaderId on an error. Accept only an
+    // unambiguous observed request, never invent a loader from the URL.
+    const docs = [...requests.values()];
+    return docs.length === 1 ? docs[0] : undefined;
+  }
+
+  function waitForDocument(loaderId, certificateError = false) {
+    const currentDocument = () => certificateError ? certificateDocument(loaderId) : documentForLoader(loaderId);
     return new Promise(resolve => {
-      const timeout = setTimeout(() => finish(documentForLoader(loaderId)), DOCUMENT_EVENT_TIMEOUT);
+      const timeout = setTimeout(() => finish(currentDocument()), DOCUMENT_EVENT_TIMEOUT);
       function finish(document) {
         clearTimeout(timeout);
         documentChanged = undefined;
         resolve(document);
       }
       documentChanged = () => {
-        const document = documentForLoader(loaderId);
-        if (document?.failure || (captureVisibleDocument
-            ? responseForFrame(document, commits.get(loaderId)) : committedResponse(document))) finish(document);
+        const document = currentDocument();
+        if (document?.failure || (certificateError ? document?.response : (captureVisibleDocument
+            ? responseForFrame(document, commits.get(loaderId)) : committedResponse(document)))) finish(document);
       };
       documentChanged();
     });
@@ -208,10 +217,32 @@ export async function navigateWithRedirects(socket, command, url, {captureVisibl
         document = await waitForDocument(navigation.loaderId);
       }
     }
+    if (navigation.errorText?.startsWith("net::ERR_CERT_") && !navigationCommandTimedOut) {
+      // The command reply can precede Network.loadingFailed. A command
+      // error alone is not evidence that the actual document was rejected.
+      document = certificateDocument(navigation.loaderId);
+      if (!document?.failure && !document?.response)
+        document = await waitForDocument(navigation.loaderId, true);
+    }
     const result = {...navigation, redirects: document?.redirects ?? [],
                     lastRequestUrl: document?.url, elapsedMs: Math.round(performance.now() - started),
                     navigationCommandTimedOut};
     result.errorText ||= networkError(document);
+    if (result.errorText?.startsWith("net::ERR_CERT_")) {
+      const correlated = document?.mainFrame && document.method === "GET" &&
+        document.loaderId && document.loaderId !== frameTree.frame.loaderId &&
+        documentForLoader(document.loaderId) === document &&
+        (!navigation.loaderId || navigation.loaderId === document.loaderId) &&
+        documentUrl(document.initialUrl) === requested &&
+        !document.response && networkError(document) === result.errorText &&
+        ![...requests.values()].some(doc => doc.mainFrame && doc.order > document.order);
+      if (!correlated) {
+        const {errorText, ...unconfirmed} = result;
+        return {...unconfirmed, reportedErrorText: errorText, documentProgress: progress(),
+                visibleDocumentError: "Certificate refusal lacks a matching fresh main-document network failure"};
+      }
+      return {...result, loaderId: document.loaderId, documentProgress: progress()};
+    }
     if (result.errorText || navigation.isDownload) return result;
 
     if (captureVisibleDocument) {
