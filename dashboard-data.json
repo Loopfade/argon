@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T07:11:32Z",
+  "generated_at": "2026-12-11T09:22:22Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-11T07:10:37Z",
+      "updated_at": "2026-12-11T09:21:46Z",
       "merged_at": null,
-      "head_sha": "f41bf44e5c296a293e6ea1e811689fb928b79d1b",
-      "merge_commit_sha": "0789749f3de007b5f5abac14d007832c637ae6d7",
+      "head_sha": "eac9e1830e07a2daa84962e6260a66e0293ee983",
+      "merge_commit_sha": "865a3e894cb27d64bb9c123c2a2f54eeda10ecb7",
       "author": "Loopfade",
-      "additions": 4372,
+      "additions": 4426,
       "deletions": 426,
       "changed_files": 46,
-      "commits": 27,
+      "commits": 28,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "f41bf44e5c296a293e6ea1e811689fb928b79d1b",
+        "head_sha": "eac9e1830e07a2daa84962e6260a66e0293ee983",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f41bf44e5c296a293e6ea1e811689fb928b79d1b",
-        "commits": 37,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...eac9e1830e07a2daa84962e6260a66e0293ee983",
+        "commits": 38,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 101,
-        "additions": 16983,
+        "additions": 17037,
         "deletions": 219,
         "files": [
           {
@@ -123969,7 +123969,7 @@
             "filename": "tests/test_visual_tls_netlog.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 142,
+            "additions": 165,
             "deletions": 0
           },
           {
@@ -124165,7 +124165,7 @@
             "filename": "tests/visual/android_tls_netlog.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 242,
+            "additions": 273,
             "deletions": 0
           },
           {
@@ -137597,12 +137597,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f41bf44e5c296a293e6ea1e811689fb928b79d1b": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...eac9e1830e07a2daa84962e6260a66e0293ee983": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "f41bf44e5c296a293e6ea1e811689fb928b79d1b",
+      "head_sha": "eac9e1830e07a2daa84962e6260a66e0293ee983",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f41bf44e5c296a293e6ea1e811689fb928b79d1b",
-      "commits": 37,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...eac9e1830e07a2daa84962e6260a66e0293ee983",
+      "commits": 38,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -137637,6 +137637,7 @@
         "dcfb054a95ab8662cdbba141fea99f631cc2d71c",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
+        "eac9e1830e07a2daa84962e6260a66e0293ee983",
         "edaf0032439b6189cf0bc56d560b3e049ef1de1c",
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
         "f41bf44e5c296a293e6ea1e811689fb928b79d1b",
@@ -137645,7 +137646,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 101,
-      "additions": 16983,
+      "additions": 17037,
       "deletions": 219,
       "files": [
         {
@@ -138065,7 +138066,7 @@
           "filename": "tests/test_visual_tls_netlog.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 142,
+          "additions": 165,
           "deletions": 0
         },
         {
@@ -138261,7 +138262,7 @@
           "filename": "tests/visual/android_tls_netlog.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 242,
+          "additions": 273,
           "deletions": 0
         },
         {
