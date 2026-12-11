@@ -140,3 +140,26 @@ class TLSNetLogTests(unittest.TestCase):
         report, fingerprints = self.report()
         report["events"][1]["phase"] = 0
         self.assertEqual(len(scoped_policy_failure(report, "mkb.ru", fingerprints)), 1)
+
+    def test_completed_export_is_reset_using_start_over_before_new_capture(self):
+        from android_tls_netlog import prepare_netlog_start, START, STOPPED
+        for state in ("start", "completed"):
+            with self.subTest(state=state):
+                device = Mock()
+                device.wait_web.side_effect = [state, True]
+                with patch("android_tls_netlog.button_ready") as ready:
+                    prepare_netlog_start(device, "phase")
+                ready.assert_called_once_with(device, START)
+                if state == "completed":
+                    device.web_click.assert_called_once_with(STOPPED)
+                else:
+                    device.web_click.assert_not_called()
+                self.assertIn("strip-private-data-button", device.wait_web.call_args.args[0])
+
+    def test_existing_active_export_is_not_adopted(self):
+        from android_tls_netlog import prepare_netlog_start
+        device = Mock()
+        device.wait_web.return_value = "recording"
+        with self.assertRaises(Unavailable):
+            prepare_netlog_start(device, "phase")
+        device.web_click.assert_not_called()
