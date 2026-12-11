@@ -14,10 +14,10 @@ from urllib.parse import urlsplit
 from android_adapter import ROOT, Unavailable, expect
 from android_home import native_new_tab, restart
 from android_platform import desktop, foreground_ua_document
-from android_settings import add_ca, remove_ca, settings_page, zone
+from android_settings import add_ca, remove_ca, settings_page, zone, switch_control, domain_label_pattern
 from ua_fixture import Fixture
 from ministry_tls_probe import EXPIRED_URL, known_endpoint, inspect_chain, probe, qualify
-from android_tls_netlog import capture_navigation, scoped_policy_failure
+from android_tls_netlog import capture_navigation, scoped_policy_failure, assert_quiet_tabs
 
 
 MINISTRY_CHECK_RU = EXPIRED_URL  # historical name, now negative-only
@@ -277,6 +277,64 @@ def same_endpoint(result, url, *, failed=False):
                 and urlsplit(peer).hostname == urlsplit(url).hostname)
 
 
+def quiesce_matrix_tabs(a, label):
+    # The disposable profile may restore the previous MKB tab during a
+    # restart, before chrome://net-export is opened. Remove the old document
+    # from every inspectable test tab; do not clear settings or trust stores.
+    a.browser_toolbar()
+    previous = a.target
+    tabs = a.tabs()
+    a.observe(label + "-tabs-before-quiesce", tabs)
+    try:
+        for tab in tabs:
+            a.use_tab(tab["id"])
+            if tab["url"] != "about:blank":
+                if a.navigate("about:blank"):
+                    raise Unavailable("Не удалось остановить прежний документ CA-004.")
+            a.wait_web("location.href === 'about:blank' && document.readyState === 'complete'", timeout=10)
+        assert_quiet_tabs(a, label + "-quiesced", allowed={"about:blank"})
+    finally:
+        a.use_tab(previous)
+
+
+def matrix_restart(a, label):
+    quiesce_matrix_tabs(a, label)
+    before = a.process_id()
+    if not before:
+        raise Unavailable("Не установлен PID перед перезапуском TLS-матрицы.")
+    restart(a)
+    after = a.process_id()
+    a.observe(label + "-process", {"before": before, "after": after})
+    if not after or before == after:
+        raise Unavailable("Не подтверждён новый процесс TLS-матрицы.")
+    assert_quiet_tabs(a, label + "-restored-tabs")
+
+
+def verify_matrix_policy(a, label, enabled, rules, host, unrelated):
+    # Read, never set, the actual switches and exact rule rows AFTER restart.
+    settings_page(a, "ca")
+    measured = {}
+    for suffix in ZONES:
+        _, control = switch_control(a, rf"(?:.*\s)?\.{re.escape(suffix)}(?:\s.*)?")
+        raw = control.get("checked")
+        if raw not in ("true", "false"):
+            raise Unavailable("Не прочитано состояние зоны ." + suffix)
+        measured[suffix] = raw == "true"
+    actual_rules = {}
+    for domain in (host, unrelated):
+        actual_rules[domain] = a.find(domain_label_pattern(domain), resource="title",
+                                      scroll=True, required=False) is not None
+    a.observe(label + "-policy", {"zones": measured, "rules": actual_rules,
+                                  "expected_zones": sorted(enabled), "expected_rules": sorted(rules)})
+    expect({zone for zone, on in measured.items() if on} == enabled,
+           "Состояние зон CA после перезапуска не совпало с заданным.")
+    expect({domain for domain, exists in actual_rules.items() if exists} == rules,
+           "Индивидуальные правила CA после перезапуска не совпали с заданными.")
+    a.capture(label + "-policy")
+    a.browser_toolbar()
+    assert_quiet_tabs(a, label + "-before-navigation")
+
+
 def ca_sites(a):
     # All positive and negative live TLS checks target the SAME host.
     # An unrelated rule is synthetic; it is never navigated to.
@@ -286,9 +344,15 @@ def ca_sites(a):
     changed = []
     observations = []
     baseline_fingerprints = []
+    incomplete = []
+    failures = []
+    enabled = set()
 
     def cell(label, permitted, expectation):
+        # A failed/unknown baseline invalidates comparisons. Other incomplete
+        # cells must not prevent independent later cells from being exercised.
         try:
+            verify_matrix_policy(a, label, enabled, set(changed), host, unrelated)
             if permitted or label == "all-zones-denied":
                 result = fresh_certificate_navigation(a, url, label)
                 netlog = None
@@ -301,7 +365,9 @@ def ca_sites(a):
                 require_ministry_connection(a, result, url)
                 if not baseline_fingerprints:
                     baseline_fingerprints.extend(result.get("fingerprints", []))
-                elif result.get("fingerprints", [])[:2] != baseline_fingerprints[:2]:
+                    if len(baseline_fingerprints) != 3:
+                        raise Unavailable("Не получены все три отпечатка исходной закреплённой цепочки.")
+                elif result.get("fingerprints", []) != baseline_fingerprints:
                     raise Unavailable("Положительная цепочка изменилась во время матрицы.", reason="PRECONDITION")
             else:
                 error = result.get("errorText")
@@ -310,8 +376,12 @@ def ca_sites(a):
                     if not same_endpoint(result, url, failed=True):
                         raise Unavailable("Не подтверждён хост отклонённого TLS-соединения.",
                                           reason="PRECONDITION")
-                    if not direct_ministry_peer(result["lastRequestUrl"], cert_directory(a)):
-                        raise Unavailable("В момент отказа не подтверждена действительная закреплённая цепочка.",
+                    independent = probe(result["lastRequestUrl"], cert_directory(a))
+                    a.observe(label + "-independent-peer", independent)
+                    chain = independent.get("chain", {})
+                    if (not chain.get("valid") or
+                            chain.get("verified_fingerprints") != baseline_fingerprints):
+                        raise Unavailable("В момент отказа не подтверждена та же действительная закреплённая цепочка.",
                                           reason="PRECONDITION")
                     if error == "net::ERR_CERT_AUTHORITY_INVALID":
                         authority_warning(a, result, label, expectation)
@@ -336,37 +406,48 @@ def ca_sites(a):
             observations.append({"url": url, "phase": label, "status":
                                  "NOT_RUN" if isinstance(error, Unavailable) else "FAIL", "detail": str(error)})
             a.observe("ca-matrix", observations)
-            raise
+            if label == "ru-allowed" or not baseline_fingerprints:
+                raise
+            if isinstance(error, Unavailable):
+                incomplete.append(error)
+            else:
+                failures.append(error)
+            return
         observations.append({"url": url, "phase": label, "status": "PASS", "detail": None})
         a.observe("ca-matrix", observations)
 
+    def change_zones(value, label):
+        nonlocal enabled
+        quiesce_matrix_tabs(a, label + "-before-policy")
+        configure_zones(a, value)
+        enabled = set(value)
+        matrix_restart(a, label)
+
     def add_rule(domain):
+        quiesce_matrix_tabs(a, "add-" + domain)
         settings_page(a, "ca")
         add_ca(a, domain)
         changed.append(domain)
-        restart(a)
+        matrix_restart(a, "added-" + domain)
 
     def remove_rule(domain):
+        quiesce_matrix_tabs(a, "remove-" + domain)
         settings_page(a, "ca")
         remove_ca(a, domain)
         changed.remove(domain)
-        restart(a)
+        matrix_restart(a, "removed-" + domain)
 
     try:
         a.step(1)
-        configure_zones(a, {"ru"})
-        restart(a)
+        change_zones({"ru"}, "enable-ru")
         cell("ru-allowed", True, 1)
 
         a.step(2)
-        configure_zones(a, set())
-        restart(a)
+        change_zones(set(), "disable-all")
         cell("all-zones-denied", False, 1)
-        configure_zones(a, {"рф", "su"})
-        restart(a)
+        change_zones({"рф", "su"}, "enable-other")
         cell("other-zones-denied", False, 1)
-        configure_zones(a, set())
-        restart(a)
+        change_zones(set(), "disable-other")
 
         a.step(3)
         add_rule(unrelated)
@@ -378,8 +459,7 @@ def ca_sites(a):
         remove_rule(host)
         cell("exact-rule-revoked", False, 2)
         remove_rule(unrelated)
-        configure_zones(a, {"ru"})
-        restart(a)
+        change_zones({"ru"}, "restore-ru")
         cell("ru-restored", True, 2)
     finally:
         if changed:
@@ -388,6 +468,10 @@ def ca_sites(a):
                 remove_ca(a, domain)
         configure_zones(a, set(ZONES))
     a.step(5)
+    if failures:
+        raise failures[0]
+    if incomplete:
+        raise Unavailable("Матрица CA-004 неполна: " + "; ".join(str(error) for error in incomplete))
     return "На единственном контрольном сайте подтверждены разрешение зоны .ru, отказ без правила, изоляция других зон и чужого правила, точечное разрешение, отзыв и восстановление доверия."
 
 
