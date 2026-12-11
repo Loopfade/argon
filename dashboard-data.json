@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T11:50:18Z",
+  "generated_at": "2026-12-11T15:08:59Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,27 +123531,34 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-11T11:49:45Z",
+      "updated_at": "2026-12-11T15:08:34Z",
       "merged_at": null,
-      "head_sha": "67b68c5cec2390bcc7916471b7382a4dfb27aefd",
-      "merge_commit_sha": "da2201f84050bf7f9f899459b78db8e88be57e93",
+      "head_sha": "2dbd012faac0c72f89f620411f3f8ad02dba823e",
+      "merge_commit_sha": "5e9f85d49d8e35d3b223cf80ddd1b485cc8b6b80",
       "author": "Loopfade",
-      "additions": 5031,
-      "deletions": 427,
-      "changed_files": 48,
-      "commits": 31,
+      "additions": 5456,
+      "deletions": 428,
+      "changed_files": 55,
+      "commits": 32,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "67b68c5cec2390bcc7916471b7382a4dfb27aefd",
+        "head_sha": "2dbd012faac0c72f89f620411f3f8ad02dba823e",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...67b68c5cec2390bcc7916471b7382a4dfb27aefd",
-        "commits": 41,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...2dbd012faac0c72f89f620411f3f8ad02dba823e",
+        "commits": 42,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 103,
-        "additions": 17641,
-        "deletions": 219,
+        "changed_files": 110,
+        "additions": 18066,
+        "deletions": 220,
         "files": [
+          {
+            "filename": ".github/ci/check-prepared-inputs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0
+          },
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
             "previous_filename": null,
@@ -123644,6 +123651,13 @@
             "deletions": 1
           },
           {
+            "filename": "docker/chromium/Dockerfile",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "docs/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
@@ -123672,11 +123686,25 @@
             "deletions": 2
           },
           {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0
+          },
+          {
             "filename": "scripts/apply_homepage.py",
             "previous_filename": null,
             "status": "modified",
             "additions": 6,
             "deletions": 2
+          },
+          {
+            "filename": "scripts/apply_site_search_dialog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 85,
+            "deletions": 0
           },
           {
             "filename": "scripts/apply_user_agent.py",
@@ -123805,6 +123833,20 @@
             "deletions": 1
           },
           {
+            "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinator.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 191,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 69,
+            "deletions": 0
+          },
+          {
             "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
             "previous_filename": null,
             "status": "modified",
@@ -123851,6 +123893,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 12,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_site_search_dialog_patch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 66,
             "deletions": 0
           },
           {
@@ -123955,7 +124004,7 @@
             "filename": "tests/test_visual_site_search.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 154,
+            "additions": 159,
             "deletions": 0
           },
           {
@@ -124074,7 +124123,7 @@
             "filename": "tests/visual/android_dialogs.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 125,
+            "additions": 130,
             "deletions": 0
           },
           {
@@ -124193,7 +124242,7 @@
             "filename": "tests/visual/cases.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 1477,
+            "additions": 1478,
             "deletions": 0
           },
           {
@@ -137611,17 +137660,18 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...67b68c5cec2390bcc7916471b7382a4dfb27aefd": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...2dbd012faac0c72f89f620411f3f8ad02dba823e": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "67b68c5cec2390bcc7916471b7382a4dfb27aefd",
+      "head_sha": "2dbd012faac0c72f89f620411f3f8ad02dba823e",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...67b68c5cec2390bcc7916471b7382a4dfb27aefd",
-      "commits": 41,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...2dbd012faac0c72f89f620411f3f8ad02dba823e",
+      "commits": 42,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
         "0f334fa562da3eaef609ca1b050c9af7eacf6cc9",
         "122b5a935b4f6fdf43f3549d535b85795a291a0d",
+        "2dbd012faac0c72f89f620411f3f8ad02dba823e",
         "352374a2363d1c2c60e3841d4c51c27eeced305a",
         "42af1bf8a34e245f465e358d43d39720da4b46e7",
         "435363ae8aff83ccf135aaec623e287eb4233bcb",
@@ -137662,10 +137712,17 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 103,
-      "additions": 17641,
-      "deletions": 219,
+      "changed_files": 110,
+      "additions": 18066,
+      "deletions": 220,
       "files": [
+        {
+          "filename": ".github/ci/check-prepared-inputs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
           "previous_filename": null,
@@ -137758,6 +137815,13 @@
           "deletions": 1
         },
         {
+          "filename": "docker/chromium/Dockerfile",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "docs/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
@@ -137786,11 +137850,25 @@
           "deletions": 2
         },
         {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
           "filename": "scripts/apply_homepage.py",
           "previous_filename": null,
           "status": "modified",
           "additions": 6,
           "deletions": 2
+        },
+        {
+          "filename": "scripts/apply_site_search_dialog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 85,
+          "deletions": 0
         },
         {
           "filename": "scripts/apply_user_agent.py",
@@ -137919,6 +137997,20 @@
           "deletions": 1
         },
         {
+          "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinator.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 191,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 69,
+          "deletions": 0
+        },
+        {
           "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
           "previous_filename": null,
           "status": "modified",
@@ -137965,6 +138057,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_site_search_dialog_patch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 66,
           "deletions": 0
         },
         {
@@ -138069,7 +138168,7 @@
           "filename": "tests/test_visual_site_search.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 154,
+          "additions": 159,
           "deletions": 0
         },
         {
@@ -138188,7 +138287,7 @@
           "filename": "tests/visual/android_dialogs.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 125,
+          "additions": 130,
           "deletions": 0
         },
         {
@@ -138307,7 +138406,7 @@
           "filename": "tests/visual/cases.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 1477,
+          "additions": 1478,
           "deletions": 0
         },
         {
