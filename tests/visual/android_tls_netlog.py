@@ -10,6 +10,16 @@ import time
 from android_adapter import APP, Unavailable
 from android_home import native_new_tab
 
+QUIET_URLS = {"about:blank", "chrome://argon/", "chrome://newtab/", "chrome://net-export/"}
+
+
+def assert_quiet_tabs(a, label, *, allowed=None):
+    tabs = a.tabs()
+    a.observe(label, tabs)
+    permitted = QUIET_URLS if allowed is None else allowed
+    if not tabs or any(tab["url"] not in permitted for tab in tabs):
+        raise Unavailable("Перед новой TLS-проверкой остались прежние или неподтверждённые вкладки.")
+
 START = "#start-logging, #export-view-start-data"
 STOP = "#stop-logging, #export-view-stop-data"
 STOPPED = "#startover"
@@ -114,6 +124,7 @@ def button_ready(a, selector):
 def capture_navigation(a, label, navigate):
     # The export UI is a diagnostic tab, not a bypass of browser security.
     # It remains open while the real native navigation is exercised.
+    assert_quiet_tabs(a, label + "-before-netlog")
     logging_tab = native_new_tab(a)
     if a.navigate("chrome://net-export/"):
         raise Unavailable("Не открылась штатная страница NetLog.")
@@ -125,6 +136,11 @@ def capture_navigation(a, label, navigate):
     a.observe(label + "-netlog-before", diagnostics)
     a.web_click(START)  # verified privacy-stripping capture mode
     button_ready(a, STOP)
+    # Allow the logging observer to propagate to the network/verifier process
+    # before the first navigation. The delay is not used as evidence; the
+    # parser still demands a matched BEGIN/path/END from this new capture.
+    time.sleep(2)
+    assert_quiet_tabs(a, label + "-netlog-active-tabs")
     result = None
     filtered = None
     try:
@@ -141,7 +157,13 @@ def capture_navigation(a, label, navigate):
             # requests, browsing history, cookies or headers.
             constants = report["constants"]
             types = constants.get("logEventTypes", {})
-            keys = {types.get("CERT_VERIFY_PROC"), types.get("CERT_VERIFY_PROC_PATH_BUILT")} - {None}
+            keys = {value for name, value in types.items()
+                    if name.startswith(("CERT_VERIFY_PROC", "CERT_VERIFIER_")) or
+                    name in ("SSL_CONNECT", "SSL_CERTIFICATES_RECEIVED")}
+            names = {value: name for name, value in types.items()}
+            from collections import Counter
+            event_counts = Counter(names.get(event.get("type"), str(event.get("type")))
+                                   for event in report["events"])
             filtered = {"constants": {"logEventTypes": types, "logEventPhase": constants.get("logEventPhase", {}),
                                       "netError": constants.get("netError", {})},
                         "events": [e for e in report["events"] if e.get("type") in keys]}
@@ -151,6 +173,7 @@ def capture_navigation(a, label, navigate):
                 "verifier_events": len(filtered["events"]),
                 "event_types": {name: types.get(name) for name in
                                 ("CERT_VERIFY_PROC", "CERT_VERIFY_PROC_PATH_BUILT")},
+                "all_event_counts": dict(event_counts),
             })
         except Unavailable as error:
             # Do not let a diagnostic failure erase an observed successful
@@ -177,22 +200,29 @@ def scoped_policy_failure(report, host, fingerprints, error_code=-207):
         return []
     pending = {}
     matches = []
+    none = phases.get("PHASE_NONE", 0)
+
+    def chain_hashes(pems):
+        try:
+            return [hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest() for pem in pems]
+        except (TypeError, ValueError):
+            return []
     for event in report.get("events", []):
         src = event.get("source", {})
-        key = (src.get("type"), src.get("id"))
+        key = (src.get("type"), src.get("id"), src.get("start_time"))
         if key[1] is None:
             continue
         params = event.get("params", {})
         if event.get("type") == proc and event.get("phase") == begin:
-            if params.get("host") == host:
+            pending.pop(key, None)
+            inputs = chain_hashes(params.get("certificates", []))
+            if params.get("host") == host and inputs and inputs[0] == fingerprints[0]:
                 pending[key] = []
-        elif event.get("type") == path and event.get("phase") == end and key in pending:
-            try:
-                hashes = [hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
-                          for pem in params.get("certificates", [])]
-            except (TypeError, ValueError):
-                continue
+        elif event.get("type") == path and event.get("phase") in (end, none) and key in pending:
+            hashes = chain_hashes(params.get("certificates", []))
             errors = params.get("errors", "")
+            if not isinstance(errors, str):
+                continue
             # BoringSSL emits one ERROR line per high-severity error.
             error_lines = [line.strip() for line in errors.splitlines() if line.strip().startswith("ERROR:")]
             if (params.get("is_valid") is False and hashes == fingerprints
@@ -200,6 +230,7 @@ def scoped_policy_failure(report, host, fingerprints, error_code=-207):
                 pending[key].append({"source": src, "fingerprints": hashes, "errors": errors})
         elif event.get("type") == proc and event.get("phase") == end and key in pending:
             paths = pending.pop(key)
-            if params.get("net_error") == error_code:
+            final_hashes = chain_hashes((params.get("verified_cert") or {}).get("certificates", []))
+            if params.get("net_error") == error_code and final_hashes == fingerprints:
                 matches.extend(paths)
     return matches

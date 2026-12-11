@@ -96,12 +96,16 @@ class CertificateTests(unittest.TestCase):
         device = Mock()
         url = "https://26.ctlog.digital.gov.ru/2026/ct/v1/get-sth"
         denied = {"all-zones-denied", "other-zones-denied", "unrelated-rule-denied", "exact-rule-revoked"}
+        fingerprints = ["leaf", "issuer", "root"]
         def navigate(device, url, label):
             if label in denied:
                 return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID", "lastRequestUrl": url}
-            return {"final": url, "lockedChain": True}
+            return {"final": url, "lockedChain": True, "fingerprints": fingerprints}
         with (patch.object(certificates, "select_live_endpoint", return_value=url),
               patch.object(certificates, "capture_navigation", side_effect=lambda a, label, navigate: (navigate(), None)),
+              patch.object(certificates, "quiesce_matrix_tabs"),
+              patch.object(certificates, "matrix_restart"),
+              patch.object(certificates, "verify_matrix_policy"),
               patch.object(certificates, "configure_zones"),
               patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate) as call,
               patch.object(certificates, "require_ministry_connection"),
@@ -110,7 +114,7 @@ class CertificateTests(unittest.TestCase):
               patch.object(certificates, "add_ca") as add,
               patch.object(certificates, "remove_ca") as remove,
               patch.object(certificates, "cert_directory"),
-              patch.object(certificates, "direct_ministry_peer", return_value=True),
+              patch.object(certificates, "probe", return_value={"chain": {"valid": True, "verified_fingerprints": fingerprints}}),
               patch.object(certificates, "authority_warning") as warning):
             certificates.ca_sites(device)
         self.assertEqual([x.args[1] for x in call.call_args_list], [url] * 7)
@@ -128,7 +132,9 @@ class CertificateTests(unittest.TestCase):
         device = Mock()
         with (patch.object(certificates, "select_live_endpoint", return_value="https://bspb.ru/"),
               patch.object(certificates, "configure_zones"),
-              patch.object(certificates, "restart"),
+              patch.object(certificates, "quiesce_matrix_tabs"),
+              patch.object(certificates, "matrix_restart"),
+              patch.object(certificates, "verify_matrix_policy"),
               patch.object(certificates, "fresh_certificate_navigation",
                            side_effect=Unavailable("transport", reason="DEPENDENCY")) as nav):
             with self.assertRaises(Unavailable) as error:
@@ -139,12 +145,17 @@ class CertificateTests(unittest.TestCase):
     def test_single_site_denied_chain_is_a_failure_not_an_unavailable_case(self):
         device = Mock()
         def navigate(device, url, label):
-            return {"final": url, "lockedChain": True}
+            return {"final": url, "lockedChain": True, "fingerprints": ["leaf", "issuer", "root"]}
         with (patch.object(certificates, "select_live_endpoint", return_value="https://bspb.ru/"),
               patch.object(certificates, "configure_zones"),
+              patch.object(certificates, "quiesce_matrix_tabs"),
+              patch.object(certificates, "matrix_restart"),
+              patch.object(certificates, "verify_matrix_policy"),
+              patch.object(certificates, "capture_navigation", side_effect=lambda a, label, navigate: (navigate(), None)),
+              patch.object(certificates, "settings_page"), patch.object(certificates, "add_ca"),
+              patch.object(certificates, "remove_ca"),
               patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate),
-              patch.object(certificates, "require_ministry_connection"),
-              patch.object(certificates, "restart")):
+              patch.object(certificates, "require_ministry_connection")):
             with self.assertRaises(ExpectationFailed):
                 certificates.ca_sites(device)
 

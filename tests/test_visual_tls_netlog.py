@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
-    from android_tls_netlog import scoped_policy_failure, fresh_netlog, netlog_locations, netlog_snapshot
+    from android_tls_netlog import scoped_policy_failure, fresh_netlog, netlog_locations, netlog_snapshot, assert_quiet_tabs
     from android_certificates import verify_visible_document
     from android_adapter import Unavailable
 finally:
@@ -22,10 +22,10 @@ class TLSNetLogTests(unittest.TestCase):
         source = {"id": 8, "type": 9}
         return ({"constants": {"logEventTypes": {"CERT_VERIFY_PROC": 1, "CERT_VERIFY_PROC_PATH_BUILT": 2}},
                  "events": [
-                    {"type": 1, "phase": 1, "source": source, "params": {"host": host}},
+                    {"type": 1, "phase": 1, "source": source, "params": {"host": host, "certificates": pems}},
                     {"type": 2, "phase": 2, "source": source if same_source else {"id": 10, "type": 9},
                      "params": {"is_valid": False, "certificates": pems, "errors": error}},
-                    {"type": 1, "phase": 2, "source": source, "params": {"net_error": code}}]},
+                    {"type": 1, "phase": 2, "source": source, "params": {"net_error": code, "verified_cert": {"certificates": pems}}}]},
                 [hashlib.sha256(data).hexdigest() for data in (b"leaf", b"issuer", b"root")])
 
     def test_exact_host_path_and_specific_constraint(self):
@@ -102,3 +102,30 @@ class TLSNetLogTests(unittest.TestCase):
             with self.assertRaises(Unavailable):
                 netlog_snapshot()
         self.assertEqual(command.call_count, 1)
+
+    def test_end_only_log_cannot_prove_name_constraint(self):
+        report, fingerprints = self.report()
+        report["events"] = report["events"][-1:]
+        self.assertEqual(scoped_policy_failure(report, "mkb.ru", fingerprints), [])
+
+    def test_final_verifier_chain_must_match_path(self):
+        report, fingerprints = self.report()
+        report["events"][-1]["params"]["verified_cert"]["certificates"] = [
+            ssl.DER_cert_to_PEM_cert(b"other"), *report["events"][-1]["params"]["verified_cert"]["certificates"][1:]]
+        self.assertEqual(scoped_policy_failure(report, "mkb.ru", fingerprints), [])
+
+    def test_unrelated_begin_on_same_source_clears_previous_host(self):
+        report, fingerprints = self.report()
+        report["events"].insert(1, {**report["events"][0],
+            "params": {**report["events"][0]["params"], "host": "other.invalid"}})
+        self.assertEqual(scoped_policy_failure(report, "mkb.ru", fingerprints), [])
+
+    def test_restored_remote_tab_blocks_new_capture(self):
+        device = Mock()
+        device.tabs.return_value = [{"id": "home", "url": "chrome://argon/"},
+                                    {"id": "restored", "url": "https://mkb.ru/"}]
+        with self.assertRaises(Unavailable):
+            assert_quiet_tabs(device, "before")
+        device.tabs.return_value = [{"id": "home", "url": "chrome://argon/"},
+                                    {"id": "restored", "url": "about:blank"}]
+        assert_quiet_tabs(device, "before")
