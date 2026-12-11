@@ -73,6 +73,7 @@
       "case_ids": [
         "SEARCH-001",
         "SEARCH-002",
+        "SEARCH-004",
         "LIST-001"
       ],
       "steps": [

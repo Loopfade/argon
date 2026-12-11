@@ -122,9 +122,9 @@ class CertificateTests(unittest.TestCase):
                          ["ru-allowed", "all-zones-denied", "other-zones-denied",
                           "unrelated-rule-denied", "exact-rule-allowed", "exact-rule-revoked", "ru-restored"])
         self.assertEqual([x.args[1] for x in add.call_args_list],
-                         ["unrelated.invalid", "26.ctlog.digital.gov.ru"])
+                         ["example.org", "26.ctlog.digital.gov.ru"])
         self.assertEqual([x.args[1] for x in remove.call_args_list],
-                         ["26.ctlog.digital.gov.ru", "unrelated.invalid"])
+                         ["26.ctlog.digital.gov.ru", "example.org"])
         self.assertEqual(warning.call_count, 4)
         self.assertEqual(len([x for x in device.observe.call_args.args[1] if x["status"] == "PASS"]), 7)
 
