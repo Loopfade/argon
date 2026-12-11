@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-11T09:25:53Z",
+  "generated_at": "2026-12-11T09:27:56Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -123531,25 +123531,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-11T09:25:13Z",
+      "updated_at": "2026-12-11T09:27:08Z",
       "merged_at": null,
-      "head_sha": "78c756c91a8bc8b95924a5c5918ebd477d08c52c",
-      "merge_commit_sha": "a880f8cdee46edaa378214eb2e3ce3d190fadb9c",
+      "head_sha": "fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
+      "merge_commit_sha": "bd88a5ebfa02e4c6e8ae264fed6d68efb8934d19",
       "author": "Loopfade",
-      "additions": 4830,
-      "deletions": 426,
+      "additions": 4885,
+      "deletions": 427,
       "changed_files": 48,
-      "commits": 29,
+      "commits": 30,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "78c756c91a8bc8b95924a5c5918ebd477d08c52c",
+        "head_sha": "fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78c756c91a8bc8b95924a5c5918ebd477d08c52c",
-        "commits": 39,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
+        "commits": 40,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 103,
-        "additions": 17441,
+        "additions": 17495,
         "deletions": 219,
         "files": [
           {
@@ -123605,7 +123605,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 287,
+            "additions": 288,
             "deletions": 0
           },
           {
@@ -123955,7 +123955,7 @@
             "filename": "tests/test_visual_site_search.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 61,
+            "additions": 102,
             "deletions": 0
           },
           {
@@ -124074,7 +124074,7 @@
             "filename": "tests/visual/android_dialogs.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 121,
+            "additions": 123,
             "deletions": 0
           },
           {
@@ -124165,7 +124165,7 @@
             "filename": "tests/visual/android_site_search.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 185,
+            "additions": 194,
             "deletions": 0
           },
           {
@@ -124221,7 +124221,7 @@
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "added",
-            "additions": 286,
+            "additions": 287,
             "deletions": 0
           },
           {
@@ -137611,12 +137611,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...78c756c91a8bc8b95924a5c5918ebd477d08c52c": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "78c756c91a8bc8b95924a5c5918ebd477d08c52c",
+      "head_sha": "fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78c756c91a8bc8b95924a5c5918ebd477d08c52c",
-      "commits": 39,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
+      "commits": 40,
       "commit_shas": [
         "097a495f732e22d7ccade9ee543db95cfd828e5f",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -137656,12 +137656,13 @@
         "edaf0032439b6189cf0bc56d560b3e049ef1de1c",
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
         "f41bf44e5c296a293e6ea1e811689fb928b79d1b",
+        "fa9fb1bec0327ecfa237d9d1bbb9132dbbc1e44e",
         "fc26dedb23e8ed58715693e3ae0d27d8860c1e30"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 103,
-      "additions": 17441,
+      "additions": 17495,
       "deletions": 219,
       "files": [
         {
@@ -137717,7 +137718,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 287,
+          "additions": 288,
           "deletions": 0
         },
         {
@@ -138067,7 +138068,7 @@
           "filename": "tests/test_visual_site_search.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 61,
+          "additions": 102,
           "deletions": 0
         },
         {
@@ -138186,7 +138187,7 @@
           "filename": "tests/visual/android_dialogs.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 121,
+          "additions": 123,
           "deletions": 0
         },
         {
@@ -138277,7 +138278,7 @@
           "filename": "tests/visual/android_site_search.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 185,
+          "additions": 194,
           "deletions": 0
         },
         {
@@ -138333,7 +138334,7 @@
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "added",
-          "additions": 286,
+          "additions": 287,
           "deletions": 0
         },
         {
