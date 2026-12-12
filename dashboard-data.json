@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T23:11:27Z",
+  "generated_at": "2026-12-12T23:22:16Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,26 +140268,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-12T23:10:47Z",
+      "updated_at": "2026-12-12T23:22:05Z",
       "merged_at": null,
-      "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
-      "merge_commit_sha": "e920f2592317017a66d26872e972b23d1fa7c4d1",
+      "head_sha": "18f46eee38c4654e14b897fac17dffdc46ce9f92",
+      "merge_commit_sha": "1e059da13edd152e9caba4ee95917b23dd5a348d",
       "author": "Loopfade",
-      "additions": 7272,
-      "deletions": 952,
-      "changed_files": 107,
-      "commits": 8,
+      "additions": 7328,
+      "deletions": 956,
+      "changed_files": 109,
+      "commits": 9,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
+        "head_sha": "18f46eee38c4654e14b897fac17dffdc46ce9f92",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae",
-        "commits": 18,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...18f46eee38c4654e14b897fac17dffdc46ce9f92",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 155,
-        "additions": 15354,
-        "deletions": 739,
+        "additions": 15206,
+        "deletions": 743,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -140314,8 +140314,8 @@
             "filename": ".github/ci/update-dashboard.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
-            "deletions": 1
+            "additions": 12,
+            "deletions": 3
           },
           {
             "filename": ".github/ci/validation-scope.py",
@@ -140881,8 +140881,8 @@
             "filename": "tests/test_dashboard_snapshot.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 17,
-            "deletions": 1
+            "additions": 62,
+            "deletions": 3
           },
           {
             "filename": "tests/test_domain_settings_lists.py",
@@ -141259,7 +141259,7 @@
             "filename": "tests/visual/android_site_search.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 204,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -159230,14 +159230,15 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...18f46eee38c4654e14b897fac17dffdc46ce9f92": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
+      "head_sha": "18f46eee38c4654e14b897fac17dffdc46ce9f92",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae",
-      "commits": 18,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...18f46eee38c4654e14b897fac17dffdc46ce9f92",
+      "commits": 19,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
+        "18f46eee38c4654e14b897fac17dffdc46ce9f92",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
@@ -159259,8 +159260,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 155,
-      "additions": 15354,
-      "deletions": 739,
+      "additions": 15206,
+      "deletions": 743,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -159287,8 +159288,8 @@
           "filename": ".github/ci/update-dashboard.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
-          "deletions": 1
+          "additions": 12,
+          "deletions": 3
         },
         {
           "filename": ".github/ci/validation-scope.py",
@@ -159854,8 +159855,8 @@
           "filename": "tests/test_dashboard_snapshot.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 17,
-          "deletions": 1
+          "additions": 62,
+          "deletions": 3
         },
         {
           "filename": "tests/test_domain_settings_lists.py",
@@ -160232,7 +160233,7 @@
           "filename": "tests/visual/android_site_search.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 204,
+          "additions": 0,
           "deletions": 0
         },
         {
