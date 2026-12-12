@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.argon.regression.linkhandler" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="32"/>
+    <application android:hasCode="false" android:label="Argon local link fixture">
+        <activity android:name="android.app.Activity" android:exported="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="argon-visual.example.com"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

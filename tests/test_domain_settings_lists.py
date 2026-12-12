@@ -21,6 +21,10 @@ class DomainSettingsListsTests(unittest.TestCase):
                 result = run_lists(self.directory, kind)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_section_ids_split_cards_without_category_headers(self):
+        result = run_lists(self.directory, "sections")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_pwa_cards_update_when_loading_finishes_on_first_open(self):
         result = run_lists(self.directory, "pwa")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

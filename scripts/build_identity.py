@@ -60,7 +60,7 @@ def configure(src, output, arch, ccache, mode):
         raise ValueError("Expected one reviewed manifest package assignment")
     args = args.replace(before, f'chrome_public_manifest_package = "{identity["application_id"]}"', 1)
     if "version_code" in identity:
-        args += f'\nandroid_override_version_code = "{identity["version_code"]}"\n'
+        args += f'\nargon_test_version_code = "{identity["version_code"]}"\n'
     resource = src / CHANNEL_CONSTANTS
     text = resource.read_text()
     pattern = r'(<string\b[^>]*\bname="app_name"[^>]*>)(Argon(?: Test)?)(</string>)'

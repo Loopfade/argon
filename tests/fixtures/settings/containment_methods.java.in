@@ -1,7 +1,7 @@
 // Copyright 2025 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in ../user_agent/LICENSE.chromium.
-// Extracted from Chromium a733b5afbb3ba618844ff8876b89ad1a774b2f18.
+// Extracted from Chromium dddaafb376caed960222ec039fe068737c3bb2db.
 
     public ArrayList<ContainerStyle> generatePreferenceStyles(
             ArrayList<Preference> visiblePreferences) {
@@ -10,6 +10,10 @@
             preferenceStyles.add(getPreferenceStyleForPosition(visiblePreferences, i));
         }
         return preferenceStyles;
+    }
+
+    public void setSectionIdProvider(SectionIdProvider provider) {
+        mSectionIdProvider = provider;
     }
 
     private ContainerStyle getPreferenceStyleForPosition(
@@ -37,8 +41,14 @@
                 (position < visiblePreferences.size() - 1)
                         ? visiblePreferences.get(position + 1)
                         : null;
-        boolean isTop = (prefAbove == null) || isCustomStyledPreference(prefAbove);
-        boolean isBottom = (prefBelow == null) || isCustomStyledPreference(prefBelow);
+        boolean isTop =
+                (prefAbove == null)
+                        || isCustomStyledPreference(prefAbove)
+                        || isInDifferentSection(currentPref, prefAbove);
+        boolean isBottom =
+                (prefBelow == null)
+                        || isCustomStyledPreference(prefBelow)
+                        || isInDifferentSection(currentPref, prefBelow);
 
         addStandardStyling(containerStyleBuilder, currentPref.getSummary() == null);
         if (currentPref instanceof ContainmentItem customStyledPreference) {
@@ -50,6 +60,14 @@
         }
         addPositionBasedStyling(containerStyleBuilder, isTop, isBottom);
         return containerStyleBuilder.build();
+    }
+
+    private boolean isInDifferentSection(Preference preference, Preference neighbor) {
+        if (mSectionIdProvider == null) return false;
+
+        return !Objects.equals(
+                mSectionIdProvider.getSectionId(preference),
+                mSectionIdProvider.getSectionId(neighbor));
     }
 
     private boolean isCustomStyledPreference(Preference preference) {

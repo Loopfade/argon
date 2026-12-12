@@ -55,6 +55,9 @@ struct ExtensionUrlOverrides {
   }
 };
 namespace search {
+bool IsNewTabOrigin(const GURL& url) {
+  return url.is_valid() && url.SchemeIs("chrome") && url.GetHost() == "newtab";
+}
 bool IsWebUiNtpEnabledForDesktopAndroid() { return false; }
 GURL GetNewTabPageURL(Profile*) { return GURL("chrome://new-tab-page/"); }
 }

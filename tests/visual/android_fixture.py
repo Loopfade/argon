@@ -10,13 +10,13 @@ from ua_fixture import Fixture
 
 
 @contextmanager
-def secure_fixture(device, name, *, before_get=None):
+def secure_fixture(device, name, *, before_get=None, redirects=None):
     configured = os.environ.get("ARGON_VISUAL_TLS_DIR")
     if not configured:
         raise Unavailable("В reDroid не подготовлен локальный HTTPS-стенд. См. https-fixture.log.")
     directory = Path(configured)
     traffic = device.folder / f"{name}-traffic.jsonl"
-    with Fixture(traffic, tls_dir=directory, before_get=before_get) as port, device.reverse(port):
+    with Fixture(traffic, tls_dir=directory, before_get=before_get, redirects=redirects) as port, device.reverse(port):
         yield port, traffic
 
 

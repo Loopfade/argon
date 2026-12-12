@@ -1,5 +1,6 @@
 import java.lang.annotation.*;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /** Pinned Chromium methods; Android drawing, settings selection and tab creation are boundaries. */
@@ -9,7 +10,6 @@ public class ToolbarShortcutFlow {
     @interface VisualState { int NORMAL=0, NEW_TAB_NORMAL=1, NEW_TAB_SEARCH_ENGINE_NO_LOGO=2; }
     static class AdaptiveToolbarButtonVariant { static final int NEW_TAB=1, SHARE=2; }
     static class Flag { boolean enabled; boolean isEnabled() { return enabled; } }
-    static class ChromeFeatureList { static final Flag sToolbarTabletResizeRefactor=new Flag(); }
     static class SigninFeatureMap { static final Flag sSigninLevelUpButton=new Flag(); }
     static class StripVisibilityState { static final int HIDDEN_BY_FADE=1; }
     static class View {}
@@ -196,7 +196,8 @@ ARGON_DISPATCH_METHODS
         Tab ntp=new Tab("chrome://newtab/",false);
         action.mIsTablet=true;
         check(!action.shouldShowButton(ntp), "A tablet with its tab strip must retain the stock policy");
-        ChromeFeatureList.sToolbarTabletResizeRefactor.enabled=true;
+        check(!action.shouldShowButton(new Tab("https://example.com/",false)),
+                "Missing strip state must not expose a tablet shortcut");
         action.strip=StripVisibilityState.HIDDEN_BY_FADE;
         check(!action.shouldShowButton(ntp), "Even a collapsed tablet strip must retain the stock NTP policy");
         ntp.url="https://example.com/";

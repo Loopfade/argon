@@ -32,6 +32,8 @@ import apply_dark_themes as dark_themes
 import apply_background_playback as background
 import apply_modulemap as modulemap
 import apply_browsing_data_period as deletion_period
+import apply_titanium
+import apply_site_search_dialog as site_search
 import apply_exit as explicit_exit
 import apply_user_agent as user_agent
 import apply_homepage as homepage
@@ -44,6 +46,7 @@ from pwa_permissions_flow import verify_upstream as verify_pwa_permissions
 from test_dark_theme_prepaint import run_prepaint_flow
 from browsing_data_period_flow import verify_upstream as verify_deletion_period_flow
 from test_modulemap import verify_pinned_generator
+from test_exit import STATE_API, verify_deferred_load
 from test_exit_downloads import run_download_guard
 from test_exit_renderer import verify_renderer_gate
 from test_exit_navigation import verify_navigation_gate
@@ -128,8 +131,8 @@ BASE_PATHS += tuple(path for path in (*deletion_period.INPUT_PATHS, *deletion_pe
 BASE_PATHS += tuple(path for path in explicit_exit.INPUT_PATHS
                     if not str(path).startswith("titanium/") and path not in BASE_PATHS)
 EXIT_DOWNLOAD_API = Path("components/download/public/common/simple_download_manager.h")
-BASE_PATHS += (EXIT_DOWNLOAD_API,)
-BASE_PATHS += (SETTINGS_API,)
+BASE_PATHS += (EXIT_DOWNLOAD_API, apply_titanium.TRIALS, site_search.LAYOUT, site_search.COORDINATOR)
+BASE_PATHS += (SETTINGS_API, STATE_API)
 BASE_PATHS += tuple(path for path in dark_themes.INPUT_PATHS if path not in BASE_PATHS)
 BASE_PATHS += tuple(path for path in user_agent.INPUT_PATHS
                     if not str(path).startswith("titanium/") and path not in BASE_PATHS)
@@ -309,7 +312,7 @@ def verify_background_media_observer_api(src):
             "public interface Tab extends TabLifecycle {",
         ),
         TAB_IMPL: (
-            "\nclass TabImpl implements Tab, TabInternal {",
+            "\nclass TabImpl implements Tab {",
             "public boolean isUserInteractable()",
             "!mIsHidden && !isFrozen() && mIsViewAttachedToWindow && !isDetachedFromActivity()",
             background.TAB_VISIBILITY_METHOD,
@@ -424,7 +427,10 @@ def locale_packaging_expressions(src):
     pak_outputs = extract(background.CHROME_PAKS,
                           r'(^    if \(is_android\) \{\n      output_locales = .*?\n    \})'
                           r'\n  \}')
-    apk = extract(background.APK_TEMPLATE, r'^    aapt_locale_allowlist = [^\n]+')
+    test_locales = extract(background.APK_TEMPLATE, r'^chrome_test_apk_locales = [^\n]+')
+    apk = extract(background.APK_TEMPLATE,
+                  r'^    if \(_is_test\) \{\n      aapt_locale_allowlist = [^\n]+\n'
+                  r'    \} else \{\n      aapt_locale_allowlist = [^\n]+\n    \}')
     bundle = extract(background.BUNDLE_TEMPLATE,
                      r'^    system_image_locale_allowlist = [^\n]+')
     native = extract(background.UI_BASE,
@@ -436,10 +442,13 @@ def locale_packaging_expressions(src):
             '    _variant = "chrome"\n'
             '    renaming_sources = []\n'
             '    renaming_destinations = []\n' + assets + '\n  }\n'
-            '  apk = {\n' + apk + '\n  }\n'
+            + test_locales + '\n'
+            '  foreach(_is_test, [ false, true ]) {\n'
+            '    apk = {}\n    apk = {\n' + apk + '\n    }\n'
+            '    assert(apk.aapt_locale_allowlist == java_ui.ui_locales)\n'
+            '  }\n'
             '  bundle = {\n' + bundle + '\n  }\n'
             '  assert(java_ui.ui_locales == [ "en-US", "ru" ])\n'
-            '  assert(apk.aapt_locale_allowlist == java_ui.ui_locales)\n'
             '  assert(bundle.system_image_locale_allowlist == java_ui.ui_locales)\n'
             '  expected_assets = []\n'
             '  foreach(locale, [ "en-US", "ru" ]) {\n'
@@ -503,6 +512,7 @@ set_default_toolchain("//:default")
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("")
+        (root / "components/strings/grit_defines.gni").write_text("components_strings_grit_defines = []\n")
         (root / LOCALE_CONSUMER).parent.mkdir(parents=True, exist_ok=True)
         (root / LOCALE_CONSUMER).write_text(consumer)
         (root / "tools/grit/grit_rule.gni").write_text('''template("grit_strings") {
@@ -659,6 +669,8 @@ def main():
         # Validate the dialog after Vanadium patches, matching build.sh ordering:
         # Chromium checkout -> Vanadium patches -> Argon patch.sh.
         verify_extension_install_dialog((src / DIALOG_PATH).read_text())
+        apply_titanium.apply(src)
+        site_search.apply(src)
         print(verify_app_identity(src))
         verify_devtools_version_gate(src, lock["chromium_version"])
         verify_background_media_observer_api(src)
@@ -702,6 +714,7 @@ def main():
         print(run_prepaint_flow((src / 'chrome/browser/android/tab_android.cc').read_text()).strip())
         print(verify_renderer_gate(src))
         print(verify_navigation_gate(src))
+        print(verify_deferred_load((src / TAB_IMPL).read_text(), (src / STATE_API).read_text()))
         print(verify_exit_android_api((src / SETTINGS_API).read_text(), (src / TAB_IMPL).read_text()))
         # Compile the real guard with the vector type from the pinned public API,
         # including raw_ptr traits. No Android graph compilation is needed here.
@@ -740,6 +753,8 @@ def main():
                 raise ValueError(f"Missing Argon Android resource: {resource}")
         before = {path: path.read_bytes() for path in src.rglob("*")
                   if path.is_file() and ".git" not in path.relative_to(src).parts}
+        apply_titanium.apply(src)
+        site_search.apply(src)
         modulemap.apply(src)
         deletion_period.apply(src)
         homepage.apply(src)

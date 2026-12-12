@@ -1,18 +1,18 @@
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
-index eb3e578..50206e5 100644
+index a1413a0..8386dd9 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
-@@ -711,7 +711,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
-     private @Nullable SendTabToSelfBackPressHandler mSendTabToSelfBackPressHandler;
+@@ -718,7 +718,7 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
      private @Nullable MinimizeAppAndCloseTabBackPressHandler
              mMinimizeAppAndCloseTabBackPressHandler;
+     private @Nullable OnBackInvokedCallback mMoveTaskToBackCallback;
 -    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker;
 +    private @Nullable HomeSurfaceTracker mHomeSurfaceTracker = new HomeSurfaceTracker();
      private final TabSwitcherBackPressHandlerManager mDragHandlerManager =
              new TabSwitcherBackPressHandlerManager();
 
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
-index 8f9a561..b762566 100644
+index 31f8c30..9c86509 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/tab/TabImpl.java
 @@ -95,6 +95,7 @@ import org.chromium.chrome.browser.ui.native_page.BeforeUnloadCallback;
@@ -23,7 +23,8 @@ index 8f9a561..b762566 100644
  import org.chromium.chrome.browser.url_constants.UrlConstantResolverFactory;
  import org.chromium.components.autofill.AutofillManagerWrapper;
  import org.chromium.components.autofill.AutofillProvider;
-@@ -2918,10 +2919,17 @@ class TabImpl implements Tab, TabInternal {
+@@ -2890,10 +2891,17 @@ class TabImpl implements Tab {
+             initWebContents(webContents);
 
              if (!restored) {
                  assumeNonNull(failedRestoreUrl);
@@ -43,7 +44,6 @@ index 8f9a561..b762566 100644
 +                }
                  loadUrl(params);
              }
-         } finally {
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
 index 65b326b..6c8926a 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/tabmodel/TabPersistentStoreImpl.java
@@ -311,18 +311,18 @@ index d75ebb0..e8511aa 100644
       * Returns the URL for the bookmarks page, ignoring any overrides. This should only be used when
       * strictly needing the exact bookmarks URL, such as for string comparisons. Otherwise, prefer
 diff --git a/base/android/java/src/org/chromium/base/VirtualDocumentPath.java b/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
-index 5597fdda7b44554d5293d0fabfc7e2a00a4c7db0..fd600a2929da89cdb45b0f098d81685c0f1a0c9a 100644
+index d44af1f..b5a86b3 100644
 --- a/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
 +++ b/base/android/java/src/org/chromium/base/VirtualDocumentPath.java
-@@ -82,6 +82,7 @@ class VirtualDocumentPath {
+@@ -85,6 +85,7 @@ class VirtualDocumentPath {
 
      private static final String VIRTUAL_PATH_MARKER = "SAF";
      private static final String TREE_PATH = "tree";
 +    private static final String EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents";
-
-     private final String mAuthority;
-     private final String mTreeId;
-@@ -228,21 +229,45 @@ class VirtualDocumentPath {
+     // AOSP providers keep the requested display name unchanged for this type instead of appending
+     // an extension.
+     private static final String UNKNOWN_MIME_TYPE = "application/octet-stream";
+@@ -234,21 +235,45 @@ class VirtualDocumentPath {
          Uri tree = DocumentsContract.buildTreeDocumentUri(mAuthority, mTreeId);
          String parentDocId = DocumentsContract.getDocumentId(parentDocumentUri);
          Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocId);
@@ -372,7 +372,7 @@ index 5597fdda7b44554d5293d0fabfc7e2a00a4c7db0..fd600a2929da89cdb45b0f098d81685c
          try (Cursor c = mResolver.query(queryUri, columns, selection, selectionArgs, null)) {
              if (c == null) {
                  return new ResolveResult(FileError.FILE_ERROR_FAILED, null, false);
-@@ -261,9 +286,15 @@ class VirtualDocumentPath {
+@@ -267,9 +292,15 @@ class VirtualDocumentPath {
                  if (c.isNull(documentIdIndex)) {
                      continue;
                  }
