@@ -190,6 +190,19 @@ public class UiRegressionFlow {
             intent.navigationBarColor = null;
             update(window, intent, context, false, helper, null);
             assert helper.color == LIGHT_NAVIGATION_COLOR && helper.divider == DEFAULT_DIVIDER_COLOR;
+
+            // M159 restores the activity theme after an ordinary Custom Tab leaves edge-to-edge.
+            intent.installed = false;
+            context.themeColor = DARK_BACKGROUND;
+            update(window, intent, context, true, helper, Color.WHITE);
+            assert helper.color == Color.TRANSPARENT && helper.divider == Color.TRANSPARENT;
+            update(window, intent, context, false, helper, null);
+            assert helper.color == DARK_BACKGROUND && !window.view.hasDarkNavigationIcons;
+            context.themeColor = Color.TRANSPARENT;
+            update(window, intent, context, true, helper, DARK_BACKGROUND);
+            update(window, intent, context, false, helper, null);
+            assert helper.color == Color.WHITE && helper.divider == 0x1f000000;
+            assert window.view.hasDarkNavigationIcons;
         }
     }
 
@@ -437,6 +450,12 @@ public class UiRegressionFlow {
     }
 
     private static class Context {
+        int themeColor;
+
+        Context getTheme() {
+            return this;
+        }
+
         int getColor(int id) {
             return id;
         }
@@ -468,6 +487,23 @@ public class UiRegressionFlow {
     }
 
     private @interface Nullable {}
+
+    private @interface ColorInt {}
+
+    private static final class android {
+        static final class R {
+            static final class attr {
+                static final int navigationBarColor = 1;
+            }
+        }
+    }
+
+    private static final class AttrUtils {
+        static int resolveColor(Context theme, int attribute) {
+            assert attribute == android.R.attr.navigationBarColor;
+            return theme.themeColor;
+        }
+    }
 
     private @interface PersistedInstanceType {
         int ANY = 0;
@@ -666,6 +702,10 @@ public class UiRegressionFlow {
         int color;
         int divider;
 
+        int getNavigationBarColor() {
+            return color;
+        }
+
         void setNavigationBarColor(int navigationColor) {
             color = navigationColor;
         }
@@ -682,6 +722,10 @@ public class UiRegressionFlow {
     }
 
     private static final class SemanticColorUtils {
+        static int getDefaultBgColor(Context context) {
+            return Color.WHITE;
+        }
+
         static int getBottomSystemNavColor(Context context) {
             return LIGHT_NAVIGATION_COLOR;
         }

@@ -43,7 +43,7 @@ jobs:
   regression:
     name: Выполнить доступные сценарии полного плана
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 210
+    timeout-minutes: 330
     permissions:
       contents: read
       actions: read
@@ -121,7 +121,7 @@ jobs:
       - name: Выполнить Android-сценарии на ARM64 с выбранным APK
         if: steps.maestro.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 180
+        timeout-minutes: 300
         env:
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: bash tests/android/run-on-arm64.sh python3 tests/visual/run_regression.py android --root "$ARGON_UI_DIR"
@@ -153,11 +153,79 @@ jobs:
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
             ${{ env.ARGON_UI_DIR }}/selection.json
-            ${{ env.ARGON_UI_DIR }}/android/
+            ${{ env.ARGON_UI_DIR }}/android/*.txt
+            ${{ env.ARGON_UI_DIR }}/android/*.json
+            ${{ env.ARGON_UI_DIR }}/android/*.log
+            ${{ env.ARGON_UI_DIR }}/android/maestro/
             ${{ env.ARGON_UI_DIR }}/browser/
             ${{ env.ARGON_UI_DIR }}/reports/
             ${{ env.ARGON_UI_DIR }}/upgrade/reports/
             ${{ runner.temp }}/regression-publish/coverage.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику home-theme
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-home-theme-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/HOME-*/
+            ${{ env.ARGON_UI_DIR }}/android/THEME-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику settings-bookmarks
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-settings-bookmarks-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/SEARCH-*/
+            ${{ env.ARGON_UI_DIR }}/android/DIALOG-*/
+            ${{ env.ARGON_UI_DIR }}/android/LIST-*/
+            ${{ env.ARGON_UI_DIR }}/android/BM-*/
+            ${{ env.ARGON_UI_DIR }}/android/CLEAR-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику navigation-ua
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-navigation-ua-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/SITE-*/
+            ${{ env.ARGON_UI_DIR }}/android/UA-*/
+            ${{ env.ARGON_UI_DIR }}/android/NAV-*/
+            ${{ env.ARGON_UI_DIR }}/android/EXT-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику cert-media-pwa
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-cert-media-pwa-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/CA-*/
+            ${{ env.ARGON_UI_DIR }}/android/MEDIA-*/
+            ${{ env.ARGON_UI_DIR }}/android/PWA-*/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Сохранить диагностику exit
+        if: always() && steps.select.outcome == 'success'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-regression-diagnostics-exit-${{ github.run_attempt }}
+          path: |
+            ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/EXIT-*/
           if-no-files-found: warn
           retention-days: 30
 

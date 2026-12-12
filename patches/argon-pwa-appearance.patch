@@ -373,7 +373,7 @@ index d2369f41b16ba883af35c0da49cde0f03469de46..a31d1085ad4cc51bae27fc9ba247c864
  import android.content.res.ColorStateList;
  import android.graphics.Color;
 @@ -25,7 +26,6 @@ import org.chromium.chrome.browser.customtabs.content.CustomTabActivityTabProvid
- import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
+ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar.CustomTabTabObserver;
  import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
  import org.chromium.chrome.browser.lifecycle.TopResumedActivityChangedObserver;
 -import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;

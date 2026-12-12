@@ -63,14 +63,14 @@ SHORTCUT_MENU_ADDITION = '''
 FACTORY_SIGNATURE = '    private static boolean isChromePageUrlOverridden(GURL url, boolean isIncognito) {'
 HANDLER_SIGNATURE = 'bool HandleAndroidNativePageURL(GURL* url,'
 RESTORE_SIGNATURE = 'ContentSerializedNavigationBuilder::ToNavigationEntry('
-RESTORE_DIGEST = '77c7a31de2102cc73f0ad7ff3a3ce8d487e6aacde4abdaab5ab6d64629e36d04'
+RESTORE_DIGEST = 'c774a048ac47b5e0d5fafa726f5ab24c5b00c9cb2ad969580018224ffd40f256'
 RESTORE_LOAD_SIGNATURE = 'void NavigationControllerImpl::LoadIfNecessary() {'
 RESTORE_LOAD_DIGEST = '030a11b798b8aff6619fd4725788e0d5c708831a977a991a017331e861795e2b'
 RESOLVER_SIGNATURE = '    private static UrlConstantResolver buildOriginalResolver() {'
 STARTUP_SIGNATURE = '            if (!mPendingInitialTabCreation) {'
 CAPTURE_SIGNATURE = '        public boolean isDirty() {'
 FACTORY_DIGEST = '905c86c4d9066d43abfa512b02ae1649961991706ec493fe026a16f386b7d315'
-HANDLER_DIGEST = 'a09ff3d96542b4a7087fb747068004690df572bec9d9de4997dcde4140934c37'
+HANDLER_DIGEST = '73918ba3297f8732445eeede079c711c5bac7c4bc627d4fe20a9a75531fb0c79'
 RESOLVER_DIGEST = 'c8676f48d70c326f26086693906f9fd97473ced55a21ff3c80053613f06748d3'
 STARTUP_DIGEST = 'dd8b71b758badb1913eddd6142d58425bc3a0178d03c41143acd5a3c84e6bc37'
 CAPTURE_DIGEST = 'edcc5010cebdfdd9165831bb13dc8d3c12b27c21ea405e03ed548972ea8b8656'
@@ -151,7 +151,7 @@ PHONE_SHORTCUT_IMPORT_AFTER = (
     'import org.chromium.chrome.browser.toolbar.adaptive.AdaptiveToolbarButtonVariant;\n'
     + PHONE_SHORTCUT_IMPORT_BEFORE)
 NEW_TAB_BUTTON_SIGNATURE = '    protected boolean shouldShowButton(@Nullable Tab tab) {'
-NEW_TAB_BUTTON_DIGEST = '1f3de33ead218e1b0fa70d25cfc2aac7acc7622de14d483eb3b8d8c5d47f64cc'
+NEW_TAB_BUTTON_DIGEST = 'd268c454c0fe998db234150359d249bb7f069aba67f880fd561f0bb57ebf3107'
 NEW_TAB_BUTTON_BEFORE = '        if (UrlUtilities.isNtpUrl(tab.getUrl())) return false;'
 NEW_TAB_BUTTON_AFTER = '''        // ARGON: a regular phone NTP still needs its configured new-tab shortcut.
         if (UrlUtilities.isNtpUrl(tab.getUrl()) && (mIsTablet || tab.isIncognito())) return false;'''
@@ -177,14 +177,18 @@ STARTUP_FRAME_BEFORE = '''                } else {
                 }'''
 STARTUP_FRAME_AFTER = '''                } else {
                     org.chromium.chrome.browser.ntp.ArgonHomeStartup.waitForFirstFrame(
-                            currentTab, mAppLaunchDrawBlocker::onActiveTabAvailable);
+                            currentTab,
+                            getCompositorViewHolderSupplier()::get,
+                            mAppLaunchDrawBlocker::onActiveTabAvailable);
                 }'''
 INITIAL_TAB_SIGNATURE = '    private void createInitialTab() {'
 INITIAL_TAB_DIGEST = 'af29387383df44396d7b8f95fc6148f0cf2fa9afe4e95cc7fe4f5c1bcbfe8588'
 INITIAL_TAB_BEFORE = '''        mAppLaunchDrawBlocker.onActiveTabAvailable();
         mAppLaunchDrawBlocker.onActiveTabAvailableForRecreation();'''
 INITIAL_TAB_AFTER = '''        org.chromium.chrome.browser.ntp.ArgonHomeStartup.waitForFirstFrame(
-                getActivityTab(), mAppLaunchDrawBlocker::onActiveTabAvailable);
+                getActivityTab(),
+                getCompositorViewHolderSupplier()::get,
+                mAppLaunchDrawBlocker::onActiveTabAvailable);
         mAppLaunchDrawBlocker.onActiveTabAvailableForRecreation();'''
 
 RESOLVER_BEFORE = '''        UrlConstantResolver resolver = new UrlConstantResolver();
@@ -222,11 +226,12 @@ FACTORY_AFTER = FACTORY_BEFORE + '''        // ARGON: render the bundled homepag
         }
 
 '''
-HANDLER_BEFORE = '''  if (url->SchemeIs(content::kChromeUIScheme)) {'''
+HANDLER_BEFORE = '''  if (search::IsNewTabOrigin(*url)) {'''
 HANDLER_AFTER = '''  // ARGON: the native-page factory lets regular NTPs reach this renderer route.
   // Extension URL overrides above keep priority; external/custom homepages do
   // not match either internal scheme. Incognito retains Chromium's NTP.
-  if (!Profile::FromBrowserContext(browser_context)->IsOffTheRecord() &&
+  if (url->is_valid() &&
+      !Profile::FromBrowserContext(browser_context)->IsOffTheRecord() &&
       (url->SchemeIs(content::kChromeUIScheme) ||
        url->SchemeIs(chrome::kChromeNativeScheme)) &&
       url->GetHost() == chrome::kChromeUINewTabHost) {
@@ -333,7 +338,7 @@ def patch_session_restore(text):
     url_after = url_before + '''
 #if BUILDFLAG(IS_ANDROID)
   const bool is_ntp_alias =
-      temporary_url.host() == "newtab" &&
+      temporary_url.is_valid() && temporary_url.host() == "newtab" &&
       (temporary_url.SchemeIs("chrome") ||
        temporary_url.SchemeIs("chrome-native"));
   if (is_ntp_alias && temporary_url.SchemeIs("chrome-native") &&
@@ -345,47 +350,20 @@ def patch_session_restore(text):
     temporary_url = temporary_url.ReplaceComponents(replacements);
   }
 #endif'''
-    # Restore passes FrameNavigationEntry::page_state() straight to the renderer.
-    # Updating the entry URL alone leaves that state pointing at the native NTP.
-    before = '''    const GURL rewritten_url = entry->GetURL();
-    entry->SetPageState(blink::PageState::CreateFromEncodedData(
-                            navigation->encoded_page_state_),
-                        restore_context);'''
-    after = '''    const GURL rewritten_url = entry->GetURL();
-    blink::PageState restored_state = blink::PageState::CreateFromEncodedData(
-        navigation->encoded_page_state_);
+    # M159 restores rewritten URLs with a temporary context, discarding stale
+    # frame state across schemes. Treat the canonical alias as an NTP too,
+    # leaving real redirects and the Chromium state handling untouched.
+    before = '      if (entry->GetURL() == navigation->virtual_url_) {'
+    after = '''      if (entry->GetURL() == navigation->virtual_url_
 #if BUILDFLAG(IS_ANDROID)
-    // ARGON: Android sanitizes saved NTPs to chrome-native://newtab/. Its
-    // PageState can overwrite the concrete NTP selected by the current
-    // profile's URL handlers. Repair the per-frame state before installing it;
-    // SetURL alone does not change the PageState sent during history restore.
-    // Only repair an NTP alias, preserving actual redirects, forms,
-    // POST bodies, child frames and history identifiers in every other case.
-    if (is_ntp_alias && !rewritten_url.is_empty() &&
-        rewritten_url != navigation->virtual_url_) {
-      blink::ExplodedPageState decoded;
-      if (blink::DecodePageState(navigation->encoded_page_state_, &decoded)) {
-        const GURL saved_url(decoded.top.url_string.value_or(std::u16string()));
-        if (saved_url == navigation->virtual_url_ || saved_url == temporary_url) {
-          decoded.top.url_string = base::UTF8ToUTF16(rewritten_url.spec());
-          std::string encoded;
-          blink::EncodePageState(decoded, &encoded);
-          restored_state = blink::PageState::CreateFromEncodedData(encoded);
-        }
-      }
-    }
+          || (is_ntp_alias && entry->GetURL() == temporary_url)
 #endif
-    entry->SetPageState(restored_state, restore_context);'''
+      ) {'''
     text = reviewed_method(text.replace(url_after, url_before, 1), RESTORE_SIGNATURE,
                            RESTORE_DIGEST, before, after)
     text = replace_once(text, url_before, url_after)
-    text = replace_once(text, '#include "base/containers/span.h"',
-                        '#include "base/containers/span.h"\n'
-                        '#include "base/strings/utf_string_conversions.h"\n'
-                        '#include "build/build_config.h"')
-    return replace_once(text, '#include "third_party/blink/public/common/page_state/page_state.h"',
-                        '#include "third_party/blink/public/common/page_state/page_state.h"\n'
-                        '#include "third_party/blink/public/common/page_state/page_state_serialization.h"')
+    return replace_once(text, '#include "base/containers/span.h"',
+                        '#include "base/containers/span.h"\n#include "build/build_config.h"')
 
 
 def patch_restored_home_load(text):

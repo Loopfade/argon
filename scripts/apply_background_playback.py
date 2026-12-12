@@ -154,6 +154,31 @@ def patch_paks(text):
 
 
 def patch_apk_template(text):
+    # M159 shares this list with android_browsertests and its .pak assets.
+    text = replace_once(text, '''# Representative locales packaged in test APKs (covering RTL, CJK, Indic,
+# Cyrillic/@TestLocale("ru-RU"), Swahili, European, and pseudolocales) rather
+# than all 83 platform locales. If a test needs another locale, add it here.
+chrome_test_apk_locales = [
+  "ar",
+  "de",
+  "en-GB",
+  "en-US",
+  "es",
+  "es-419",
+  "fr",
+  "he",
+  "hi",
+  "ja",
+  "ko",
+  "pt-BR",
+  "ru",
+  "sw",
+  "zh-CN",
+  "zh-TW",
+]
+if (enable_pseudolocales) {
+  chrome_test_apk_locales += pseudolocales
+}''', "chrome_test_apk_locales = argon_android_ui_locales")
     return replace_once(text, "    aapt_locale_allowlist = platform_pak_locales",
                         "    aapt_locale_allowlist = argon_android_ui_locales")
 

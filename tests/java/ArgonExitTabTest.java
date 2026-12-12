@@ -11,25 +11,28 @@ public final class ArgonExitTabTest {
     record GURL(String url) {}
     record LoadUrlResult(int status, Object handle) {}
     static final class TabLoadStatus { static final int DEFAULT_PAGE_LOAD = 0; }
-    static final class State {
-        final List<String> history = new ArrayList<>(List.of("https://old.example/"));
+    @interface Nullable {}
+    static final class Profile {}
+    static final class WebContentsState {
+        final List<String> history;
         boolean canAppend = true;
-        boolean destroyed;
-        boolean appendPendingNavigation(Object profile, String title, LoadUrlParams params,
-                                        boolean trackPending) {
-            check(!destroyed && !trackPending, "invalid state append");
-            if (!canAppend) return false;
-            history.add(params.url());
-            return true;
+        WebContentsState(List<String> history) { this.history = List.copyOf(history); }
+        public @Nullable WebContentsState appendPendingNavigation(
+                Profile profile, @Nullable String title, LoadUrlParams loadUrlParams,
+                boolean trackLastEntryWasPending) {
+            check(profile != null && !trackLastEntryWasPending, "invalid state append");
+            if (!canAppend) return null;
+            var updated = new ArrayList<>(history);
+            updated.add(loadUrlParams.url());
+            return new WebContentsState(updated);
         }
-        void destroy() { destroyed = true; }
     }
     static final class Tab {
-        State mWebContentsState;
+        WebContentsState mWebContentsState;
         LoadUrlParams mPendingLoadParams;
         GURL mUrl;
         int liveNavigations;
-        Object getProfile() { return this; }
+        Profile getProfile() { return new Profile(); }
         String getTitle() { return "Tab"; }
         LoadUrlResult loadUrl(LoadUrlParams params) {
             // PRODUCTION_DEFERRED_LOAD
@@ -58,20 +61,29 @@ public final class ArgonExitTabTest {
         check(fresh.mUrl.url().equals(latest.url()), "pending visible URL lost");
 
         var frozen = new Tab();
-        frozen.mWebContentsState = new State();
+        var history = List.of("https://old.example/");
+        var original = new WebContentsState(history);
+        frozen.mWebContentsState = original;
+        frozen.loadUrl(first);
+        var intermediate = frozen.mWebContentsState;
+        check(intermediate != original && original.history.equals(history), "snapshot mutated");
+        check(frozen.recover().equals(first.url()), "first VIEW link lost");
         frozen.loadUrl(latest);
         check(frozen.mPendingLoadParams == null, "pending params overlap frozen state");
         check(frozen.recover().equals(latest.url()), "VIEW link lost on frozen tab");
-        check(frozen.mWebContentsState.history.get(0).equals("https://old.example/"),
+        check(frozen.mWebContentsState.history.equals(List.of(history.get(0), first.url(), latest.url())),
                 "existing navigation history lost");
+        check(frozen.mUrl.url().equals(latest.url()), "frozen visible URL lost");
         check(frozen.liveNavigations == 0, "frozen tab launched a renderer");
 
         var fallback = new Tab();
-        var oldState = new State();
+        var oldState = new WebContentsState(history);
         oldState.canAppend = false;
         fallback.mWebContentsState = oldState;
         fallback.loadUrl(latest);
-        check(oldState.destroyed, "failed state not released");
+        check(fallback.mWebContentsState == null && fallback.mPendingLoadParams == latest,
+                "failed append must keep only the pending link");
+        check(fallback.mUrl.url().equals(latest.url()), "fallback visible URL lost");
         check(fallback.recover().equals(latest.url()), "fallback link lost");
 
         Gate.blocked = false;

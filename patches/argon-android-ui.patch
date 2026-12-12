@@ -1,21 +1,21 @@
 diff --git a/chrome/android/java/res/xml/appearance_preferences.xml b/chrome/android/java/res/xml/appearance_preferences.xml
-index c5449e8c46162c82545028b01d9c877b08f70e25..a3b420cf309fda273bd4e885bf9c5e02ac8fa9d9 100644
+index 57db238a8b2d4eb6c0fcb56b9b202f2c5906a2ef..00799e09097016eef8c6d61512330ede89ef0dab 100644
 --- a/chrome/android/java/res/xml/appearance_preferences.xml
 +++ b/chrome/android/java/res/xml/appearance_preferences.xml
-@@ -58,4 +58,11 @@ exclusive options. -->
-         android:order="6"
+@@ -64,4 +64,11 @@ exclusive options. -->
+         android:order="7"
          android:title="@string/tab_position_settings_title" />
  
 +    <org.chromium.components.browser_ui.settings.ChromeSwitchPreference
 +        android:key="argon_tab_switcher_on_toolbar_swipe"
-+        android:order="7"
++        android:order="8"
 +        android:persistent="false"
 +        android:title="@string/argon_tab_switcher_on_toolbar_swipe"
 +        android:summary="@string/argon_tab_switcher_on_toolbar_swipe_summary" />
 +
  </PreferenceScreen>
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
-index b77b5de1b74e8460b71bf1ed56625effca918a31..c07b6990d77fb79d27d194fe7ab44b4dce8b8f00 100644
+index 32d47b979afa323b1e109a39c6b358c5049be9c9..9647e453f1de4fd5bfcb872b259844299376fd6e 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/appearance/settings/AppearanceSettingsFragment.java
 @@ -15,6 +15,7 @@ import org.chromium.base.Callback;
@@ -26,13 +26,14 @@ index b77b5de1b74e8460b71bf1ed56625effca918a31..c07b6990d77fb79d27d194fe7ab44b4d
  import org.chromium.base.supplier.MonotonicObservableSupplier;
  import org.chromium.base.supplier.ObservableSuppliers;
  import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
-@@ -23,11 +24,13 @@ import org.chromium.build.annotations.Nullable;
+@@ -23,12 +24,14 @@ import org.chromium.build.annotations.Nullable;
  import org.chromium.chrome.R;
  import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarConstants;
  import org.chromium.chrome.browser.bookmarks.bar.BookmarkBarUtils;
 +import org.chromium.chrome.browser.device.DeviceClassManager;
  import org.chromium.chrome.browser.feature_engagement.TrackerFactory;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
+ import org.chromium.chrome.browser.glic.GlicEnabling;
  import org.chromium.chrome.browser.homepage.HomepageManager;
  import org.chromium.chrome.browser.night_mode.NightModeUtils;
  import org.chromium.chrome.browser.preferences.ChromePreferenceKeys;
@@ -40,7 +41,7 @@ index b77b5de1b74e8460b71bf1ed56625effca918a31..c07b6990d77fb79d27d194fe7ab44b4d
  import org.chromium.chrome.browser.preferences.Pref;
  import org.chromium.chrome.browser.preferences.PrefServiceUtil;
  import org.chromium.chrome.browser.profiles.Profile;
-@@ -61,6 +64,9 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+@@ -64,6 +67,9 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
      public static final String PREF_UI_THEME = "ui_theme";
      public static final String PREF_TAB_POSITION = "tab_position";
  
@@ -49,16 +50,16 @@ index b77b5de1b74e8460b71bf1ed56625effca918a31..c07b6990d77fb79d27d194fe7ab44b4d
 +
      private static final String USER_ACTION_BOTTOM_BAR_ENABLED = "Settings.BottomBar.Enabled";
      private static final String USER_ACTION_BOTTOM_BAR_DISABLED = "Settings.BottomBar.Disabled";
- 
-@@ -88,6 +94,7 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
-         initBottomBarPref();
+     private static final String USER_ACTION_GLIC_BUTTON_ENABLED =
+@@ -96,6 +102,7 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+         initGlicBottomBarButtonPref();
          initHomepagePref();
          initTabPositionPref();
 +        initTabSwitcherSwipePref();
      }
  
      @Override
-@@ -166,6 +173,23 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
+@@ -175,6 +182,23 @@ public class AppearanceSettingsFragment extends ChromeBaseSettingsFragment
  
      // Private methods.
  
@@ -359,20 +360,18 @@ index e0cc996614a17416ef6cab50dec6a93b529307cc..c7d60cbaa754c8a3e2a2962ba240b280
          int toolbarColorType =
                  BrowserServicesThemeColorProvider.computeColorSource(
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
-index 45d0a3b8b90551dfa0a8958e3a1ca14499f3f8fb..f0dacd8326ff302f4ae8d97027f909a6c548d187 100644
+index f3303ec4a465bc6d9fe6551a5026643ebcdb9356..487d88a1fa7e0eab56b3661acf12ae64a60f9fc9 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/CustomTabNavigationBarController.java
-@@ -13,7 +13,9 @@ import org.chromium.build.annotations.Nullable;
+@@ -16,6 +16,7 @@ import org.chromium.build.annotations.Nullable;
  import org.chromium.chrome.R;
  import org.chromium.chrome.browser.browserservices.intents.BrowserServicesIntentDataProvider;
  import org.chromium.chrome.browser.customtabs.CustomTabsConnection;
 +import org.chromium.chrome.browser.customtabs.features.toolbar.BrowserServicesThemeColorProvider;
  import org.chromium.chrome.browser.ui.google_bottom_bar.GoogleBottomBarCoordinator;
-+import org.chromium.components.browser_ui.styles.SemanticColorUtils;
+ import org.chromium.components.browser_ui.styles.SemanticColorUtils;
  import org.chromium.ui.UiUtils;
- import org.chromium.ui.edge_to_edge.EdgeToEdgeSystemBarColorHelper;
- import org.chromium.ui.util.ColorUtils;
-@@ -51,16 +53,15 @@ public class CustomTabNavigationBarController {
+@@ -56,16 +57,15 @@ public class CustomTabNavigationBarController {
                  context,
                  isEdgeToEdge,
                  systemBarColorHelper,
@@ -392,7 +391,7 @@ index 45d0a3b8b90551dfa0a8958e3a1ca14499f3f8fb..f0dacd8326ff302f4ae8d97027f909a6
       */
      public static void update(
              Window window,
-@@ -68,14 +69,14 @@ public class CustomTabNavigationBarController {
+@@ -73,14 +73,14 @@ public class CustomTabNavigationBarController {
              Context context,
              boolean isEdgeToEdge,
              @Nullable EdgeToEdgeSystemBarColorHelper systemBarColorHelper,
@@ -407,10 +406,10 @@ index 45d0a3b8b90551dfa0a8958e3a1ca14499f3f8fb..f0dacd8326ff302f4ae8d97027f909a6
                              && !ColorUtils.shouldUseLightForegroundOnBackground(
 -                                    edgeToEdgeContentColor);
 +                                    pageColor);
+             // A divider applied while fitted (e.g. the implicit light-bar divider) must not
+             // survive into edge-to-edge, where there is no bar to divide from.
              updateBarColor(
-                     window,
-                     Color.TRANSPARENT,
-@@ -92,12 +93,25 @@ public class CustomTabNavigationBarController {
+@@ -93,12 +93,25 @@ public class CustomTabNavigationBarController {
              return;
          }
  
@@ -440,21 +439,30 @@ index 45d0a3b8b90551dfa0a8958e3a1ca14499f3f8fb..f0dacd8326ff302f4ae8d97027f909a6
                  && CustomTabsConnection.getInstance()
                          .shouldEnableGoogleBottomBarForIntent(intentDataProvider)) {
              navigationBarColor = context.getColor(R.color.google_bottom_bar_background_color);
-@@ -121,6 +135,9 @@ public class CustomTabNavigationBarController {
-         Integer dividerColor =
-                 getDividerColor(
-                         context, navigationBarColor, navigationBarDividerColor, needsDarkButtons);
+@@ -121,11 +134,16 @@ public class CustomTabNavigationBarController {
+                 navigationBarColor != null
+                         && !ColorUtils.shouldUseLightForegroundOnBackground(navigationBarColor);
+
++        Integer dividerColor =
++                getDividerColor(
++                        context, navigationBarColor, navigationBarDividerColor, needsDarkButtons);
 +        if (dividerColor == null && isWebapp) {
 +            dividerColor = SemanticColorUtils.getBottomSystemNavDividerColor(context);
 +        }
- 
-         if (dividerColor != null) {
-             if (systemBarColorHelper != null) {
+         updateBarColor(
+                 window,
+                 navigationBarColor,
+-                getDividerColor(
+-                        context, navigationBarColor, navigationBarDividerColor, needsDarkButtons),
++                dividerColor,
+                 supportsDarkButtons,
+                 needsDarkButtons,
+                 systemBarColorHelper);
 diff --git a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
-index 70f022d241d0d8306ee91e7ad2901100f3f1e9ec..d2369f41b16ba883af35c0da49cde0f03469de46 100644
+index 75b8e002f870160637c7234b1cfb396dbb11cc03..44dc18a89943da8aab2f6fd12e56c26011387a1e 100644
 --- a/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
 +++ b/chrome/android/java/src/org/chromium/chrome/browser/customtabs/features/toolbar/BrowserServicesThemeColorProvider.java
-@@ -8,20 +8,25 @@ import static org.chromium.chrome.browser.flags.CustomTabProfileType.INCOGNITO;
+@@ -8,14 +8,17 @@ import static org.chromium.chrome.browser.flags.CustomTabProfileType.INCOGNITO;
  
  import android.content.Context;
  import android.content.res.ColorStateList;
@@ -472,7 +480,8 @@ index 70f022d241d0d8306ee91e7ad2901100f3f1e9ec..d2369f41b16ba883af35c0da49cde0f0
  import org.chromium.chrome.browser.browserservices.intents.BrowserServicesIntentDataProvider;
  import org.chromium.chrome.browser.browserservices.intents.WebappExtras;
  import org.chromium.chrome.browser.customtabs.content.CustomTabActivityTabProvider;
- import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
+@@ -23,6 +26,8 @@ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar;
+ import org.chromium.chrome.browser.customtabs.content.TabObserverRegistrar.CustomTabTabObserver;
  import org.chromium.chrome.browser.lifecycle.ActivityLifecycleDispatcher;
  import org.chromium.chrome.browser.lifecycle.TopResumedActivityChangedObserver;
 +import org.chromium.chrome.browser.night_mode.GlobalNightModeStateProviderHolder;
@@ -480,7 +489,7 @@ index 70f022d241d0d8306ee91e7ad2901100f3f1e9ec..d2369f41b16ba883af35c0da49cde0f0
  import org.chromium.chrome.browser.omnibox.styles.OmniboxResourceProvider;
  import org.chromium.chrome.browser.tab.Tab;
  import org.chromium.chrome.browser.theme.ThemeColorProvider;
-@@ -59,6 +64,35 @@ public class BrowserServicesThemeColorProvider extends ThemeColorProvider
+@@ -61,6 +66,35 @@ public class BrowserServicesThemeColorProvider extends ThemeColorProvider
          int INTENT = 2;
      }
  

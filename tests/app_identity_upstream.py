@@ -12,7 +12,7 @@ FILE_PROVIDER = Path("chrome/browser/util/android/java/src/org/chromium/chrome/b
 GCM = Path("components/gcm_driver/android/java/src/org/chromium/components/gcm_driver/GoogleCloudMessagingV2.java")
 NOTIFICATIONS = Path("components/browser_ui/notifications/android/java/src/org/chromium/components/browser_ui/notifications/NotificationManagerProxyImpl.java")
 APK_TEMPLATE = Path("chrome/android/chrome_public_apk_tmpl.gni")
-CONFIG = Path("build/config/android/config.gni")
+CONFIG = Path("chrome/android/BUILD.gn")
 INPUT_PATHS = (MANIFEST, FILE_PROVIDER, GCM, NOTIFICATIONS, APK_TEMPLATE, CONFIG)
 
 
@@ -31,7 +31,9 @@ def verify_upstream(src):
         raise ValueError("NotificationManager no longer uses its application context")
     if '"manifest_package=$_manifest_package"' not in sources[APK_TEMPLATE]:
         raise ValueError("Chromium manifest no longer receives its selected package")
-    if 'android_override_version_code = ""' not in sources[CONFIG]:
+    if ('argon_test_version_code = ""' not in sources[CONFIG]
+            or 'version_code = argon_test_version_code' not in sources[CONFIG]
+            or 'version_code = invoker.version_code' not in sources[APK_TEMPLATE]):
         raise ValueError("Review upstream test versionCode override")
     with tempfile.TemporaryDirectory(prefix="argon-identity-upstream-") as temporary:
         root = Path(temporary)
@@ -44,6 +46,8 @@ def verify_upstream(src):
         for arch in ("arm64", "arm"):
             with patch.dict(os.environ, {"ARGON_STANDALONE_TEST": "true", "ARGON_TEST_VERSION_CODE": "1000000017"}):
                 build_identity.configure(root, root / "args.gn", arch, True, "release")
+            if 'argon_test_version_code = "1000000017"' not in (root / "args.gn").read_text():
+                raise ValueError("Missing standalone test versionCode")
             if build_identity.GOOGLE_CHROME_SCHEME in target.read_text() or '<original-package' in target.read_text():
                 raise ValueError("Test manifest retains a production URI/package alias")
             with patch.dict(os.environ, {"ARGON_STANDALONE_TEST": "false"}):

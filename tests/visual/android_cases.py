@@ -10,10 +10,13 @@ from android_settings import CASES as SETTINGS_CASES
 from android_site import CASES as SITE_CASES
 from android_theme import theme_native
 from android_exit import CASES as EXIT_CASES
+from android_expanded import CASES as EXPANDED_CASES
+from android_site_search import site_search_dialogs
+from android_dialogs import editor_case
 
 
 CASES = {**HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **SITE_CASES, **EXIT_CASES, **CERTIFICATE_CASES,
-         "THEME-001": theme_native}
+         "THEME-001": theme_native, "SEARCH-004": site_search_dialogs, "DIALOG-001": editor_case, **EXPANDED_CASES}
 
 
 def run_adapter(run, case):

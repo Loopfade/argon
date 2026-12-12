@@ -237,9 +237,10 @@ def explicit_exit(a, *, keyboard=False):
            "После явного выхода окно Argon осталось активным или открылось само.")
 
 
-def after_launch(a):
+def after_launch(a, *, require_toolbar=True):
     a.launch()
-    a.browser_toolbar()
+    if require_toolbar:
+        a.browser_toolbar()
     return a.tabs()
 
 
@@ -549,7 +550,9 @@ def exit_active_home(a):
             a.observe("active-before-exit-" + str(len(selected)), a.tabs())
             a.step(3)
             explicit_exit(a, keyboard=True)
-            tabs = after_launch(a)
+            # Inspect the original visible restored document before requiring
+            # a native toolbar; its startup is the subject of this case.
+            tabs = after_launch(a, require_toolbar=False)
             a.observe("active-restored-tabs-" + str(len(selected)), tabs)
             # DevTools can list the background site first after restarting the app.
             # Inspect the original active CDP ID even if its reported URL changed.

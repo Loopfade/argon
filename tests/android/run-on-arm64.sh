@@ -56,6 +56,8 @@ fi
 
 ANDROID_SERIAL="$(docker port "$container" 5555/tcp)"
 export ANDROID_SERIAL
+# Read-only diagnostic access to the disposable test application's own NetLog.
+export ARGON_VISUAL_REDRIOD_CONTAINER="$container"
 deadline=$((SECONDS + 180))
 until [[ "$(timeout 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
     if [[ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]] || (( SECONDS >= deadline )); then
@@ -87,6 +89,17 @@ if [[ -n "$tls_ca" ]]; then
          docker exec "$container" /system/bin/chmod 644 "$ca_dir/$tls_ca" &&
          docker exec "$container" /system/bin/restorecon -RF "$ca_dir"; } >> "$reports/https-fixture.log" 2>&1; then
         export ARGON_VISUAL_TLS_DIR="$fixture"
+    fi
+fi
+
+# A real, disposable framework Activity handles only the local test HTTPS
+# origin. No real banking, telephone or account app is installed or modified.
+if [[ -n "${ARGON_VISUAL_TLS_DIR:-}" ]] && python3 -c \
+    'import json,sys; sys.exit("NAV-001" not in json.load(open(sys.argv[1]))["case_ids"])' \
+    "$ARGON_UI_DIR/selection.json"; then
+    if { sudo apt-get install -y --no-install-recommends android-framework-res &&
+         bash tests/android/install-navigation-handler.sh "$fixture/nav-handler"; } > "$reports/nav-handler.log" 2>&1; then
+        export ARGON_VISUAL_NAV_HANDLER=org.argon.regression.linkhandler
     fi
 fi
 

@@ -197,7 +197,7 @@ def production_prepare_method(tab_impl=None):
 def verify_exit_android_api(settings_api=None, tab_impl=None, prepare_method=None):
     if settings_api is None:
         settings_api = (ROOT / 'tests/fixtures/exit/SettingsFragment.java.in').read_text()
-    if tab_impl is not None and not re.search(r'^class TabImpl implements Tab, TabInternal', tab_impl, re.M):
+    if tab_impl is not None and not re.search(r'^class TabImpl implements Tab {', tab_impl, re.M):
         raise ValueError('Review the pinned TabImpl visibility contract')
     sources = dict(STUBS)
     sources['org/chromium/chrome/browser/tab/TabImpl.java'] = sources[

@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".github/ci/check-exit-dex.py"
@@ -14,6 +15,18 @@ spec.loader.exec_module(dex_check)
 
 
 class RecordDexProbeTests(unittest.TestCase):
+    def test_m159_probe_uses_intermediate_dex_without_removed_incremental_dir(self):
+        src = Path("/src")
+        with patch.object(dex_check, "invoke") as invoke:
+            for name in ("record-probe", "exit-flow"):
+                with self.subTest(name=name):
+                    dex_check.dex(src, src / "out" / (name + ".jar"), src / "out", name)
+                    args, cwd = invoke.call_args.args
+                    self.assertEqual(cwd, src)
+                    self.assertNotIn("--incremental-dir", args)
+                    for option in ("--intermediate", "--warnings-as-errors", "--min-api=29"):
+                        self.assertIn(option, args)
+
     def test_record_capable_d8_must_emit_real_dex(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "record-probe.dex.jar"

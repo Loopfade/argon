@@ -170,6 +170,7 @@ class RegressionSelectionTests(unittest.TestCase):
             packages.assert_called_once()
 
     def test_report_preserves_partial_observations_and_missing_results(self):
+        catalog_sha = "c" * 40
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             output = root / "publish"
@@ -191,13 +192,18 @@ class RegressionSelectionTests(unittest.TestCase):
                 },
             }))
             (root / "browser/progress.json").write_text('{"installed": false, "cases": {}}')
-            with patch.dict(os.environ, {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
-                                         "GITHUB_SERVER_URL": "https://github.com",
-                                         "GITHUB_REPOSITORY": "x/y",
-                                         "GITHUB_OUTPUT": str(root / "outputs"),
-                                         "GITHUB_STEP_SUMMARY": str(root / "summary")}):
+            with (
+                patch.dict(os.environ, {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
+                                        "GITHUB_SERVER_URL": "https://github.com",
+                                        "GITHUB_REPOSITORY": "x/y",
+                                        "GITHUB_OUTPUT": str(root / "outputs"),
+                                        "GITHUB_STEP_SUMMARY": str(root / "summary")}),
+                patch("regression_report.subprocess.check_output", return_value=catalog_sha + "\n") as git_revision,
+            ):
                 generate(root, output)
+            git_revision.assert_called_once_with(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True)
             report = json.loads((output / "regression-10-1-android.json").read_text())
+            self.assertEqual(report["catalog_sha"], catalog_sha)
             results = {row["case_id"]: row for row in report["results"]}
             self.assertEqual(results["HOME-008"]["expectations"][0]["status"], "PASS")
             self.assertEqual(results["HOME-008"]["expectations"][1]["status"], "NOT_RUN")
@@ -210,7 +216,7 @@ class RegressionSelectionTests(unittest.TestCase):
             self.assertEqual(browser["cases"][0]["not_run_reason"], "MISSING_RESULT")
             self.assertEqual(validate_summary(summary, [report], report["catalog"], run_id="10",
                                               attempt="1", pr=42, source_sha=self.source["sha"],
-                                              build_run_id=12, catalog_sha=report["catalog_sha"],
+                                              build_run_id=12, catalog_sha=catalog_sha,
                                               repository="x/y", server="https://github.com"), summary)
             self.assertIn("failures=EXIT-001 (NOT_RUN, MISSING_RESULT), WEB-001 (NOT_RUN, MISSING_RESULT)\n",
                           (root / "outputs").read_text())
