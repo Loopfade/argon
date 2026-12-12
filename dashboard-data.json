@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T22:49:53Z",
+  "generated_at": "2026-12-12T23:04:52Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,25 +140268,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-12T22:49:21Z",
+      "updated_at": "2026-12-12T23:04:08Z",
       "merged_at": null,
-      "head_sha": "af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04",
-      "merge_commit_sha": "17852e2f7910d91da2f891e16f07d009aba886d7",
+      "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
+      "merge_commit_sha": "0c6ee00923b149ff8c35f134767004ab98ba419f",
       "author": "Loopfade",
-      "additions": 7030,
+      "additions": 7213,
       "deletions": 952,
-      "changed_files": 105,
-      "commits": 6,
+      "changed_files": 107,
+      "commits": 7,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04",
+        "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04",
-        "commits": 16,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377",
+        "commits": 17,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 154,
-        "additions": 15613,
+        "changed_files": 155,
+        "additions": 15295,
         "deletions": 739,
         "files": [
           {
@@ -140363,7 +140363,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 146,
+            "additions": 157,
             "deletions": 0
           },
           {
@@ -140412,7 +140412,7 @@
             "filename": "docs/agent-orchestration.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 107,
+            "additions": 120,
             "deletions": 0
           },
           {
@@ -140421,6 +140421,13 @@
             "status": "modified",
             "additions": 51,
             "deletions": 7
+          },
+          {
+            "filename": "docs/dashboard-maintenance.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 150,
+            "deletions": 0
           },
           {
             "filename": "docs/exit.md",
@@ -140433,7 +140440,7 @@
             "filename": "docs/github-mcp-operations.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 274,
+            "additions": 278,
             "deletions": 0
           },
           {
@@ -141098,7 +141105,7 @@
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 137,
+            "additions": 142,
             "deletions": 0
           },
           {
@@ -141259,14 +141266,14 @@
             "filename": "tests/visual/android_theme.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 218,
+            "additions": 0,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_tls_netlog.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 283,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -159223,12 +159230,12 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04",
+      "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...af4c55e1f9aa28a1f8b96dc9fee4980f2e471b04",
-      "commits": 16,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377",
+      "commits": 17,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -159240,6 +159247,7 @@
         "b84fc95dcadc55d706aff1c65a68873110fa7958",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
+        "c71152fcfa8bab42dda52bd566637c18ad761377",
         "da7199e2e42e0a4dc8a1d933e698588fcfb4a7c3",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
@@ -159249,8 +159257,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 154,
-      "additions": 15613,
+      "changed_files": 155,
+      "additions": 15295,
       "deletions": 739,
       "files": [
         {
@@ -159327,7 +159335,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 146,
+          "additions": 157,
           "deletions": 0
         },
         {
@@ -159376,7 +159384,7 @@
           "filename": "docs/agent-orchestration.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 107,
+          "additions": 120,
           "deletions": 0
         },
         {
@@ -159385,6 +159393,13 @@
           "status": "modified",
           "additions": 51,
           "deletions": 7
+        },
+        {
+          "filename": "docs/dashboard-maintenance.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 150,
+          "deletions": 0
         },
         {
           "filename": "docs/exit.md",
@@ -159397,7 +159412,7 @@
           "filename": "docs/github-mcp-operations.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 274,
+          "additions": 278,
           "deletions": 0
         },
         {
@@ -160062,7 +160077,7 @@
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 137,
+          "additions": 142,
           "deletions": 0
         },
         {
@@ -160223,14 +160238,14 @@
           "filename": "tests/visual/android_theme.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 218,
+          "additions": 0,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_tls_netlog.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 283,
+          "additions": 0,
           "deletions": 0
         },
         {
