@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-12T23:04:52Z",
+  "generated_at": "2026-12-12T23:11:27Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,25 +140268,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-12T23:04:08Z",
+      "updated_at": "2026-12-12T23:10:47Z",
       "merged_at": null,
-      "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
-      "merge_commit_sha": "0c6ee00923b149ff8c35f134767004ab98ba419f",
+      "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
+      "merge_commit_sha": "e920f2592317017a66d26872e972b23d1fa7c4d1",
       "author": "Loopfade",
-      "additions": 7213,
+      "additions": 7272,
       "deletions": 952,
       "changed_files": 107,
-      "commits": 7,
+      "commits": 8,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
+        "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377",
-        "commits": 17,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae",
+        "commits": 18,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 155,
-        "additions": 15295,
+        "additions": 15354,
         "deletions": 739,
         "files": [
           {
@@ -140363,7 +140363,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 157,
+            "additions": 173,
             "deletions": 0
           },
           {
@@ -140412,7 +140412,7 @@
             "filename": "docs/agent-orchestration.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 120,
+            "additions": 126,
             "deletions": 0
           },
           {
@@ -140426,7 +140426,7 @@
             "filename": "docs/dashboard-maintenance.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 150,
+            "additions": 187,
             "deletions": 0
           },
           {
@@ -159230,12 +159230,12 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "c71152fcfa8bab42dda52bd566637c18ad761377",
+      "head_sha": "f32f67e0ec1244589052d8d49151f369afbbc6ae",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c71152fcfa8bab42dda52bd566637c18ad761377",
-      "commits": 17,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f32f67e0ec1244589052d8d49151f369afbbc6ae",
+      "commits": 18,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -159253,12 +159253,13 @@
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
-        "ee64925aa25d9d5e04aaf104e310b362ae696ff9"
+        "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
+        "f32f67e0ec1244589052d8d49151f369afbbc6ae"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 155,
-      "additions": 15295,
+      "additions": 15354,
       "deletions": 739,
       "files": [
         {
@@ -159335,7 +159336,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 157,
+          "additions": 173,
           "deletions": 0
         },
         {
@@ -159384,7 +159385,7 @@
           "filename": "docs/agent-orchestration.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 120,
+          "additions": 126,
           "deletions": 0
         },
         {
@@ -159398,7 +159399,7 @@
           "filename": "docs/dashboard-maintenance.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 150,
+          "additions": 187,
           "deletions": 0
         },
         {
