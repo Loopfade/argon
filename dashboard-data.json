@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T00:46:57Z",
+  "generated_at": "2026-12-13T01:35:58Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140262,13 +140262,2145 @@
   ],
   "open_prs": [
     {
+      "number": 108,
+      "title": "\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u0441\u043b\u0443\u0436\u0435\u0431\u043d\u0443\u044e \u0432\u0435\u0442\u043a\u0443 dashboard \u043e\u0442 \u043a\u043e\u043f\u0438\u0438 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+      "html_url": "https://github.com/Loopfade/argon/pull/108",
+      "state": "open",
+      "draft": true,
+      "created_at": "2026-12-13T00:47:42Z",
+      "updated_at": "2026-12-13T00:47:42Z",
+      "merged_at": null,
+      "head_sha": "cf08384a310bd16a50506c4b16a743ea150c5ae9",
+      "merge_commit_sha": "d490a701835ea47db1da9c40f610e260f5a5bac8",
+      "author": "Loopfade",
+      "additions": 5,
+      "deletions": 58384,
+      "changed_files": 409,
+      "commits": 1,
+      "comparison": {
+        "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+        "head_sha": "cf08384a310bd16a50506c4b16a743ea150c5ae9",
+        "status": "diverged",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cf08384a310bd16a50506c4b16a743ea150c5ae9",
+        "commits": 445,
+        "commits_complete": true,
+        "files_complete": false,
+        "changed_files": 300,
+        "additions": 157532,
+        "deletions": 25317,
+        "files": [
+          {
+            "filename": ".dockerignore",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 14
+          },
+          {
+            "filename": ".gclient",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 40
+          },
+          {
+            "filename": ".github/ISSUE_TEMPLATE/report.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 41
+          },
+          {
+            "filename": ".github/actions/compiler-checkpoint/action.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 38
+          },
+          {
+            "filename": ".github/ci/branch-test.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 331
+          },
+          {
+            "filename": ".github/ci/check-domain-test-inputs.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 52
+          },
+          {
+            "filename": ".github/ci/check-exit-dex.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 120
+          },
+          {
+            "filename": ".github/ci/check-exit-integration.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 35
+          },
+          {
+            "filename": ".github/ci/check-prepared-inputs.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 75
+          },
+          {
+            "filename": ".github/ci/continue-build.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 165
+          },
+          {
+            "filename": ".github/ci/continuous-build.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 155
+          },
+          {
+            "filename": ".github/ci/full-build.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 327
+          },
+          {
+            "filename": ".github/ci/inspect-cached-modules.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 94
+          },
+          {
+            "filename": ".github/ci/inspect-compiler-cache.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 138
+          },
+          {
+            "filename": ".github/ci/prune-compiler-cache.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 147
+          },
+          {
+            "filename": ".github/ci/prune-prepared-images.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 83
+          },
+          {
+            "filename": ".github/ci/pull-prepared-image.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 66
+          },
+          {
+            "filename": ".github/ci/resolve-prepared-image.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 52
+          },
+          {
+            "filename": ".github/ci/run-in-build-container.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 45
+          },
+          {
+            "filename": ".github/ci/test-domain-policy.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 141
+          },
+          {
+            "filename": ".github/ci/update-dashboard.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 473
+          },
+          {
+            "filename": ".github/ci/validation-scope.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 96
+          },
+          {
+            "filename": ".github/package-metadata/argon-build-description.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/build-all.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 143
+          },
+          {
+            "filename": ".github/workflows/build-chromium-image.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 155
+          },
+          {
+            "filename": ".github/workflows/build-test-branch.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 227
+          },
+          {
+            "filename": ".github/workflows/build-unified-arch.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 299
+          },
+          {
+            "filename": ".github/workflows/continue-build.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 46
+          },
+          {
+            "filename": ".github/workflows/deploy-dashboard.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 60
+          },
+          {
+            "filename": ".github/workflows/inspect-compiler-cache.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 57
+          },
+          {
+            "filename": ".github/workflows/publish-release.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 369
+          },
+          {
+            "filename": ".github/workflows/update-dashboard.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 59
+          },
+          {
+            "filename": ".github/workflows/validate.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 279
+          },
+          {
+            "filename": ".gitignore",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 16
+          },
+          {
+            "filename": ".gitmodules",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 3
+          },
+          {
+            "filename": "README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 290
+          },
+          {
+            "filename": "README.upstream.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 102
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 283
+          },
+          {
+            "filename": "args.gn",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 44
+          },
+          {
+            "filename": "build-arm64.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 4
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 31
+          },
+          {
+            "filename": "build.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 151
+          },
+          {
+            "filename": "certificates/ministry-ca-lock.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 5
+          },
+          {
+            "filename": "certificates/russian_trusted_root_ca.pem",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 33
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/res/values-ru/argon_home_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 4
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/res/values/argon_home_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 5
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/base/ArgonUserAgent.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 109
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 479
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeShortcut.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 46
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 187
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/android/argon_certificate_domains_settings.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 87
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 388
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/android/argon_exit.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 9
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/net/argon_ca_policy.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 184
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/net/argon_ca_prefs.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 21
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.css",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 128
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.js",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 1261
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/backgrounds.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 95
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/bookmarks.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 156
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/browser-bookmarks.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 166
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/browser-search.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 74
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/i18n.js",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 387
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/icons.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 34
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/index.html",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 98
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/package.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 3
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/site-icons.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 270
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/startup.js",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 21
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/state.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 416
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/theme.js",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 55
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/BUILD.gn",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 39
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_bookmarks_handler.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 398
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_bookmarks_handler.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 14
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_home_ui.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 143
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_home_ui.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 31
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_icon_handler.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 186
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_icon_handler.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 14
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_search_handler.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 343
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_search_handler.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 14
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_theme_handler.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 89
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_theme_handler.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 16
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 85
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_domain_policy.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 97
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_domain_policy_unittest.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 151
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_domain_rules.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 80
+          },
+          {
+            "filename": "chromium_overlay/net/cert/titanium_ru_root.h",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 135
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_add.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 12
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_more.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 12
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_overlap.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 14
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_exit.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 7
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_domain_card.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 85
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_overview.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 53
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_rule_switch.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 9
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_certificate_domain_overlap_widget.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 25
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_about_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 11
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_background_playback_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 84
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 56
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_exit_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 13
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_external_navigation_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 32
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_user_agent_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 21
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_widget_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 7
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_about_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 15
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_background_playback_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 80
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 56
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_exit_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 13
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_external_navigation_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 32
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_user_agent_ids.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 4
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_user_agent_strings.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 21
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitBackgroundTask.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 18
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitBridge.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 52
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 268
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitFlow.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 90
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitSettings.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 62
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitStore.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 65
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ArgonExternalNavigationPolicy.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 164
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ArgonExternalNavigationSettings.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 226
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackController.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 400
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackPolicy.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 147
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackSettings.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 516
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackStore.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 110
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/night_mode/ArgonThemeBridge.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 49
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/ArgonCertificateDomainsSettings.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 635
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/ArgonUserAgentPreference.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 174
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/tab/ArgonBackgroundPlaybackVisibility.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 18
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/tab/ArgonExitTabHelper.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 20
+          },
+          {
+            "filename": "common.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 10
+          },
+          {
+            "filename": "dashboard-data.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 157527,
+            "deletions": 4636
+          },
+          {
+            "filename": "docker/chromium/Dockerfile",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 96
+          },
+          {
+            "filename": "docker/chromium/filter-cache/47de51909886eaf08c3114b18496a98ac372b8cb2349dbba84b0ac02a7b168a6",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 3025
+          },
+          {
+            "filename": "docker/chromium/filter-cache/README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 21
+          },
+          {
+            "filename": "docs/background-playback.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 196
+          },
+          {
+            "filename": "docs/browsing-data-period.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 53
+          },
+          {
+            "filename": "docs/build-pipeline.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 342
+          },
+          {
+            "filename": "docs/chromium-156-upgrade.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 142
+          },
+          {
+            "filename": "docs/chromium-158-upgrade.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 98
+          },
+          {
+            "filename": "docs/dark-themes.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 71
+          },
+          {
+            "filename": "docs/exit.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 139
+          },
+          {
+            "filename": "docs/external-navigation.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 32
+          },
+          {
+            "filename": "docs/homepage-bookmarks.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 112
+          },
+          {
+            "filename": "docs/homepage-ui-audit.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 92
+          },
+          {
+            "filename": "docs/homepage.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 483
+          },
+          {
+            "filename": "docs/images/background-playback-site-settings.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/background-playback.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-delete-covered.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-details.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-domain-covered.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-domains-overlap.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-domains.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-overlap-details.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-zones-enabled.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/connection-rosreestr.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/connection-tochka.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/homepage-settings.webp",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/homepage.webp",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/user-agent.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 89
+          },
+          {
+            "filename": "extensions/BUILD.gn",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 11
+          },
+          {
+            "filename": "extensions/bundle.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 59
+          },
+          {
+            "filename": "extensions/localization/README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 31
+          },
+          {
+            "filename": "extensions/localization/titanium-0.0.1-ru.patch",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "extensions/stage_bundled_extensions.inc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/full_description.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/featureGraphic.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/icon.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/1.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/2.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/3.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/4.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/5.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/6.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/short_description.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "fastlane/metadata/android/en-US/title.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "index.html",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "patches/android-linker-reservation.patch",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "patches/bare-dark-themes.patch",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/drawable/themed_app_icon.xml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/icon.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/icon.svg",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/translations/README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/translations/bundles.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "res/translations/ru.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/VerifyReleaseKey.java",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apk_identity.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_background_playback.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_browsing_data_period.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_dark_themes.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_exit.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_external_navigation.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_homepage.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_modulemap.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_scoped_ca.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_user_agent.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/build_identity.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/configure_build.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/fetch_pinned_extension.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/fetch_pinned_filter_lists.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/image_source_inputs.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/preflight.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/prepare_chromium.sh",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/release_policy.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/sign_and_verify.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/CMakeLists.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/apk_identity_fixture.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/app_identity_upstream.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/browsing_data_period_flow.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/check_background_playback_flow.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/check_homepage_upstream.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/check_upstream_patches.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/domain_policy/BUILD.gn",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/domain_policy/argon_ca_policy_unittest.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/domain_policy/domain_policy_test_main.cc",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/domain_settings_lists.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/external_navigation_flow.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/external_navigation_search.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/BrowsingDataPeriodFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/apksigner-37-v3-certificate.txt",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/browsing_data_period.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/certificates/README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/certificates/check_extra_constraints.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/certificates/multi-san.pem",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/exit/ExitSadTabFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/exit/LICENSE.chromium",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/exit/SettingsFragment.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/exit/sad_tab_methods.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/external_navigation/ExplicitActions.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/external_navigation/ExternalNavigationHelper.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/external_navigation/NavigationFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/external_navigation/SettingsSearchFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomePendingFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeReloadFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/LICENSE.chromium",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/NativeRoutingFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/NewTabPageDelegate.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/PhoneCaptureStateToken.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/RestoreNavigationFlow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarActivationFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarCaptureFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarCaptureM158Flow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarPhoneCaptureFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarPhoneScrollFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarStartupFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/UrlConstantResolver.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/UrlConstantResolverFactory.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/UrlResolverFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/backups/README.md",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/backups/argon-2026-10-28.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/backups/argon-2026-11-13-before-native.json",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/bookmark_edit_flow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/bookmark_import_flow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/chrome_serialized_navigation_driver.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/create_initial_tab.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/native_page_factory_method.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/new_tab_button.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/new_tab_page_url_handler.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/restored_navigation_controller.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/route_harness.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/serialized_navigation_builder.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/startup_draw_block.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_activation.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_activation_capture.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_capture.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_capture_m158.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_constructor_init.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_native_fallback.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_page_lifecycle.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_phone_capture.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_phone_scroll.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_shortcut.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_shortcut_dispatch.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/url_override_check.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/web_ui_message_handler.h.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/settings/CertificateDomainsJni.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/settings/containment_methods.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/HistoryViewStateFlow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/LICENSE.chromium",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/NavigationFlow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/ObserverFlow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/desktop_site_menu.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/navigation_controller_android.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/navigation_controller_impl.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/page_scale.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/request_desktop_observer.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/tab_user_agent_state.java.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/web_contents_viewport.cc.in",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/generate_scoped_ca_fixtures.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/add-shortcut-ui-check.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/add-shortcut.test.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/backgrounds-ui-check.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/backgrounds.test.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/bookmarks.test.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/browser-bookmarks-ui-check.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/homepage/browser-bookmarks.test.mjs",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          }
+        ]
+      },
+      "test_runs": []
+    },
+    {
       "number": 107,
       "title": "Argon Test \u2014 Titanium \u0438 Chromium 159, \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u0438\u043c\u043e\u0441\u0442\u044c \u0438 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f Android",
       "html_url": "https://github.com/Loopfade/argon/pull/107",
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T00:46:44Z",
+      "updated_at": "2026-12-13T00:48:14Z",
       "merged_at": null,
       "head_sha": "8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
       "merge_commit_sha": "c6c7ba13a1a349f7fe10a360c69967a7921568c6",
@@ -159376,6 +161508,2567 @@
       "additions": 0,
       "deletions": 0,
       "files": []
+    },
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...cf08384a310bd16a50506c4b16a743ea150c5ae9": {
+      "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+      "head_sha": "cf08384a310bd16a50506c4b16a743ea150c5ae9",
+      "status": "diverged",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cf08384a310bd16a50506c4b16a743ea150c5ae9",
+      "commits": 445,
+      "commit_shas": [
+        "007b3488531974a0e92f1c26290b9e500c144344",
+        "00cbe90acc1fe2a2c9c83aa9557b7fbf364b95d9",
+        "015102b226c1b165a8391a008b582aaa55e4a19b",
+        "0172f7965cc352c3747a6dc8bf675a9de4b8bf66",
+        "038a10c0cec80b1d8e14e10bd510c5bae18fc3e0",
+        "046917d1d1aaebc43c7186fbc0446a0975b5da7a",
+        "055ba91988e48bfba1160036f3526ad6ec90b654",
+        "0644e0e3a0c6a62b2734be20aaa0350c939fd8b7",
+        "093686ab5c9afd4a187f1ca9e57b090a856b4684",
+        "095976b3fe70b6f190048ee44c4b86d2d1fb89f4",
+        "0974102a4e930f3b7d92f1f19037693a087317be",
+        "0ac718df6de38bfea19ba5595c96a6e10384f125",
+        "0b3719e16b8f9d47cc8d935f0b4cd3e8723d26b5",
+        "0b6502e1091227d8301e8a12a79206bf9722bd02",
+        "0b8a1f7ed674b98e1fa6af45951648437c8e33c2",
+        "0bab5ef1c4e65b09f272dd00f5231250a6430aaf",
+        "0c37a169adab4653c7989be6ae44b42384df9014",
+        "0dd55b889ee17092525a8c2ff72d86701d529e15",
+        "0e0a7c44f52190d08f71d12140c8ae642cca7b40",
+        "0e1510a691fc9490207f3df43ed405a7337a32cd",
+        "0e3ec254baaae63967c76e798b205382878d924e",
+        "0edf0bf8f088a137e483c0db2e2ba0be92d42d24",
+        "0efa03cb1ec01a050313ede53acebbe785ea93d2",
+        "0f137bdd58431a761db77df173f32105e4cde030",
+        "0f7d0283362eb74b86ebd902b8ac4ceb4e04a72e",
+        "0f90c084000b4365d92b78035ffdd2e5b659cbc7",
+        "103945c39e9442b01ca98b654f7ef42602221743",
+        "10ad26adc41a0ab22642212a43597c5b287b2fb6",
+        "12c3cdeb82242e9916ceecf80d7d2b98680471f8",
+        "12c3ec8ecbc589466edbc124073c276837a2f541",
+        "12fa8a8640925e8ab101624b215fbcbf9736436b",
+        "13bc2ca07ab786918d890b4cb34e5c51f84b6817",
+        "14fca7e4aad17dac043a538c98ff4684b7e3a7b4",
+        "1529a43cdad0b6b9349bf15a40f780ed8320b23a",
+        "16083bdd1c716044f94dc6ae271fc98913ddd94c",
+        "16cfe66fcda25c7f10f57bd1dcbe8aba56655deb",
+        "173029e58b89fc677e82b33842740e12bfd4360a",
+        "1828927bfbe1ff3eb93812d3e264a967fa003439",
+        "187c72e28e8be54f52d88c85551a4818e882b2d8",
+        "18e70f008ab75296f1de8746da883e19cbde9cfe",
+        "19dd6ae6ec751bfba74a5821cf2c1bd46bcab7ef",
+        "1ae1cbc94337023600b14a6ffeafaa04733ceac4",
+        "1c096cde4a3fe59f50bc8c608cb4085a6e88fe42",
+        "1c2e5245cda1472bd3001470bc3610069299d9e5",
+        "1c3e059f9a58c0efdf3571c7168d8e07dada6cf1",
+        "1cea1daea5792ed253f56489b06fe2755050be4a",
+        "1d92e248069384f14339c2d963d2ba5816a69e91",
+        "1e0c2fd57c1ca5dd588b2411a2265991d0d387e7",
+        "1e2691ee1a603930b501259dce359dafcced16fe",
+        "1f5d172a4b8a5a3da11233a378b57fe5b14900c1",
+        "1fd4d9bbcf9133578dc61d001ff89de9e5b26d4c",
+        "1fd8552d762a22aee37438e3e081bca82a851c0b",
+        "201bd18596087bff1440e3fbcd661f0f77a1f02d",
+        "2026295eb4a6ea5de79e99b5bb648ccb25e0de49",
+        "203d4d9644dc88362f867e861e324e4daf8dfc84",
+        "211669a3bc09a236f63dabbd0b053071c891b938",
+        "218b5b6202256a19e6048094e7273fb15283b459",
+        "219cdb81dd0610039dedee69908a6d7fcc150cf3",
+        "22058b4d5c6aae4e208f00097c065f34e94ecb4f",
+        "225731171a86de08ae4265fd1886fba9e13c9771",
+        "22a5000ec2ad17c42664c924d05173c86c5ab737",
+        "22e82e2d34f76e482f2865942034ddd4f9cdb380",
+        "2445aacba4797c78518313b22fddc7bd0e16d959",
+        "2458734cb603db9eaa6598376b603cf4528b28b1",
+        "24938fe2a474ede78a6e4d150212b179a97043ab",
+        "24aa7bd2775e8143cde271ce8d3da844ae4addbe",
+        "24fc732746634a1079e3e99d8bca7411365519c1",
+        "2506bca5343785b046bd8d4138bebd7d1499fd18",
+        "266f40a08cede26ade8f31d9edcf9761ba48ed4b",
+        "26d24e712e1acdb90d7265017d01520733be3c37",
+        "26eaa1611a344f0d2d3c6b8afa2b27ff54d9e2eb",
+        "270a65bd2391a47cc6dc110a1cc3a92867a3b965",
+        "27a6e814a155c371fd9a556f65bdb7f943c361b8",
+        "284ce90f1fb3e021051fd5f05fb2399599bcfb2d",
+        "2916e5041490df709b13e2e935bbbe5feacdad77",
+        "2940e35e1a3bf574e1ce4de8aeb92fceeaa6a0a8",
+        "29a3873e0b4443181da22ce537e6510f0a76ab5c",
+        "2aedc7ee5695c687b454dddda8f38e53f53a1b03",
+        "2e9a3f39071d250f47ae918ab72713c478230c10",
+        "2fb1dc944b3bab2966db5bb006db9a8811197bd7",
+        "307b96b5f3f690567f1df8350f932c1e8183c78d",
+        "310df0ba44c90ab046660d8ddb0039474fbb6ed5",
+        "31383c9462dcb2c02d62bf198f1bbdf3305dac27",
+        "317ebbe493b42d061bad4a36fc47b847f93b804b",
+        "31c24d61ba57f5824f930213aa9b2b6240f262d2",
+        "33a8dde78f2139b28d446a8e9d4835a0513e3e50",
+        "356b6614ec22a4c9e43d678255098c078a8af7cf",
+        "35969fdee0d68c756030d73cd5dca2e0a6589047",
+        "36312647a4a47f9754acad9f64c5ee75a61e73c1",
+        "371e737926ac5d9217a9212e6d612abf2e56ad9f",
+        "37aca67f5409fc4225791a7b612edfbb29f67e25",
+        "37e32a1171e69bfc49d714b086a254ec794d49c2",
+        "387144c3f165ff096b76a157ed8e381ca544e2d8",
+        "39b4cdbf1e5d6f0ba953b039d7d1865dd689d150",
+        "39c5650e492ece8d3104ca37e4dd47fff7b7c384",
+        "3a5a1d1aaf94e91780885f6b4fd53cba0f8dc2be",
+        "3aae6ae36799af299001a0315427cc60a1291822",
+        "3b8d26354e3d1f5558fa6673b2b912a9d7fa0507",
+        "3b96b632d87c89f62e853fcfcdbed86232abc2d4",
+        "3d2f8d0c7ca7fc9c3000fe6ed7c4342a31fafb70",
+        "3dc207ceda6c4c7255828bf9afbe7a0b28bbde86",
+        "3ebdd092ff213dd522ef8d6c574aee4f2c21f7d5",
+        "3f4d73c109de0fc251cebcb67f49e0005f552bcc",
+        "3f84de57ea1248cfeca1de8b7fa5ddd21ec2905c",
+        "3fc0fc64b609d5017d9efe4b636bb50dc6a91e2f",
+        "406a472812bd282a75e8a793635f5260e5dc000f",
+        "425b295cc714fcd308e591cd771fbbccc89c5475",
+        "42a4e5427dda89d01e7e55469f572cf098ffb2eb",
+        "42ea02e33ae18401f0ab56e55429b318dd3097d1",
+        "43215b45663b25ea46fa21a40f302a49399a733c",
+        "435372dd780f32eab1f845d4a2ed8027db006369",
+        "446c44dc87f783e1cad928a151cf508c6adda754",
+        "44985d507ed7b7122d6fa36fe4f02bdeb270ef9d",
+        "4605541899817dcb8fd518ae2f04b10013ff35b5",
+        "471b64a9ea5a42b8bd8643bde93b78a094ef45ca",
+        "4744febbf5006c2782c7d5318f9cc1b53ddbcbac",
+        "48b3e9c3c110e82ccdec93bfb6ea16d2ad859842",
+        "48f9791d06e705409496c206e63f633a7f1654f3",
+        "4940eaacb6dbad8e41c430ebc44d1b4cf2760785",
+        "4947e5b57a8a4761762c97e6bb8d061fbf4040b0",
+        "49692dab9c4ee8247089ca6b2483b1154c4de03e",
+        "499a145b43e0e0c95643db0ad6c156241ed69aa7",
+        "49b48e76d53e727d262199e5c1d1bf8fd10b042c",
+        "4adb323dc6926c0c063a5cf994d83163dcb124f6",
+        "4bacff22be84cb1fb1b3277ab480232083c57351",
+        "4c2a1d587ccd5651275462f63371d67d550d774f",
+        "4cd35ad5333fe3899cf25e933d8cc19cbe10d2b9",
+        "4df10239c3a61ced912309e50f0353159037fbc3",
+        "4ec265e22be61069ee987a4cd0283116a013cd6c",
+        "4f138f1d64faf83448b4fed7fc3b611f97748642",
+        "4fe4a545579998affb1dbdb3b0a63bfb678d8bcb",
+        "503916c9684babc7cf6a1ce04b723d2254514428",
+        "50dcb2386353a174c82ad877ef356f9834dd9b31",
+        "51375fa510679ad1a29a7cd6ed737843809e567b",
+        "5266e8160c893b11b0cd516fb00d1e3a692146bc",
+        "52b4242898eb3cc6dfcb4e3f08ad021e67d00f0d",
+        "559c5dd95a8dbe247c116438c86d614b70f1865b",
+        "56d23bd36bd9c6b509b71aad9bc50c5a85fd7bb5",
+        "56f14165fb3157b79fc3da1df4d43db73610f16f",
+        "56f9668589bdcfe1dd8a2640d17aa23196cc52fd",
+        "573836a02c0fa9275fe2d940f2687c54b85fee14",
+        "573ad78bc88deb2b170ad3d405aef912d05f7bb1",
+        "577983e2449a86e2f8d0277be74dcb74955b33c8",
+        "590d1049bba2ce3be16d021ddbc0d807d7bca953",
+        "596c705ef2b0ac1e3292ac8c1f8e9ba185e515ae",
+        "5ac913473c382a4263a7952e90e20863dbe7e3f4",
+        "5b297ada6447294fd720149de773bf6b231f51d9",
+        "5c20c6d6320f43ffb3bc1281b86bae69c0bb4294",
+        "5c4fa174b5b8f0389934a6c257f7108b5dbe8a96",
+        "5e681a7cbf8ccb95739375d96cc5f3dc2a25402b",
+        "5ed9f78de1ae04b68ccf8451105816fd3a2f5482",
+        "5f69c791e3f6841ef8240aeaac5f4b59fe0740fe",
+        "601efa3894c317ee2377690f4587c17046ed4875",
+        "616408fb25f39d65fbb4cd9a7b365cfcaa80e850",
+        "61c9b1a15962f472221c6a47d8041d9497c0fb1a",
+        "61dff3a70de8c89f79fc8bd1a046e276e8fb8deb",
+        "61eff1fa56effc82ab44de3d082a7c2298f6a4f8",
+        "626a1645fe8ec3d8246343a2280887aa4f677e00",
+        "632b7fbe0447940ddba6ed0bb24a9dcefe04f971",
+        "635750d08bc06862d10b9913c9712aadcad5bdc7",
+        "6369ce2eea3ecccd89aa85c073c5ea0c1759ded9",
+        "639abfdc2a074de41e367ffdcb989e613eb608b0",
+        "63b8e534c19b19a32d27e640ea981dc9266304a2",
+        "63c4cabfc08d7cd287d6c1c27dbfb0d717903120",
+        "63d5f59b2b752cf1ab98ed8d5533d7939c0e7332",
+        "64165349d1fa1c8189a276584d82068e75465b0f",
+        "64b111fc609f7b93f56e008838e4a8edb237c978",
+        "6508de70e994d876d98abb96f0ff5a647db46eb2",
+        "6564682ea2568606d41e5aac3943492fb6a6afcc",
+        "659989d6c7ba7d1cee2c2efcee37e40fe89c725e",
+        "6629c61c6ba3d15b3014a78b669f8cd45516c4c0",
+        "6744a0128434bdc2f423dbb05088a5d28efe5ab0",
+        "676fdb04dfd661dee764ee54350a7c8852fbc304",
+        "677cd04f37156ded405e78630f8711a6756a794d",
+        "67e75c474d4956ec6c3dd6b4a9812eb42943f54c",
+        "687ff4e378923e9c4f83a080e60239b4991d4b3d",
+        "6883479b9b17cdb2086cd59e052d82a5d1fe6b04",
+        "6a4487407207cba75cea362913a50592f46033ab",
+        "6c063ef249faa1bf3d8561b3d7f6b3e4b194453a",
+        "6c3651d17d0684d9652697a03cc06293c1ae30d8",
+        "6d4d98c063aaab655d5d60d8a7f8ba2cbb1f9cb7",
+        "6dfb71f183050afd87a6945dfb9978b6e360b56b",
+        "6f435b871da0937d68429cab9960625beef43094",
+        "6f4a9d304d4ae1b2a727438864e97987f2a9de7f",
+        "6fcb2c22859255b4c18d10ef42834d412dbad083",
+        "70798c0b6385e6358f17f87190fa0781ae19587b",
+        "7112fc1e5b551ccc35177ed6ced47f72199f9f6c",
+        "714a4ea6a3291cc004356386f3327674034dc23f",
+        "71c46b1b7ab305104c1a43c879b38b6556659977",
+        "720a4336334636d2d62931868d7621f3521a54c2",
+        "72418bd1c3d4a11d8406fc024baeab99357836ef",
+        "728f3d4f32014b752744d5dc5ce4573bc58f1868",
+        "73339751b339ca62acf46ffe5533e4e1e636982a",
+        "739da58382d3fa7e7e010538a4b03b59de990d4a",
+        "75e7176fed0e28c3a90565a9025606e06a593efe",
+        "7678e8eaa21ba931a5c87598ea007c524311c99f",
+        "76a159763d6d5cb8e0c875e2d961f3d2d31fe794",
+        "772af735a8bc1b80246f1a868d2e2592e91791e5",
+        "77ee85822f210f6137ec15b4300ae32fa72455a1",
+        "77f91faaaeb12b7d6e75a9a916326f834b521829",
+        "7871651df66ad951d36ac83d9496535689875862",
+        "78bdcdf6bacf68c4cd0efb70b8a33a5e8250490b",
+        "78e623bb4e2f860e27f1c64587bb4031af56ac84",
+        "7920e946f340c5993273e91c66af20696cb8af92",
+        "79813c6d67087285ee4461b5d3db4c338f5e9a8f",
+        "79e2547a90f3ecc7545618ef4f7e342a12627e69",
+        "7abad302fe0e125f6b77ad8ac94fa38ceb2841a8",
+        "7b9b9593191e7204e61137624b086e7e7c41c33f",
+        "7bb582f7bf3275fb5e1f4cfe1d14fb29ef0b71e9",
+        "7f63538eea652e5858389070754949c2a28ae296",
+        "804ffd967b3542e9c2c1e83947d1b0ca1126b818",
+        "80edc02130adcde1518fbf3dfeed2b5e816a302d",
+        "81ab013ae6c78628623f04e383f847b946f817e2",
+        "826a9b52997ff03c70243ffc1daad39532a08d54",
+        "82a3462b1044e0c65ad33779b33972ad5a24e707",
+        "83d9ad58131e896e7e9102dfb2b0451050833f38",
+        "8434c4a6ae5011e8ffdeaa812d6575ac810896c9",
+        "844acf5fe854eee492b25dc30576d0ddedc6168b",
+        "84c8fb9b285c36e865e80a9768d4762443506881",
+        "856eb6b575ad0ff2e64cf0c1087b15122f8e3371",
+        "859fa131b3012eb7fbf87c175f857aed46ed84af",
+        "867d5c9c83ef5299b9287755095eb923895418bf",
+        "873082fac20c27482ff64bc2c969a94a5bf65d01",
+        "876ce84a6703499cad973f87f067a13289471b81",
+        "88c4056a31cedb90ffc3f565ceef4cc0fbe03e58",
+        "890234719050919076c17513e661d142d5a8e1dd",
+        "896ddb972b0593b70ab443d65297bc1dc5de9e4c",
+        "89fcb0d9227eded8850cae592d344ff0235f37da",
+        "8a0b9762ba7b439c18d9d6816f83c2bb95c0429a",
+        "8a7fb83eb49d2a519921bf9147ed248a3cca289d",
+        "8a8215b13cdfb2634c688a2dee69c946d3174e9f",
+        "8b2189e82432c70bc372c84ad1f95a8cb905dcb9",
+        "8c12e9d978dd9f1b7f232ef46af8698e9e8d07ac",
+        "8e36cd3be6bbe58704936fcfc28d80aade64d6b9",
+        "8e6bb5f8ad1a553ddc3fb2ced2d7d43f6cbb4421",
+        "8fd4c85684d84a34e63c00d13f8b2661261c2687",
+        "8fe32c308ad1c91636111b2862da2fc48d25c64f",
+        "90861227a7cdacf770b98358be672619b0d642e7",
+        "90ab230f03d7d77414af188e30bd189ff3717eb0",
+        "90ac973a2a6ac87ecd1b9c97b9657005b6aec1ab",
+        "90c8834bcca1889dce92eb99945fe5c638d04340",
+        "90e1d7ec112f3a2034c63ef7c3a0be7aad03f926",
+        "9117f2d7865baa86fea699f9e5122c26bd7084d4",
+        "91774718460509a176b2d63813cbd6553a7a6446",
+        "91e6810bc49e9f24a0ecbfaef21c3171d6f76077",
+        "92f766b4da67dd888546ef0190105fbedce7056c",
+        "939355f78095b661e8b3daa75efaf7ed32a4c74b",
+        "93a1c1cc14d226f6c2468f4e93a3ab9a52a98527",
+        "9421cab017ed97c4ef5c04749fd9fe5359735c5e",
+        "94618e700eaaeb89ae1f1d377968fba38109e7a1",
+        "946f9c44fa13ae94e7e067fe2a0520b50f728d57",
+        "9496f0897d960b9bb31743dc6ae7e10d9a8cc932",
+        "94de285474e6407db01b812ccf6c5f2ee2d247cc",
+        "96609bc62add82c11af5222069984ff2bacf14ba",
+        "96ab568273d6b53a793ba1adef086519a234b8a8",
+        "96e840540aff05fb16a9cd2981e1c76057514278",
+        "96f3fda5af00f84b02e9cf0bf5384192263146ab",
+        "9748b7341394d9fc0625bcb4af8c4c842d420a48",
+        "97590d0219963c4387ebe47eb1d7a3503ac458a6",
+        "978282ec1ef91c8dcaabefdcf5b2c4f45f5efd07",
+        "97e95c650cb1099b7495c57279a8762e1747ebf1",
+        "97f684786827dd9d46fbe4501019bcc062cfb95c",
+        "98714399c8ef457a45add8db2c8f31317e5ff035",
+        "9875f1625d2b7e08ecdabeb7e9ca5971aef2e99e",
+        "994b435a2d6e2d6ea1cf5664a38c405343bb3d79",
+        "9a9264fd57764e95b55a9e27b47e1de3c84d2210",
+        "9bdf82425787bb153450f7c7554460e092a01ccd",
+        "9c0dd0bdc92a192b786e6f4e232b891e854f1d4e",
+        "9c4b6bded32b96f13409eaf5c2196139e5b3191e",
+        "9c67fc0688e92bafcf4f6fbfa90ff06f68827e45",
+        "9da054c956e7a28c3339e663071483ab00988199",
+        "9e39fa84169595d533915807f236e33133ca6c3e",
+        "9e4db4bd83d79c0f599dc294ff07eebec67c16f5",
+        "9e93611bda2c64a01c95cf635b156ab32522a06d",
+        "9efdb0a95171e67cae10b0cef098333ac917503f",
+        "9f10c45e12b385863ab6679eef3dcd44e22341b4",
+        "9f1a20d8e3d3fff16075593766464a6cd4ca84c3",
+        "a045d60cf494c82980eb2de872c4edc80397d4e4",
+        "a20dfabf9d4ce93c1cbc2ecbc14efdc891d7fba6",
+        "a27aafa14885d32536956ac69334a6e6bd94bb76",
+        "a2c78ed35bd2072f24afb43235a2294edd4112d3",
+        "a332b285288af54fd54771a323b473d95dd76382",
+        "a33b16aa01adf0e09f893b5fafa37b93a7ef9238",
+        "a35068d1d85cff7de69cd4078fc06a56c4b56d09",
+        "a41177b516d463371cab9ac0e2c78a370ae19669",
+        "a5d70164ceb9546268ca4964f7122ee027b000d8",
+        "a5edfff242ea1ac62bfe2cc896b3978c0b4b60e8",
+        "a74a5a0ffe7325194dd5d86ee688d08b7b65e084",
+        "a7874aeff13f5e7436624b71f2c6b195344d3435",
+        "a89e3147bd5e81b01e3540ee70d3749e39a833df",
+        "a945bb140ede94b0952fd6ad7798d80a7ed2891b",
+        "a9b30c95fb0369e64ffabf479e21a41bfc85a44b",
+        "a9f3fa0828940453c938ecdb3b95f8b4ba5ced52",
+        "aba6bfa55e7face185093b9adc8c7ff2b3a41489",
+        "abd11b76e911aac274761610819aacdd820b8891",
+        "ac01198a02c69a257f8bd38e64563c7360573a8d",
+        "ac0d4d2dbdd0a88e826ad41e67d6ae703ce5b91f",
+        "ac57b02d25237c6ed4170c814ad8c274afe6b7bc",
+        "ad2d276ffac0c6847278ea5988a591ed8cabcdb3",
+        "ae0e27209efc52d2a0dd8fc21ffcc9499c6ce2cc",
+        "ae2d2f59291c80c8c9a35ae0ba6b87df9b335e07",
+        "ae8f59b65e550eaad654dfa775aa5dca38961bbd",
+        "af3cdd760c05963b627bd05b758842092fa701e6",
+        "af8c970d69c9d9679bf39b2cc72a91d53a80339e",
+        "afb4682e48c3d1c0df5f828bb583a5f893eb3933",
+        "b043fb68763e2d08d668f52386c0fc81d989c7f3",
+        "b062b91a7111b77f4f9a31617f9cd2ba54e0adcc",
+        "b098cb6a7db2486de6ab39f01c4777894429b146",
+        "b09fad64232ef9f6870b685dc2db391a4c90e3ca",
+        "b0aea7be2bc1de832184ad76eff6516dd9c65b28",
+        "b1a03030b317cbee90d8e7bb2443f86ce36a14c4",
+        "b3637241d31aec06c86639a367ebb5f642f42927",
+        "b38b3173c3208d13b416b30c47a0b796047fb0b8",
+        "b3de6ff26dc7867a9af50796e3225bba7f8e5353",
+        "b3e6c74442e73b15c6b693dd57b5f2e0e7ba0d42",
+        "b40d027817abf9444250631f58946e73b22a8afd",
+        "b45c3c7fdd31efb7c7de4112dd0acd3c4faef8a0",
+        "b51cac087b7be96b2cf1f2ad40d69a11f285a457",
+        "b8224db19f7bead6c198c50913b082d96261c138",
+        "b8c859945ab3498dac57c14b2c25797fc8fa6c6a",
+        "b909eb244336a09fc9d802469d84c1f318d328e2",
+        "ba6a0618764296f8bc7cb340acffa56b44a45db4",
+        "bb0ad4443780996b4884dded3114062e82a402d8",
+        "bc92426936e65ec17634223e7b3ea6e5e49fe764",
+        "be64bd8e98a965bca2bd1e9ada0d3a390eda5ac7",
+        "bea303994724aa66c647626781dac41b231fb841",
+        "bed7552dc0924b28bfdc2be7ab4065b0367a79c2",
+        "bf5ae52a0268b3a953872e0e96dfee92052e2ba8",
+        "bfb6aa0cce2fe055cc2ccad3c7f633d7e6b5aaeb",
+        "bfc7d079fc650fa2d3f19a23ef4e5ddaac08dce7",
+        "c03b3ba1c0d4044e8b1e44d6454b41becd822694",
+        "c09e43d12a505a8936bcea6c83afcbae8f530550",
+        "c16c5d109df329b09d8be0c6d10e12b80d6fba5f",
+        "c1bbd32eb94f9c5b6bbf7f277120b661b0cb63c3",
+        "c2143ce9805bc77f5da94185fb370cca7f9ebe50",
+        "c280aaf28b1d3d08bac42863ce4c608f6d049880",
+        "c299cdddd5ee4e3e96d54c15b2af63e0c5abde9c",
+        "c30e1d0e315fa6fb26c3f3a5d8edd5ab43a6a229",
+        "c37686be1ac6ba46537e4a2b87b75351c8a079c5",
+        "c45bcd19e14f637042583cba527612731bf64879",
+        "c4dd9bc4f5d447d310065122abc2f3c293c18270",
+        "c60d96f8d786fae521635c4a52a61b49fe4128d8",
+        "c61d502124472584b2f4a16ac2e2241564fd518d",
+        "c6c5f080f0ed4b5c1d8d7d862dd519789384e5cf",
+        "c6f822fb5bcb717925ed9418853ce229f6e00b53",
+        "c70f28f731b7a97fc3d4c3ec6633c901bbdc63c5",
+        "c774d05944625f5ffc3b0e9787a02dfd54e77002",
+        "c7d64f3e03d49c8f20ff0d3ddcd789a609a6fced",
+        "c88df0a9c58dcfbc3e9104750ce4cb13c9bab847",
+        "c93f852f153258dc959ef86269a523594fdf9c4b",
+        "c9f03e41db8477ae0fb803fb8e5b3e7ade875e8c",
+        "cb6c147acaff1cbd26aeb30b93dd178af24578b0",
+        "cba4504a6bf2d21ebf2fc98da1af4b1b28771e92",
+        "cbcb05593dd9a5dabc99c2ef22fd27396bba17f1",
+        "cbe992d2392e461e4d3b8204726609b7bfe1fb4b",
+        "ccbcd4c7bf355dada2dde64604c676808a6ee757",
+        "ccbdb18526134e2419ec20dd9997bf75cc1aa758",
+        "cd2591b828ea70d1ff99b0e40555507b712df966",
+        "cd3a118200c27989d6a4b30756ab9888cf3348f5",
+        "cdc81e369a8146200cf11a884fcef2ec921c00c8",
+        "cee9dd5909806857b915707725ac0aa1e0952421",
+        "cf08384a310bd16a50506c4b16a743ea150c5ae9",
+        "cf5cc2a30d9742b41a5a9a57edbc2689998ae455",
+        "cf9708c48f8181972ba1a1ec2df8f2020d21c04b",
+        "d10cad436268a8b1f369cba4ca13bb98e1ba7ffc",
+        "d116d12d4f9891f61a541bdbed47373fe770e8bb",
+        "d22669037ab106febad7d02c8eae95ce912ea591",
+        "d30f8b8731d5a94c080897f68ff91682c9b67e38",
+        "d53d8a374e8777d85c36e9dd762ab01a14d5e6fc",
+        "d54a2ca172a233d99e9a984dc5487bace0c6c8f2",
+        "d5c6d46ef20a62b64ab4798bd0675932244541e8",
+        "d5d4d196d585f5f2822ee1e45d480079a59b13a3",
+        "d7546aaa0c79631dfc9957a5b0ac3aeaac0ed6ca",
+        "d7d5e67e8d20111e6547818b02d7829af8ee6827",
+        "d86b26feac72482dba153e461a5970d990008039",
+        "d91ae79923c7d453ee6d0d5783047afe3349af85",
+        "d9441576eaa8f09017d329e13ecad9ff94103b6f",
+        "db1276684e39d3088514bf1b3894834b36c10ab2",
+        "db13327cab7c8b2be8705b93adec1adf50e884aa",
+        "dbdd344849e7c0da26ed386ea1dce22938e7444d",
+        "dc30a0f91bcf8c53154fbe068085b801663e6e93",
+        "dd6e9209aba614288665a1260d8614d5acd09fbc",
+        "de10b1007ca3e8c08d06f386e746e547d4d75faf",
+        "df19262e96e4e9b3d6776d3f518855f304b2c67e",
+        "e0217d83325107b06ef68616c2cd24c61a84fad7",
+        "e02b370bae10cd77b042b41cac03561f96bfe7ee",
+        "e0db1367bdfb918ca4f0c7db286fc0435a10ce59",
+        "e0edda068b56c5a60742b7035ef7df8ad57c0a38",
+        "e1ea3d3ddecbf67fa4cf88a5c29c1bb369cc17c2",
+        "e2c36af3939cd39365c659c399c182c8ec1779bc",
+        "e33209c19957c34bdf71ff713d6f03478321c586",
+        "e53dc23f62032ae82d704b717567046624ece338",
+        "e5820426a2b0bdb39a8c49c9a98b270ff1e46337",
+        "e58bce9111e81b5243a73acef552adbd4ef7301a",
+        "e75ca99f5647b64554ca0603f33467decf504af5",
+        "e7a43f4eb69ebfe143c6e0b67ae4e39606cea0a2",
+        "e7d09cc49a93292cee0496e6642202a83e31c61a",
+        "e7fd7d5335dc506d7236355889db54e5cbcd5c08",
+        "e891dad4ab0f36f233537344b09b1bdf4bffbb96",
+        "e898c688f2daea94160c47874dadb805eb8a14c9",
+        "e89a9bd9670b16def30e48036032b847844249a6",
+        "e90301d58f8b469fa2899708af038fce7ebcefae",
+        "e90fbfd8f1436aa205e9d7e90570d545028d4ec7",
+        "e91fa8ff749b6cc58ca4f308f12ce89b305a43c3",
+        "ea49e51538ccd355fd12313a7bf1eb24b79e6d4a",
+        "eb637cc5467c146aac7720c7083f3c2127f6c594",
+        "ebbce378223b2469ee4e58f4137315d5a3d7e56e",
+        "ebfff181b36284ebf6ad6c09b2e7aef20165deb1",
+        "ec6e797a4612ced45e8ab08cbc695940389a2ff5",
+        "ede060397e3c4fffc973daf3748c8ed0f4560b5a",
+        "ee2c8e7c2db35ace743dc9d651fe875635f85326",
+        "ee395fdd32ed9157d07b7d17977ca682d7f8053f",
+        "ee916abe5ce499fc5622246cf9335d88405637a9",
+        "ef0751ab1763ee5a0aa57ba0829988b51b01baa4",
+        "ef2dfa9647af3b101f244d17b9fc4a6b2b74cf6d",
+        "ef6018809313cc4d4fbce2566419cea2aaa6d5a0",
+        "efed2a973ca61eb42ad244fcaf9cd1664ae9f041",
+        "f119da5c2aba409b14d7702112e0b2a1519434a8",
+        "f18bc420503773db8a25454e23884da0cd35d52c",
+        "f1a1ed887b136693a602b916016c25c97cdb4f4e",
+        "f1d1d5eed3960f00b7d1c3e77bb75ffc04f1bdbc",
+        "f25754a2bbb184ecb28496b847882308d63068ab",
+        "f38067ceaa4e3ab924f8d944fb29d40731f0e3e9",
+        "f4f0ad751c819275e903ade6d48ba55c672274a0",
+        "f53ceae532449b30ebb90586dabc44afa6d0390d",
+        "f5665c62552e73fcd6d25579a4cfb6584142a8cf",
+        "f596c4f965b2a0cd82651191e8f4cba5f53cfeed",
+        "f5d7df3c5d1f1bf7521f8a28d3d9aeab28eb2f0a",
+        "f5e085dab0987eecc9a4794e4d226edb015d6d0c",
+        "f6868033e31e9a4a516fe2b6823a94012912082f",
+        "f71f75a90c70694195b0e81799d6295ad7f57831",
+        "f786806e43dbac726171e22f157709ff9f5f48b6",
+        "f7a4e6dcec2df41b353c7bd5af599235a16f7984",
+        "f7bb6694a5941851c035e94e1887b0d5217b651f",
+        "f7e69c3b71949cc231a4fb9fa281c0c24c5c5d71",
+        "fa9d3eb0fc18e4c1e0a06d102d23a570c67882b0",
+        "faf590d23117475400d2c4029ccf7dbb818a56b4",
+        "fbdd8a847a696aa167768ffebf2d4c644447f5c1",
+        "fc5408a890dd0a384abb735e64284134cab82cb8",
+        "fca3e0e7c48f70f0c31b6a5368c5a48e34f3b068",
+        "fd2a5ae7d1ee55509a4d0d5cfdaaa1b1b4902b72",
+        "fdcc0cb8f4459396bd0b0d1e423c9206db3f4659",
+        "fddec35caf47950e5686a954a5259b33d7c49226",
+        "fe176b72188597b3efb6d99e2b93682cd4570b62",
+        "fef5051b2ad3c8977634efe34c44d645e881762e"
+      ],
+      "commits_complete": true,
+      "files_complete": false,
+      "changed_files": 300,
+      "additions": 157532,
+      "deletions": 25317,
+      "files": [
+        {
+          "filename": ".dockerignore",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 14
+        },
+        {
+          "filename": ".gclient",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 40
+        },
+        {
+          "filename": ".github/ISSUE_TEMPLATE/report.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 41
+        },
+        {
+          "filename": ".github/actions/compiler-checkpoint/action.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 38
+        },
+        {
+          "filename": ".github/ci/branch-test.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 331
+        },
+        {
+          "filename": ".github/ci/check-domain-test-inputs.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 52
+        },
+        {
+          "filename": ".github/ci/check-exit-dex.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 120
+        },
+        {
+          "filename": ".github/ci/check-exit-integration.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 35
+        },
+        {
+          "filename": ".github/ci/check-prepared-inputs.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 75
+        },
+        {
+          "filename": ".github/ci/continue-build.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 165
+        },
+        {
+          "filename": ".github/ci/continuous-build.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 155
+        },
+        {
+          "filename": ".github/ci/full-build.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 327
+        },
+        {
+          "filename": ".github/ci/inspect-cached-modules.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 94
+        },
+        {
+          "filename": ".github/ci/inspect-compiler-cache.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 138
+        },
+        {
+          "filename": ".github/ci/prune-compiler-cache.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 147
+        },
+        {
+          "filename": ".github/ci/prune-prepared-images.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 83
+        },
+        {
+          "filename": ".github/ci/pull-prepared-image.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 66
+        },
+        {
+          "filename": ".github/ci/resolve-prepared-image.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 52
+        },
+        {
+          "filename": ".github/ci/run-in-build-container.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 45
+        },
+        {
+          "filename": ".github/ci/test-domain-policy.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 141
+        },
+        {
+          "filename": ".github/ci/update-dashboard.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 473
+        },
+        {
+          "filename": ".github/ci/validation-scope.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 96
+        },
+        {
+          "filename": ".github/package-metadata/argon-build-description.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/build-all.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 143
+        },
+        {
+          "filename": ".github/workflows/build-chromium-image.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 155
+        },
+        {
+          "filename": ".github/workflows/build-test-branch.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 227
+        },
+        {
+          "filename": ".github/workflows/build-unified-arch.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 299
+        },
+        {
+          "filename": ".github/workflows/continue-build.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 46
+        },
+        {
+          "filename": ".github/workflows/deploy-dashboard.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 60
+        },
+        {
+          "filename": ".github/workflows/inspect-compiler-cache.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 57
+        },
+        {
+          "filename": ".github/workflows/publish-release.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 369
+        },
+        {
+          "filename": ".github/workflows/update-dashboard.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 59
+        },
+        {
+          "filename": ".github/workflows/validate.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 279
+        },
+        {
+          "filename": ".gitignore",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 16
+        },
+        {
+          "filename": ".gitmodules",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 3
+        },
+        {
+          "filename": "README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 290
+        },
+        {
+          "filename": "README.upstream.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 102
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 283
+        },
+        {
+          "filename": "args.gn",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 44
+        },
+        {
+          "filename": "build-arm64.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 4
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 31
+        },
+        {
+          "filename": "build.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 151
+        },
+        {
+          "filename": "certificates/ministry-ca-lock.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 5
+        },
+        {
+          "filename": "certificates/russian_trusted_root_ca.pem",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 33
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/res/values-ru/argon_home_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 4
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/res/values/argon_home_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 5
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/base/ArgonUserAgent.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 109
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 479
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeShortcut.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 46
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 187
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/android/argon_certificate_domains_settings.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 87
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 388
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/android/argon_exit.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 9
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/net/argon_ca_policy.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 184
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/net/argon_ca_prefs.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 21
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.css",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 128
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.js",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 1261
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/backgrounds.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 95
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/bookmarks.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 156
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/browser-bookmarks.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 166
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/browser-search.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 74
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/i18n.js",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 387
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/icons.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 34
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/index.html",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 98
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/package.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 3
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/site-icons.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 270
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/startup.js",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 21
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/state.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 416
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/theme.js",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 55
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/BUILD.gn",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 39
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_bookmarks_handler.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 398
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_bookmarks_handler.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 14
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_home_ui.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 143
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_home_ui.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 31
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_icon_handler.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 186
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_icon_handler.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 14
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_search_handler.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 343
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_search_handler.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 14
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_theme_handler.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 89
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/ui/webui/argon_home/argon_theme_handler.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 16
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_constraints.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 85
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_domain_policy.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 97
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_domain_policy_unittest.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 151
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_domain_rules.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 80
+        },
+        {
+          "filename": "chromium_overlay/net/cert/titanium_ru_root.h",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 135
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_add.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 12
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_more.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 12
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_certificate_overlap.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 14
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/drawable/argon_exit.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 7
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_domain_card.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 85
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_overview.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 53
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_background_rule_switch.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 9
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/layout/argon_certificate_domain_overlap_widget.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 25
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_about_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 11
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_background_playback_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 84
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 56
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_exit_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 13
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_external_navigation_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 32
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_user_agent_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 21
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values-ru/argon_widget_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 7
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_about_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 15
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_background_playback_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 80
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_certificate_domains_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 56
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_exit_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 13
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_external_navigation_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 32
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_user_agent_ids.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 4
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/res/values/argon_user_agent_strings.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 21
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitBackgroundTask.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 18
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitBridge.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 52
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 268
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitFlow.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 90
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitSettings.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 62
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitStore.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 65
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ArgonExternalNavigationPolicy.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 164
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/externalnav/ArgonExternalNavigationSettings.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 226
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackController.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 400
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackPolicy.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 147
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackSettings.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 516
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/media/ArgonBackgroundPlaybackStore.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 110
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/night_mode/ArgonThemeBridge.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 49
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/ArgonCertificateDomainsSettings.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 635
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/privacy/settings/ArgonUserAgentPreference.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 174
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/tab/ArgonBackgroundPlaybackVisibility.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 18
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/tab/ArgonExitTabHelper.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 20
+        },
+        {
+          "filename": "common.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 10
+        },
+        {
+          "filename": "dashboard-data.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 157527,
+          "deletions": 4636
+        },
+        {
+          "filename": "docker/chromium/Dockerfile",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 96
+        },
+        {
+          "filename": "docker/chromium/filter-cache/47de51909886eaf08c3114b18496a98ac372b8cb2349dbba84b0ac02a7b168a6",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 3025
+        },
+        {
+          "filename": "docker/chromium/filter-cache/README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 21
+        },
+        {
+          "filename": "docs/background-playback.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 196
+        },
+        {
+          "filename": "docs/browsing-data-period.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 53
+        },
+        {
+          "filename": "docs/build-pipeline.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 342
+        },
+        {
+          "filename": "docs/chromium-156-upgrade.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 142
+        },
+        {
+          "filename": "docs/chromium-158-upgrade.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 98
+        },
+        {
+          "filename": "docs/dark-themes.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 71
+        },
+        {
+          "filename": "docs/exit.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 139
+        },
+        {
+          "filename": "docs/external-navigation.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 32
+        },
+        {
+          "filename": "docs/homepage-bookmarks.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 112
+        },
+        {
+          "filename": "docs/homepage-ui-audit.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 92
+        },
+        {
+          "filename": "docs/homepage.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 483
+        },
+        {
+          "filename": "docs/images/background-playback-site-settings.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/background-playback.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-delete-covered.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-details.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-domain-covered.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-domains-overlap.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-domains.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-overlap-details.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-zones-enabled.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/connection-rosreestr.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/connection-tochka.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/homepage-settings.webp",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/homepage.webp",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/user-agent.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 89
+        },
+        {
+          "filename": "extensions/BUILD.gn",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 11
+        },
+        {
+          "filename": "extensions/bundle.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 59
+        },
+        {
+          "filename": "extensions/localization/README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 31
+        },
+        {
+          "filename": "extensions/localization/titanium-0.0.1-ru.patch",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "extensions/stage_bundled_extensions.inc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/full_description.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/featureGraphic.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/icon.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/1.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/2.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/3.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/4.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/5.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/images/phoneScreenshots/6.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/short_description.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "fastlane/metadata/android/en-US/title.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "index.html",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "patches/android-linker-reservation.patch",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "patches/bare-dark-themes.patch",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/drawable/themed_app_icon.xml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/icon.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/icon.svg",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/translations/README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/translations/bundles.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "res/translations/ru.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/VerifyReleaseKey.java",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apk_identity.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_background_playback.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_browsing_data_period.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_dark_themes.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_exit.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_external_navigation.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_homepage.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_modulemap.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_user_agent.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/build_identity.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/configure_build.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/fetch_pinned_extension.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/fetch_pinned_filter_lists.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/image_source_inputs.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/preflight.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/prepare_chromium.sh",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/release_policy.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/sign_and_verify.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/CMakeLists.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/apk_identity_fixture.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/app_identity_upstream.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/browsing_data_period_flow.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/check_background_playback_flow.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/check_homepage_upstream.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/check_upstream_patches.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/domain_policy/BUILD.gn",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/domain_policy/argon_ca_policy_unittest.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/domain_policy/domain_policy_test_main.cc",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/domain_settings_lists.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/external_navigation_flow.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/external_navigation_search.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/BrowsingDataPeriodFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/apksigner-37-v3-certificate.txt",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/browsing_data_period.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/certificates/README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/certificates/check_extra_constraints.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/certificates/multi-san.pem",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/exit/ExitSadTabFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/exit/LICENSE.chromium",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/exit/SettingsFragment.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/exit/sad_tab_methods.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/external_navigation/ExplicitActions.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/external_navigation/ExternalNavigationHelper.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/external_navigation/NavigationFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/external_navigation/SettingsSearchFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomePendingFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomeReloadFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/LICENSE.chromium",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/NativeRoutingFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/NewTabPageDelegate.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/PhoneCaptureStateToken.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/RestoreNavigationFlow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarActivationFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarCaptureFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarCaptureM158Flow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarPhoneCaptureFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarPhoneScrollFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarStartupFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/UrlConstantResolver.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/UrlConstantResolverFactory.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/UrlResolverFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/backups/README.md",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/backups/argon-2026-10-28.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/backups/argon-2026-11-13-before-native.json",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/bookmark_edit_flow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/bookmark_import_flow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/chrome_serialized_navigation_driver.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/create_initial_tab.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/native_page_factory_method.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/new_tab_button.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/new_tab_page_url_handler.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/restored_navigation_controller.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/route_harness.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/serialized_navigation_builder.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/startup_draw_block.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_activation.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_activation_capture.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_capture.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_capture_m158.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_constructor_init.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_native_fallback.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_page_lifecycle.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_phone_capture.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_phone_scroll.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_shortcut.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_shortcut_dispatch.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/url_override_check.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/web_ui_message_handler.h.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/settings/CertificateDomainsJni.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/settings/containment_methods.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/HistoryViewStateFlow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/LICENSE.chromium",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/NavigationFlow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/ObserverFlow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/desktop_site_menu.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/navigation_controller_android.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/navigation_controller_impl.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/page_scale.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/request_desktop_observer.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/tab_user_agent_state.java.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/web_contents_viewport.cc.in",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/generate_scoped_ca_fixtures.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/add-shortcut-ui-check.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/add-shortcut.test.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/backgrounds-ui-check.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/backgrounds.test.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/bookmarks.test.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/browser-bookmarks-ui-check.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/homepage/browser-bookmarks.test.mjs",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        }
+      ]
     },
     "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
