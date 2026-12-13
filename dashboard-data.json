@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T04:32:03Z",
+  "generated_at": "2026-12-13T04:36:37Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-13T04:18:57Z",
         "completed_at": null,
-        "duration_ms": 786000,
-        "runner_ms": 780000
+        "duration_ms": 1060000,
+        "runner_ms": 1054000
       },
       "jobs": [
         {
@@ -141398,8 +141398,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-13T04:18:57Z",
     "completed_at": null,
-    "duration_ms": 786000,
-    "runner_ms": 780000
+    "duration_ms": 1060000,
+    "runner_ms": 1054000
   },
   "runs": [
     {
@@ -141419,8 +141419,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-13T04:18:57Z",
       "completed_at": null,
-      "duration_ms": 786000,
-      "runner_ms": 780000
+      "duration_ms": 1060000,
+      "runner_ms": 1054000
     },
     {
       "id": 49009755220,
@@ -144443,25 +144443,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T04:31:17Z",
+      "updated_at": "2026-12-13T04:35:58Z",
       "merged_at": null,
-      "head_sha": "8f2067a08f6b6a55a1b97f4fac0fe61025583321",
-      "merge_commit_sha": "ec5cd7a4d73d0cf6e2f1aca00fd4ad886fd8b45e",
+      "head_sha": "334d409c19645ed19854cf8d4abea9d755627d64",
+      "merge_commit_sha": "14c856df8a700b42386bee4baef6557b627f8734",
       "author": "Loopfade",
-      "additions": 9329,
+      "additions": 9455,
       "deletions": 9437,
       "changed_files": 145,
-      "commits": 6,
+      "commits": 7,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "8f2067a08f6b6a55a1b97f4fac0fe61025583321",
+        "head_sha": "334d409c19645ed19854cf8d4abea9d755627d64",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8f2067a08f6b6a55a1b97f4fac0fe61025583321",
-        "commits": 16,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...334d409c19645ed19854cf8d4abea9d755627d64",
+        "commits": 17,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 178,
-        "additions": 14298,
+        "additions": 14193,
         "deletions": 9122,
         "files": [
           {
@@ -145245,7 +145245,7 @@
             "filename": "tests/test_regression_resume.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 131,
+            "additions": 210,
             "deletions": 0
           },
           {
@@ -145350,7 +145350,7 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 238,
+            "additions": 277,
             "deletions": 0
           },
           {
@@ -145560,7 +145560,7 @@
             "filename": "tests/visual/android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 223,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -167398,14 +167398,15 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8f2067a08f6b6a55a1b97f4fac0fe61025583321": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...334d409c19645ed19854cf8d4abea9d755627d64": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "8f2067a08f6b6a55a1b97f4fac0fe61025583321",
+      "head_sha": "334d409c19645ed19854cf8d4abea9d755627d64",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8f2067a08f6b6a55a1b97f4fac0fe61025583321",
-      "commits": 16,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...334d409c19645ed19854cf8d4abea9d755627d64",
+      "commits": 17,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
+        "334d409c19645ed19854cf8d4abea9d755627d64",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
@@ -167425,7 +167426,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 178,
-      "additions": 14298,
+      "additions": 14193,
       "deletions": 9122,
       "files": [
         {
@@ -168209,7 +168210,7 @@
           "filename": "tests/test_regression_resume.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 131,
+          "additions": 210,
           "deletions": 0
         },
         {
@@ -168314,7 +168315,7 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 238,
+          "additions": 277,
           "deletions": 0
         },
         {
@@ -168524,7 +168525,7 @@
           "filename": "tests/visual/android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 223,
+          "additions": 0,
           "deletions": 0
         },
         {
