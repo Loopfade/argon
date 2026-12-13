@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T00:29:51Z",
+  "generated_at": "2026-12-13T00:36:45Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,26 +140268,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T00:29:25Z",
+      "updated_at": "2026-12-13T00:36:49Z",
       "merged_at": null,
-      "head_sha": "9df77bc13c3462411ee7d80da43beb49d002e01d",
-      "merge_commit_sha": "2b2eeb45400a4149317203dc47a1b355fe51bc51",
+      "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
+      "merge_commit_sha": "df861cc7968eac1a0247d0a02967b165b7b4232c",
       "author": "Loopfade",
-      "additions": 8336,
-      "deletions": 990,
-      "changed_files": 123,
+      "additions": 8512,
+      "deletions": 1060,
+      "changed_files": 133,
       "commits": 4,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "9df77bc13c3462411ee7d80da43beb49d002e01d",
+        "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...9df77bc13c3462411ee7d80da43beb49d002e01d",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2",
         "commits": 14,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 160,
-        "additions": 13757,
-        "deletions": 744,
+        "changed_files": 169,
+        "additions": 13874,
+        "deletions": 755,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -140391,22 +140391,22 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 275,
+            "additions": 281,
             "deletions": 0
           },
           {
             "filename": "README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 62,
-            "deletions": 36
+            "additions": 64,
+            "deletions": 38
           },
           {
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 16,
-            "deletions": 2
+            "additions": 21,
+            "deletions": 6
           },
           {
             "filename": "build-lock.json",
@@ -140437,53 +140437,116 @@
             "deletions": 1
           },
           {
-            "filename": "docs/agent-orchestration.md",
+            "filename": "docs/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 259,
+            "additions": 53,
             "deletions": 0
           },
           {
-            "filename": "docs/build-pipeline.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 94,
-            "deletions": 7
+            "filename": "docs/archive/chromium-156-upgrade.md",
+            "previous_filename": "docs/chromium-156-upgrade.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
           },
           {
-            "filename": "docs/dashboard-maintenance.md",
+            "filename": "docs/archive/chromium-158-upgrade.md",
+            "previous_filename": "docs/chromium-158-upgrade.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/archive/homepage-ui-audit.md",
+            "previous_filename": "docs/homepage-ui-audit.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/background-playback.md",
+            "previous_filename": "docs/background-playback.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/browsing-data-period.md",
+            "previous_filename": "docs/browsing-data-period.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/dark-themes.md",
+            "previous_filename": "docs/dark-themes.md",
+            "status": "renamed",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/features/exit.md",
+            "previous_filename": "docs/exit.md",
+            "status": "renamed",
+            "additions": 21,
+            "deletions": 10
+          },
+          {
+            "filename": "docs/features/external-navigation.md",
+            "previous_filename": "docs/external-navigation.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/homepage-bookmarks.md",
+            "previous_filename": "docs/homepage-bookmarks.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/homepage.md",
+            "previous_filename": "docs/homepage.md",
+            "status": "renamed",
+            "additions": 4,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/features/user-agent.md",
+            "previous_filename": "docs/user-agent.md",
+            "status": "renamed",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/operations/agent-orchestration.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 267,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/operations/build-pipeline.md",
+            "previous_filename": "docs/build-pipeline.md",
+            "status": "renamed",
+            "additions": 102,
+            "deletions": 10
+          },
+          {
+            "filename": "docs/operations/dashboard-maintenance.md",
             "previous_filename": null,
             "status": "added",
             "additions": 197,
             "deletions": 0
           },
           {
-            "filename": "docs/exit.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 21,
-            "deletions": 10
-          },
-          {
-            "filename": "docs/github-mcp-operations.md",
+            "filename": "docs/operations/github-mcp-operations.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 335,
+            "additions": 346,
             "deletions": 0
-          },
-          {
-            "filename": "docs/homepage.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 2,
-            "deletions": 1
-          },
-          {
-            "filename": "docs/user-agent.md",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 1
           },
           {
             "filename": "index.html",
@@ -141133,7 +141196,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 366,
+            "additions": 372,
             "deletions": 0
           },
           {
@@ -159265,19 +159328,19 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...9df77bc13c3462411ee7d80da43beb49d002e01d": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "9df77bc13c3462411ee7d80da43beb49d002e01d",
+      "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...9df77bc13c3462411ee7d80da43beb49d002e01d",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2",
       "commits": 14,
       "commit_shas": [
+        "0a476c09a3baca88b72758affac17b6a56a366a2",
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
-        "9df77bc13c3462411ee7d80da43beb49d002e01d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
@@ -159289,9 +159352,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 160,
-      "additions": 13757,
-      "deletions": 744,
+      "changed_files": 169,
+      "additions": 13874,
+      "deletions": 755,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -159395,22 +159458,22 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 275,
+          "additions": 281,
           "deletions": 0
         },
         {
           "filename": "README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 62,
-          "deletions": 36
+          "additions": 64,
+          "deletions": 38
         },
         {
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 16,
-          "deletions": 2
+          "additions": 21,
+          "deletions": 6
         },
         {
           "filename": "build-lock.json",
@@ -159441,53 +159504,116 @@
           "deletions": 1
         },
         {
-          "filename": "docs/agent-orchestration.md",
+          "filename": "docs/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 259,
+          "additions": 53,
           "deletions": 0
         },
         {
-          "filename": "docs/build-pipeline.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 94,
-          "deletions": 7
+          "filename": "docs/archive/chromium-156-upgrade.md",
+          "previous_filename": "docs/chromium-156-upgrade.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
         },
         {
-          "filename": "docs/dashboard-maintenance.md",
+          "filename": "docs/archive/chromium-158-upgrade.md",
+          "previous_filename": "docs/chromium-158-upgrade.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/archive/homepage-ui-audit.md",
+          "previous_filename": "docs/homepage-ui-audit.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/background-playback.md",
+          "previous_filename": "docs/background-playback.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/browsing-data-period.md",
+          "previous_filename": "docs/browsing-data-period.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/dark-themes.md",
+          "previous_filename": "docs/dark-themes.md",
+          "status": "renamed",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/features/exit.md",
+          "previous_filename": "docs/exit.md",
+          "status": "renamed",
+          "additions": 21,
+          "deletions": 10
+        },
+        {
+          "filename": "docs/features/external-navigation.md",
+          "previous_filename": "docs/external-navigation.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/homepage-bookmarks.md",
+          "previous_filename": "docs/homepage-bookmarks.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/homepage.md",
+          "previous_filename": "docs/homepage.md",
+          "status": "renamed",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/features/user-agent.md",
+          "previous_filename": "docs/user-agent.md",
+          "status": "renamed",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/operations/agent-orchestration.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 267,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/operations/build-pipeline.md",
+          "previous_filename": "docs/build-pipeline.md",
+          "status": "renamed",
+          "additions": 102,
+          "deletions": 10
+        },
+        {
+          "filename": "docs/operations/dashboard-maintenance.md",
           "previous_filename": null,
           "status": "added",
           "additions": 197,
           "deletions": 0
         },
         {
-          "filename": "docs/exit.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 21,
-          "deletions": 10
-        },
-        {
-          "filename": "docs/github-mcp-operations.md",
+          "filename": "docs/operations/github-mcp-operations.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 335,
+          "additions": 346,
           "deletions": 0
-        },
-        {
-          "filename": "docs/homepage.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 2,
-          "deletions": 1
-        },
-        {
-          "filename": "docs/user-agent.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
         },
         {
           "filename": "index.html",
@@ -160137,7 +160263,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 366,
+          "additions": 372,
           "deletions": 0
         },
         {
