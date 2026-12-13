@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T00:08:59Z",
+  "generated_at": "2026-12-13T00:19:10Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,25 +140268,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T00:08:21Z",
+      "updated_at": "2026-12-13T00:19:20Z",
       "merged_at": null,
-      "head_sha": "6cf835c9729b5eff7a6118a6ea031577cb5a709b",
-      "merge_commit_sha": "5545d981ce715efedabedd07a3cf45bd5709ffb1",
+      "head_sha": "7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
+      "merge_commit_sha": "cc229bc3b7dcf07be59fe2d3c61f7f1606097384",
       "author": "Loopfade",
-      "additions": 8162,
+      "additions": 8223,
       "deletions": 990,
       "changed_files": 123,
       "commits": 4,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "6cf835c9729b5eff7a6118a6ea031577cb5a709b",
+        "head_sha": "7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...6cf835c9729b5eff7a6118a6ea031577cb5a709b",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
         "commits": 14,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 160,
-        "additions": 15003,
+        "additions": 13644,
         "deletions": 744,
         "files": [
           {
@@ -140391,7 +140391,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 225,
+            "additions": 239,
             "deletions": 0
           },
           {
@@ -140440,7 +140440,7 @@
             "filename": "docs/agent-orchestration.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 177,
+            "additions": 182,
             "deletions": 0
           },
           {
@@ -140468,7 +140468,7 @@
             "filename": "docs/github-mcp-operations.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 293,
+            "additions": 335,
             "deletions": 0
           },
           {
@@ -141273,7 +141273,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 1420,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -159265,18 +159265,18 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...6cf835c9729b5eff7a6118a6ea031577cb5a709b": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "6cf835c9729b5eff7a6118a6ea031577cb5a709b",
+      "head_sha": "7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...6cf835c9729b5eff7a6118a6ea031577cb5a709b",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
       "commits": 14,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
-        "6cf835c9729b5eff7a6118a6ea031577cb5a709b",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
+        "7e7b3179ee22c3cbfc4c818c7a76af3532c4cfdf",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
@@ -159290,7 +159290,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 160,
-      "additions": 15003,
+      "additions": 13644,
       "deletions": 744,
       "files": [
         {
@@ -159395,7 +159395,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 225,
+          "additions": 239,
           "deletions": 0
         },
         {
@@ -159444,7 +159444,7 @@
           "filename": "docs/agent-orchestration.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 177,
+          "additions": 182,
           "deletions": 0
         },
         {
@@ -159472,7 +159472,7 @@
           "filename": "docs/github-mcp-operations.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 293,
+          "additions": 335,
           "deletions": 0
         },
         {
@@ -160277,7 +160277,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 1420,
+          "additions": 0,
           "deletions": 0
         },
         {
