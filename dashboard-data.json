@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T16:00:25Z",
+  "generated_at": "2026-12-13T16:17:17Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-13T14:14:49Z",
         "completed_at": null,
-        "duration_ms": 6336000,
-        "runner_ms": 9210000
+        "duration_ms": 7348000,
+        "runner_ms": 10222000
       },
       "jobs": [
         {
@@ -651,18 +651,18 @@
             },
             {
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 14,
               "started_at": "2026-12-13T14:59:43Z",
-              "completed_at": null
+              "completed_at": "2026-12-13T16:03:38Z"
             },
             {
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u0432\u0442\u043e\u0440\u043e\u0439 \u0447\u0430\u0441",
-              "status": "pending",
+              "status": "in_progress",
               "conclusion": null,
               "number": 15,
-              "started_at": null,
+              "started_at": "2026-12-13T16:03:38Z",
               "completed_at": null
             },
             {
@@ -928,18 +928,18 @@
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 14,
                   "started_at": "2026-12-13T14:59:43Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-13T16:03:38Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u0432\u0442\u043e\u0440\u043e\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 15,
-                  "started_at": null,
+                  "started_at": "2026-12-13T16:03:38Z",
                   "completed_at": null
                 },
                 {
@@ -2032,18 +2032,18 @@
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 14,
                   "started_at": "2026-12-13T14:59:43Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-13T16:03:38Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u0432\u0442\u043e\u0440\u043e\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 15,
-                  "started_at": null,
+                  "started_at": "2026-12-13T16:03:38Z",
                   "completed_at": null
                 },
                 {
@@ -149223,8 +149223,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-13T14:14:49Z",
     "completed_at": null,
-    "duration_ms": 6336000,
-    "runner_ms": 9210000
+    "duration_ms": 7348000,
+    "runner_ms": 10222000
   },
   "runs": [
     {
@@ -149244,8 +149244,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-13T14:14:49Z",
       "completed_at": null,
-      "duration_ms": 6336000,
-      "runner_ms": 9210000
+      "duration_ms": 7348000,
+      "runner_ms": 10222000
     },
     {
       "id": 49119693896,
