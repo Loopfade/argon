@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T00:36:45Z",
+  "generated_at": "2026-12-13T00:46:57Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140268,26 +140268,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T00:36:49Z",
+      "updated_at": "2026-12-13T00:46:44Z",
       "merged_at": null,
-      "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
-      "merge_commit_sha": "df861cc7968eac1a0247d0a02967b165b7b4232c",
+      "head_sha": "8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
+      "merge_commit_sha": "c6c7ba13a1a349f7fe10a360c69967a7921568c6",
       "author": "Loopfade",
-      "additions": 8512,
-      "deletions": 1060,
-      "changed_files": 133,
+      "additions": 8609,
+      "deletions": 9434,
+      "changed_files": 143,
       "commits": 4,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
+        "head_sha": "8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
         "commits": 14,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 169,
-        "additions": 13874,
-        "deletions": 755,
+        "changed_files": 176,
+        "additions": 13964,
+        "deletions": 9122,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -140342,8 +140342,8 @@
             "filename": ".github/workflows/deploy-dashboard.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 21,
-            "deletions": 3
+            "additions": 22,
+            "deletions": 4
           },
           {
             "filename": ".github/workflows/inspect-compiler-cache.yml",
@@ -140405,8 +140405,8 @@
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 21,
-            "deletions": 6
+            "additions": 38,
+            "deletions": 26
           },
           {
             "filename": "build-lock.json",
@@ -140430,6 +140430,13 @@
             "deletions": 1
           },
           {
+            "filename": "dashboard-data.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 19,
+            "deletions": 8342
+          },
+          {
             "filename": "docker/chromium/Dockerfile",
             "previous_filename": null,
             "status": "modified",
@@ -140440,8 +140447,15 @@
             "filename": "docs/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 53,
+            "additions": 54,
             "deletions": 0
+          },
+          {
+            "filename": "docs/archive/README.upstream.md",
+            "previous_filename": "README.upstream.md",
+            "status": "renamed",
+            "additions": 6,
+            "deletions": 1
           },
           {
             "filename": "docs/archive/chromium-156-upgrade.md",
@@ -140521,6 +140535,27 @@
             "deletions": 1
           },
           {
+            "filename": "docs/images/certificate-delete-covered.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-domains.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-zones-enabled.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
             "filename": "docs/operations/agent-orchestration.md",
             "previous_filename": null,
             "status": "added",
@@ -140531,14 +140566,14 @@
             "filename": "docs/operations/build-pipeline.md",
             "previous_filename": "docs/build-pipeline.md",
             "status": "renamed",
-            "additions": 102,
-            "deletions": 10
+            "additions": 107,
+            "deletions": 11
           },
           {
             "filename": "docs/operations/dashboard-maintenance.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 197,
+            "additions": 209,
             "deletions": 0
           },
           {
@@ -140552,8 +140587,8 @@
             "filename": "index.html",
             "previous_filename": null,
             "status": "modified",
-            "additions": 2,
-            "deletions": 2
+            "additions": 3,
+            "deletions": 3
           },
           {
             "filename": "patch.sh",
@@ -140969,6 +141004,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_dashboard_rendering.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_dashboard_snapshot.py",
             "previous_filename": null,
             "status": "modified",
@@ -141165,11 +141207,18 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_workflow_execution.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 14,
-            "deletions": 5
+            "additions": 17,
+            "deletions": 6
           },
           {
             "filename": "tests/user_agent_scale_flow.py",
@@ -159328,18 +159377,18 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "0a476c09a3baca88b72758affac17b6a56a366a2",
+      "head_sha": "8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a476c09a3baca88b72758affac17b6a56a366a2",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
       "commits": 14,
       "commit_shas": [
-        "0a476c09a3baca88b72758affac17b6a56a366a2",
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
+        "8aa968a41b67a4c7ce6e0218fecd6f5a73f278d5",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
@@ -159352,9 +159401,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 169,
-      "additions": 13874,
-      "deletions": 755,
+      "changed_files": 176,
+      "additions": 13964,
+      "deletions": 9122,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -159409,8 +159458,8 @@
           "filename": ".github/workflows/deploy-dashboard.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 21,
-          "deletions": 3
+          "additions": 22,
+          "deletions": 4
         },
         {
           "filename": ".github/workflows/inspect-compiler-cache.yml",
@@ -159472,8 +159521,8 @@
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 21,
-          "deletions": 6
+          "additions": 38,
+          "deletions": 26
         },
         {
           "filename": "build-lock.json",
@@ -159497,6 +159546,13 @@
           "deletions": 1
         },
         {
+          "filename": "dashboard-data.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 19,
+          "deletions": 8342
+        },
+        {
           "filename": "docker/chromium/Dockerfile",
           "previous_filename": null,
           "status": "modified",
@@ -159507,8 +159563,15 @@
           "filename": "docs/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 53,
+          "additions": 54,
           "deletions": 0
+        },
+        {
+          "filename": "docs/archive/README.upstream.md",
+          "previous_filename": "README.upstream.md",
+          "status": "renamed",
+          "additions": 6,
+          "deletions": 1
         },
         {
           "filename": "docs/archive/chromium-156-upgrade.md",
@@ -159588,6 +159651,27 @@
           "deletions": 1
         },
         {
+          "filename": "docs/images/certificate-delete-covered.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-domains.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-zones-enabled.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
           "filename": "docs/operations/agent-orchestration.md",
           "previous_filename": null,
           "status": "added",
@@ -159598,14 +159682,14 @@
           "filename": "docs/operations/build-pipeline.md",
           "previous_filename": "docs/build-pipeline.md",
           "status": "renamed",
-          "additions": 102,
-          "deletions": 10
+          "additions": 107,
+          "deletions": 11
         },
         {
           "filename": "docs/operations/dashboard-maintenance.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 197,
+          "additions": 209,
           "deletions": 0
         },
         {
@@ -159619,8 +159703,8 @@
           "filename": "index.html",
           "previous_filename": null,
           "status": "modified",
-          "additions": 2,
-          "deletions": 2
+          "additions": 3,
+          "deletions": 3
         },
         {
           "filename": "patch.sh",
@@ -160036,6 +160120,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_dashboard_rendering.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_dashboard_snapshot.py",
           "previous_filename": null,
           "status": "modified",
@@ -160232,11 +160323,18 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_workflow_execution.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 14,
-          "deletions": 5
+          "additions": 17,
+          "deletions": 6
         },
         {
           "filename": "tests/user_agent_scale_flow.py",
