@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T15:01:57Z",
+  "generated_at": "2026-12-13T15:04:29Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-13T14:14:49Z",
         "completed_at": null,
-        "duration_ms": 2828000,
-        "runner_ms": 2970000
+        "duration_ms": 2980000,
+        "runner_ms": 3274000
       },
       "jobs": [
         {
@@ -149191,8 +149191,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-13T14:14:49Z",
     "completed_at": null,
-    "duration_ms": 2828000,
-    "runner_ms": 2970000
+    "duration_ms": 2980000,
+    "runner_ms": 3274000
   },
   "runs": [
     {
@@ -149212,8 +149212,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-13T14:14:49Z",
       "completed_at": null,
-      "duration_ms": 2828000,
-      "runner_ms": 2970000
+      "duration_ms": 2980000,
+      "runner_ms": 3274000
     },
     {
       "id": 49119693896,
@@ -152276,7 +152276,7 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T15:01:43Z",
+      "updated_at": "2026-12-13T15:02:57Z",
       "merged_at": null,
       "head_sha": "ad17fd514f78984b31454eba42848232c56694ac",
       "merge_commit_sha": "5b9a94bf20d56efe970e16eb68ceb520be3e46cb",
