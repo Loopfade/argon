@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-13T14:05:16Z",
+  "generated_at": "2026-12-13T14:09:58Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -144223,7 +144223,7 @@
       "updated_at": "2026-12-13T00:47:42Z",
       "merged_at": null,
       "head_sha": "cf08384a310bd16a50506c4b16a743ea150c5ae9",
-      "merge_commit_sha": "d490a701835ea47db1da9c40f610e260f5a5bac8",
+      "merge_commit_sha": "7610134692725efbcffcf65864bcae37ada88fac",
       "author": "Loopfade",
       "additions": 5,
       "deletions": 58384,
@@ -146352,25 +146352,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-13T14:04:37Z",
+      "updated_at": "2026-12-13T14:09:18Z",
       "merged_at": null,
-      "head_sha": "348ec8e4584ed892a73fe0b7382cf3e276724086",
-      "merge_commit_sha": "cd6db78019cef6fb6d3c50854c4e9ae96f515a0b",
+      "head_sha": "c6c889cc90c13f0a19825b4e1b223c92b1b14124",
+      "merge_commit_sha": "07a085aca03a1d7ba53557df85390da6eaf9faed",
       "author": "Loopfade",
-      "additions": 9585,
+      "additions": 9984,
       "deletions": 9440,
-      "changed_files": 146,
-      "commits": 8,
+      "changed_files": 147,
+      "commits": 10,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "348ec8e4584ed892a73fe0b7382cf3e276724086",
+        "head_sha": "c6c889cc90c13f0a19825b4e1b223c92b1b14124",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...348ec8e4584ed892a73fe0b7382cf3e276724086",
-        "commits": 18,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c6c889cc90c13f0a19825b4e1b223c92b1b14124",
+        "commits": 20,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 179,
-        "additions": 14298,
+        "changed_files": 180,
+        "additions": 14286,
         "deletions": 9122,
         "files": [
           {
@@ -146762,7 +146762,7 @@
             "filename": "scripts/apply_site_search_dialog.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 122,
+            "additions": 220,
             "deletions": 0
           },
           {
@@ -147032,6 +147032,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinatorUnitTest.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 251,
+            "deletions": 0
+          },
+          {
             "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
             "previous_filename": null,
             "status": "added",
@@ -147161,7 +147168,7 @@
             "filename": "tests/test_site_search_dialog_patch.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 92,
+            "additions": 142,
             "deletions": 0
           },
           {
@@ -147469,7 +147476,7 @@
             "filename": "tests/visual/android_native_fields.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 411,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -169314,13 +169321,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...348ec8e4584ed892a73fe0b7382cf3e276724086": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c6c889cc90c13f0a19825b4e1b223c92b1b14124": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "348ec8e4584ed892a73fe0b7382cf3e276724086",
+      "head_sha": "c6c889cc90c13f0a19825b4e1b223c92b1b14124",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...348ec8e4584ed892a73fe0b7382cf3e276724086",
-      "commits": 18,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c6c889cc90c13f0a19825b4e1b223c92b1b14124",
+      "commits": 20,
       "commit_shas": [
+        "03725afc24d5af96dec1b561e14ac11dbcd0063e",
         "0a97af66630f569a3616861c33e601a21222a158",
         "334d409c19645ed19854cf8d4abea9d755627d64",
         "348ec8e4584ed892a73fe0b7382cf3e276724086",
@@ -169334,6 +169342,7 @@
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
+        "c6c889cc90c13f0a19825b4e1b223c92b1b14124",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
@@ -169342,8 +169351,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 179,
-      "additions": 14298,
+      "changed_files": 180,
+      "additions": 14286,
       "deletions": 9122,
       "files": [
         {
@@ -169735,7 +169744,7 @@
           "filename": "scripts/apply_site_search_dialog.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 122,
+          "additions": 220,
           "deletions": 0
         },
         {
@@ -170005,6 +170014,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinatorUnitTest.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 251,
+          "deletions": 0
+        },
+        {
           "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
           "previous_filename": null,
           "status": "added",
@@ -170134,7 +170150,7 @@
           "filename": "tests/test_site_search_dialog_patch.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 92,
+          "additions": 142,
           "deletions": 0
         },
         {
@@ -170442,7 +170458,7 @@
           "filename": "tests/visual/android_native_fields.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 411,
+          "additions": 0,
           "deletions": 0
         },
         {
