@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T17:03:04Z",
+  "generated_at": "2026-12-14T18:12:59Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T16:59:00Z",
+      "updated_at": "2026-12-14T18:12:17Z",
       "merged_at": null,
-      "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
-      "merge_commit_sha": "6fa83899b42e1f0c4bd92eb3fd0dd465fb41fa60",
+      "head_sha": "fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261",
+      "merge_commit_sha": "cf320d5e4fb42aaa5c0a4b4e281526da46c16c49",
       "author": "Loopfade",
-      "additions": 13368,
-      "deletions": 9837,
-      "changed_files": 173,
-      "commits": 17,
+      "additions": 13381,
+      "deletions": 9839,
+      "changed_files": 174,
+      "commits": 18,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
+        "head_sha": "fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625",
-        "commits": 27,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261",
+        "commits": 28,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 198,
-        "additions": 13533,
-        "deletions": 9206,
+        "changed_files": 199,
+        "additions": 13544,
+        "deletions": 9207,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147405,7 +147405,7 @@
             "filename": ".github/ci/check-prepared-inputs.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 2,
             "deletions": 0
           },
           {
@@ -147552,7 +147552,7 @@
             "filename": "docker/chromium/Dockerfile",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 2,
             "deletions": 1
           },
           {
@@ -147615,8 +147615,8 @@
             "filename": "docs/features/exit.md",
             "previous_filename": "docs/exit.md",
             "status": "renamed",
-            "additions": 21,
-            "deletions": 10
+            "additions": 23,
+            "deletions": 11
           },
           {
             "filename": "docs/features/external-navigation.md",
@@ -148200,6 +148200,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_full_build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_homepage_restore.py",
             "previous_filename": null,
             "status": "modified",
@@ -148245,7 +148252,7 @@
             "filename": "tests/test_release_publishing.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 65,
+            "additions": 66,
             "deletions": 15
           },
           {
@@ -148371,7 +148378,7 @@
             "filename": "tests/test_visual_selection.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 122,
+            "additions": 123,
             "deletions": 0
           },
           {
@@ -148455,7 +148462,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 479,
+            "additions": 481,
             "deletions": 0
           },
           {
@@ -172181,12 +172188,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
+      "head_sha": "fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625",
-      "commits": 27,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261",
+      "commits": 28,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172214,13 +172221,14 @@
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
-        "ee64925aa25d9d5e04aaf104e310b362ae696ff9"
+        "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
+        "fe382c2dc7aa0a2c261c3b376cfd8cec80a1f261"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 198,
-      "additions": 13533,
-      "deletions": 9206,
+      "changed_files": 199,
+      "additions": 13544,
+      "deletions": 9207,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172233,7 +172241,7 @@
           "filename": ".github/ci/check-prepared-inputs.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
+          "additions": 2,
           "deletions": 0
         },
         {
@@ -172380,7 +172388,7 @@
           "filename": "docker/chromium/Dockerfile",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
+          "additions": 2,
           "deletions": 1
         },
         {
@@ -172443,8 +172451,8 @@
           "filename": "docs/features/exit.md",
           "previous_filename": "docs/exit.md",
           "status": "renamed",
-          "additions": 21,
-          "deletions": 10
+          "additions": 23,
+          "deletions": 11
         },
         {
           "filename": "docs/features/external-navigation.md",
@@ -173028,6 +173036,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_full_build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_homepage_restore.py",
           "previous_filename": null,
           "status": "modified",
@@ -173073,7 +173088,7 @@
           "filename": "tests/test_release_publishing.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 65,
+          "additions": 66,
           "deletions": 15
         },
         {
@@ -173199,7 +173214,7 @@
           "filename": "tests/test_visual_selection.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 122,
+          "additions": 123,
           "deletions": 0
         },
         {
@@ -173283,7 +173298,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 479,
+          "additions": 481,
           "deletions": 0
         },
         {
