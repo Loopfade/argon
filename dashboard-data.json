@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T01:23:33Z",
+  "generated_at": "2026-12-14T01:56:02Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T01:23:22Z",
+      "updated_at": "2026-12-14T01:55:03Z",
       "merged_at": null,
-      "head_sha": "78ae246bb0c9d2e25736aa22896dee7845138305",
-      "merge_commit_sha": "e14286d5f589e89e1e6faa5c38a2a7837aaefe7f",
+      "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
+      "merge_commit_sha": "7f65fb968cf6cbd544474fe692f82b0a6a2a18fe",
       "author": "Loopfade",
-      "additions": 10020,
-      "deletions": 9650,
+      "additions": 10279,
+      "deletions": 9697,
       "changed_files": 153,
-      "commits": 8,
+      "commits": 9,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "78ae246bb0c9d2e25736aa22896dee7845138305",
+        "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78ae246bb0c9d2e25736aa22896dee7845138305",
-        "commits": 18,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 183,
-        "additions": 14549,
-        "deletions": 9149,
+        "additions": 14344,
+        "deletions": 9189,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147433,8 +147433,8 @@
             "filename": ".github/ci/validation-scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 21,
-            "deletions": 8
+            "additions": 23,
+            "deletions": 9
           },
           {
             "filename": ".github/workflows/build-test-branch.yml",
@@ -147482,14 +147482,14 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 398,
+            "additions": 420,
             "deletions": 0
           },
           {
             "filename": ".github/workflows/web-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 61,
+            "additions": 62,
             "deletions": 0
           },
           {
@@ -147510,8 +147510,8 @@
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 48,
-            "deletions": 34
+            "additions": 52,
+            "deletions": 35
           },
           {
             "filename": "build-lock.json",
@@ -147685,7 +147685,7 @@
             "filename": "docs/operations/github-mcp-operations.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 379,
+            "additions": 380,
             "deletions": 0
           },
           {
@@ -147811,8 +147811,8 @@
             "filename": "scripts/release_policy.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 4,
-            "deletions": 0
+            "additions": 17,
+            "deletions": 38
           },
           {
             "filename": "tests/android/fixtures/navigation/AndroidManifest.xml",
@@ -148189,14 +148189,14 @@
             "filename": "tests/test_regression_resume.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 210,
+            "additions": 309,
             "deletions": 0
           },
           {
             "filename": "tests/test_release_publishing.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 29,
+            "additions": 55,
             "deletions": 15
           },
           {
@@ -148231,7 +148231,7 @@
             "filename": "tests/test_validation_scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 45,
+            "additions": 58,
             "deletions": 6
           },
           {
@@ -148308,7 +148308,7 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 277,
+            "additions": 298,
             "deletions": 0
           },
           {
@@ -148392,7 +148392,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 396,
+            "additions": 400,
             "deletions": 0
           },
           {
@@ -148518,7 +148518,7 @@
             "filename": "tests/visual/android_native_fields.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 411,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -172075,12 +172075,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...78ae246bb0c9d2e25736aa22896dee7845138305": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "78ae246bb0c9d2e25736aa22896dee7845138305",
+      "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78ae246bb0c9d2e25736aa22896dee7845138305",
-      "commits": 18,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0",
+      "commits": 19,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
@@ -172088,6 +172088,7 @@
         "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
+        "72d3bb901baa8bc47d7d0637c802f21943dacce0",
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
@@ -172104,8 +172105,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 183,
-      "additions": 14549,
-      "deletions": 9149,
+      "additions": 14344,
+      "deletions": 9189,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172146,8 +172147,8 @@
           "filename": ".github/ci/validation-scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 21,
-          "deletions": 8
+          "additions": 23,
+          "deletions": 9
         },
         {
           "filename": ".github/workflows/build-test-branch.yml",
@@ -172195,14 +172196,14 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 398,
+          "additions": 420,
           "deletions": 0
         },
         {
           "filename": ".github/workflows/web-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 61,
+          "additions": 62,
           "deletions": 0
         },
         {
@@ -172223,8 +172224,8 @@
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 48,
-          "deletions": 34
+          "additions": 52,
+          "deletions": 35
         },
         {
           "filename": "build-lock.json",
@@ -172398,7 +172399,7 @@
           "filename": "docs/operations/github-mcp-operations.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 379,
+          "additions": 380,
           "deletions": 0
         },
         {
@@ -172524,8 +172525,8 @@
           "filename": "scripts/release_policy.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 4,
-          "deletions": 0
+          "additions": 17,
+          "deletions": 38
         },
         {
           "filename": "tests/android/fixtures/navigation/AndroidManifest.xml",
@@ -172902,14 +172903,14 @@
           "filename": "tests/test_regression_resume.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 210,
+          "additions": 309,
           "deletions": 0
         },
         {
           "filename": "tests/test_release_publishing.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 29,
+          "additions": 55,
           "deletions": 15
         },
         {
@@ -172944,7 +172945,7 @@
           "filename": "tests/test_validation_scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 45,
+          "additions": 58,
           "deletions": 6
         },
         {
@@ -173021,7 +173022,7 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 277,
+          "additions": 298,
           "deletions": 0
         },
         {
@@ -173105,7 +173106,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 396,
+          "additions": 400,
           "deletions": 0
         },
         {
@@ -173231,7 +173232,7 @@
           "filename": "tests/visual/android_native_fields.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 411,
+          "additions": 0,
           "deletions": 0
         },
         {
