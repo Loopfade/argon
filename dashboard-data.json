@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T06:33:26Z",
+  "generated_at": "2026-12-14T07:01:44Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T06:33:31Z",
+      "updated_at": "2026-12-14T07:01:42Z",
       "merged_at": null,
-      "head_sha": "4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
-      "merge_commit_sha": "3946f7c5f1f9b3bf42c0e24812f995b9e930cb34",
+      "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
+      "merge_commit_sha": "b7c2c8b1c88454315ef18c5ac417f40e3244dbaf",
       "author": "Loopfade",
-      "additions": 10938,
-      "deletions": 9725,
-      "changed_files": 156,
+      "additions": 11325,
+      "deletions": 9727,
+      "changed_files": 161,
       "commits": 12,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
+        "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811",
         "commits": 22,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 186,
-        "additions": 13008,
-        "deletions": 9190,
+        "changed_files": 191,
+        "additions": 13356,
+        "deletions": 9192,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147629,7 +147629,7 @@
             "filename": "docs/features/homepage.md",
             "previous_filename": "docs/homepage.md",
             "status": "renamed",
-            "additions": 11,
+            "additions": 24,
             "deletions": 2
           },
           {
@@ -147769,8 +147769,8 @@
             "filename": "scripts/apply_homepage.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 22,
-            "deletions": 44
+            "additions": 81,
+            "deletions": 45
           },
           {
             "filename": "scripts/apply_scoped_ca.py",
@@ -147997,6 +147997,20 @@
             "deletions": 1
           },
           {
+            "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarPositionFlow.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 158,
+            "deletions": 0
+          },
+          {
             "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
             "previous_filename": null,
             "status": "modified",
@@ -148037,6 +148051,13 @@
             "status": "modified",
             "additions": 34,
             "deletions": 11
+          },
+          {
+            "filename": "tests/fixtures/homepage/toolbar_position.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 13,
+            "deletions": 0
           },
           {
             "filename": "tests/fixtures/settings/DomainListFlow.java.in",
@@ -148169,6 +148190,20 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 13,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_homepage_native.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 44,
             "deletions": 0
           },
           {
@@ -148315,7 +148350,7 @@
             "filename": "tests/test_visual_omnibox.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 97,
+            "additions": 127,
             "deletions": 0
           },
           {
@@ -148406,7 +148441,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 414,
+            "additions": 420,
             "deletions": 0
           },
           {
@@ -172096,22 +172131,22 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...4abcf300436d0c25690b5cb1d3d9ea75699fc13b": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
+      "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811",
       "commits": 22,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
-        "4abcf300436d0c25690b5cb1d3d9ea75699fc13b",
         "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
         "72d3bb901baa8bc47d7d0637c802f21943dacce0",
+        "78507486f88ed1899ac2e60ed45a988685530811",
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
@@ -172128,9 +172163,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 186,
-      "additions": 13008,
-      "deletions": 9190,
+      "changed_files": 191,
+      "additions": 13356,
+      "deletions": 9192,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172367,7 +172402,7 @@
           "filename": "docs/features/homepage.md",
           "previous_filename": "docs/homepage.md",
           "status": "renamed",
-          "additions": 11,
+          "additions": 24,
           "deletions": 2
         },
         {
@@ -172507,8 +172542,8 @@
           "filename": "scripts/apply_homepage.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 22,
-          "deletions": 44
+          "additions": 81,
+          "deletions": 45
         },
         {
           "filename": "scripts/apply_scoped_ca.py",
@@ -172735,6 +172770,20 @@
           "deletions": 1
         },
         {
+          "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarPositionFlow.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 158,
+          "deletions": 0
+        },
+        {
           "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
           "previous_filename": null,
           "status": "modified",
@@ -172775,6 +172824,13 @@
           "status": "modified",
           "additions": 34,
           "deletions": 11
+        },
+        {
+          "filename": "tests/fixtures/homepage/toolbar_position.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 13,
+          "deletions": 0
         },
         {
           "filename": "tests/fixtures/settings/DomainListFlow.java.in",
@@ -172907,6 +172963,20 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 13,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_homepage_native.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 44,
           "deletions": 0
         },
         {
@@ -173053,7 +173123,7 @@
           "filename": "tests/test_visual_omnibox.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 97,
+          "additions": 127,
           "deletions": 0
         },
         {
@@ -173144,7 +173214,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 414,
+          "additions": 420,
           "deletions": 0
         },
         {
