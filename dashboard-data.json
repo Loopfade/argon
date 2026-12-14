@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T09:07:52Z",
+  "generated_at": "2026-12-14T09:57:08Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,7 +147373,7 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T09:07:29Z",
+      "updated_at": "2026-12-14T09:08:07Z",
       "merged_at": null,
       "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
       "merge_commit_sha": "e87fdc23fd562859089b965b64ae0198b9f79d31",
