@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T09:57:08Z",
+  "generated_at": "2026-12-14T10:05:18Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,25 +147373,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T09:08:07Z",
+      "updated_at": "2026-12-14T10:05:22Z",
       "merged_at": null,
-      "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
-      "merge_commit_sha": "e87fdc23fd562859089b965b64ae0198b9f79d31",
+      "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+      "merge_commit_sha": "6884c5874f265e13ecb5a53eba19d7d41dae735b",
       "author": "Loopfade",
-      "additions": 11820,
-      "deletions": 9747,
-      "changed_files": 162,
+      "additions": 12762,
+      "deletions": 9813,
+      "changed_files": 166,
       "commits": 12,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
+        "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
         "commits": 22,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 190,
-        "additions": 13575,
+        "changed_files": 192,
+        "additions": 14052,
         "deletions": 9193,
         "files": [
           {
@@ -147482,7 +147482,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 420,
+            "additions": 611,
             "deletions": 0
           },
           {
@@ -147496,7 +147496,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 135,
+            "additions": 138,
             "deletions": 0
           },
           {
@@ -148200,6 +148200,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_regression_workers.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 186,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_release_publishing.py",
             "previous_filename": null,
             "status": "modified",
@@ -148301,7 +148308,7 @@
             "filename": "tests/test_visual_logs.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 32,
+            "additions": 65,
             "deletions": 0
           },
           {
@@ -148364,7 +148371,7 @@
             "filename": "tests/test_visual_toolbar_matrix.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 119,
+            "additions": 144,
             "deletions": 0
           },
           {
@@ -148406,21 +148413,21 @@
             "filename": "tests/visual/DIAGNOSTICS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 104,
+            "additions": 110,
             "deletions": 0
           },
           {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 442,
+            "additions": 469,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 171,
+            "additions": 181,
             "deletions": 0
           },
           {
@@ -148434,7 +148441,7 @@
             "filename": "tests/visual/analyze_logs.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 94,
+            "additions": 129,
             "deletions": 0
           },
           {
@@ -148518,7 +148525,7 @@
             "filename": "tests/visual/android_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 39,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -148663,6 +148670,13 @@
           },
           {
             "filename": "tests/visual/regression_resume.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_workers.py",
             "previous_filename": null,
             "status": "added",
             "additions": 0,
@@ -172124,16 +172138,15 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
+      "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
       "commits": 22,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
-        "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
@@ -172142,6 +172155,7 @@
         "72d3bb901baa8bc47d7d0637c802f21943dacce0",
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
+        "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
@@ -172156,8 +172170,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 190,
-      "additions": 13575,
+      "changed_files": 192,
+      "additions": 14052,
       "deletions": 9193,
       "files": [
         {
@@ -172248,7 +172262,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 420,
+          "additions": 611,
           "deletions": 0
         },
         {
@@ -172262,7 +172276,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 135,
+          "additions": 138,
           "deletions": 0
         },
         {
@@ -172966,6 +172980,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_regression_workers.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 186,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_release_publishing.py",
           "previous_filename": null,
           "status": "modified",
@@ -173067,7 +173088,7 @@
           "filename": "tests/test_visual_logs.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 32,
+          "additions": 65,
           "deletions": 0
         },
         {
@@ -173130,7 +173151,7 @@
           "filename": "tests/test_visual_toolbar_matrix.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 119,
+          "additions": 144,
           "deletions": 0
         },
         {
@@ -173172,21 +173193,21 @@
           "filename": "tests/visual/DIAGNOSTICS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 104,
+          "additions": 110,
           "deletions": 0
         },
         {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 442,
+          "additions": 469,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 171,
+          "additions": 181,
           "deletions": 0
         },
         {
@@ -173200,7 +173221,7 @@
           "filename": "tests/visual/analyze_logs.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 94,
+          "additions": 129,
           "deletions": 0
         },
         {
@@ -173284,7 +173305,7 @@
           "filename": "tests/visual/android_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 39,
+          "additions": 0,
           "deletions": 0
         },
         {
@@ -173429,6 +173450,13 @@
         },
         {
           "filename": "tests/visual/regression_resume.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_workers.py",
           "previous_filename": null,
           "status": "added",
           "additions": 0,
