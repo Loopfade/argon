@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T15:21:17Z",
+  "generated_at": "2026-12-14T16:49:33Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,25 +147373,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T15:21:09Z",
+      "updated_at": "2026-12-14T16:48:49Z",
       "merged_at": null,
-      "head_sha": "99a95ad88ec1282c0b20811026d0324544a1a628",
-      "merge_commit_sha": "31253cb81981a5fc38ea1c26ce3c762cf304361e",
+      "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
+      "merge_commit_sha": "8421ce6263a5008fe1543e8c6140c6ee0d172e47",
       "author": "Loopfade",
-      "additions": 12960,
-      "deletions": 9831,
-      "changed_files": 167,
-      "commits": 15,
+      "additions": 13220,
+      "deletions": 9832,
+      "changed_files": 169,
+      "commits": 16,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "99a95ad88ec1282c0b20811026d0324544a1a628",
+        "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...99a95ad88ec1282c0b20811026d0324544a1a628",
-        "commits": 25,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961",
+        "commits": 26,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 192,
-        "additions": 13872,
+        "changed_files": 194,
+        "additions": 13385,
         "deletions": 9201,
         "files": [
           {
@@ -147482,7 +147482,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 627,
+            "additions": 629,
             "deletions": 0
           },
           {
@@ -148116,6 +148116,13 @@
             "deletions": 1
           },
           {
+            "filename": "tests/test_android_health_guard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 72,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_apk_upgrade_artifacts.py",
             "previous_filename": null,
             "status": "added",
@@ -148203,7 +148210,7 @@
             "filename": "tests/test_regression_workers.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 186,
+            "additions": 227,
             "deletions": 0
           },
           {
@@ -148420,7 +148427,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 472,
+            "additions": 479,
             "deletions": 0
           },
           {
@@ -148511,7 +148518,7 @@
             "filename": "tests/visual/android_expanded.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 609,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -148523,6 +148530,13 @@
           },
           {
             "filename": "tests/visual/android_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_health_guard.py",
             "previous_filename": null,
             "status": "added",
             "additions": 0,
@@ -172139,12 +172153,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...99a95ad88ec1282c0b20811026d0324544a1a628": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "99a95ad88ec1282c0b20811026d0324544a1a628",
+      "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...99a95ad88ec1282c0b20811026d0324544a1a628",
-      "commits": 25,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961",
+      "commits": 26,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172165,6 +172179,7 @@
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
         "c5d23fca80f4943fd74c8cfbc6a8dfab2efdbb41",
+        "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
         "de1c73461a68641e4702ee16aa51eab597576859",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
@@ -172174,8 +172189,8 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 192,
-      "additions": 13872,
+      "changed_files": 194,
+      "additions": 13385,
       "deletions": 9201,
       "files": [
         {
@@ -172266,7 +172281,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 627,
+          "additions": 629,
           "deletions": 0
         },
         {
@@ -172900,6 +172915,13 @@
           "deletions": 1
         },
         {
+          "filename": "tests/test_android_health_guard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 72,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_apk_upgrade_artifacts.py",
           "previous_filename": null,
           "status": "added",
@@ -172987,7 +173009,7 @@
           "filename": "tests/test_regression_workers.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 186,
+          "additions": 227,
           "deletions": 0
         },
         {
@@ -173204,7 +173226,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 472,
+          "additions": 479,
           "deletions": 0
         },
         {
@@ -173295,7 +173317,7 @@
           "filename": "tests/visual/android_expanded.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 609,
+          "additions": 0,
           "deletions": 0
         },
         {
@@ -173307,6 +173329,13 @@
         },
         {
           "filename": "tests/visual/android_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_health_guard.py",
           "previous_filename": null,
           "status": "added",
           "additions": 0,
