@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T01:12:18Z",
+  "generated_at": "2026-12-14T01:20:07Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T00:51:39Z",
+      "updated_at": "2026-12-14T01:19:39Z",
       "merged_at": null,
-      "head_sha": "78a0454e8ffade98092d5a83ff61445f9370778e",
-      "merge_commit_sha": "f9a2891750635bc251ef4066bf9dd20e451ee550",
+      "head_sha": "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
+      "merge_commit_sha": "5680f83b87caa533d473dc536ec695322e6f3f65",
       "author": "Loopfade",
-      "additions": 10058,
-      "deletions": 9477,
-      "changed_files": 148,
-      "commits": 5,
+      "additions": 9986,
+      "deletions": 9634,
+      "changed_files": 151,
+      "commits": 7,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "78a0454e8ffade98092d5a83ff61445f9370778e",
+        "head_sha": "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78a0454e8ffade98092d5a83ff61445f9370778e",
-        "commits": 15,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
+        "commits": 17,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 181,
-        "additions": 14197,
-        "deletions": 9131,
+        "additions": 14515,
+        "deletions": 9133,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147433,8 +147433,8 @@
             "filename": ".github/ci/validation-scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 17,
-            "deletions": 7
+            "additions": 21,
+            "deletions": 8
           },
           {
             "filename": ".github/workflows/build-test-branch.yml",
@@ -147496,7 +147496,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 289,
+            "additions": 130,
             "deletions": 0
           },
           {
@@ -147510,7 +147510,7 @@
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 46,
+            "additions": 48,
             "deletions": 34
           },
           {
@@ -147664,7 +147664,7 @@
             "filename": "docs/operations/agent-orchestration.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 296,
+            "additions": 183,
             "deletions": 0
           },
           {
@@ -147678,14 +147678,14 @@
             "filename": "docs/operations/dashboard-maintenance.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 209,
+            "additions": 188,
             "deletions": 0
           },
           {
             "filename": "docs/operations/github-mcp-operations.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 373,
+            "additions": 379,
             "deletions": 0
           },
           {
@@ -148217,8 +148217,8 @@
             "filename": "tests/test_validation_scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 21,
-            "deletions": 5
+            "additions": 45,
+            "deletions": 6
           },
           {
             "filename": "tests/test_visual_analysis_summary.py",
@@ -148371,21 +148371,21 @@
             "filename": "tests/visual/DIAGNOSTICS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 95,
+            "additions": 100,
             "deletions": 0
           },
           {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 383,
+            "additions": 396,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 150,
+            "additions": 162,
             "deletions": 0
           },
           {
@@ -148497,14 +148497,14 @@
             "filename": "tests/visual/android_media.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 0,
+            "additions": 134,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_native_fields.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 0,
+            "additions": 411,
             "deletions": 0
           },
           {
@@ -172061,16 +172061,17 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...78a0454e8ffade98092d5a83ff61445f9370778e": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...5031809527f63f18ac4a7832a8eb8c1bfd4433b1": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "78a0454e8ffade98092d5a83ff61445f9370778e",
+      "head_sha": "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78a0454e8ffade98092d5a83ff61445f9370778e",
-      "commits": 15,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
+      "commits": 17,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
+        "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
         "78a0454e8ffade98092d5a83ff61445f9370778e",
@@ -172078,6 +172079,7 @@
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
+        "c5d23fca80f4943fd74c8cfbc6a8dfab2efdbb41",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
@@ -172087,8 +172089,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 181,
-      "additions": 14197,
-      "deletions": 9131,
+      "additions": 14515,
+      "deletions": 9133,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172129,8 +172131,8 @@
           "filename": ".github/ci/validation-scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 17,
-          "deletions": 7
+          "additions": 21,
+          "deletions": 8
         },
         {
           "filename": ".github/workflows/build-test-branch.yml",
@@ -172192,7 +172194,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 289,
+          "additions": 130,
           "deletions": 0
         },
         {
@@ -172206,7 +172208,7 @@
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 46,
+          "additions": 48,
           "deletions": 34
         },
         {
@@ -172360,7 +172362,7 @@
           "filename": "docs/operations/agent-orchestration.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 296,
+          "additions": 183,
           "deletions": 0
         },
         {
@@ -172374,14 +172376,14 @@
           "filename": "docs/operations/dashboard-maintenance.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 209,
+          "additions": 188,
           "deletions": 0
         },
         {
           "filename": "docs/operations/github-mcp-operations.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 373,
+          "additions": 379,
           "deletions": 0
         },
         {
@@ -172913,8 +172915,8 @@
           "filename": "tests/test_validation_scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 21,
-          "deletions": 5
+          "additions": 45,
+          "deletions": 6
         },
         {
           "filename": "tests/test_visual_analysis_summary.py",
@@ -173067,21 +173069,21 @@
           "filename": "tests/visual/DIAGNOSTICS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 95,
+          "additions": 100,
           "deletions": 0
         },
         {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 383,
+          "additions": 396,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 150,
+          "additions": 162,
           "deletions": 0
         },
         {
@@ -173193,14 +173195,14 @@
           "filename": "tests/visual/android_media.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 0,
+          "additions": 134,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_native_fields.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 0,
+          "additions": 411,
           "deletions": 0
         },
         {
