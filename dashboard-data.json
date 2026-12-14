@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T07:01:44Z",
+  "generated_at": "2026-12-14T09:07:52Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T07:01:42Z",
+      "updated_at": "2026-12-14T09:07:29Z",
       "merged_at": null,
-      "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
-      "merge_commit_sha": "b7c2c8b1c88454315ef18c5ac417f40e3244dbaf",
+      "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
+      "merge_commit_sha": "e87fdc23fd562859089b965b64ae0198b9f79d31",
       "author": "Loopfade",
-      "additions": 11325,
-      "deletions": 9727,
-      "changed_files": 161,
+      "additions": 11820,
+      "deletions": 9747,
+      "changed_files": 162,
       "commits": 12,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
+        "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
         "commits": 22,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 191,
-        "additions": 13356,
-        "deletions": 9192,
+        "changed_files": 190,
+        "additions": 13575,
+        "deletions": 9193,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147496,7 +147496,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 130,
+            "additions": 135,
             "deletions": 0
           },
           {
@@ -147629,8 +147629,8 @@
             "filename": "docs/features/homepage.md",
             "previous_filename": "docs/homepage.md",
             "status": "renamed",
-            "additions": 24,
-            "deletions": 2
+            "additions": 16,
+            "deletions": 5
           },
           {
             "filename": "docs/features/user-agent.md",
@@ -147769,8 +147769,8 @@
             "filename": "scripts/apply_homepage.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 81,
-            "deletions": 45
+            "additions": 22,
+            "deletions": 44
           },
           {
             "filename": "scripts/apply_scoped_ca.py",
@@ -147895,7 +147895,7 @@
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 175,
+            "additions": 181,
             "deletions": 0
           },
           {
@@ -147997,20 +147997,6 @@
             "deletions": 1
           },
           {
-            "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 0
-          },
-          {
-            "filename": "tests/fixtures/homepage/ToolbarPositionFlow.java.in",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 158,
-            "deletions": 0
-          },
-          {
             "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
             "previous_filename": null,
             "status": "modified",
@@ -148051,13 +148037,6 @@
             "status": "modified",
             "additions": 34,
             "deletions": 11
-          },
-          {
-            "filename": "tests/fixtures/homepage/toolbar_position.java.in",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 13,
-            "deletions": 0
           },
           {
             "filename": "tests/fixtures/settings/DomainListFlow.java.in",
@@ -148193,20 +148172,6 @@
             "deletions": 0
           },
           {
-            "filename": "tests/test_homepage.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 24,
-            "deletions": 1
-          },
-          {
-            "filename": "tests/test_homepage_native.py",
-            "previous_filename": null,
-            "status": "modified",
-            "additions": 44,
-            "deletions": 0
-          },
-          {
             "filename": "tests/test_homepage_restore.py",
             "previous_filename": null,
             "status": "modified",
@@ -148301,7 +148266,7 @@
             "filename": "tests/test_visual_dashboard.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 106,
+            "additions": 127,
             "deletions": 0
           },
           {
@@ -148350,14 +148315,14 @@
             "filename": "tests/test_visual_omnibox.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 127,
+            "additions": 119,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 298,
+            "additions": 300,
             "deletions": 0
           },
           {
@@ -148393,6 +148358,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 176,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 119,
             "deletions": 0
           },
           {
@@ -148434,21 +148406,21 @@
             "filename": "tests/visual/DIAGNOSTICS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 100,
+            "additions": 104,
             "deletions": 0
           },
           {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 420,
+            "additions": 442,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 162,
+            "additions": 171,
             "deletions": 0
           },
           {
@@ -148469,14 +148441,14 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 543,
+            "additions": 549,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_cases.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 50,
+            "additions": 52,
             "deletions": 0
           },
           {
@@ -148533,6 +148505,13 @@
             "previous_filename": null,
             "status": "added",
             "additions": 609,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 338,
             "deletions": 0
           },
           {
@@ -148718,7 +148697,21 @@
             "deletions": 0
           },
           {
+            "filename": "tests/visual/toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
             "filename": "tests/visual/ua_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/verify_toolbar_position.py",
             "previous_filename": null,
             "status": "added",
             "additions": 0,
@@ -172131,22 +172124,22 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "78507486f88ed1899ac2e60ed45a988685530811",
+      "head_sha": "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...78507486f88ed1899ac2e60ed45a988685530811",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
       "commits": 22,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
+        "1e0b80339a2dd924ec63e7a0f17ecbef9f985c8b",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "5031809527f63f18ac4a7832a8eb8c1bfd4433b1",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
         "72d3bb901baa8bc47d7d0637c802f21943dacce0",
-        "78507486f88ed1899ac2e60ed45a988685530811",
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
@@ -172163,9 +172156,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 191,
-      "additions": 13356,
-      "deletions": 9192,
+      "changed_files": 190,
+      "additions": 13575,
+      "deletions": 9193,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172269,7 +172262,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 130,
+          "additions": 135,
           "deletions": 0
         },
         {
@@ -172402,8 +172395,8 @@
           "filename": "docs/features/homepage.md",
           "previous_filename": "docs/homepage.md",
           "status": "renamed",
-          "additions": 24,
-          "deletions": 2
+          "additions": 16,
+          "deletions": 5
         },
         {
           "filename": "docs/features/user-agent.md",
@@ -172542,8 +172535,8 @@
           "filename": "scripts/apply_homepage.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 81,
-          "deletions": 45
+          "additions": 22,
+          "deletions": 44
         },
         {
           "filename": "scripts/apply_scoped_ca.py",
@@ -172668,7 +172661,7 @@
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 175,
+          "additions": 181,
           "deletions": 0
         },
         {
@@ -172770,20 +172763,6 @@
           "deletions": 1
         },
         {
-          "filename": "tests/fixtures/homepage/ToolbarActivationManager.java.in",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/fixtures/homepage/ToolbarPositionFlow.java.in",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 158,
-          "deletions": 0
-        },
-        {
           "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
           "previous_filename": null,
           "status": "modified",
@@ -172824,13 +172803,6 @@
           "status": "modified",
           "additions": 34,
           "deletions": 11
-        },
-        {
-          "filename": "tests/fixtures/homepage/toolbar_position.java.in",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 13,
-          "deletions": 0
         },
         {
           "filename": "tests/fixtures/settings/DomainListFlow.java.in",
@@ -172966,20 +172938,6 @@
           "deletions": 0
         },
         {
-          "filename": "tests/test_homepage.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 24,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_homepage_native.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 44,
-          "deletions": 0
-        },
-        {
           "filename": "tests/test_homepage_restore.py",
           "previous_filename": null,
           "status": "modified",
@@ -173074,7 +173032,7 @@
           "filename": "tests/test_visual_dashboard.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 106,
+          "additions": 127,
           "deletions": 0
         },
         {
@@ -173123,14 +173081,14 @@
           "filename": "tests/test_visual_omnibox.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 127,
+          "additions": 119,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 298,
+          "additions": 300,
           "deletions": 0
         },
         {
@@ -173166,6 +173124,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 176,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 119,
           "deletions": 0
         },
         {
@@ -173207,21 +173172,21 @@
           "filename": "tests/visual/DIAGNOSTICS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 100,
+          "additions": 104,
           "deletions": 0
         },
         {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 420,
+          "additions": 442,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 162,
+          "additions": 171,
           "deletions": 0
         },
         {
@@ -173242,14 +173207,14 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 543,
+          "additions": 549,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_cases.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 50,
+          "additions": 52,
           "deletions": 0
         },
         {
@@ -173306,6 +173271,13 @@
           "previous_filename": null,
           "status": "added",
           "additions": 609,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 338,
           "deletions": 0
         },
         {
@@ -173491,7 +173463,21 @@
           "deletions": 0
         },
         {
+          "filename": "tests/visual/toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
           "filename": "tests/visual/ua_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/verify_toolbar_position.py",
           "previous_filename": null,
           "status": "added",
           "additions": 0,
