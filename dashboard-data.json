@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T04:37:14Z",
+  "generated_at": "2026-12-14T05:00:40Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,25 +147373,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T04:36:55Z",
+      "updated_at": "2026-12-14T05:00:43Z",
       "merged_at": null,
-      "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
-      "merge_commit_sha": "8d1c58ae2d5b4e987976c0b855dcb4abb3f3e6c4",
+      "head_sha": "de1c73461a68641e4702ee16aa51eab597576859",
+      "merge_commit_sha": "553039b8044e564f785e87191497ae6bb32de3ea",
       "author": "Loopfade",
-      "additions": 10282,
-      "deletions": 9698,
+      "additions": 10448,
+      "deletions": 9703,
       "changed_files": 154,
-      "commits": 10,
+      "commits": 11,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
+        "head_sha": "de1c73461a68641e4702ee16aa51eab597576859",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
-        "commits": 20,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...de1c73461a68641e4702ee16aa51eab597576859",
+        "commits": 21,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 184,
-        "additions": 14347,
+        "additions": 14184,
         "deletions": 9190,
         "files": [
           {
@@ -147671,7 +147671,7 @@
             "filename": "docs/operations/build-pipeline.md",
             "previous_filename": "docs/build-pipeline.md",
             "status": "renamed",
-            "additions": 108,
+            "additions": 123,
             "deletions": 12
           },
           {
@@ -148196,14 +148196,14 @@
             "filename": "tests/test_regression_resume.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 309,
+            "additions": 391,
             "deletions": 0
           },
           {
             "filename": "tests/test_release_publishing.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 55,
+            "additions": 65,
             "deletions": 15
           },
           {
@@ -148238,7 +148238,7 @@
             "filename": "tests/test_validation_scope.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 58,
+            "additions": 84,
             "deletions": 6
           },
           {
@@ -148511,14 +148511,14 @@
             "filename": "tests/visual/android_list_visual.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 162,
+            "additions": 0,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_media.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 134,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -172082,12 +172082,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...de1c73461a68641e4702ee16aa51eab597576859": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
+      "head_sha": "de1c73461a68641e4702ee16aa51eab597576859",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
-      "commits": 20,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...de1c73461a68641e4702ee16aa51eab597576859",
+      "commits": 21,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172105,6 +172105,7 @@
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
         "c5d23fca80f4943fd74c8cfbc6a8dfab2efdbb41",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
+        "de1c73461a68641e4702ee16aa51eab597576859",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
@@ -172113,7 +172114,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 184,
-      "additions": 14347,
+      "additions": 14184,
       "deletions": 9190,
       "files": [
         {
@@ -172393,7 +172394,7 @@
           "filename": "docs/operations/build-pipeline.md",
           "previous_filename": "docs/build-pipeline.md",
           "status": "renamed",
-          "additions": 108,
+          "additions": 123,
           "deletions": 12
         },
         {
@@ -172918,14 +172919,14 @@
           "filename": "tests/test_regression_resume.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 309,
+          "additions": 391,
           "deletions": 0
         },
         {
           "filename": "tests/test_release_publishing.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 55,
+          "additions": 65,
           "deletions": 15
         },
         {
@@ -172960,7 +172961,7 @@
           "filename": "tests/test_validation_scope.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 58,
+          "additions": 84,
           "deletions": 6
         },
         {
@@ -173233,14 +173234,14 @@
           "filename": "tests/visual/android_list_visual.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 162,
+          "additions": 0,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_media.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 134,
+          "additions": 0,
           "deletions": 0
         },
         {
