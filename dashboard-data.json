@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T16:49:33Z",
+  "generated_at": "2026-12-14T17:03:04Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T16:48:49Z",
+      "updated_at": "2026-12-14T16:59:00Z",
       "merged_at": null,
-      "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
-      "merge_commit_sha": "8421ce6263a5008fe1543e8c6140c6ee0d172e47",
+      "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
+      "merge_commit_sha": "6fa83899b42e1f0c4bd92eb3fd0dd465fb41fa60",
       "author": "Loopfade",
-      "additions": 13220,
-      "deletions": 9832,
-      "changed_files": 169,
-      "commits": 16,
+      "additions": 13368,
+      "deletions": 9837,
+      "changed_files": 173,
+      "commits": 17,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
+        "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961",
-        "commits": 26,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625",
+        "commits": 27,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 194,
-        "additions": 13385,
-        "deletions": 9201,
+        "changed_files": 198,
+        "additions": 13533,
+        "deletions": 9206,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147521,6 +147521,13 @@
             "deletions": 7
           },
           {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 2
+          },
+          {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
             "previous_filename": null,
             "status": "modified",
@@ -147629,7 +147636,7 @@
             "filename": "docs/features/homepage.md",
             "previous_filename": "docs/homepage.md",
             "status": "renamed",
-            "additions": 16,
+            "additions": 23,
             "deletions": 5
           },
           {
@@ -147699,7 +147706,7 @@
             "filename": "patch.sh",
             "previous_filename": null,
             "status": "modified",
-            "additions": 2,
+            "additions": 4,
             "deletions": 31
           },
           {
@@ -147771,6 +147778,13 @@
             "status": "modified",
             "additions": 22,
             "deletions": 44
+          },
+          {
+            "filename": "scripts/apply_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
           },
           {
             "filename": "scripts/apply_scoped_ca.py",
@@ -147923,7 +147937,7 @@
             "filename": "tests/check_upstream_patches.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 22,
+            "additions": 25,
             "deletions": 6
           },
           {
@@ -147974,6 +147988,13 @@
             "status": "modified",
             "additions": 34,
             "deletions": 5
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 3
           },
           {
             "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
@@ -148190,6 +148211,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 12,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 87,
             "deletions": 0
           },
           {
@@ -172153,12 +172181,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
+      "head_sha": "c18570dc60b589c4954258535c1f9334d586d625",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...d868c9a03dcaf1d45aa943bc54286e5b0f567961",
-      "commits": 26,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...c18570dc60b589c4954258535c1f9334d586d625",
+      "commits": 27,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172178,6 +172206,7 @@
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
+        "c18570dc60b589c4954258535c1f9334d586d625",
         "c5d23fca80f4943fd74c8cfbc6a8dfab2efdbb41",
         "d868c9a03dcaf1d45aa943bc54286e5b0f567961",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
@@ -172189,9 +172218,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 194,
-      "additions": 13385,
-      "deletions": 9201,
+      "changed_files": 198,
+      "additions": 13533,
+      "deletions": 9206,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172320,6 +172349,13 @@
           "deletions": 7
         },
         {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
           "previous_filename": null,
           "status": "modified",
@@ -172428,7 +172464,7 @@
           "filename": "docs/features/homepage.md",
           "previous_filename": "docs/homepage.md",
           "status": "renamed",
-          "additions": 16,
+          "additions": 23,
           "deletions": 5
         },
         {
@@ -172498,7 +172534,7 @@
           "filename": "patch.sh",
           "previous_filename": null,
           "status": "modified",
-          "additions": 2,
+          "additions": 4,
           "deletions": 31
         },
         {
@@ -172570,6 +172606,13 @@
           "status": "modified",
           "additions": 22,
           "deletions": 44
+        },
+        {
+          "filename": "scripts/apply_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
         },
         {
           "filename": "scripts/apply_scoped_ca.py",
@@ -172722,7 +172765,7 @@
           "filename": "tests/check_upstream_patches.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 22,
+          "additions": 25,
           "deletions": 6
         },
         {
@@ -172773,6 +172816,13 @@
           "status": "modified",
           "additions": 34,
           "deletions": 5
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 3
         },
         {
           "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
@@ -172989,6 +173039,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 87,
           "deletions": 0
         },
         {
