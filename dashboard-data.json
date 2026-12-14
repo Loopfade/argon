@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T10:05:18Z",
+  "generated_at": "2026-12-14T12:56:33Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T10:05:22Z",
+      "updated_at": "2026-12-14T12:56:28Z",
       "merged_at": null,
-      "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
-      "merge_commit_sha": "6884c5874f265e13ecb5a53eba19d7d41dae735b",
+      "head_sha": "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
+      "merge_commit_sha": "316a3130deb0ca9005461e3469ba20e38a5d6be7",
       "author": "Loopfade",
-      "additions": 12762,
-      "deletions": 9813,
+      "additions": 12935,
+      "deletions": 9825,
       "changed_files": 166,
-      "commits": 12,
+      "commits": 13,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+        "head_sha": "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
-        "commits": 22,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
+        "commits": 23,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 192,
-        "additions": 14052,
-        "deletions": 9193,
+        "additions": 13853,
+        "deletions": 9201,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147426,8 +147426,8 @@
             "filename": ".github/ci/update-dashboard.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 12,
-            "deletions": 3
+            "additions": 63,
+            "deletions": 5
           },
           {
             "filename": ".github/ci/validation-scope.py",
@@ -147482,7 +147482,7 @@
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 611,
+            "additions": 626,
             "deletions": 0
           },
           {
@@ -147510,8 +147510,8 @@
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 52,
-            "deletions": 35
+            "additions": 58,
+            "deletions": 41
           },
           {
             "filename": "build-lock.json",
@@ -148140,7 +148140,7 @@
             "filename": "tests/test_dashboard_snapshot.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 62,
+            "additions": 87,
             "deletions": 3
           },
           {
@@ -148329,14 +148329,14 @@
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 300,
+            "additions": 323,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_selection.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 105,
+            "additions": 122,
             "deletions": 0
           },
           {
@@ -148420,7 +148420,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 469,
+            "additions": 471,
             "deletions": 0
           },
           {
@@ -148518,7 +148518,7 @@
             "filename": "tests/visual/android_extension_toolbar.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 338,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -172138,12 +172138,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...887de2e6c5a5a3c36f5ca081384c680a7d0c25ea": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+      "head_sha": "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
-      "commits": 22,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
+      "commits": 23,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172156,6 +172156,7 @@
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+        "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
         "ba3bf783197258b401012b344cd88b08548fe3f1",
@@ -172171,8 +172172,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 192,
-      "additions": 14052,
-      "deletions": 9193,
+      "additions": 13853,
+      "deletions": 9201,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172206,8 +172207,8 @@
           "filename": ".github/ci/update-dashboard.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 12,
-          "deletions": 3
+          "additions": 63,
+          "deletions": 5
         },
         {
           "filename": ".github/ci/validation-scope.py",
@@ -172262,7 +172263,7 @@
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 611,
+          "additions": 626,
           "deletions": 0
         },
         {
@@ -172290,8 +172291,8 @@
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 52,
-          "deletions": 35
+          "additions": 58,
+          "deletions": 41
         },
         {
           "filename": "build-lock.json",
@@ -172920,7 +172921,7 @@
           "filename": "tests/test_dashboard_snapshot.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 62,
+          "additions": 87,
           "deletions": 3
         },
         {
@@ -173109,14 +173110,14 @@
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 300,
+          "additions": 323,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_selection.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 105,
+          "additions": 122,
           "deletions": 0
         },
         {
@@ -173200,7 +173201,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 469,
+          "additions": 471,
           "deletions": 0
         },
         {
@@ -173298,7 +173299,7 @@
           "filename": "tests/visual/android_extension_toolbar.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 338,
+          "additions": 0,
           "deletions": 0
         },
         {
