@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T01:56:02Z",
+  "generated_at": "2026-12-14T04:37:14Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -145244,7 +145244,7 @@
       "updated_at": "2026-12-13T00:47:42Z",
       "merged_at": null,
       "head_sha": "cf08384a310bd16a50506c4b16a743ea150c5ae9",
-      "merge_commit_sha": "7610134692725efbcffcf65864bcae37ada88fac",
+      "merge_commit_sha": "de22b3ff83212860c6f6b9c3aaa27b7e0cd9e7d7",
       "author": "Loopfade",
       "additions": 5,
       "deletions": 58384,
@@ -147373,26 +147373,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-14T01:55:03Z",
+      "updated_at": "2026-12-14T04:36:55Z",
       "merged_at": null,
-      "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
-      "merge_commit_sha": "7f65fb968cf6cbd544474fe692f82b0a6a2a18fe",
+      "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
+      "merge_commit_sha": "8d1c58ae2d5b4e987976c0b855dcb4abb3f3e6c4",
       "author": "Loopfade",
-      "additions": 10279,
-      "deletions": 9697,
-      "changed_files": 153,
-      "commits": 9,
+      "additions": 10282,
+      "deletions": 9698,
+      "changed_files": 154,
+      "commits": 10,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
+        "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0",
-        "commits": 19,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
+        "commits": 20,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 183,
-        "additions": 14344,
-        "deletions": 9189,
+        "changed_files": 184,
+        "additions": 14347,
+        "deletions": 9190,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -147811,7 +147811,7 @@
             "filename": "scripts/release_policy.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 17,
+            "additions": 19,
             "deletions": 38
           },
           {
@@ -148121,6 +148121,13 @@
             "status": "added",
             "additions": 61,
             "deletions": 0
+          },
+          {
+            "filename": "tests/test_armv7_workflow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
           },
           {
             "filename": "tests/test_dashboard_rendering.py",
@@ -172075,13 +172082,14 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "72d3bb901baa8bc47d7d0637c802f21943dacce0",
+      "head_sha": "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...72d3bb901baa8bc47d7d0637c802f21943dacce0",
-      "commits": 19,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
+      "commits": 20,
       "commit_shas": [
+        "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
         "28f4abd280c60a08565b8008460be61b0cba84ce",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -172104,9 +172112,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 183,
-      "additions": 14344,
-      "deletions": 9189,
+      "changed_files": 184,
+      "additions": 14347,
+      "deletions": 9190,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172525,7 +172533,7 @@
           "filename": "scripts/release_policy.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 17,
+          "additions": 19,
           "deletions": 38
         },
         {
@@ -172835,6 +172843,13 @@
           "status": "added",
           "additions": 61,
           "deletions": 0
+        },
+        {
+          "filename": "tests/test_armv7_workflow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
         },
         {
           "filename": "tests/test_dashboard_rendering.py",
