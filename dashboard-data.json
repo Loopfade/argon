@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-15T07:42:34Z",
+  "generated_at": "2026-12-15T07:44:08Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -146200,26 +146200,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-15T07:41:57Z",
+      "updated_at": "2026-12-15T07:43:20Z",
       "merged_at": null,
-      "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
-      "merge_commit_sha": "0c7ff51bc3c379bd65026db3d494deec859e50e4",
+      "head_sha": "7eb6aad56a3105f265ff60764ba9e80a411261f1",
+      "merge_commit_sha": "b5bf1b929213733c29bbaf78e37e02256d27cb42",
       "author": "Loopfade",
-      "additions": 13689,
-      "deletions": 9860,
-      "changed_files": 174,
-      "commits": 21,
+      "additions": 13894,
+      "deletions": 9866,
+      "changed_files": 176,
+      "commits": 22,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
+        "head_sha": "7eb6aad56a3105f265ff60764ba9e80a411261f1",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0",
-        "commits": 31,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7eb6aad56a3105f265ff60764ba9e80a411261f1",
+        "commits": 32,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 199,
-        "additions": 13672,
-        "deletions": 9207,
+        "changed_files": 201,
+        "additions": 13121,
+        "deletions": 9211,
         "files": [
           {
             "filename": ".github/ci/check-exit-dex.py",
@@ -146362,6 +146362,13 @@
             "deletions": 19
           },
           {
+            "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 18,
+            "deletions": 3
+          },
+          {
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
             "previous_filename": null,
             "status": "modified",
@@ -146442,8 +146449,8 @@
             "filename": "docs/features/exit.md",
             "previous_filename": "docs/exit.md",
             "status": "renamed",
-            "additions": 23,
-            "deletions": 11
+            "additions": 24,
+            "deletions": 12
           },
           {
             "filename": "docs/features/external-navigation.md",
@@ -147027,6 +147034,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_exit_renderer.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 158,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_full_build.py",
             "previous_filename": null,
             "status": "modified",
@@ -147128,7 +147142,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 272,
+            "additions": 284,
             "deletions": 0
           },
           {
@@ -147317,7 +147331,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 575,
+            "additions": 582,
             "deletions": 0
           },
           {
@@ -147373,7 +147387,7 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 747,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -172432,12 +172446,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...7eb6aad56a3105f265ff60764ba9e80a411261f1": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
+      "head_sha": "7eb6aad56a3105f265ff60764ba9e80a411261f1",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0",
-      "commits": 31,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...7eb6aad56a3105f265ff60764ba9e80a411261f1",
+      "commits": 32,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172452,6 +172466,7 @@
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+        "7eb6aad56a3105f265ff60764ba9e80a411261f1",
         "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
         "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
@@ -172473,9 +172488,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 199,
-      "additions": 13672,
-      "deletions": 9207,
+      "changed_files": 201,
+      "additions": 13121,
+      "deletions": 9211,
       "files": [
         {
           "filename": ".github/ci/check-exit-dex.py",
@@ -172618,6 +172633,13 @@
           "deletions": 19
         },
         {
+          "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 18,
+          "deletions": 3
+        },
+        {
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
           "previous_filename": null,
           "status": "modified",
@@ -172698,8 +172720,8 @@
           "filename": "docs/features/exit.md",
           "previous_filename": "docs/exit.md",
           "status": "renamed",
-          "additions": 23,
-          "deletions": 11
+          "additions": 24,
+          "deletions": 12
         },
         {
           "filename": "docs/features/external-navigation.md",
@@ -173283,6 +173305,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_exit_renderer.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 158,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_full_build.py",
           "previous_filename": null,
           "status": "modified",
@@ -173384,7 +173413,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 272,
+          "additions": 284,
           "deletions": 0
         },
         {
@@ -173573,7 +173602,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 575,
+          "additions": 582,
           "deletions": 0
         },
         {
@@ -173629,7 +173658,7 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 747,
+          "additions": 0,
           "deletions": 0
         },
         {
