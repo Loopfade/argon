@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-15T18:24:25Z",
+  "generated_at": "2026-12-15T18:41:27Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -148067,7 +148067,1447 @@
       "runner_ms": 12494000
     }
   ],
-  "open_prs": [],
+  "open_prs": [
+    {
+      "number": 109,
+      "title": "\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044e Argon M159 \u043f\u043e\u0441\u043b\u0435 \u0441\u0431\u043e\u0440\u043a\u0438 \u211643",
+      "html_url": "https://github.com/Loopfade/argon/pull/109",
+      "state": "open",
+      "draft": true,
+      "created_at": "2026-12-15T18:41:03Z",
+      "updated_at": "2026-12-15T18:41:03Z",
+      "merged_at": null,
+      "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+      "merge_commit_sha": "4f4a5698ee5d20028d983893be9fdf136e8db94b",
+      "author": "Loopfade",
+      "additions": 132,
+      "deletions": 7,
+      "changed_files": 5,
+      "commits": 1,
+      "comparison": {
+        "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+        "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+        "commits": 16,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 201,
+        "additions": 13577,
+        "deletions": 9232,
+        "files": [
+          {
+            "filename": ".github/ci/check-exit-dex.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 4
+          },
+          {
+            "filename": ".github/ci/check-prepared-inputs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/regression-after-build.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 179,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/select-apk-upgrade-artifacts.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 79,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/update-dashboard.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 63,
+            "deletions": 5
+          },
+          {
+            "filename": ".github/ci/validation-scope.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 9
+          },
+          {
+            "filename": ".github/workflows/build-test-branch.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 38,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/deploy-dashboard.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 4
+          },
+          {
+            "filename": ".github/workflows/inspect-compiler-cache.yml",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 57
+          },
+          {
+            "filename": ".github/workflows/regression-after-build.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 33,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/test-apk-upgrade.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 99,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/validate.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 61,
+            "deletions": 11
+          },
+          {
+            "filename": ".github/workflows/visual-regression.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 629,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/web-regression.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 62,
+            "deletions": 0
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 138,
+            "deletions": 0
+          },
+          {
+            "filename": "README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 64,
+            "deletions": 38
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 58,
+            "deletions": 41
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 7
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 2
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 55,
+            "deletions": 19
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 62,
+            "deletions": 24
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 1
+          },
+          {
+            "filename": "dashboard-data.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 19,
+            "deletions": 8342
+          },
+          {
+            "filename": "docker/chromium/Dockerfile",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/README.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 53,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/archive/README.upstream.md",
+            "previous_filename": "README.upstream.md",
+            "status": "renamed",
+            "additions": 6,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/archive/chromium-156-upgrade.md",
+            "previous_filename": "docs/chromium-156-upgrade.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/archive/chromium-158-upgrade.md",
+            "previous_filename": "docs/chromium-158-upgrade.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/archive/homepage-ui-audit.md",
+            "previous_filename": "docs/homepage-ui-audit.md",
+            "status": "renamed",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/background-playback.md",
+            "previous_filename": "docs/background-playback.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/browsing-data-period.md",
+            "previous_filename": "docs/browsing-data-period.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/dark-themes.md",
+            "previous_filename": "docs/dark-themes.md",
+            "status": "renamed",
+            "additions": 2,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/features/exit.md",
+            "previous_filename": "docs/exit.md",
+            "status": "renamed",
+            "additions": 24,
+            "deletions": 12
+          },
+          {
+            "filename": "docs/features/external-navigation.md",
+            "previous_filename": "docs/external-navigation.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/homepage-bookmarks.md",
+            "previous_filename": "docs/homepage-bookmarks.md",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/homepage.md",
+            "previous_filename": "docs/homepage.md",
+            "status": "renamed",
+            "additions": 23,
+            "deletions": 5
+          },
+          {
+            "filename": "docs/features/user-agent.md",
+            "previous_filename": "docs/user-agent.md",
+            "status": "renamed",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/images/certificate-delete-covered.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-domains.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/images/certificate-zones-enabled.png",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/operations/agent-orchestration.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 183,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/operations/build-pipeline.md",
+            "previous_filename": "docs/build-pipeline.md",
+            "status": "renamed",
+            "additions": 123,
+            "deletions": 12
+          },
+          {
+            "filename": "docs/operations/dashboard-maintenance.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 188,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/operations/github-mcp-operations.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 380,
+            "deletions": 0
+          },
+          {
+            "filename": "index.html",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 3
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 31
+          },
+          {
+            "filename": "patches/argon-android-ui.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 41,
+            "deletions": 32
+          },
+          {
+            "filename": "patches/argon-pwa-appearance.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "patches/bare-dark-themes.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 6
+          },
+          {
+            "filename": "patches/titanium-android-extensions.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 13
+          },
+          {
+            "filename": "patches/titanium-task-manager.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 20
+          },
+          {
+            "filename": "res/translations/bundles.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 2
+          },
+          {
+            "filename": "res/translations/ru.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 195,
+            "deletions": 225
+          },
+          {
+            "filename": "scripts/apply_background_playback.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 25,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 10
+          },
+          {
+            "filename": "scripts/apply_homepage.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 44
+          },
+          {
+            "filename": "scripts/apply_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_scoped_ca.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 3
+          },
+          {
+            "filename": "scripts/apply_site_search_dialog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 221,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_titanium.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 46,
+            "deletions": 0
+          },
+          {
+            "filename": "scripts/apply_user_agent.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 30,
+            "deletions": 16
+          },
+          {
+            "filename": "scripts/build_identity.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "scripts/release_policy.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 19,
+            "deletions": 38
+          },
+          {
+            "filename": "tests/android/fixtures/navigation/AndroidManifest.xml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/install-navigation-handler.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 41,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/input-test-text.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/install-pwa.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/open-pwa-settings.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/pwa-empty-settings.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 14,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/pwa-empty.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 12,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/pwa-list.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 35,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/start-browser.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 20,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/maestro/toggle-desktop.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/run-on-arm64.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 108,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/run-pwa-upgrade.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 181,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android_upstream_regressions.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/app_identity_upstream.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/check_background_playback_flow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/check_upstream_patches.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 25,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/dashboard/ui-check.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 140,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/domain_settings_lists.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 44,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/android/pwa_amoled.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/fixtures/android/pwa_permissions.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/browsing_data_period.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/external_navigation/ExplicitActions.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 34,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 74,
+            "deletions": 12
+          },
+          {
+            "filename": "tests/fixtures/homepage/RestoreNavigationFlow.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 25,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/fixtures/homepage/chrome_serialized_navigation_driver.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/fixtures/homepage/new_tab_button.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/fixtures/homepage/new_tab_page_url_handler.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 17
+          },
+          {
+            "filename": "tests/fixtures/homepage/route_harness.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/serialized_navigation_builder.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 34,
+            "deletions": 11
+          },
+          {
+            "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 88,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/settings/containment_methods.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinator.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 191,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinatorUnitTest.java.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 251,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 69,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 96,
+            "deletions": 14
+          },
+          {
+            "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/homepage/ui-check.mjs",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/java/ArgonExitTabTest.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 28,
+            "deletions": 16
+          },
+          {
+            "filename": "tests/java/ArgonExternalNavigationTest.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_android_health_guard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 72,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_apk_upgrade_artifacts.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 61,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_armv7_workflow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_dashboard_rendering.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_dashboard_snapshot.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 87,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/test_domain_settings_lists.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 50,
+            "deletions": 18
+          },
+          {
+            "filename": "tests/test_exit_android_api.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_exit_dex.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_exit_renderer.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 258,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_full_build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage_restore.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_homepage_startup.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 87,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_after_build.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 96,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_resume.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 400,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_workers.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 227,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_release_publishing.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 66,
+            "deletions": 15
+          },
+          {
+            "filename": "tests/test_site_search_dialog_patch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 142,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_titanium_build.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 32,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_upstream_sources.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_user_agent_scale.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_validation_scope.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 84,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/test_visual_analysis_summary.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 82,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_android_navigation.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 419,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_certificates.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 252,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_dashboard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 127,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_evidence.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 99,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_exit.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 186,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_expanded.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 141,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_list_cards.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 48,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_logs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 65,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_ministry_probe.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 149,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_omnibox.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 142,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_regression.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 693,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_selection.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 156,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_settings_search.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 105,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_site_search.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 270,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_theme.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 72,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_tls_netlog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 176,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 154,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_user_agent.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 170,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_workflow_execution.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_workflow_wiring.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/user_agent_scale_flow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/user_agent_tab_state_flow.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/DIAGNOSTICS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 110,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/README.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 502,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/REPORTS.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 183,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/analysis_summary.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 213,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/analyze_logs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 129,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_adapter.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 626,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cases.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 68,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 77,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp_navigation.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 351,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp_navigation.test.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 296,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_certificates.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 577,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_dialogs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_evidence.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_exit.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_expanded.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_health_guard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_home.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_list_visual.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_media.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_native_fields.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_navigation.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_omnibox.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_platform.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_settings.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_site.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_site_search.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_theme.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_tls_netlog.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/browser-evidence.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/cases.json",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/dashboard.html",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/https_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/ministry_tls_probe.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/plan.json",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/publish_dashboard.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_report.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_resume.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_workers.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/run_regression.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/select_cases.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/select_pr_apk.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/settings_search_index.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/ua_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/verify_toolbar_position.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 0,
+            "deletions": 0
+          },
+          {
+            "filename": "vanadium",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 0,
+            "deletions": 0
+          }
+        ]
+      },
+      "test_runs": []
+    }
+  ],
   "unreleased": {
     "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
     "head_sha": "a06fc07506799bbb63bf9b96af2b947d21eda07a",
@@ -172517,6 +173957,1445 @@
       "additions": 0,
       "deletions": 0,
       "files": []
+    },
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a": {
+      "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
+      "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+      "commits": 16,
+      "commit_shas": [
+        "0a97af66630f569a3616861c33e601a21222a158",
+        "4792f84e1b854d46250f96fcf79438b9fbaeee55",
+        "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
+        "711d019cda45b2109257aabdd268010536bd4924",
+        "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
+        "a06fc07506799bbb63bf9b96af2b947d21eda07a",
+        "a730225bf5b9678bb993516cbcde9c16f33008f4",
+        "af124ded0be842880eaba2139a6e8f8510d9b2e3",
+        "ba3bf783197258b401012b344cd88b08548fe3f1",
+        "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
+        "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
+        "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
+        "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
+        "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
+        "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
+        "f1d4f1d9c5f76044061d6110bb980e31a9dc347a"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 201,
+      "additions": 13577,
+      "deletions": 9232,
+      "files": [
+        {
+          "filename": ".github/ci/check-exit-dex.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 4
+        },
+        {
+          "filename": ".github/ci/check-prepared-inputs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/regression-after-build.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 179,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/select-apk-upgrade-artifacts.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 79,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/update-dashboard.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 63,
+          "deletions": 5
+        },
+        {
+          "filename": ".github/ci/validation-scope.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 9
+        },
+        {
+          "filename": ".github/workflows/build-test-branch.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 38,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/deploy-dashboard.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 4
+        },
+        {
+          "filename": ".github/workflows/inspect-compiler-cache.yml",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 57
+        },
+        {
+          "filename": ".github/workflows/regression-after-build.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 33,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/test-apk-upgrade.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 99,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/validate.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 61,
+          "deletions": 11
+        },
+        {
+          "filename": ".github/workflows/visual-regression.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 629,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/web-regression.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 62,
+          "deletions": 0
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 138,
+          "deletions": 0
+        },
+        {
+          "filename": "README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 64,
+          "deletions": 38
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 58,
+          "deletions": 41
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 7
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 2
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 55,
+          "deletions": 19
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/android/argon_exit.cc",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 62,
+          "deletions": 24
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/webapps/ArgonPwaAppearanceSettings.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 1
+        },
+        {
+          "filename": "dashboard-data.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 19,
+          "deletions": 8342
+        },
+        {
+          "filename": "docker/chromium/Dockerfile",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/README.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 53,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/archive/README.upstream.md",
+          "previous_filename": "README.upstream.md",
+          "status": "renamed",
+          "additions": 6,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/archive/chromium-156-upgrade.md",
+          "previous_filename": "docs/chromium-156-upgrade.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/archive/chromium-158-upgrade.md",
+          "previous_filename": "docs/chromium-158-upgrade.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/archive/homepage-ui-audit.md",
+          "previous_filename": "docs/homepage-ui-audit.md",
+          "status": "renamed",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/background-playback.md",
+          "previous_filename": "docs/background-playback.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/browsing-data-period.md",
+          "previous_filename": "docs/browsing-data-period.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/dark-themes.md",
+          "previous_filename": "docs/dark-themes.md",
+          "status": "renamed",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/features/exit.md",
+          "previous_filename": "docs/exit.md",
+          "status": "renamed",
+          "additions": 24,
+          "deletions": 12
+        },
+        {
+          "filename": "docs/features/external-navigation.md",
+          "previous_filename": "docs/external-navigation.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/homepage-bookmarks.md",
+          "previous_filename": "docs/homepage-bookmarks.md",
+          "status": "renamed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/homepage.md",
+          "previous_filename": "docs/homepage.md",
+          "status": "renamed",
+          "additions": 23,
+          "deletions": 5
+        },
+        {
+          "filename": "docs/features/user-agent.md",
+          "previous_filename": "docs/user-agent.md",
+          "status": "renamed",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/images/certificate-delete-covered.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-domains.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/images/certificate-zones-enabled.png",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/operations/agent-orchestration.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 183,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/operations/build-pipeline.md",
+          "previous_filename": "docs/build-pipeline.md",
+          "status": "renamed",
+          "additions": 123,
+          "deletions": 12
+        },
+        {
+          "filename": "docs/operations/dashboard-maintenance.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 188,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/operations/github-mcp-operations.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 380,
+          "deletions": 0
+        },
+        {
+          "filename": "index.html",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 3
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 31
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 41,
+          "deletions": 32
+        },
+        {
+          "filename": "patches/argon-pwa-appearance.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/bare-dark-themes.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 6
+        },
+        {
+          "filename": "patches/titanium-android-extensions.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 13
+        },
+        {
+          "filename": "patches/titanium-task-manager.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 20
+        },
+        {
+          "filename": "res/translations/bundles.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 2
+        },
+        {
+          "filename": "res/translations/ru.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 195,
+          "deletions": 225
+        },
+        {
+          "filename": "scripts/apply_background_playback.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 25,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 10
+        },
+        {
+          "filename": "scripts/apply_homepage.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 44
+        },
+        {
+          "filename": "scripts/apply_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_scoped_ca.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 3
+        },
+        {
+          "filename": "scripts/apply_site_search_dialog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 221,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_titanium.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 46,
+          "deletions": 0
+        },
+        {
+          "filename": "scripts/apply_user_agent.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 30,
+          "deletions": 16
+        },
+        {
+          "filename": "scripts/build_identity.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "scripts/release_policy.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 19,
+          "deletions": 38
+        },
+        {
+          "filename": "tests/android/fixtures/navigation/AndroidManifest.xml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/install-navigation-handler.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 41,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/input-test-text.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/install-pwa.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/open-pwa-settings.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/pwa-empty-settings.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 14,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/pwa-empty.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/pwa-list.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 35,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/start-browser.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/maestro/toggle-desktop.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/run-on-arm64.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 108,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/run-pwa-upgrade.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 181,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android_upstream_regressions.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/app_identity_upstream.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/check_background_playback_flow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/check_upstream_patches.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 25,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/dashboard/ui-check.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 140,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/domain_settings_lists.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/fixtures/android/UiRegressionFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 44,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/android/pwa_amoled.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/fixtures/android/pwa_permissions.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/browsing_data_period.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/external_navigation/ExplicitActions.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 34,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 74,
+          "deletions": 12
+        },
+        {
+          "filename": "tests/fixtures/homepage/RestoreNavigationFlow.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 25,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/fixtures/homepage/StartupDrawFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/homepage/ToolbarShortcutFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/fixtures/homepage/chrome_serialized_navigation_driver.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/fixtures/homepage/new_tab_button.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/fixtures/homepage/new_tab_page_url_handler.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 17
+        },
+        {
+          "filename": "tests/fixtures/homepage/route_harness.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/serialized_navigation_builder.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 34,
+          "deletions": 11
+        },
+        {
+          "filename": "tests/fixtures/settings/DomainListFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 88,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/settings/containment_methods.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinator.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 191,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/site_search/SiteSearchDialogCoordinatorUnitTest.java.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 251,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/site_search/site_search_dialog.xml.in",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 69,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/ScaleFlow.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 96,
+          "deletions": 14
+        },
+        {
+          "filename": "tests/fixtures/user_agent/navigation_request_ua.cc.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/homepage/ui-check.mjs",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/java/ArgonExitTabTest.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 28,
+          "deletions": 16
+        },
+        {
+          "filename": "tests/java/ArgonExternalNavigationTest.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_android_health_guard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 72,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_apk_upgrade_artifacts.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 61,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_armv7_workflow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_dashboard_rendering.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_dashboard_snapshot.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 87,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_domain_settings_lists.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 50,
+          "deletions": 18
+        },
+        {
+          "filename": "tests/test_exit_android_api.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_exit_dex.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_exit_renderer.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 258,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_full_build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage_restore.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_homepage_startup.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 87,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_after_build.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 96,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_resume.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 400,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_workers.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 227,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_release_publishing.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 66,
+          "deletions": 15
+        },
+        {
+          "filename": "tests/test_site_search_dialog_patch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 142,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_titanium_build.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 32,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_upstream_sources.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_user_agent_scale.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_validation_scope.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 84,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/test_visual_analysis_summary.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 82,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_android_navigation.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 419,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_certificates.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 252,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_dashboard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 127,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_evidence.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 99,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_exit.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 186,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_expanded.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 141,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_list_cards.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 48,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_logs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 65,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_ministry_probe.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 149,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_omnibox.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 142,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_regression.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 693,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_selection.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 156,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_settings_search.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 105,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_site_search.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 270,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_theme.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 72,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_tls_netlog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 176,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 154,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_user_agent.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 170,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_workflow_execution.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_workflow_wiring.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/user_agent_scale_flow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/user_agent_tab_state_flow.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/DIAGNOSTICS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 110,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/README.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 502,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/REPORTS.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 183,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/analysis_summary.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 213,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/analyze_logs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 129,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_adapter.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 626,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cases.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 68,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 77,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp_navigation.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 351,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp_navigation.test.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 296,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_certificates.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 577,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_dialogs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_evidence.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_exit.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_expanded.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_health_guard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_home.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_list_visual.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_media.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_native_fields.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_navigation.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_omnibox.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_platform.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_settings.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_site.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_site_search.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_theme.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_tls_netlog.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/browser-evidence.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/cases.json",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/dashboard.html",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/https_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/ministry_tls_probe.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/plan.json",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/publish_dashboard.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_report.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_resume.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_workers.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/run_regression.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/select_cases.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/select_pr_apk.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/settings_search_index.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/ua_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/verify_toolbar_position.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 0,
+          "deletions": 0
+        },
+        {
+          "filename": "vanadium",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 0,
+          "deletions": 0
+        }
+      ]
     },
     "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a06fc07506799bbb63bf9b96af2b947d21eda07a": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
