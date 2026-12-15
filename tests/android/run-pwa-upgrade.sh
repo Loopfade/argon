@@ -144,6 +144,9 @@ install_pwa() {
 stage baseline-install "Прежний Argon Test установлен"
 adb install "${baseline[0]}" 2>&1 | tee "$reports/baseline-install.log"
 run_flow start-baseline start-browser
+if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
+    python3 "$flow_source/../../visual/verify_toolbar_position.py" "$ARGON_TOOLBAR_POSITION" "$reports/toolbar-baseline.json"
+fi
 stage baseline-empty "При первом показе без WebAPK отображается пустой список"
 run_flow baseline-empty pwa-empty
 install_pwa airhorner https://airhorner.com/
@@ -166,6 +169,9 @@ stage candidate-first-open "Обе PWA видны с первого входа, 
 run_flow candidate-first-open pwa-list -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=false || result=1
 stage candidate-reopen "При повторном входе те же PWA и оформление совпадает с эталоном"
 run_flow candidate-reopen pwa-list -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=true || result=1
+if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
+    python3 "$flow_source/../../visual/verify_toolbar_position.py" "$ARGON_TOOLBAR_POSITION" "$reports/toolbar-candidate.json" --verify-only || result=1
+fi
 
 stage candidate-empty "После удаления двух демонстрационных WebAPK виден пустой список"
 for package in "${demo_packages[@]}"; do

@@ -128,6 +128,23 @@ class DashboardRenderingTests(unittest.TestCase):
                                 capture_output=True, text=True, check=True)
         return json.loads(result.stdout)
 
+    def test_initial_snapshot_is_empty_and_does_not_claim_observed_history(self):
+        snapshot = json.loads((ROOT / "dashboard-data.json").read_text())
+        self.assertEqual(snapshot["schema_version"], 2)
+        self.assertTrue(snapshot["initial_snapshot"])
+        for name in ("generated_at", "latest", "release", "window"):
+            self.assertIsNone(snapshot[name])
+        for name in ("builds", "runs", "releases", "open_prs", "days"):
+            self.assertEqual(snapshot[name], [])
+        self.assertIsNone(snapshot["unreleased"]["pr_count"])
+        rendered = self.execute_view("model=normalizeSnapshot(" + json.dumps(snapshot)
+            + "); renderOverview(); renderHistory(); process.stdout.write(JSON.stringify({"
+              "history:elements.history.innerHTML, count:elements['build-count'].textContent}));")
+        self.assertIn("0", rendered["count"])
+        self.assertIn("Сборок за выбранный период", rendered["history"])
+        self.assertIn("Начальный снимок не подтверждает отсутствие сборок или PR",
+                      (ROOT / "index.html").read_text())
+
     def test_final_apks_render_from_both_current_and_legacy_dashboard_templates(self):
         markup = (ROOT / "index.html").read_text()
         old_filter = '/^Argon-(arm64|arm)-/.test(a.name)'

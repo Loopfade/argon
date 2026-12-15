@@ -8,10 +8,12 @@ import os
 from pathlib import Path
 import subprocess
 
-from publish_dashboard import CONDITIONAL_NOT_RUN_REASONS, validate_report
-from analyze_logs import scan
+from publish_dashboard import validate_report
+from analyze_logs import scan_many, WORKER_BOUNDARY
 from analysis_summary import build_summary, target_hint, validate_summary
 from select_cases import ADAPTERS
+from regression_resume import catalog_inputs
+from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -48,6 +50,9 @@ def save_case_log_windows(folder, log, candidates):
         output = None
         try:
             for number, line in enumerate(stream, 1):
+                if WORKER_BOUNDARY.fullmatch(line.rstrip()) and output is not None:
+                    output.close()
+                    output = None
                 if index < len(intervals) and number == intervals[index][0]:
                     if output is not None:
                         output.close()
@@ -65,6 +70,28 @@ def save_case_log_windows(folder, log, candidates):
         finally:
             if output is not None:
                 output.close()
+
+
+# These groups mirror the thematic upload paths in visual-regression.yml.
+EVIDENCE_GROUPS = {
+    "home-theme": ("HOME", "THEME"),
+    "settings-bookmarks": ("SEARCH", "DIALOG", "LIST", "BM", "CLEAR"),
+    "navigation-ua": ("SITE", "UA", "NAV", "EXT"),
+    "cert-media-pwa": ("CA", "MEDIA", "PWA"),
+    "exit": ("EXIT",),
+}
+
+
+def evidence_artifact(target, case, attempt):
+    name = "Argon-regression-diagnostics"
+    if target == "android":
+        prefix = case.split("-", 1)[0]
+        group = next((group for group, prefixes in EVIDENCE_GROUPS.items()
+                      if prefix in prefixes), None)
+        if group is None:
+            raise ValueError("No thematic evidence upload for " + case)
+        name += "-" + group
+    return name + "-" + attempt
 
 
 def evidence_index(folder, case, url, attempt):
@@ -86,8 +113,15 @@ def evidence_index(folder, case, url, attempt):
         if not size:
             continue
         files.append({"path": rel, "kind": allowed[path.suffix], "bytes": size})
-    return {"artifact_name": "Argon-regression-diagnostics-" + attempt,
-            "run_url": url, "files": files[:250], "truncated": len(files) > 250}
+    # Reserve room for evidence from both positions even for the stress case.
+    head = [x for x in files if x["path"].endswith("/toolbar-matrix.json") or
+            x["path"].endswith("/top/progress.json") or x["path"].endswith("/bottom/progress.json")]
+    groups = [[x for x in files if x not in head and "/" + case + "/" + p + "/" in x["path"]]
+              for p in POSITIONS]
+    rest = [x for x in files if x not in head and all(x not in group for group in groups)]
+    ordered = head + [group[i] for i in range(max(map(len, groups))) for group in groups if i < len(group)] + rest
+    return {"artifact_name": evidence_artifact(folder.name, case, attempt),
+            "run_url": url, "files": ordered[:250], "truncated": len(files) > 250}
 
 
 def check_failures(summary):
@@ -102,15 +136,14 @@ def check_failures(summary):
         omission = result.get("not_run_reason")
         if status == "FAIL":
             failures.append(f"{case_id} ({status})")
-        elif status == "NOT_RUN" and (
-                not adapter or adapter == "playwright" or omission not in CONDITIONAL_NOT_RUN_REASONS):
+        elif status == "NOT_RUN" and adapter and (not result or omission == "MISSING_RESULT"):
             detail = f", {omission}" if omission else ""
             failures.append(f"{case_id} ({status}{detail})")
     return failures
 
 
 def generate(root, output):
-    catalog, plan = read(ROOT / "tests/visual/cases.json"), read(ROOT / "tests/visual/plan.json")
+    catalog, plan = catalog_inputs()
     identity = read(root / "identity.json")
     candidate = identity["candidate"]
     selection = read(root / "selection.json") if (root / "selection.json").exists() else {"mode": "full", "profile": "full", "case_ids": [c["id"] for c in catalog["cases"]], "unsupported": []}
@@ -140,14 +173,33 @@ def generate(root, output):
         result = []
         log_present = log.is_file() and log.stat().st_size > 0
         candidates = {"cases": {}}
+        matrix = target == "android" and plan.get("android_toolbar_positions") == list(POSITIONS)
+        scans = {}
         if log_present:
+            report_ids = [report_id] + ([report_id + "-" + p for p in POSITIONS] if matrix else [])
             with log.open(encoding="utf-8", errors="replace") as stream:
-                candidates = scan(stream, report_id, [c["id"] for c in selected])
+                scans = scan_many(stream, report_ids, [c["id"] for c in selected])
+            candidates = scans[report_id]
             (folder / "candidates.json").write_text(json.dumps(candidates, ensure_ascii=False, indent=2))
             save_case_log_windows(folder, log, candidates)
+        if matrix and log_present:
+            for position in POSITIONS:
+                cells = scans[report_id + "-" + position]
+                for key, cell in cells["cases"].items():
+                    if cell.get("start") is not None:
+                        path = folder / key / position / "candidates.json"
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        path.write_text(json.dumps(cell, ensure_ascii=False, indent=2))
         for case in selected:
             key = case["id"]
             info = (raw.get(key) or {}) if availability == "REPORT_READY" else {}
+            if info:
+                steps, expectations = len(case["steps"]), len(case["expected"])
+                if matrix:
+                    info = aggregate({p: checked_observation(row, steps, expectations)
+                                      for p, row in info.get("toolbar_positions", {}).items()})
+                else:
+                    info = checked_observation(info, steps, expectations)
             unsupported = key not in ADAPTERS
             status = info.get("status", "NOT_RUN")
             omission = info.get("not_run_reason")
@@ -180,6 +232,14 @@ def generate(root, output):
                 "diagnostics": diagnostic, "failure_reason": reason,
                 "evidence": evidence_index(folder, key, url, attempt),
             }
+            if matrix:
+                variants = info.get("toolbar_positions") if info else None
+                if variants is None:
+                    variants = {p: missing_variant(actual) for p in POSITIONS}
+                row["toolbar_positions"] = {p: {
+                    "status": variants[p]["status"], "actual": variants[p]["actual"],
+                    "position_verified": variants[p].get("position_verified") is True
+                } for p in POSITIONS}
             if status == "NOT_RUN" and omission is not None:
                 row["not_run_reason"] = omission
             result.append(row)
@@ -214,9 +274,12 @@ def generate(root, output):
     header = [
         "## Профиль регрессии: " + selection["mode"], "",
         f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался", "",
-        "Workflow завершается ошибкой при FAIL или незавершённом автоматизированном кейсе. "
-        "Указанные предусловия, внешние зависимости и ручная оценка Android сохраняют статус NOT_RUN.", "",
+        "Итог автоматизированного прогона: " + summary["outcome"], "",
+        "Workflow завершается ошибкой при FAIL или отсутствии результата поддерживаемого исполнителя. "
+        "Неподдерживаемые, условные и незавершённые наблюдения сохраняют статус NOT_RUN; это не PASS.", "",
     ]
+    if selection.get("fallback_reason"):
+        header.extend(["Причина изменения профиля changed: " + selection["fallback_reason"], ""])
     if failures:
         header.extend(["Требуется разбор результатов " + ", ".join(failures) + ".", ""])
     coverage = "\n".join(header + lines) + "\n"
@@ -229,12 +292,12 @@ def generate(root, output):
         stream.write("ready=true\n")
 
 
-def publish(folder, source_sha, build_run_id, pr_number):
+def publish(folder, source_sha, build_run_id, pr_number, catalog_sha=None):
     repository = os.environ["GITHUB_REPOSITORY"]
     prefix = f"regression-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-"
-    catalog_sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
-    catalog = read(ROOT / "tests/visual/cases.json")
-    plan = read(ROOT / "tests/visual/plan.json")
+    catalog, plan = catalog_inputs(catalog_sha)
+    if catalog_sha is None:
+        catalog_sha = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True).strip()
     paths = sorted(folder.glob("regression-*.json"))
     if len(paths) > 2:
         raise ValueError("Unexpected report count")
@@ -285,8 +348,9 @@ if __name__ == "__main__":
     send.add_argument("--source-sha", required=True)
     send.add_argument("--build-run-id", type=int, required=True)
     send.add_argument("--pr", type=int, required=True)
+    send.add_argument("--catalog-sha")
     a = parser.parse_args()
     if a.action == "generate":
         generate(a.root, a.output)
     else:
-        publish(a.folder, a.source_sha, a.build_run_id, a.pr)
+        publish(a.folder, a.source_sha, a.build_run_id, a.pr, a.catalog_sha)

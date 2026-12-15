@@ -1,5 +1,10 @@
 # Chromium 158 transition — PR #93
 
+> Исторический материал. Привязан к указанным в тексте ревизиям и проверкам;
+> не является действующей инструкцией или доказательством текущего PASS.
+> Актуальные регламенты и описание функций: [оглавление](../README.md).
+
+
 This transition is isolated to PR #93. Do not merge the PR to test it and do
 not change the `main` branch. The **Сборка Argon test из PR** workflow is
 dispatched on `main` for the shared cache and signing context only; with

@@ -3,13 +3,18 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("visual_dashboard", ROOT / "tests/visual/publish_dashboard.py")
 mod = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mod)
+sys.path.insert(0, str(ROOT / "tests/visual"))
+try:
+    spec.loader.exec_module(mod)
+finally:
+    sys.path.pop(0)
 
 
 def fixture():
@@ -34,6 +39,22 @@ class VisualDashboardTests(unittest.TestCase):
         cases = mod.catalog_index(mod.read_json(folder / "cases.json"),
                                   mod.read_json(folder / "plan.json"))
         self.assertTrue(cases)
+
+    def test_matrix_report_cannot_claim_pass_without_both_positions(self):
+        r = fixture()
+        r["plan"]["android_toolbar_positions"] = ["top", "bottom"]
+        row = r["results"][0]
+        with self.assertRaisesRegex(ValueError, "Missing Android toolbar position"):
+            mod.validate_report(r, "test-run")
+        row["toolbar_positions"] = {
+            p: {"status": "PASS", "actual": "Observed", "position_verified": True}
+            for p in ("top", "bottom")}
+        self.assertEqual(mod.validate_report(r, "test-run"), r)
+        for key, value in (("position_verified", False), ("status", "NOT_RUN"), ("status", "FAIL")):
+            invalid = copy.deepcopy(r)
+            invalid["results"][0]["toolbar_positions"]["bottom"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                mod.validate_report(invalid, "test-run")
 
     def test_report_requires_exact_apk_and_confirmed_expectations(self):
         r = fixture()

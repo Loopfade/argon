@@ -9,6 +9,7 @@ import org.chromium.base.Log;
 
 import org.chromium.build.annotations.NullMarked;
 import org.chromium.build.annotations.Nullable;
+import org.chromium.chrome.browser.compositor.CompositorViewHolder;
 import org.chromium.chrome.browser.exit.ArgonExitCoordinator;
 import org.chromium.chrome.browser.tab.Tab;
 import org.chromium.chrome.browser.tab.TabObserver;
@@ -17,15 +18,17 @@ import org.chromium.url.GURL;
 
 import java.util.ArrayList;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
-/** Holds the launch cover until the configured homepage has a renderer frame. */
+/** Holds the launch cover until the compositor draws the configured homepage. */
 @NullMarked
 public final class ArgonHomeStartup {
     private static final String TAG = "ArgonHomeStartup";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     // A failed renderer/transport must still expose Chromium's recovery UI.
     private static final long MAX_WAIT_MS = 3_000;
-    private static final WeakHashMap<WebContents, Boolean> READY = new WeakHashMap<>();
+    // A reload can reuse the WebContents, so each document needs its own readiness token.
+    private static final WeakHashMap<WebContents, Object> RENDERER_FRAMES = new WeakHashMap<>();
     private static final ArrayList<Waiter> WAITERS = new ArrayList<>();
     // Coalesce concurrent startup waiters into one reload; reset when all detach.
     private static final WeakHashMap<Tab, Boolean> RETRIED = new WeakHashMap<>();
@@ -58,7 +61,8 @@ public final class ArgonHomeStartup {
                 ArgonExitCoordinator.isBlockingPages());
     }
 
-    public static void waitForFirstFrame(@Nullable Tab tab, Runnable ready) {
+    public static void waitForFirstFrame(
+            @Nullable Tab tab, Supplier<@Nullable CompositorViewHolder> compositor, Runnable ready) {
         if (tab == null || !ArgonHomeBridge.isHomeStartup(tab)
                 || ArgonExitCoordinator.isBlockingPages()) {
             logState("bypass", tab, ArgonExitCoordinator.isBlockingPages()
@@ -66,10 +70,10 @@ public final class ArgonHomeStartup {
             ready.run();
             return;
         }
-        new Waiter(tab, ready).start();
+        new Waiter(tab, compositor, ready).start();
     }
 
-    static void reset(WebContents contents) { READY.remove(contents); }
+    static void reset(WebContents contents) { RENDERER_FRAMES.remove(contents); }
 
     static void onFirstFrameReady(WebContents contents) {
         if (contents.isDestroyed()) {
@@ -79,7 +83,7 @@ public final class ArgonHomeStartup {
         }
         Log.i(TAG, "event=firstFrameReady reason=visual-state-success contentsId=%d",
                 System.identityHashCode(contents));
-        READY.put(contents, true);
+        RENDERER_FRAMES.putIfAbsent(contents, new Object());
         for (var waiter : new ArrayList<>(WAITERS)) waiter.check();
     }
 
@@ -95,11 +99,17 @@ public final class ArgonHomeStartup {
 
     private static final class Waiter implements TabObserver, Runnable {
         private final Tab mTab;
-        private @Nullable Runnable mReady;
+        private final Supplier<@Nullable CompositorViewHolder> mCompositor;
         private final Runnable mTimeout = this::onTimeout;
+        private @Nullable Runnable mReady;
+        private @Nullable Object mRequestedFrame;
         private boolean mRecoveryStarted;
 
-        Waiter(Tab tab, Runnable ready) { mTab = tab; mReady = ready; }
+        Waiter(Tab tab, Supplier<@Nullable CompositorViewHolder> compositor, Runnable ready) {
+            mTab = tab;
+            mCompositor = compositor;
+            mReady = ready;
+        }
 
         void start() {
             logState("wait", mTab, "first-frame");
@@ -109,28 +119,54 @@ public final class ArgonHomeStartup {
             check();
         }
 
-        void check() {
+        void check() { check(null); }
+
+        private void check(@Nullable Object swappedFrame) {
             if (mReady == null) return;
+            if (mTab.isDestroyed()) {
+                finish("tab-destroyed");
+                return;
+            }
+            if (mTab.isShowingErrorPage()) {
+                finish("error-page");
+                return;
+            }
+            if (!ArgonHomeBridge.isHomeStartup(mTab)) {
+                finish("not-home");
+                return;
+            }
+            if (ArgonExitCoordinator.isBlockingPages()) {
+                finish("exit-blocked");
+                return;
+            }
             var contents = mTab.getWebContents();
-            if (mTab.isDestroyed()) finish("tab-destroyed");
-            else if (mTab.isShowingErrorPage()) finish("error-page");
-            else if (!ArgonHomeBridge.isHomeStartup(mTab)) finish("not-home");
-            else if (ArgonExitCoordinator.isBlockingPages()) finish("exit-blocked");
-            else if (contents != null && READY.containsKey(contents)) finish("frame-ready");
+            if (contents == null || contents.isDestroyed()) return;
+            var frame = RENDERER_FRAMES.get(contents);
+            if (frame == null) return;
+            if (frame == swappedFrame) {
+                finish("frame-ready");
+                return;
+            }
+            if (frame == mRequestedFrame) return;
+            var compositor = mCompositor.get();
+            if (compositor == null) return;
+            mRequestedFrame = frame;
+            // The renderer submitted its frame. Wait for a new compositor layout and buffer swap.
+            compositor.requestRender(() -> check(frame));
         }
 
         private @Nullable String retryBlockReason(@Nullable WebContents contents) {
-            if (mRecoveryStarted) return "retry-limit";
             if (mTab.isDestroyed()) return "tab-destroyed";
             if (mTab.isShowingErrorPage()) return "error-page";
-            // Another waiter may have started our shared recovery reload. Keep
-            // its cover until a frame or the second timeout, even while loading.
-            if (mTab.isLoading() && !RETRIED.containsKey(mTab)) return "active-load";
             if (!ArgonHomeBridge.isHomeStartup(mTab)) return "not-home";
             if (ArgonExitCoordinator.isBlockingPages()) return "exit-blocked";
             if (contents == null) return "no-webcontents";
             if (contents.isDestroyed()) return "webcontents-destroyed";
-            if (READY.containsKey(contents)) return "frame-ready";
+            if (RENDERER_FRAMES.containsKey(contents)) return "compositor-frame";
+            if (mRecoveryStarted) return "retry-limit";
+            // Another waiter may have started our shared recovery reload. Keep
+            // its cover until a frame or the second timeout, even while loading.
+            if (mTab.isLoading() && !RETRIED.containsKey(mTab)) return "active-load";
             return null;
         }
 

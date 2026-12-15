@@ -30,7 +30,9 @@ UTILS = Path("components/browser_ui/settings/android/java/src/org/chromium/"
 UPSTREAM_PATHS = (UPSTREAM_BASE, CONTROLLER, UTILS)
 CONTROLLER_METHODS = (
     "public ArrayList<ContainerStyle> generatePreferenceStyles(",
+    "public void setSectionIdProvider(",
     "private ContainerStyle getPreferenceStyleForPosition(",
+    "private boolean isInDifferentSection(",
     "private boolean isCustomStyledPreference(",
     "private void addStandardStyling(",
     "public void addCustomStyling(",
@@ -172,7 +174,7 @@ def verify_upstream(src):
                 raise ValueError(f"Review the pinned domain-list styling contract: {path}: {name}")
     with tempfile.TemporaryDirectory(prefix="argon-domain-lists-") as temporary:
         directory = compile_lists(Path(temporary), upstream=upstream)
-        for kind in ("certificates", "background", "external", "pwa"):
+        for kind in ("certificates", "background", "external", "pwa", "sections"):
             result = run_lists(directory, kind)
             if result.returncode:
                 raise ValueError(result.stdout + result.stderr)

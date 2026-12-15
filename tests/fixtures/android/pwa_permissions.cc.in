@@ -9,6 +9,7 @@
 #define BUILDFLAG(flag) 1
 #define DCHECK_CURRENTLY_ON(...) ((void)0)
 #define CHECK(condition, ...) assert(condition)
+#define DCHECK(condition) assert(condition)
 
 enum class ContentSettingsType { MEDIASTREAM_CAMERA, MEDIASTREAM_MIC, GEOLOCATION };
 namespace blink::mojom {

@@ -2,6 +2,7 @@
 
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 from xml.etree import ElementTree
@@ -10,11 +11,280 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_adapter import Android, ExpectationFailed, Unavailable
-    from android_home import HOME_READY, HOME_URL, wait_foreground_document
+    from android_adapter import Android, ExpectationFailed, Unavailable, require_no_browser_prompt
+    from android_home import (HOME_READY, HOME_URL, wait_foreground_document,
+                              expect_home_omnibox_hidden, return_home_to_top)
     from android_site import SITE_B, native_site
+    from android_navigation import HANDLER_APP, resolved_package
+    from https_fixture import FIRST_HOST, SECOND_HOST, CHILD_HOST, NAVIGATION_HOST, HOSTS
 finally:
     sys.path.pop(0)
+
+
+class HierarchyRecoveryTests(unittest.TestCase):
+    def test_invalid_dump_is_retried_with_a_new_file_not_old_screen(self):
+        device = Mock(spec=Android)
+        device.remote = "/data/local/tmp/test.xml"
+        good = b'<hierarchy><node bounds="[0,0][100,100]"/></hierarchy>'
+        with TemporaryDirectory() as folder, patch("android_adapter.time.sleep") as sleep:
+            device.folder = Path(folder)
+            (device.folder / "screen.xml").write_bytes(b"<old/>")
+            device.shell.return_value = "UI hierarchy dumped"
+            device.adb.side_effect = [b"", good]
+            root = Android.tree(device)
+            self.assertEqual(root.tag, "hierarchy")
+            self.assertEqual((device.folder / "screen.xml").read_bytes(), good)
+            self.assertIn("attempt=1", (device.folder / "uiautomator-retries.log").read_text())
+            self.assertEqual(device.shell.call_args_list, [
+                call("rm", "-f", device.remote), call("uiautomator", "dump", device.remote, timeout=20),
+                call("rm", "-f", device.remote), call("uiautomator", "dump", device.remote, timeout=20)])
+            sleep.assert_called_once_with(.5)
+        device.key.assert_not_called()
+        device.tap_node.assert_not_called()
+
+    def test_three_failed_observations_do_not_return_old_or_empty_hierarchy(self):
+        device = Mock(spec=Android)
+        device.remote = "/data/local/tmp/test.xml"
+        with TemporaryDirectory() as folder, patch("android_adapter.time.sleep"):
+            device.folder = Path(folder)
+            device.shell.return_value = ""
+            device.adb.side_effect = [Unavailable("missing dump"), b"<hierarchy/>", b"<broken"]
+            with self.assertRaisesRegex(Unavailable, "трёх новых запросов"):
+                Android.tree(device)
+            self.assertFalse((device.folder / "screen.xml").exists())
+            self.assertEqual(device.adb.call_count, 3)
+        device.key.assert_not_called()
+
+
+class KeyboardAndMenuTests(unittest.TestCase):
+    @staticmethod
+    def native_tree(*resources):
+        root = ElementTree.Element("hierarchy")
+        for resource in resources:
+            ElementTree.SubElement(root, "node", package="app.titaniumru.browser.test",
+                                   attrib={"resource-id": "app.titaniumru.browser.test:id/" + resource,
+                                           "bounds": "[0,0][100,100]", "enabled": "true"})
+        return root
+
+    def test_toolbar_dismisses_context_then_unwinds_only_confirmed_settings(self):
+        device = Mock(spec=Android)
+        context = self.native_tree("context_menu_list_view")
+        settings = self.native_tree("settings_activity", "menu_button")
+        browser = self.native_tree("compositor_view_holder", "menu_button")
+        device.tree.side_effect = [context, settings, browser]
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with patch("android_adapter.time.sleep"):
+            self.assertIs(Android.browser_toolbar(device), browser[1])
+        device.dismiss_native_popup.assert_called_once_with("context_menu_list_view")
+        device.key.assert_called_once_with("KEYCODE_BACK")
+
+    def test_toolbar_waits_for_compositor_without_history_back(self):
+        device = Mock(spec=Android)
+        compositor = self.native_tree("compositor_view_holder")
+        browser = self.native_tree("compositor_view_holder", "menu_button")
+        device.tree.side_effect = [compositor, compositor, browser]
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with patch("android_adapter.time.sleep"):
+            self.assertIs(Android.browser_toolbar(device), browser[1])
+        device.key.assert_not_called()
+
+    def test_clipped_home_toolbar_reveal_requires_visible_home_and_real_geometry(self):
+        device = Mock(spec=Android)
+        screen = self.native_tree("toolbar", "url_bar", "compositor_view_holder")
+        screen[0].set("bounds", "[0,48][720,160]")
+        screen[1].set("bounds", "[144,156][688,160]")
+        screen[2].set("bounds", "[0,160][720,1168]")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.evaluate.return_value = True
+        self.assertTrue(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_called_once_with("input", "swipe", 360, 412, 360, 916, 380)
+        device.key.assert_not_called()
+        device.shell.reset_mock()
+        device.evaluate.return_value = False
+        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_not_called()
+        screen[1].set("bounds", "[144,48][688,160]")
+        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+        device.shell.assert_not_called()
+
+    def test_menu_does_not_use_hardware_menu_fallback(self):
+        device = Mock(spec=Android)
+        device.tree.return_value = self.native_tree("compositor_view_holder", "menu_button")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.find.return_value = None
+        with self.assertRaisesRegex(Unavailable, "штатного меню"):
+            Android.open_menu(device, dismiss_keyboard=False)
+        self.assertEqual(device.tap_node.call_count, 3)
+        device.key.assert_not_called()
+        device.capture.assert_called_once_with("native-app-menu-unavailable")
+
+    def test_context_dismiss_requires_native_popup(self):
+        device = Mock(spec=Android)
+        device.tree.return_value = self.native_tree("compositor_view_holder", "menu_button")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        self.assertFalse(Android.dismiss_native_popup(device, "context_menu_list_view"))
+        device.key.assert_not_called()
+
+    def test_system_browser_prompt_is_not_a_product_assertion(self):
+        device = Mock(spec=Android)
+        root = ElementTree.fromstring(
+            '<hierarchy><node package="com.android.permissioncontroller" '
+            'text="Set Argon Test as your default browser app?" bounds="[0,0][100,100]"/></hierarchy>')
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with self.assertRaises(Unavailable) as error:
+            require_no_browser_prompt(device, root, "home")
+        self.assertEqual(error.exception.reason, "PRECONDITION")
+        device.capture.assert_called_once_with("home-system-browser-role")
+        device.key.assert_not_called()
+        device.tap_node.assert_not_called()
+        root[0].set("package", "com.google.android.permissioncontroller")
+        with self.assertRaises(Unavailable) as error:
+            require_no_browser_prompt(device, root, "home")
+        self.assertEqual(error.exception.reason, "PRECONDITION")
+        root[0].set("package", "app.titaniumru.browser.test")
+        require_no_browser_prompt(device, root, "home")
+
+    def test_toolbar_cancels_only_system_role_dialog_for_both_packages(self):
+        for package in ("com.android.permissioncontroller", "com.google.android.permissioncontroller"):
+            with self.subTest(package=package):
+                device = Mock(spec=Android)
+                dialog = ElementTree.fromstring(
+                    f'<hierarchy><node package="{package}" text="Set Argon Test as your default browser app?" '
+                    'bounds="[0,0][100,100]"/>'
+                    f'<node package="{package}" text="Cancel" resource-id="android:id/button2" '
+                    'bounds="[0,0][100,100]"/>'
+                    '<node package="app.titaniumru.browser.test" text="Cancel" resource-id="android:id/button2" '
+                    'bounds="[0,0][100,100]"/></hierarchy>')
+                browser = self.native_tree("menu_button")
+                device.tree.side_effect = [dialog, browser]
+                device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+                with patch("android_adapter.time.sleep"):
+                    self.assertIs(Android.browser_toolbar(device), browser[0])
+                device.tap_node.assert_called_once_with(dialog[1])
+                device.key.assert_not_called()
+
+    def test_home_scroll_requires_valid_compositor_geometry(self):
+        for node in (None, ElementTree.fromstring('<node bounds="[0,0][0,0]"/>')):
+            with self.subTest(node=node):
+                device = Mock(spec=Android)
+                device.evaluate.return_value = 22
+                device.matches.side_effect = lambda tree, *args, **kwargs: (
+                    [node] if kwargs.get("resource") == "compositor_view_holder" and node is not None else [])
+                with self.assertRaises(Unavailable) as error:
+                    return_home_to_top(device, "home")
+                self.assertEqual(error.exception.reason, "PRECONDITION")
+                device.capture.assert_called_once_with("home-compositor-unavailable")
+                device.tree.assert_called_once()
+                device.find.assert_not_called()
+                device.shell.assert_not_called()
+
+    def test_home_rest_cannot_pass_at_nonzero_scroll_even_without_native_field(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = []
+        device.evaluate.return_value = 22
+        with patch("android_home.time.monotonic", side_effect=[0, 7]):
+            with self.assertRaises(Unavailable) as error:
+                expect_home_omnibox_hidden(device, "rest", number=1)
+        self.assertEqual(error.exception.reason, "PRECONDITION")
+        device.key.assert_not_called()
+        device.shell.assert_not_called()
+        device.evaluate.return_value = 0
+        expect_home_omnibox_hidden(device, "rest", number=1)
+
+    def test_home_waits_for_scroll_to_settle_and_rejects_non_numeric_zero(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = []
+        device.evaluate.side_effect = [0.25, 0]
+        with patch("android_home.time.monotonic", side_effect=[0, 1]), patch("android_home.time.sleep"):
+            expect_home_omnibox_hidden(device, "rest", number=1)
+        self.assertEqual(device.evaluate.call_count, 2)
+        for value in (False, None, float("nan"), float("inf"), -1):
+            with self.subTest(value=value):
+                device.evaluate.side_effect = None
+                device.evaluate.return_value = value
+                with patch("android_home.time.monotonic", side_effect=[0, 7]):
+                    with self.assertRaises(Unavailable) as error:
+                        expect_home_omnibox_hidden(device, "rest", number=1)
+                self.assertEqual(error.exception.reason, "PRECONDITION")
+
+    def test_prepare_browser_retries_only_confirmed_system_dialog(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.case = "PWA-002"
+        device.run.flow.side_effect = [1, 0]
+        dialog = ElementTree.fromstring(
+            '<hierarchy><node package="com.google.android.permissioncontroller" '
+            'text="Set Argon Test as your default browser app?" bounds="[0,0][100,100]"/>'
+            '<node package="com.google.android.permissioncontroller" text="Cancel" '
+            'resource-id="android:id/button2" bounds="[0,0][100,100]"/>'
+            '<node package="app.titaniumru.browser.test" text="Accept &amp; continue" '
+            'bounds="[0,0][100,100]"/></hierarchy>')
+        device.tree.return_value = dialog
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with patch("android_adapter.time.sleep"):
+            Android.prepare_browser(device, "start")
+        device.tap_node.assert_called_once_with(dialog[1])
+        device.browser_toolbar.assert_not_called()
+        device.tree.assert_called_once()
+        self.assertEqual(device.run.flow.call_args_list, [
+            call("PWA-002", "start", "start-browser"),
+            call("PWA-002", "start-after-role-dialog", "start-browser")])
+        device.run.flow.side_effect = [1]
+        dialog[0].set("package", "app.titaniumru.browser.test")
+        with self.assertRaises(Unavailable):
+            Android.prepare_browser(device, "start")
+        self.assertEqual(device.tap_node.call_count, 1)
+        device.browser_toolbar.assert_not_called()
+
+    def test_web_click_does_not_center_an_already_visible_control(self):
+        device = Mock(spec=Android)
+        Android.web_click(device, "#settings-button")
+        predicate = device.wait_web.call_args.args[0]
+        self.assertIn('block: "nearest"', predicate)
+        self.assertNotIn('block: "center"', predicate)
+        self.assertIn("node.click()", predicate)
+
+    def test_passive_ime_wait_never_sends_back(self):
+        device = Mock(spec=Android)
+        device.keyboard_shown.side_effect = [True, False, False]
+        with patch("android_adapter.time.sleep"):
+            Android.wait_keyboard_hidden(device)
+        device.key.assert_not_called()
+
+    def test_dismiss_menu_does_not_send_back_to_visible_document(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = []
+        Android.dismiss_menu(device)
+        device.wait_keyboard_hidden.assert_called_once_with()
+        device.key.assert_not_called()
+
+    def test_dismiss_confirmed_menu_sends_single_back(self):
+        device = Mock(spec=Android)
+        device.matches.return_value = [Mock()]
+        device.find.return_value = None
+        Android.dismiss_menu(device)
+        device.key.assert_called_once_with("KEYCODE_BACK")
+
+
+class NavigationHandlerTests(unittest.TestCase):
+    def test_https_resolver_requires_the_exact_fixture_package(self):
+        device = Mock(spec=Android)
+        device.shell.return_value = "priority=0\n" + HANDLER_APP + "/android.app.Activity\n"
+        self.assertEqual(resolved_package(device, "https://argon-visual.example.com/"), HANDLER_APP)
+        device.shell.return_value = "No activity found"
+        self.assertIsNone(resolved_package(device, "https://argon-visual.example.com/"))
+
+    def test_fixture_manifest_has_only_synthetic_https_destination(self):
+        manifest = ElementTree.parse(ROOT / "tests/android/fixtures/navigation/AndroidManifest.xml").getroot()
+        ns = "{http://schemas.android.com/apk/res/android}"
+        self.assertEqual(manifest.get("package"), HANDLER_APP)
+        self.assertFalse(manifest.findall("uses-permission"))
+        self.assertEqual(manifest.find("application").get(ns + "hasCode"), "false")
+        data = manifest.findall(".//intent-filter/data")
+        self.assertEqual([(node.get(ns + "scheme"), node.get(ns + "host")) for node in data],
+                         [("https", NAVIGATION_HOST)])
+        self.assertIn(NAVIGATION_HOST, HOSTS)
+        self.assertNotIn(NAVIGATION_HOST, (FIRST_HOST, SECOND_HOST, CHILD_HOST))
 
 
 class ForegroundDocumentTests(unittest.TestCase):

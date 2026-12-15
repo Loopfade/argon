@@ -65,7 +65,8 @@ if (request.method === "list") {
         await command("Network.emulateNetworkConditions", {...network, offline: false});
       }
     } else if (request.method === "navigateWithRedirects") {
-      result = await navigateWithRedirects(socket, command, request.params.url);
+      result = await navigateWithRedirects(socket, command, request.params.url,
+                                           {captureVisibleDocument: request.params.captureVisibleDocument === true});
     } else {
       result = await command(request.method, request.params);
     }

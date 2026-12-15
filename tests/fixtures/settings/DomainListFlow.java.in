@@ -44,7 +44,9 @@ public final class DomainListFlow {
             }
         }
     }
+    interface SectionIdProvider { String getSectionId(Preference preference); }
     static final class Controller {
+        SectionIdProvider mSectionIdProvider;
         static final int TRANSPARENT_BACKGROUND_COLOR = 0, DEFAULT_COLOR = -1, DEFAULT_VALUE = -1;
         final float mDefaultRadius = 24, mInnerRadius = 4;
         final int mDefaultContainerVerticalMargin = 2, mDefaultMargin = 12;
@@ -90,6 +92,9 @@ public final class DomainListFlow {
                 check(styles.get(i).equals(expected.get(i)),
                         "stale containment snapshot at row " + i + ": " + state);
                 if (!(visible.get(i) instanceof PreferenceCategory)) {
+                    boolean first = i == 0 || visible.get(i - 1) instanceof PreferenceCategory;
+                    boolean last = i + 1 == visible.size() || visible.get(i + 1) instanceof PreferenceCategory;
+                    checkEdges(controller, styles.get(i), first, last, state + " row " + i);
                     check(styles.get(i).color() == controller.mDefaultBackgroundColor,
                             "Every visible row retains its card background: " + state);
                     check(styles.get(i).horizontalMargin() == controller.mHorizontalMargin,
@@ -101,6 +106,34 @@ public final class DomainListFlow {
 
     static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
+    }
+
+    static void checkEdges(Controller controller, ContainerStyle style, boolean first,
+                           boolean last, String state) {
+        check(style.topRadius() == (first ? controller.mDefaultRadius : controller.mInnerRadius),
+                "Incorrect top corners: " + state);
+        check(style.bottomRadius() == (last ? controller.mDefaultRadius : controller.mInnerRadius),
+                "Incorrect bottom corners: " + state);
+        check(style.bottomMargin() == controller.mDefaultContainerVerticalMargin
+                        + (last ? controller.mSectionBottomAdditionalMargin : 0),
+                "Incorrect section spacing: " + state);
+    }
+
+    static void checkSections(boolean dark, boolean wide) {
+        var controller = new Controller(dark, wide);
+        var rows = new ArrayList<Preference>();
+        check(controller.generatePreferenceStyles(rows).isEmpty(), "Empty list has no cards");
+        var context = new Context();
+        for (int i = 0; i < 5; ++i) rows.add(new Preference(context));
+        // Two ungrouped rows, two equal ids and a standalone final section.
+        String[] ids = {null, null, "apps", new String("apps"), "sites"};
+        controller.setSectionIdProvider(row -> ids[rows.indexOf(row)]);
+        var styles = controller.generatePreferenceStyles(rows);
+        checkEdges(controller, styles.get(0), true, false, "ungrouped first");
+        checkEdges(controller, styles.get(1), false, true, "ungrouped last");
+        checkEdges(controller, styles.get(2), true, false, "apps first");
+        checkEdges(controller, styles.get(3), false, true, "apps last");
+        checkEdges(controller, styles.get(4), true, true, "standalone site");
     }
 
     static void populate(String kind, int count) {
@@ -178,6 +211,8 @@ public final class DomainListFlow {
         decoration.checkCurrent("loading after refresh");
         page.showApps(page.apps, installed);
         decoration.checkCurrent("PWA list restored after refresh");
+        page.showApps(page.apps, installed.subList(0, 1));
+        decoration.checkCurrent("one remaining PWA");
         page.showApps(page.apps, List.of());
         decoration.checkCurrent("no installed web apps");
     }
@@ -186,6 +221,10 @@ public final class DomainListFlow {
         String kind = args[0];
         for (boolean dark : new boolean[] {false, true}) {
             for (boolean wide : new boolean[] {false, true}) {
+                if (kind.equals("sections")) {
+                    checkSections(dark, wide);
+                    continue;
+                }
                 if (kind.equals("pwa")) {
                     checkPwaList(dark, wide);
                     continue;

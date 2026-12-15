@@ -13,36 +13,38 @@ diff --git a/chrome/browser/task_manager/common/task_manager_features.cc b/chrom
  // Enables the Task Manager Toolbar (chips and search) on Android.
  BASE_FEATURE(kTaskManagerToolbar, base::FEATURE_ENABLED_BY_DEFAULT);
 diff --git a/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivity.java b/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivity.java
+index 422cf54..589f3a2 100644
 --- a/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivity.java
 +++ b/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivity.java
-@@ -10,6 +10,7 @@
- import org.chromium.build.annotations.NullMarked;
+@@ -12,6 +12,7 @@ import org.chromium.build.annotations.NullMarked;
  import org.chromium.build.annotations.Nullable;
  import org.chromium.chrome.browser.ChromeBaseAppCompatActivity;
+ import org.chromium.chrome.browser.flags.ChromeFeatureList;
 +import org.chromium.chrome.browser.init.ChromeBrowserInitializer;
  import org.chromium.ui.modelutil.MVCListAdapter.ModelList;
  import org.chromium.ui.modelutil.PropertyModel;
- 
-@@ -37,6 +38,7 @@
- 
+
+@@ -39,6 +40,7 @@ public class TaskManagerActivity extends ChromeBaseAppCompatActivity {
+
      @Override
      protected void onCreate(@Nullable Bundle savedInstanceState) {
 +        ChromeBrowserInitializer.getInstance().handleSynchronousStartup();
          super.onCreate(savedInstanceState);
- 
+
          setContentView(R.layout.task_manager_activity);
 diff --git a/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivityTest.java b/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivityTest.java
+index 18153a1..1a834fd 100644
 --- a/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivityTest.java
 +++ b/chrome/browser/task_manager/internal/android/java/src/org/chromium/chrome/browser/task_manager/ui/TaskManagerActivityTest.java
-@@ -6,6 +6,7 @@
- 
+@@ -8,6 +8,7 @@ import static org.junit.Assert.assertFalse;
+ import static org.junit.Assert.assertTrue;
  import static org.mockito.ArgumentMatchers.any;
  import static org.mockito.ArgumentMatchers.anyInt;
 +import static org.mockito.Mockito.inOrder;
  import static org.mockito.Mockito.verify;
  import static org.mockito.Mockito.when;
- 
-@@ -16,6 +17,7 @@
+
+@@ -19,6 +20,7 @@ import org.junit.Before;
  import org.junit.Rule;
  import org.junit.Test;
  import org.junit.runner.RunWith;
@@ -50,40 +52,40 @@ diff --git a/chrome/browser/task_manager/internal/android/java/src/org/chromium/
  import org.mockito.Mock;
  import org.mockito.junit.MockitoJUnit;
  import org.mockito.junit.MockitoRule;
-@@ -25,6 +27,7 @@
+@@ -28,6 +30,7 @@ import org.robolectric.android.controller.ActivityController;
  import org.chromium.base.test.BaseRobolectricTestRunner;
  import org.chromium.base.test.util.Features.EnableFeatures;
  import org.chromium.chrome.browser.flags.ChromeFeatureList;
 +import org.chromium.chrome.browser.init.ChromeBrowserInitializer;
  import org.chromium.chrome.browser.task_manager.TaskManagerServiceBridge;
  import org.chromium.chrome.browser.task_manager.TaskManagerServiceBridgeJni;
- 
-@@ -33,12 +36,14 @@
+
+@@ -36,12 +39,14 @@ import org.chromium.chrome.browser.task_manager.TaskManagerServiceBridgeJni;
  public class TaskManagerActivityTest {
      @Rule public MockitoRule mMockitoRule = MockitoJUnit.rule();
      @Mock private TaskManagerServiceBridge.Natives mBridge;
 +    @Mock private ChromeBrowserInitializer mBrowserInitializer;
- 
+
      @Mock
      private JniUniquePtr<TaskManagerServiceBridge.NativeTaskManagerObserverAndroid> mNativeObserver;
- 
+
      @Before
      public void setUp() {
 +        ChromeBrowserInitializer.setForTesting(mBrowserInitializer);
          TaskManagerServiceBridgeJni.setInstanceForTesting(mBridge);
          when(mBridge.addObserver(any(), anyInt(), anyInt())).thenReturn(mNativeObserver);
      }
-@@ -52,7 +57,9 @@
- 
+@@ -55,7 +60,9 @@ public class TaskManagerActivityTest {
+
          controller.setup();
- 
+
 -        verify(mBridge).addObserver(any(), anyInt(), anyInt());
 +        InOrder startup = inOrder(mBrowserInitializer, mBridge);
 +        startup.verify(mBrowserInitializer).handleSynchronousStartup();
 +        startup.verify(mBridge).addObserver(any(), anyInt(), anyInt());
- 
+
          controller.destroy();
- 
+
 diff --git a/chrome/browser/task_manager/internal/android/BUILD.gn b/chrome/browser/task_manager/internal/android/BUILD.gn
 --- a/chrome/browser/task_manager/internal/android/BUILD.gn
 +++ b/chrome/browser/task_manager/internal/android/BUILD.gn

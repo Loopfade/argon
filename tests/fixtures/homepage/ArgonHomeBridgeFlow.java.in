@@ -149,10 +149,13 @@ public class ArgonHomeBridgeFlow {
         });
         check(scrolls.equals(List.of(0f)), "Initial scroll must reach Chromium");
         layout(page, .5f);
-        check(scrolls.get(scrolls.size()-1) == .5f
-                && transitions.get(transitions.size()-1) == .5f, "Scrolling must use Chromium transitions");
+        check(scrolls.get(scrolls.size()-1) == 1f
+                && transitions.get(transitions.size()-1) == 1f, "Positive scroll must snap to the toolbar");
         Rect bounds = new Rect();
         Point translation = new Point();
+        delegate.getSearchBoxBounds(bounds, translation);
+        check(bounds.top==0, "Scrolled fakebox must target toolbar-local coordinates");
+        layout(page, 0f);
         delegate.getSearchBoxBounds(bounds, translation);
         check(bounds.left==20 && bounds.top==312 && bounds.right==620 && bounds.bottom==424,
                 "CSS bounds must include density and browser-controls offset");
@@ -224,8 +227,12 @@ public class ArgonHomeBridgeFlow {
         delegate.getSearchBoxBounds(bounds, translation);
         check(bounds.top==232, "Geometry changes during focus must be retained for the return animation");
         layout(page, .75f);
-        check(scrolls.size()==scrollsBeforeKeyboard+1 && scrolls.get(scrolls.size()-1)==.75f,
+        check(scrolls.size()==scrollsBeforeKeyboard+1 && scrolls.get(scrolls.size()-1)==1f,
                 "Real page scrolling must resume after native focus is cancelled");
+        legacyToolbar.clearFocus();
+        legacyToolbar.onScroll(1f);
+        check(legacyToolbar.inputTranslationY()==0f && legacyToolbar.inputAlpha()==1f,
+                "Legacy scroll must reveal native input inside the selected toolbar");
         check(capture.render("Google:visible") && "Google:visible".equals(capture.bitmap()),
                 "Scrolling to the toolbar must capture the current search provider");
         layout(page, 0f);

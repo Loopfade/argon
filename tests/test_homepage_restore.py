@@ -12,10 +12,10 @@ from homepage_restore_flow import CONTROLLER, FIXTURES, run_restore, run_restore
 
 class HomepageRestoreTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('c++'), 'C++ compiler required')
-    def test_real_restore_reproduces_native_frame_then_repairs_it(self):
+    def test_real_restore_reproduces_profile_override_loss_then_repairs_it(self):
         source = (FIXTURES / 'serialized_navigation_builder.cc.in').read_text()
         with self.assertRaisesRegex(ValueError,
-                                    'renderer still receives chrome-native://newtab/'):
+                                    'saved native NTP bypassed profile override'):
             run_restore(source)
         patched = homepage.patch_session_restore(source)
         self.assertIn('PASS: restored NTP frame', run_restore(patched))

@@ -19,7 +19,6 @@ class ArmReleasePolicyTests(unittest.TestCase):
             "status": "ahead",
             "files": [
                 {"filename": ".github/workflows/publish-release.yml"},
-                {"filename": ".github/ci/resolve-prepared-image.py"},
                 {"filename": "scripts/release_policy.py"},
                 {"filename": "tests/test_armv7_workflow.py"},
                 {"filename": "VALIDATION.md"},
@@ -42,6 +41,7 @@ class ArmReleasePolicyTests(unittest.TestCase):
             "scripts/configure_build.py",
             "scripts/sign_and_verify.py",
             "docker/chromium/Dockerfile",
+            ".github/ci/resolve-prepared-image.py",
         ):
             with self.subTest(path=path):
                 compare = {"status": "ahead", "files": [{"filename": path}]}

@@ -696,7 +696,7 @@
       const disclosures=model?.disclosures || new Map();
       model={...snapshot,disclosures};renderModel();
       $("notice").classList.remove("error");
-      $("notice").textContent='Данные обновлены '+timeAgo(snapshot.generated_at)+'. Завершённые этапы показывают ход задания, а не процент компиляции. Время исполнителей суммируется отдельно от длительности сборок.'+(snapshot.window?.partial?' История запусков получена не полностью.':'')+(!snapshot.schema_version?' История за 30 дней обновляется.':'');
+      $("notice").textContent=snapshot.initial_snapshot?'Данные ещё не получены. Начальный снимок не подтверждает отсутствие сборок или PR.':'Данные обновлены '+timeAgo(snapshot.generated_at)+'. Завершённые этапы показывают ход задания, а не процент компиляции. Время исполнителей суммируется отдельно от длительности сборок.'+(snapshot.window?.partial?' История запусков получена не полностью.':'')+(!snapshot.schema_version?' История за 30 дней обновляется.':'');
     } catch(error) {
       $("notice").classList.add("error");$("notice").textContent='Не удалось обновить данные. Последняя доступная информация сохранена; попробуйте обновить страницу позже.';
       console.error(error);

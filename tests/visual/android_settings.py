@@ -102,9 +102,32 @@ def search(a, value):
         confirm_query(a, value)
 
 
+def search_results_view(a, tree, known_bounds=None):
+    lists = a.matches(tree, resource="recycler_view")
+    if len(lists) >= 2:
+        return lists[-1]  # Legacy two-pane layout.
+    if (len(lists) != 1 or not lists[0].get("class", "").endswith("RecyclerView")
+            or not a.matches(tree, resource="clear_text")):
+        return None
+    detail = a.matches(tree, resource="preferences_detail")
+    results = lists[0]
+    if len(detail) != 1 or not any(n is results for n in detail[0].iter("node")):
+        return None
+    # M159 exposes only the active detail list on narrow screens. Require a
+    # search result's direct, unlabelled category header before accepting it,
+    # not a regular Preference row. After scrolling the header may leave view.
+    grouped = any(n.get("class") == "android.widget.TextView"
+                  and not n.get("resource-id") and n.get("text")
+                  and n.get("clickable") == "false" and bounds(n) for n in results)
+    if grouped or (known_bounds is not None and bounds(results) == known_bounds):
+        return results
+    return None
+
+
 def result_list(a, pattern):
     """Read search results only, excluding the underlying list of preferences."""
     previous = None
+    known_bounds = None
     for _ in range(9):
         tree = a.tree()
         if not a.matches(tree, resource="search_query"):
@@ -113,11 +136,11 @@ def result_list(a, pattern):
         # the help link after completing a search with no matching settings.
         if a.matches(tree, resource="empty_state_text_description"):
             return []
-        lists = a.matches(tree, resource="recycler_view")
-        if len(lists) < 2:
+        results = search_results_view(a, tree, known_bounds)
+        if results is None:
             time.sleep(0.3)
             continue
-        results = lists[-1]
+        known_bounds = bounds(results)
         matches = a.matches(results, pattern, resource="title")
         if matches:
             return matches
@@ -284,19 +307,47 @@ def type_field(a, value):
     a.replace_text(node, value)
 
 
+def domain_labels(domain):
+    labels = {domain}
+    try:
+        # Only alternative representations of the same host, not arbitrary
+        # substring matches. Chromium's security display can retain punycode.
+        ascii_host = domain.encode("idna").decode("ascii").lower()
+        unicode_host = ascii_host.encode("ascii").decode("idna")
+        if unicode_host.encode("idna").decode("ascii").lower() == ascii_host:
+            labels.update((ascii_host, unicode_host))
+    except UnicodeError:
+        pass
+    return tuple(sorted(labels))
+
+
+def domain_label_pattern(domain):
+    return "(?:" + "|".join(re.escape(label) for label in domain_labels(domain)) + ")"
+
+
+def domain_action_pattern(domain):
+    return rf"(?:Actions for |Действия с доменом ){domain_label_pattern(domain)}"
+
+
 def add_ca(a, domain, *, rejected_by=None):
     a.tap(r"Add domain|Добавить домен", scroll=True)
     type_field(a, domain)
     if rejected_by:
-        message = rf"(?:Trust is already provided through:|Доверие уже обеспечено:)\s+.*{exact(rejected_by)}.*"
+        message = rf"(?:Trust is already provided through:|Доверие уже обеспечено:)\s+.*{domain_label_pattern(rejected_by)}.*"
         error = a.find(message, required=False)
         button = a.find(r"Add|Добавить", resource="button1")
         expect(error is not None and button.get("enabled") == "false",
                f"Редактор не отклонил правило {domain} из-за покрытия {rejected_by}.")
         a.tap(r"Cancel|Отмена")
         return
-    a.tap(r"Add|Добавить", resource="button1")
-    expect(a.find(exact(domain), scroll=True, required=False) is not None, f"Домен {domain} не появился в списке.")
+    button = a.find(r"Add|Добавить", resource="button1")
+    if button.get("enabled") != "true":
+        a.capture("ca-add-rejected-" + re.sub(r"[^a-zA-Z0-9_-]", "-", domain))
+        expect(False, f"Редактор отклонил правило {domain}: кнопка добавления неактивна.")
+    a.tap_node(button)
+    row = a.find(domain_label_pattern(domain), resource="title", scroll=True, required=False)
+    expect(row is not None, f"Домен {domain} не появился в списке ни в канонической, ни в отображаемой форме.")
+    return row
 
 
 def zone(a, zone, value):
@@ -356,7 +407,7 @@ def certificate_domains(a):
 
 
 def remove_ca(a, domain, *, cancel=False):
-    a.tap(rf".*{exact(domain)}.*", resource="argon_certificate_actions", scroll=True)
+    a.tap(domain_action_pattern(domain), resource="argon_certificate_actions", scroll=True)
     a.tap(r"Remove|Удалить")
     if cancel:
         a.tap(r"Cancel|Отмена", resource="button2")
@@ -447,40 +498,65 @@ def remove_media(a, domain):
 
 
 def first_rule_cards(a):
+    from android_list_visual import capture_cards
     domains = ("one.example.org", "two.example.net")
     empty = {
         "media": r"No sites yet|Сайтов пока нет",
         "navigation": r"The list is empty\..*|Список пуст\..*",
         "ca": r"No individual domains yet|Индивидуальных доменов пока нет",
     }
-    a.step(1)
-    for key, add, remove in (("media", add_media, remove_media), ("navigation", add_nav, remove_nav),
-                             ("ca", add_ca, remove_ca)):
+    configurations = (("media", add_media, remove_media), ("navigation", add_nav, remove_nav),
+                      ("ca", add_ca, remove_ca))
+    palettes = {}
+
+    def add_label(key):
+        return r"Add domain|Добавить домен" if key == "ca" else r"Add site|Добавить сайт"
+
+    def open_list(key):
         a.launch()
         settings_page(a, key)
+
+    def verify_cards(key, label, labels, step):
+        measured = capture_cards(a, f"{key}-{label}", add_label(key), labels, expectation=step)
+        palette = (measured["reference"], measured["gutter"])
+        if key in palettes:
+            expect(palette == palettes[key], f"Палитра списка {key} изменилась после операции {label}.", step)
+        else:
+            palettes[key] = palette
+
+    a.step(1)
+    for key, add, _ in configurations:
+        open_list(key)
         a.find(empty[key], scroll=True)
+        verify_cards(key, "empty-before", (empty[key],), 1)
+        added = []
         for n, domain in enumerate(domains, 1):
             add(a, domain)
-            a.capture(f"{key}-add-{n}")
-        a.key("KEYCODE_BACK")
-        a.launch()
-        settings_page(a, key)
+            added.append(exact(domain))
+            verify_cards(key, f"add-{n}", tuple(added), 1)
+
+    a.step(2)
+    for key, _, _ in configurations:
+        open_list(key)
         for domain in domains:
             a.find(exact(domain), scroll=True)
-        a.capture(f"{key}-reopened")
+        verify_cards(key, "reopened", tuple(map(exact, domains)), 2)
+
+    a.step(3)
+    for key, _, remove in configurations:
+        open_list(key)
         for n, domain in enumerate(domains, 1):
             remove(a, domain)
             if n == 1:
                 a.find(exact(domains[1]), scroll=True)
+                remaining = (exact(domains[1]),)
             else:
                 a.find(empty[key], scroll=True)
+                remaining = (empty[key],)
             expect(not a.matches(a.tree(), exact(domain), resource="title"),
-                   f"Правило {domain} осталось после удаления.")
-            a.capture(f"{key}-remove-{n}")
-    a.step(2)
-    a.step(3)
-    raise Unavailable("Карточки добавлены, повторно открыты и удалены. Пустое состояние и удаление проверены. Для цветов, отступов и скруглений сохранены кадры.",
-                      reason="MANUAL_REVIEW")
+                   f"Правило {domain} осталось после удаления.", 3)
+            verify_cards(key, f"remove-{n}", remaining, 3)
+    return "На каждом этапе трёх списков измерены реальные фон, боковые отступы, промежутки и скругления карточек; повторное открытие и удаление сохранили оформление."
 
 
 TIME_RANGES = {

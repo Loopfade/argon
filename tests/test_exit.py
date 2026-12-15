@@ -20,6 +20,48 @@ import apply_scoped_ca as ca
 import apply_background_playback as background
 
 
+STATE_API = Path('chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/WebContentsState.java')
+
+
+def verify_state_signature(state_api, harness):
+    # Compare the public method, not the JNI declaration with the same name.
+    def signature(source):
+        matches = re.findall(r'public [^{};()]+? appendPendingNavigation\([^()]*\)\s*\{', source)
+        if len(matches) != 1:
+            raise ValueError('Missing or ambiguous WebContentsState.appendPendingNavigation')
+        return ' '.join(matches[0].split())
+
+    if signature(state_api) != signature(harness):
+        raise ValueError('Review the pinned WebContentsState.appendPendingNavigation API')
+
+
+def verify_deferred_load(source, state_api=None):
+    start = source.index('if (' + exit_patch.PACKAGE + '.isBlockingPages())',
+                         source.index('public LoadUrlResult loadUrl'))
+    depth = 0
+    for end in range(source.index('{', start), len(source)):
+        depth += (source[end] == '{') - (source[end] == '}')
+        if depth == 0:
+            break
+    branch = source[start:end + 1].replace(exit_patch.PACKAGE, 'Gate')
+    harness = (ROOT / 'tests/java/ArgonExitTabTest.java').read_text()
+    if state_api is not None:
+        verify_state_signature(state_api, harness)
+    compiler = ['javac'] if shutil.which('javac') else ['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main']
+    with tempfile.TemporaryDirectory() as directory:
+        fixture = Path(directory) / 'ArgonExitTabTest.java'
+        fixture.write_text(harness.replace('// PRODUCTION_DEFERRED_LOAD', branch))
+        compiled = subprocess.run([*compiler, '-d', directory, str(fixture)],
+                                  capture_output=True, text=True)
+        if compiled.returncode:
+            raise AssertionError(compiled.stdout + compiled.stderr)
+        result = subprocess.run(['java', '-cp', directory, 'ArgonExitTabTest'],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise AssertionError(result.stdout + result.stderr)
+        return result.stdout.strip()
+
+
 class ExitTests(unittest.TestCase):
     def test_build_registration_composes_with_existing_patches(self):
         cases = [
@@ -94,25 +136,15 @@ class ExitTests(unittest.TestCase):
         boolean needsToCallInitWebContents = true;
     private @TabDestroyStatus int destroyWebContents(boolean deleteNativeWebContents) {
 ''')
-        start = source.index('if (' + exit_patch.PACKAGE + '.isBlockingPages())',
-                             source.index('public LoadUrlResult loadUrl'))
-        depth = 0
-        for end in range(source.index('{', start), len(source)):
-            depth += (source[end] == '{') - (source[end] == '}')
-            if depth == 0:
-                break
-        branch = source[start:end + 1].replace(exit_patch.PACKAGE, 'Gate')
+        self.assertIn('PASS: deferred VIEW navigation', verify_deferred_load(source))
+
+    def test_state_adapter_rejects_legacy_and_changed_api(self):
         harness = (ROOT / 'tests/java/ArgonExitTabTest.java').read_text()
-        compiler = ['javac'] if shutil.which('javac') else ['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main']
-        with tempfile.TemporaryDirectory() as directory:
-            fixture = Path(directory) / 'ArgonExitTabTest.java'
-            fixture.write_text(harness.replace('// PRODUCTION_DEFERRED_LOAD', branch))
-            subprocess.run([*compiler, '-d', directory, str(fixture)],
-                           check=True, capture_output=True, text=True)
-            result = subprocess.run(['java', '-cp', directory, 'ArgonExitTabTest'],
-                                    capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertIn('PASS: deferred VIEW navigation', result.stdout)
+        for change in (('public @Nullable WebContentsState', 'public boolean'),
+                       ('@Nullable String title', 'int title'),
+                       ('boolean trackLastEntryWasPending', 'int trackLastEntryWasPending')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify_state_signature(harness.replace(*change), harness)
 
     def test_localized_resources_have_same_keys(self):
         english, russian = [ET.parse(OVERLAY / 'res' / folder / 'argon_exit_strings.xml').getroot()

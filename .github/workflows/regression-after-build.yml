@@ -1,0 +1,33 @@
+name: Запуск регрессии после тестовой сборки
+run-name: Запуск регрессии сборки №${{ github.event.workflow_run.run_number }}
+
+on:
+  workflow_run:
+    workflows: ['Сборка Argon test из PR (без публикации)']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: argon-regression-dispatch-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    name: Проверить завершённую сборку и запустить Android-регрессию
+    if: github.ref == 'refs/heads/main' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Получить доверенный диспетчер из main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Проверить параметры и вызвать штатный workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/regression-after-build.py dispatch

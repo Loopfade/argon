@@ -9,8 +9,9 @@ import time
 
 from android_adapter import APP, Unavailable, bounds, expect
 from android_home import (HOME_READY, background_panel, close_dialog, custom_background,
-                          expect_home_omnibox_hidden, fixture_file, native_add, native_new_tab,
-                          open_panel, set_scale, theme, wait_bookmark, wait_new_tab)
+                          fixture_file, native_add, native_new_tab, home_toolbar_reference,
+                          record_home_toolbar, record_toolbar_position, open_panel, set_scale, theme,
+                          wait_bookmark, wait_new_tab)
 from android_settings import TIME_RANGES, checked_switch, clear_period, quick_clear, settings_page
 
 
@@ -237,9 +238,10 @@ def explicit_exit(a, *, keyboard=False):
            "После явного выхода окно Argon осталось активным или открылось само.")
 
 
-def after_launch(a):
+def after_launch(a, *, require_toolbar=True):
     a.launch()
-    a.browser_toolbar()
+    if require_toolbar:
+        a.browser_toolbar()
     return a.tabs()
 
 
@@ -523,12 +525,15 @@ def exit_all(a):
 
 
 def exit_active_home(a):
+    pending = []
     with fixture(a) as url:
         a.step(1)
         for selected in (set(), {0, 1, 2}):
             if selected:
                 a.prepare()
             exit_settings(a, selected, False)
+            a.browser_toolbar()
+            position = record_toolbar_position(a, a.run.toolbar_position, pending)
             a.step(2)
             background = seed_state(a, url)
             before_cache = seed_http_cache(a)
@@ -543,13 +548,17 @@ def exit_active_home(a):
                 raise Unavailable("Не удалось оставить контрольный сайт в отдельной вкладке.")
             a.wait_web("location.pathname === '/another' && document.title === 'Argon adapter exit fixture'")
             activate_tab(a, active)
+            reference = home_toolbar_reference(a, f"exit-active-{len(selected)}-control", position)
             a.tap(resource="home_button")
             a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, f"exit-active-{len(selected)}-before-toolbar", pending)
             a.observe("active-before-background-" + str(len(selected)), background)
             a.observe("active-before-exit-" + str(len(selected)), a.tabs())
             a.step(3)
             explicit_exit(a, keyboard=True)
-            tabs = after_launch(a)
+            # Inspect the original visible restored document before requiring
+            # a native toolbar; its startup is the subject of this case.
+            tabs = after_launch(a, require_toolbar=False)
             a.observe("active-restored-tabs-" + str(len(selected)), tabs)
             # DevTools can list the background site first after restarting the app.
             # Inspect the original active CDP ID even if its reported URL changed.
@@ -566,9 +575,7 @@ def exit_active_home(a):
             expect(len(sites) == 1 and sites[0]["id"] == previous_home["id"],
                    "При восстановлении активной главной изменилась вкладка контрольного сайта.", 3)
             a.step(4)
-            if a.evaluate("document.documentElement.classList.contains('browser-search-ready') && "
-                          "!document.documentElement.classList.contains('native-tablet-search')"):
-                expect_home_omnibox_hidden(a, "после восстановления активной вкладки")
+            record_home_toolbar(a, reference, f"exit-active-{len(selected)}-restored-toolbar", pending)
             preserved_home(a, background, f"restored-home-settings-{len(selected)}")
             a.wait_web("!!document.querySelector('#search-input:not(:disabled)')?.getClientRects().length")
             check_history(a, not selected, number=3)
@@ -584,9 +591,16 @@ def exit_active_home(a):
             a.observe("active-restored-site-cache-" + str(len(selected)), {"before": before_cache, "after": final_cache})
             expect((final_cache == before_cache) == expected,
                    "Сохранность кэша после восстановления главной не соответствует настройке.", 3)
+            reference = home_toolbar_reference(a, f"exit-active-{len(selected)}-site-control", position)
+            activate_tab(a, {"id": active["id"]})
+            a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, f"exit-active-{len(selected)}-switched-toolbar", pending)
             native_new_tab(a)
             a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, f"exit-active-{len(selected)}-new-toolbar", pending)
     a.finish_step()
+    if pending:
+        raise Unavailable("; ".join(pending) + " Первые кадры требуют сверки видео.", reason="PRECONDITION")
     raise Unavailable("В обоих вариантах проверены активная и новая домашние вкладки, история, cookie, "
                       "localStorage и кэш. Переход от заставки к WebUI и отсутствие вспышки требуют сверки видео.",
                       reason="MANUAL_REVIEW")

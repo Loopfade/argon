@@ -34,27 +34,77 @@ class ReleasePublishingTests(unittest.TestCase):
                 validate_release_revision({"argon_revision": value})
 
     def test_documentation_only_main_drift_keeps_verified_build_publishable(self):
-        compare = {
-            "status": "ahead",
-            "files": [
-                {"filename": "README.md"},
-                {"filename": "docs/release-notes.md"},
-            ],
-        }
+        required = {"README.md", "README.upstream.md", "VALIDATION.md", "AGENTS.md", ".nojekyll",
+                    "tests/visual/README.md", "tests/visual/DIAGNOSTICS.md", "tests/visual/REPORTS.md"}
+        self.assertTrue(required <= release_policy.DOCUMENTATION_FILES)
+        paths = sorted(release_policy.DOCUMENTATION_FILES | {"docs/release-notes.md"})
+        for path in paths:
+            with self.subTest(path=path):
+                compare = {"status": "ahead", "files": [{"filename": path}]}
+                self.assertEqual(release_policy.unsafe_main_drift(compare), [])
+        compare = {"status": "ahead", "files": [{"filename": path} for path in paths]}
         self.assertEqual(release_policy.unsafe_main_drift(compare), [])
+
+    def test_documentation_allowlist_excludes_product_and_build_inputs(self):
+        prefixes = ("scripts/", "patches/", "chromium_overlay/", "certificates/",
+                    "extensions/", "res/", "vanadium/", "docker/")
+        exact = {"build-lock.json", "args.gn", ".gclient", "build.sh", "patch.sh", "vanadium"}
+        for path in release_policy.DOCUMENTATION_FILES:
+            with self.subTest(path=path):
+                self.assertFalse(path in exact or path.startswith(prefixes))
+        for path in (*exact, *(prefix + "future-input" for prefix in prefixes)):
+            with self.subTest(path=path):
+                self.assertFalse(release_policy.is_documentation_path(path))
 
     def test_runtime_or_workflow_main_drift_makes_old_build_stale(self):
         for path in (
             "scripts/sign_and_verify.py",
+            "scripts/release_policy.py",
             ".github/workflows/publish-release.yml",
             "build-lock.json",
+            "tests/visual/cases.json",
+            "tests/visual/plan.json",
+            "tests/visual/run_regression.py",
+            "tests/visual/unknown.md",
+            "unknown.md",
         ):
             with self.subTest(path=path):
-                compare = {"status": "ahead", "files": [{"filename": path}]}
+                compare = {"status": "ahead", "files": [
+                    {"filename": "AGENTS.md"},
+                    {"filename": "tests/visual/REPORTS.md"},
+                    {"filename": path},
+                ]}
                 self.assertEqual(release_policy.unsafe_main_drift(compare), [path])
+
+    def test_payload_drift_fails_closed_for_build_inputs_and_unknown_paths(self):
+        for path in (
+            "scripts/apply_modulemap.py", "scripts/apply_homepage.py",
+            "scripts/apply_site_search_dialog.py", "scripts/apply_titanium.py",
+            "scripts/apply_phone_extension_toolbar.py",
+            "scripts/apply_background_playback.py", "scripts/apply_exit.py",
+            "scripts/apply_future_patch.py", "scripts/new_build_helper.py",
+            ".github/workflows/build-unified-arch.yml", ".github/ci/full-build.py",
+            "build-lock.json", "patches/new.patch", "unknown-input", "unknown.md",
+            "tests/visual/cases.json",
+        ):
+            with self.subTest(path=path):
+                compare = {"status": "ahead", "files": [
+                    {"filename": "AGENTS.md"}, {"filename": path},
+                ]}
+                self.assertEqual(release_policy.unsafe_release_payload_drift(compare), [path])
+
+    def test_payload_drift_allows_known_non_payload_release_repair(self):
+        paths = ["AGENTS.md", "docs/release-notes.md", "scripts/release_policy.py",
+                 ".github/workflows/publish-release.yml", "tests/test_release_publishing.py"]
+        compare = {"status": "ahead", "files": [{"filename": path} for path in paths]}
+        self.assertEqual(release_policy.unsafe_release_payload_drift(compare), [])
+        self.assertEqual(release_policy.unsafe_main_drift(compare), paths[2:])
 
     def test_diverged_or_truncated_compare_is_never_treated_as_safe(self):
         self.assertTrue(release_policy.unsafe_main_drift({"status": "diverged", "files": []}))
+        self.assertTrue(release_policy.unsafe_release_payload_drift({"status": "diverged", "files": []}))
+        self.assertTrue(release_policy.unsafe_release_payload_drift(
+            {"status": "ahead", "files": [{"filename": "docs/x.md"}] * 300}))
         self.assertTrue(
             release_policy.unsafe_main_drift(
                 {
@@ -67,13 +117,14 @@ class ReleasePublishingTests(unittest.TestCase):
     def test_rename_checks_both_paths_for_main_and_release_payload_drift(self):
         production = "chromium_overlay/net/cert/titanium_ru_constraints.h"
         documentation = "docs/titanium_ru_constraints.h"
-        for old, new in ((production, documentation), (documentation, production)):
-            compare = {"status": "ahead", "files": [{"status": "renamed",
-                       "previous_filename": old, "filename": new}]}
-            with self.subTest(old=old, new=new):
-                self.assertEqual(release_policy.unsafe_main_drift(compare), [production])
-                self.assertEqual(release_policy.unsafe_release_payload_drift(compare),
-                                 [production])
+        for doc in (documentation, "AGENTS.md", "tests/visual/REPORTS.md"):
+            for old, new in ((production, doc), (doc, production)):
+                compare = {"status": "ahead", "files": [{"status": "renamed",
+                           "previous_filename": old, "filename": new}]}
+                with self.subTest(old=old, new=new):
+                    self.assertEqual(release_policy.unsafe_main_drift(compare), [production])
+                    self.assertEqual(release_policy.unsafe_release_payload_drift(compare),
+                                     [production])
         compare["files"] = [{"status": "renamed", "filename": "docs/new.md",
                              "previous_filename": "docs/old.md"}]
         self.assertEqual(release_policy.unsafe_main_drift(compare), [])

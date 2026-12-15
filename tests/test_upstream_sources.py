@@ -211,6 +211,15 @@ class UpstreamSourceTests(unittest.TestCase):
         self.assertGreater(maximum, 1)
         self.assertLessEqual(maximum, 4)
 
+    def test_site_search_patch_inputs_are_in_pinned_upstream_inventory(self):
+        # The integration checker applies the patch to a sparse Chromium tree,
+        # not a full checkout. Every required input must be downloaded first.
+        for path in (fixture_checker.site_search.LAYOUT,
+                     fixture_checker.site_search.COORDINATOR,
+                     fixture_checker.site_search.COORDINATOR_TEST):
+            with self.subTest(path=path):
+                self.assertEqual(fixture_checker.BASE_PATHS.count(path), 1)
+
     def test_bulk_fixture_never_accepts_a_failed_source(self):
         with patch.object(fixture_checker, "download", side_effect=ValueError("bad source")), \
                 patch.object(fixture_checker.time, "sleep"), \

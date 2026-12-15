@@ -4,12 +4,15 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import subprocess
+import shutil
+from unittest.mock import patch
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from select_cases import select, ADAPTERS
+    from select_cases import select, ADAPTERS, changed_selection, exact_git_diff, compare_files
     from ua_fixture import Fixture
 finally:
     sys.path.pop(0)
@@ -65,9 +68,75 @@ class SelectCasesTests(unittest.TestCase):
     def test_changed_fallback(self):
         result = select(self.catalog, self.plan, "changed", changed=["unknown-production-file"])
         self.assertEqual(len(result["case_ids"]), len(self.catalog["cases"]))
-        result = select(self.catalog, self.plan, "changed", changed=["docs/user-agent.md"])
+        self.assertEqual(result["mode"], "full")
+        self.assertIn("fallback_reason", result)
+        result = select(self.catalog, self.plan, "changed", changed=["docs/features/user-agent.md"])
         self.assertIn("UA-003", result["case_ids"])
         self.assertIn("SITE-001", result["case_ids"])
+        result = select(self.catalog, self.plan, "changed", changed=["index.html"], scope="android")
+        self.assertEqual(result["mode"], "p0")
+        self.assertTrue(all(c["target"] == "android" for c in self.catalog["cases"] if c["id"] in result["case_ids"]))
+
+    def test_changed_includes_cross_component_regressions(self):
+        for path, case in (
+            ("scripts/apply_homepage.py", "EXT-005"),
+            ("scripts/apply_phone_extension_toolbar.py", "EXT-005"),
+            ("chrome/browser/toolbar_layout.java", "EXT-005"),
+            ("chrome/browser/omnibox_layout.java", "EXT-005"),
+            ("scripts/apply_site_search_dialog.py", "DIALOG-001"),
+            ("scripts/apply_scoped_ca.py", "DIALOG-001"),
+            ("scripts/apply_user_agent.py", "DIALOG-001"),
+            ("scripts/apply_background_playback.py", "DIALOG-001"),
+            ("scripts/apply_external_navigation.py", "DIALOG-001"),
+        ):
+            with self.subTest(path=path):
+                result = select(self.catalog, self.plan, "changed", changed=[path])
+                self.assertEqual(result["mode"], "changed")
+                self.assertIn(case, result["case_ids"])
+                self.assertIn(path, result["reasons"][case])
+
+    def test_android_scope_excludes_browser_and_rejects_browser_targeted(self):
+        full = select(self.catalog, self.plan, "full", scope="android")
+        self.assertEqual(set(full["case_ids"]),
+                         {c["id"] for c in self.catalog["cases"] if c["target"] == "android"})
+        self.assertEqual(full["scope"], "android")
+        with self.assertRaises(ValueError):
+            select(self.catalog, self.plan, "targeted", ["WEB-001"], scope="android")
+
+    @unittest.skipUnless(shutil.which("git"), "git is required")
+    def test_diverged_history_compares_exact_trees(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+            git("init", "-q")
+            git("config", "user.email", "fixture@example.invalid")
+            git("config", "user.name", "Fixture")
+            (root / "old.txt").write_text("original")
+            git("add", ".")
+            git("commit", "-qm", "root")
+            ancestor = git("rev-parse", "HEAD")
+            (root / "old.txt").write_text("baseline only")
+            git("commit", "-qam", "baseline")
+            baseline = git("rev-parse", "HEAD")
+            git("checkout", "--detach", ancestor)
+            (root / "new.txt").write_text("candidate only")
+            git("add", ".")
+            git("commit", "-qm", "candidate")
+            candidate = git("rev-parse", "HEAD")
+            expected = {"old.txt": "modified", "new.txt": "added"}
+            self.assertEqual({row["filename"]: row["status"]
+                              for row in exact_git_diff(baseline, candidate, root=root)}, expected)
+            with patch("select_cases.api", return_value={"status": "diverged", "files": []}), \
+                    patch("select_cases.exact_git_diff", return_value=[{"filename": "old.txt"}]) as diff:
+                self.assertEqual(compare_files({"source_sha": candidate}, {"source_sha": baseline}),
+                                 [{"filename": "old.txt"}])
+                diff.assert_called_once_with(baseline, candidate)
+
+    def test_changed_without_baseline_requires_full(self):
+        files, reason = changed_selection({"source_sha": "a" * 40}, None)
+        self.assertIsNone(files)
+        self.assertIn("full", reason)
 
     def test_local_fixture_records_http_and_js(self):
         with tempfile.TemporaryDirectory() as tmp:

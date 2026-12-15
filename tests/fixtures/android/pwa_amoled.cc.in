@@ -48,6 +48,10 @@ enum class PreferredColorScheme { kLight, kDark };
 }
 using ColorSchemeFlags = unsigned;
 enum class ColorSchemeFlag : unsigned { kNormal = 0, kLight = 1, kDark = 2, kOnly = 4 };
+struct RuntimeEnabledFeatures {
+  static inline bool respect_only = false;
+  static bool ForceDarkRespectsColorSchemeOnlyEnabled() { return respect_only; }
+};
 struct ComputedStyleBuilder {
   bool dark = false;
   bool forced = false;
@@ -77,10 +81,22 @@ int main() {
   const auto only_light = static_cast<unsigned>(ColorSchemeFlag::kLight)
                         | static_cast<unsigned>(ColorSchemeFlag::kOnly);
   constexpr auto dark = mojom::blink::PreferredColorScheme::kDark;
-  style.SetUsedColorScheme(only_light, dark, true);
-  assert(!style.dark && !style.forced);
-  style.SetUsedColorScheme(static_cast<unsigned>(ColorSchemeFlag::kLight), dark, true);
-  assert(style.dark && style.forced);
-  style.SetUsedColorScheme(only_light, dark, false);
-  assert(!style.dark && !style.forced);
+  constexpr auto light = mojom::blink::PreferredColorScheme::kLight;
+  constexpr auto light_flag = static_cast<unsigned>(ColorSchemeFlag::kLight);
+  for (int enabled = 0; enabled <= 1; ++enabled) {
+    RuntimeEnabledFeatures::respect_only = enabled;
+    style.SetUsedColorScheme(only_light, dark, true);
+    assert(!style.dark && !style.forced);
+    style.SetUsedColorScheme(light_flag, dark, true);
+    assert(style.dark && style.forced);
+    style.SetUsedColorScheme(only_light, dark, false);
+    assert(!style.dark && !style.forced);
+    // M159 changes the forced-dark WebView path with a light preference.
+    style.SetUsedColorScheme(only_light, light, true);
+    assert(style.dark == !enabled && style.forced == !enabled);
+    style.SetUsedColorScheme(light_flag, light, true);
+    assert(style.dark && style.forced);
+    style.SetUsedColorScheme(only_light, light, false);
+    assert(!style.dark && !style.forced);
+  }
 }

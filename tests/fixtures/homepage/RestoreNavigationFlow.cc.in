@@ -23,6 +23,8 @@ struct GURL {
   GURL ReplaceComponents(const Replacements& replacement) const {
     return GURL(replacement.scheme + value.substr(value.find(':')));
   }
+  std::string scheme() const { return value.substr(0, value.find(':')); }
+  bool is_valid() const { return !value.empty(); }
   bool is_empty() const { return value.empty(); }
   bool SchemeIs(const char* scheme) const { return value.starts_with(std::string(scheme) + ":"); }
   std::string host() const {
@@ -94,7 +96,11 @@ struct BrowserContext {
   GURL policy_home, extension_home;
   bool IsOffTheRecord() const { return incognito; }
 };
-struct NavigationEntryRestoreContext {};
+struct NavigationEntryRestoreContext {
+  static std::unique_ptr<NavigationEntryRestoreContext> Create() {
+    return std::make_unique<NavigationEntryRestoreContext>();
+  }
+};
 struct NavigationEntry {
   GURL actual_url, virtual_url, original;
   blink::PageState frame_state;
@@ -162,6 +168,12 @@ struct NavigationController {
 namespace chrome {
 constexpr char kChromeUINewTabHost[] = "newtab";
 constexpr char kChromeUINativeNewTabURL[] = "chrome-native://newtab/";
+}
+namespace search {
+bool IsNewTabOrigin(const GURL& url) {
+  return url.is_valid() && url.SchemeIs(content::kChromeUIScheme) &&
+         url.host() == chrome::kChromeUINewTabHost;
+}
 }
 namespace sessions {
 struct SerializedNavigationEntry {
@@ -278,8 +290,18 @@ void run() {
   profile.incognito = false;
   profile.extension_home = GURL();
   profile.policy_home = GURL();
-  // Changing the root URL alone must preserve all other PageState fields.
-  auto nav = saved("chrome-native://newtab/", "chrome-native://newtab/");
+  // Cross-scheme rewrites must not import frames from the old scheme.
+  auto migrated = saved("chrome-native://newtab/", "chrome-native://newtab/");
+  auto stale = blink::states.at(migrated.encoded_page_state_);
+  stale.top.children.push_back(stale.top);
+  stale.top.document_state = u"stale form";
+  blink::EncodePageState(stale, &migrated.encoded_page_state_);
+  auto clean = restore(migrated, profile);
+  const auto& fresh = blink::states.at(clean->frame_state.ToEncodedData());
+  check(fresh.top.children.empty() && fresh.top.document_state != stale.top.document_state,
+        "cross-scheme restore inherited stale frame state");
+  // Same-scheme rewrites must preserve all other PageState fields.
+  auto nav = saved("chrome://newtab/", "chrome://newtab/");
   auto original = blink::states.at(nav.encoded_page_state_);
   original.top.children.push_back(original.top);
   blink::EncodePageState(original, &nav.encoded_page_state_);

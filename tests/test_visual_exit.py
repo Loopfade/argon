@@ -27,6 +27,13 @@ TAB_GRID = ElementTree.fromstring(f"""
 
 
 class ExitTests(unittest.TestCase):
+    def test_active_home_restore_observes_tab_before_requesting_native_toolbar(self):
+        device = Mock(spec=Android)
+        device.tabs.return_value = [{"id": "0", "url": "chrome://newtab/"}]
+        self.assertEqual(android_exit.after_launch(device, require_toolbar=False), device.tabs.return_value)
+        device.launch.assert_called_once_with()
+        device.browser_toolbar.assert_not_called()
+
     def run_preserved_tab_case(self, clear_history, previous, current=FIXTURE_URL + "another"):
         device = Mock(spec=Android)
         stored = {"cookie": not clear_history, "storage": not clear_history}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the production exit flow through Chromium's pinned incremental DEX compiler."""
+"""Run the production exit flow through Chromium's pinned DEX compiler."""
 import argparse
 import json
 import os
@@ -48,7 +48,6 @@ def dex(src, jar, work, name):
         '--r8-jar-path', R8_JAR,
         '--custom-d8-jar-path', 'third_party/r8/custom_d8.jar',
         '--warnings-as-errors',
-        '--incremental-dir', relative_work / (name + '-incremental'),
         '--intermediate',
         '--class-inputs=' + json.dumps([relative_jar]),
         '--desugar',
@@ -64,7 +63,7 @@ def verify_record_probe(result, output):
             raise ValueError('Unexpected DEX record probe failure:\n' + result.stdout)
         return 'pinned Chromium DEX explicitly rejects Java records'
 
-    # M158 can accept this probe. Success counts only when D8 emits valid
+    # A record-capable toolchain can accept this probe. Success counts only when D8 emits valid
     # DEX with the expected class, not when it silently skips conversion.
     with zipfile.ZipFile(output) as archive:
         payloads = [archive.read(name) for name in archive.namelist()
@@ -90,7 +89,7 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix='argon-exit-dex-') as directory:
         work = Path(directory)
-        # Probe pinned D8 with the same options as production. M158 may
+        # Probe pinned D8 with the same options as production. It may
         # accept Java records even if an older Chromium build rejected them.
         probe = work / 'RecordProbe.java'
         probe.write_text('public record RecordProbe(int value) {}\n')

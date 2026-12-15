@@ -12,10 +12,12 @@
 #include "base/android/jni_string.h"
 #include "base/barrier_closure.h"
 #include "base/functional/bind.h"
+#include "base/location.h"
 #include "base/memory/weak_ptr.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/ref_counted.h"
 #include "base/no_destructor.h"
+#include "base/task/sequenced_task_runner.h"
 #include "base/time/time.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/browsing_data/chrome_browsing_data_remover_constants.h"
@@ -34,6 +36,7 @@
 #include "content/public/browser/render_process_host_observer.h"
 #include "content/public/browser/service_worker_context.h"
 #include "content/public/browser/storage_partition.h"
+#include "content/public/common/child_process_id.h"
 #include "extensions/browser/extension_registrar.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/common/extension.h"
@@ -149,41 +152,80 @@ DownloadGuard* GuardDownloads(content::DownloadManager* manager) {
 // New launches are rejected by ChromeContentBrowserClient while g_exiting is set.
 class RendererBarrier : public content::RenderProcessHostObserver {
  public:
-  explicit RendererBarrier(base::OnceClosure done) : done_(std::move(done)) {}
+  RendererBarrier(base::OnceCallback<void(bool)> done, bool prepared)
+      : done_(std::move(done)), prepared_(prepared) {}
   void Start() {
     for (auto it = content::RenderProcessHost::AllHostsIterator(); !it.IsAtEnd(); it.Advance()) {
       auto* host = it.GetCurrentValue();
       if (!host->IsInitializedAndNotDead()) continue;
-      pending_.insert(host);
+      pending_.insert(host->GetID());
       host->AddObserver(this);
     }
-    auto hosts = pending_;
-    for (auto* host : hosts) {
-      if (host->IsReady()) host->Shutdown(0);
+    auto ids = pending_;
+    for (auto id : ids) {
+      if (failed_) break;
+      ShutdownIfPending(id);
     }
     starting_ = false;
     MaybeDone();
   }
-  void RenderProcessReady(content::RenderProcessHost* host) override { host->Shutdown(0); }
+  void RenderProcessReady(content::RenderProcessHost* host) override {
+    // A ready notification may still be iterating the same observer list.
+    // Request shutdown only after that notification unwinds.
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&RendererBarrier::ShutdownIfPending,
+                                  weak_factory_.GetWeakPtr(), host->GetID()));
+  }
   void RenderProcessExited(content::RenderProcessHost* host,
                            const content::ChildProcessTerminationInfo&) override { Remove(host); }
   void RenderProcessHostDestroyed(content::RenderProcessHost* host) override { Remove(host); }
  private:
+  void ShutdownIfPending(content::ChildProcessId id) {
+    // The host may have been destroyed while another renderer keeps this
+    // barrier alive. Resolve its unique ID only when executing the task.
+    if (failed_ || !pending_.contains(id)) return;
+    auto* host = content::RenderProcessHost::FromID(id);
+    if (!host || !host->IsReady()) return;
+    auto weak = weak_factory_.GetWeakPtr();
+    if (!host->Shutdown(0)) {
+      // Shutdown can synchronously notify observers. Only touch a live barrier.
+      if (auto* barrier = weak.get()) {
+        barrier->failed_ = true;
+        barrier->MaybeDone();
+      }
+    }
+  }
   void Remove(content::RenderProcessHost* host) {
     host->RemoveObserver(this);
-    pending_.erase(host);
+    pending_.erase(host->GetID());
     MaybeDone();
   }
   void MaybeDone() {
-    if (starting_ || !pending_.empty()) return;
-    auto done = std::move(done_);
+    if (starting_ || (!failed_ && !pending_.empty())) return;
+    const bool success = prepared_ && !failed_;
+    // On refusal, release all remaining observers before notifying Java.
+    // Never treat a refused shutdown as a completed renderer.
+    for (auto id : pending_) {
+      if (auto* host = content::RenderProcessHost::FromID(id))
+        host->RemoveObserver(this);
+    }
+    auto done = base::BindOnce(std::move(done_), success);
     delete this;
-    std::move(done).Run();
+    // Completion can enter Java and begin removal/termination. Do not run it
+    // inside RenderProcessExited/RenderProcessHostDestroyed notification.
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(FROM_HERE, std::move(done));
   }
   bool starting_ = true;
-  std::set<content::RenderProcessHost*> pending_;
-  base::OnceClosure done_;
+  std::set<content::ChildProcessId> pending_;
+  base::OnceCallback<void(bool)> done_;
+  const bool prepared_;
+  bool failed_ = false;
+  base::WeakPtrFactory<RendererBarrier> weak_factory_{this};
 };
+
+void StopRenderers(base::OnceCallback<void(bool)> done, bool prepared) {
+  (new RendererBarrier(std::move(done), prepared))->Start();
+}
 
 void PrepareModels(bool close_tabs, bool recovery, base::OnceCallback<void(bool)> done) {
   JNIEnv* env = jni_zero::AttachCurrentThread();
@@ -210,8 +252,7 @@ void PrepareModels(bool close_tabs, bool recovery, base::OnceCallback<void(bool)
     // been discarded by ChromeTabbedActivity before restoring any tab state.
     if (!Java_ArgonExitBridge_prepareModel(env, model, close_model)) prepared = false;
   }
-  auto* barrier = new RendererBarrier(base::BindOnce(std::move(done), prepared));
-  barrier->Start();
+  StopRenderers(std::move(done), prepared);
 }
 
 uint64_t RemovalMask(int types) {
@@ -280,7 +321,7 @@ using argon::g_exiting;
 using argon::DownloadGuards;
 using argon::GuardDownloads;
 using argon::PrepareModels;
-using argon::RendererBarrier;
+using argon::StopRenderers;
 using argon::Profiles;
 using argon::Removal;
 using argon::Suspended;
@@ -315,18 +356,15 @@ static void JNI_ArgonExitBridge_Prepare(
   auto done = base::BindOnce([](scoped_refptr<base::RefCountedData<bool>> success,
                                 base::android::ScopedJavaGlobalRef<jobject> callback,
                                 bool close_tabs, bool recovery) {
-    if (!success->data) {
-      auto* barrier = new RendererBarrier(base::BindOnce(
-          [](base::android::ScopedJavaGlobalRef<jobject> callback) {
-            base::android::RunBooleanCallbackAndroid(callback, false);
-          }, std::move(callback)));
-      barrier->Start();
-      return;
-    }
-    PrepareModels(close_tabs, recovery, base::BindOnce(
+    auto finished = base::BindOnce(
         [](base::android::ScopedJavaGlobalRef<jobject> callback, bool success) {
           base::android::RunBooleanCallbackAndroid(callback, success);
-        }, std::move(callback)));
+        }, std::move(callback));
+    if (!success->data) {
+      StopRenderers(std::move(finished), false);
+      return;
+    }
+    PrepareModels(close_tabs, recovery, std::move(finished));
   }, success, base::android::ScopedJavaGlobalRef<jobject>(env, callback), static_cast<bool>(close_tabs),
      static_cast<bool>(recovery));
   size_t tasks = partitions.size() + managers.size();

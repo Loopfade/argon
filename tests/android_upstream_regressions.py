@@ -63,7 +63,9 @@ def verify_upstream(src):
             boolean isEdgeToEdge,
             @Nullable EdgeToEdgeSystemBarColorHelper systemBarColorHelper,
 """,
+        "    public static @ColorInt int defaultNavigationBarColor(",
         "    private static void updateBarColor(",
+        "    private static void setDividerColor(",
         "    public static @Nullable Integer getDividerColor(",
     )
     swipe_method = methods(src, APPEARANCE_SETTINGS, "    private void initTabSwitcherSwipePref(")

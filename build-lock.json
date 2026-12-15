@@ -1,14 +1,14 @@
 {
-  "titanium_commit": "b6a348897bff951d4990563c700856784b9f8e1e",
+  "titanium_commit": "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
   "ruthenium_reference_commit": "6264df31e89f4f372bcccbeb976e699735007476",
-  "vanadium_commit": "5e0db42336624b5bd95c3f1985c9dc722c528543",
+  "vanadium_commit": "f776abbd70ba23ec3f1b4943254455f288e70e02",
   "vanadium_release": {
-    "tag": "158.0.8127.107.0",
-    "commit": "5e0db42336624b5bd95c3f1985c9dc722c528543"
+    "tag": "159.0.8154.58.0",
+    "commit": "f776abbd70ba23ec3f1b4943254455f288e70e02"
   },
-  "chromium_version": "158.0.8127.107",
-  "chromium_commit": "03768130ff041b65ae5b9ec12e4f1902756ffb44",
-  "boringssl_commit": "ea9f3a34c3977144c45d272be81842fd891a0bdb",
+  "chromium_version": "159.0.8154.58",
+  "chromium_commit": "dddaafb376caed960222ec039fe068737c3bb2db",
+  "boringssl_commit": "7968531b8f882e3ab4c38fac8d8674231f40442e",
   "depot_tools_commit": "c101dcbe0489c455fce7c2247bfee19680b116c3",
   "extension_url": "https://github.com/jqssun/android-titanium-extension/releases/download/v0.0.1/titanium.crx",
   "extension_sha256": "9374d141153c7d2f5218ac9b96d0bc290818f19a0c5df774728a04664d397974",

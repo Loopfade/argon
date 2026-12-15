@@ -1,4 +1,4 @@
-// Chromium 52bdd21723d5db0c9ab11716d38feac74828cf84.
+// Chromium dddaafb376caed960222ec039fe068737c3bb2db.
     public @Nullable Tab createTabWithWebContents(
             @Nullable Tab parent,
             boolean shouldPin,
@@ -6,7 +6,9 @@
             @TabLaunchType int type,
             int suggestedPosition,
             CompletableFuture<Boolean> futureAddTabToModel) {
-        if (mTabModel == null || mOrderController == null) return null;
+        if (mTabModel == null || mTabModel instanceof StubTabModel || mOrderController == null) {
+            return null;
+        }
         assert webContents != null;
 
         // The parent tab was already closed. Do not open child tabs.

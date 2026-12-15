@@ -431,14 +431,13 @@ def patch_titanium_search_index_provider_hooks(text: str) -> str:
 
 def patch_omnibox_gn(text: str) -> str:
     # searchbox_utils.cc includes vector_icons.h on every non-iOS build,
-    # including Android with enable_vr=false. Keep location_bar's VR guard.
+    # including Android with enable_vr=false. M159 already has this dependency.
     anchor = '''  if ((!is_android || enable_vr) && !is_ios) {
     deps += [ ":vector_icons" ]
   }
 
   if (enable_extensions_core) {'''
-    replacement = '''  # searchbox_utils.cc needs these generated icons even without VR.
-  if (!is_ios) {
+    replacement = '''  if (!is_ios) {
     deps += [ ":vector_icons" ]
   }
 

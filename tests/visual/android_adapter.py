@@ -37,6 +37,37 @@ def expect(condition, message, number=1):
         raise ExpectationFailed(number, message)
 
 
+PERMISSION_CONTROLLERS = frozenset({
+    "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+})
+
+
+def default_browser_prompt(device, tree):
+    """Recognize only Android's role-selection dialog, not a browser page."""
+    return any(node.get("package") in PERMISSION_CONTROLLERS
+               for node in device.matches(
+                   tree, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"))
+
+
+def dismiss_browser_prompt(device, tree, label):
+    if not default_browser_prompt(device, tree):
+        return False
+    cancel = [node for node in device.matches(tree, r"Cancel|Отмена", resource="button2")
+              if node.get("package") in PERMISSION_CONTROLLERS]
+    if not cancel:
+        require_no_browser_prompt(device, tree, label)
+    device.tap_node(cancel[-1])
+    time.sleep(.35)
+    return True
+
+
+def require_no_browser_prompt(device, tree, label):
+    if default_browser_prompt(device, tree):
+        device.capture(label + "-system-browser-role")
+        raise Unavailable("Системный диалог выбора браузера перекрывает проверяемое окно.",
+                          reason="PRECONDITION")
+
+
 def bounds(node):
     values = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
     if len(values) != 4 or values[2] <= values[0] or values[3] <= values[1]:
@@ -74,8 +105,23 @@ class Android:
         self.shell("am", "force-stop", APP)
         if "Success" not in self.shell("pm", "clear", APP):
             raise Unavailable("Не удалось подготовить чистый профиль Argon Test.")
-        if self.run.flow(self.case, "prepare", "start-browser"):
+        self.prepare_browser("prepare")
+        position = getattr(self.run, "toolbar_position", None)
+        if position is not None:
+            from android_omnibox import select_position
+            self.run.position_verified = False
+            select_position(self, position)
+            self.run.position_verified = True
+
+    def prepare_browser(self, label):
+        if self.run.flow(self.case, label, "start-browser") == 0:
+            return
+        # Only dismiss the exact system role dialog; retry preparation once.
+        if not dismiss_browser_prompt(self, self.tree(), label):
             raise Unavailable("Maestro не подтвердил готовность обычной вкладки Argon Test.")
+        if self.run.flow(self.case, label + "-after-role-dialog", "start-browser"):
+            raise Unavailable("Maestro не подтвердил готовность после системного диалога.",
+                              reason="PRECONDITION")
 
     def disconnect_devtools(self):
         if self.port:
@@ -93,15 +139,31 @@ class Android:
             pass
 
     def tree(self):
-        self.shell("rm", "-f", self.remote)
-        self.shell("uiautomator", "dump", self.remote, timeout=20)
-        raw = self.adb("exec-out", "cat", self.remote)
-        try:
-            root = ElementTree.fromstring(raw)
-        except ElementTree.ParseError as error:
-            raise Unavailable("Android не вернул читаемое дерево интерфейса.") from error
-        (self.folder / "screen.xml").write_bytes(raw)
-        return root
+        # UIAutomator may exit successfully without producing XML while an
+        # activity is changing or accessibility is busy. Retry the observation,
+        # not the user action. Never use an old dump or cached screen.
+        last_error = None
+        for attempt in range(3):
+            raw = b""
+            dump = ""
+            try:
+                self.shell("rm", "-f", self.remote)
+                dump = self.shell("uiautomator", "dump", self.remote, timeout=20)
+                raw = self.adb("exec-out", "cat", self.remote)
+                root = ElementTree.fromstring(raw)
+                if root.tag != "hierarchy" or root.find(".//node") is None:
+                    raise ValueError("Empty or unexpected UIAutomator hierarchy")
+            except (Unavailable, ElementTree.ParseError, ValueError) as error:
+                last_error = error
+                with (self.folder / "uiautomator-retries.log").open("a", encoding="utf-8") as stream:
+                    stream.write(f"{time.time():.3f} attempt={attempt + 1} error={error!s} "
+                                 f"dump={dump[:500]!r} bytes={len(raw)} head={raw[:160]!r}\n")
+                if attempt < 2:
+                    time.sleep(.5 * (attempt + 1))
+                continue
+            (self.folder / "screen.xml").write_bytes(raw)
+            return root
+        raise Unavailable("Android не вернул читаемое дерево интерфейса после трёх новых запросов.") from last_error
 
     def matches(self, tree, pattern=None, *, resource=None, kind=None):
         output = []
@@ -160,8 +222,23 @@ class Android:
     def key(self, key):
         self.shell("input", "keyevent", key)
 
+    def keyboard_shown(self):
+        return bool(re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")))
+
+    def wait_keyboard_hidden(self, timeout=6):
+        # Enter and blur can hide the IME asynchronously. Back during that
+        # transition can instead be delivered to Chrome as history navigation.
+        deadline = time.monotonic() + timeout
+        consecutive = 0
+        while time.monotonic() < deadline:
+            consecutive = 0 if self.keyboard_shown() else consecutive + 1
+            if consecutive >= 2:
+                return
+            time.sleep(.25)
+        raise Unavailable("IME не завершила скрытие; команда Назад не отправлена.")
+
     def hide_keyboard(self):
-        if re.search(r"\bmInputShown=true\b", self.shell("dumpsys", "input_method")):
+        if self.keyboard_shown():
             self.key("KEYCODE_BACK")
 
     def text(self, value, *, via_maestro=False):
@@ -189,33 +266,108 @@ class Android:
     def launch(self):
         self.shell("am", "start", "-W", "-n", ACTIVITY, timeout=40)
 
+    def dismiss_native_popup(self, resource):
+        # Only send Back when the requested native popup is actually present.
+        # KEYCODE_MENU on Argon Home can open the unrelated page context menu.
+        if not self.matches(self.tree(), resource=resource):
+            return False
+        self.key("KEYCODE_BACK")
+        if self.find(resource=resource, required=False) is not None:
+            raise Unavailable(f"Не подтверждено закрытие нативного окна {resource}.")
+        return True
+
+    def reveal_clipped_home_toolbar(self, screen):
+        # A long WebUI dialog can leave browser controls translated offscreen.
+        # Only attempt a real downward gesture on the ready foreground Home,
+        # when geometry confirms that its native address bar is clipped.
+        toolbar = self.matches(screen, resource="toolbar")
+        bar = self.matches(screen, resource="url_bar")
+        compositor = self.matches(screen, resource="compositor_view_holder")
+        if not (toolbar and bar and compositor):
+            return False
+        t, b, c = (bounds(nodes[-1]) for nodes in (toolbar, bar, compositor))
+        if (b[3] - b[1]) * 4 >= t[3] - t[1]:
+            return False
+        try:
+            visible = self.evaluate("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
+                                    "document.visibilityState === 'visible' && !document.querySelector('.dialog')")
+        except Unavailable:
+            return False
+        if visible is not True:
+            return False
+        left, top, right, bottom = c
+        x = (left + right) // 2
+        upper = top + (bottom - top) // 4
+        lower = top + (bottom - top) * 3 // 4
+        self.shell("input", "swipe", x, upper, x, lower, 380)
+        return True
+
     def browser_toolbar(self):
-        for attempt in range(7):
+        for attempt in range(12):
             screen = self.tree()
-            if self.matches(screen, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"):
-                cancel = self.matches(screen, r"Cancel|Отмена", resource="button2")
-                if cancel:
-                    self.tap_node(cancel[-1])
-                    continue
-            menus = self.matches(screen, resource="menu_button")
+            if dismiss_browser_prompt(self, screen, "browser-toolbar"):
+                continue
+            if self.matches(screen, resource="context_menu_list_view"):
+                self.dismiss_native_popup("context_menu_list_view")
+                continue
+            if self.matches(screen, resource="app_menu_list"):
+                self.dismiss_native_popup("app_menu_list")
+                continue
+            if self.matches(screen, resource="settings_activity"):
+                self.key("KEYCODE_BACK")
+                time.sleep(.5)
+                continue
+            menus = [node for node in self.matches(screen, resource="menu_button")
+                     if node.get("package") == APP and node.get("enabled", "true") == "true"]
             if menus:
                 return menus[-1]
-            if any(node.get("package") == APP for node in screen.iter("node")):
+            if self.matches(screen, resource="compositor_view_holder"):
+                # Never unwind the history of a live browser document. A
+                # resumed NTP can expose its toolbar later than its compositor.
+                if attempt in (2, 8):
+                    self.reveal_clipped_home_toolbar(screen)
+                elif attempt == 5:
+                    self.launch()
+                time.sleep(.5)
+                continue
+            if (self.matches(screen, resource="tab_list_recycler_view") or
+                    self.matches(screen, resource="action_bar")) and any(
+                    node.get("package") == APP for node in screen.iter("node")):
                 self.key("KEYCODE_BACK")
-            elif attempt in (0, 3, 5):
+                time.sleep(.5)
+            elif attempt in (0, 3, 6, 9):
                 self.launch()
+        self.capture("native-toolbar-unavailable")
         raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
 
-    def open_menu(self):
-        self.hide_keyboard()
+    def open_menu(self, *, dismiss_keyboard=True):
         if self.matches(self.tree(), resource="app_menu_list"):
             return
-        for _ in range(2):
+        if dismiss_keyboard:
+            self.hide_keyboard()
+        self.wait_keyboard_hidden()
+        for _ in range(3):
+            screen = self.tree()
+            if self.matches(screen, resource="app_menu_list"):
+                return
+            if self.matches(screen, resource="context_menu_list_view"):
+                self.dismiss_native_popup("context_menu_list_view")
             self.tap_node(self.browser_toolbar())
             if self.find(resource="app_menu_list", required=False) is not None:
                 return
-        self.key("KEYCODE_MENU")
-        self.find(resource="app_menu_list")
+            # A context menu is not the app menu. Close it before another
+            # native toolbar attempt; never issue a blind KEYCODE_MENU.
+            self.dismiss_native_popup("context_menu_list_view")
+        self.capture("native-app-menu-unavailable")
+        raise Unavailable("Не подтверждено открытие штатного меню браузера.")
+
+    def dismiss_menu(self):
+        self.wait_keyboard_hidden()
+        if not self.matches(self.tree(), resource="app_menu_list"):
+            return
+        self.key("KEYCODE_BACK")
+        if self.find(resource="app_menu_list", required=False) is not None:
+            raise Unavailable("Не подтверждено закрытие штатного меню.")
 
     def process_id(self):
         return self.shell("sh", "-c", f"pidof {APP} || true").strip()
@@ -264,6 +416,14 @@ class Android:
             state = self.evaluate("""({
                 url: location.href, ready: document.readyState,
                 title: document.title, focus: document.activeElement?.id,
+                scrollY: window.scrollY, visibility: document.visibilityState,
+                fakebox: (() => {
+                    const node = document.querySelector('#search-form');
+                    if (!node) return null;
+                    const rect = node.getBoundingClientRect();
+                    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+                            opacity: getComputedStyle(node).opacity, inert: node.inert};
+                })(),
                 modal: document.querySelector('#dialog-title')?.textContent,
                 controls: Array.from(document.querySelectorAll('.dialog [id], .dialog [data-theme-choice]'),
                     node => ({id: node.id, theme:node.dataset.themeChoice, visible:!!node.getClientRects().length})),
@@ -312,7 +472,7 @@ class Android:
         try:
             result = subprocess.run(["node", str(ROOT / "tests/visual/android_cdp.mjs")],
                                     input=json.dumps(request), text=True, capture_output=True,
-                                    timeout=60 if method == "navigateWithRedirects" else 16, check=False)
+                                    timeout=105 if method == "navigateWithRedirects" else 16, check=False)
         except (OSError, subprocess.SubprocessError) as error:
             error_log(type(error).__name__)
             raise Unavailable("Android DevTools не ответил на команду.") from error
@@ -362,7 +522,9 @@ class Android:
             const node = [...document.querySelectorAll({query})].find(
                 option => option.getClientRects().length && !option.disabled);
             if (!node) return false;
-            node.scrollIntoView({{block: "center"}});
+            // Do not move an already visible control to the center of the page:
+            // a real scroll on Home deliberately changes the native toolbar.
+            node.scrollIntoView({{block: "nearest", inline: "nearest", behavior: "instant"}});
             node.click();
             return true;
         }})()""")

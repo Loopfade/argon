@@ -234,7 +234,7 @@ public class ArgonExternalNavigationTest {
                 for (boolean incognito : new boolean[] {false, true}) {
                     for (String url : new String[] {"https://allowed.test/watch", "https://other.test/"}) {
                         actions.incognito = incognito;
-                        actions.closures = actions.confirmations = 0;
+                        actions.newTabs = actions.closures = actions.confirmations = 0;
                         IntentUtils.launches.clear();
                         int notices = Toast.shown;
                         actions.openInAppAction(new GURL(url)).run();
@@ -244,6 +244,8 @@ public class ArgonExternalNavigationTest {
                         check(IntentUtils.launches.size() == (blocked ? 0 : 1),
                                 "Open in app uses the destination rule in regular and private tabs");
                         check(actions.closures == (blocked ? 0 : 1), "Blocked Open in app preserves the tab");
+                        check(actions.newTabs == (!blocked && !incognito ? 1 : 0),
+                                "Only an allowed regular launch replaces the last browser tab");
                         check(actions.confirmations == (!blocked && incognito ? 1 : 0),
                                 "Allowed private app actions retain their confirmation path");
                         check(Toast.shown == notices + (blocked ? 1 : 0), "Blocked Open in app explains the setting");
@@ -252,6 +254,20 @@ public class ArgonExternalNavigationTest {
             }
         }
         policy.setMode(policy.ALLOW);
+        for (String state : new String[] {"closing", "destroyed", "outside", "multiple"}) {
+            var actions = new ExplicitActions();
+            actions.openInAppAction(new GURL("https://allowed.test")).run();
+            check(actions.closures == 0 && actions.newTabs == 0, "Tab handling must be deferred");
+            // State can change between the app launch and the posted close task.
+            actions.closing = state.equals("closing");
+            actions.destroyed = state.equals("destroyed");
+            actions.inBrowser = !state.equals("outside");
+            actions.tabCount = state.equals("multiple") ? 2 : 1;
+            PostTask.drain();
+            check(actions.newTabs == 0, "Unexpected NTP for " + state);
+            check(actions.closures == (actions.closing || actions.destroyed ? 0 : 1),
+                    "Unexpected deferred close for " + state);
+        }
         var action = new ExplicitActions().openInAppAction(new GURL("https://allowed.test"));
         policy.setMode(policy.BLOCK);
         IntentUtils.launches.clear();

@@ -17,7 +17,9 @@ import org.chromium.url.GURL;
 public class ExplicitActions {
     private final Context mContext = new Context();
     private final Tab mTab = new Tab();
-    public boolean incognito;
+    public boolean incognito, closing, destroyed;
+    public boolean inBrowser = true;
+    public int tabCount = 1, newTabs;
     public int closures, confirmations;
 
     public void onCall(GURL url) {
@@ -67,15 +69,25 @@ public class ExplicitActions {
                             Tab tab = delegate.getTab();
                             Runnable closeTab =
                                     () -> {
+                                        if (tab.isClosing() || tab.isDestroyed()) return;
                                         var tabModelSelector =
                                                 TabModelSelectorSupplier.getValueOrNullFrom(
                                                         tab.getWindowAndroid());
                                         if (tabModelSelector == null) return;
+                                        // Do not close window when last tab in window is opened in
+                                        // an existing PWA (matching PWA install in
+                                        // WebApkReparentingHandler#detachAndRegisterTabAndClear).
+                                        if (tab.isTabInBrowser() && !tab.isOffTheRecord()) {
+                                            TabModel tabModel =
+                                                    tabModelSelector.getModel(
+                                                            /* incognito= */ false);
+                                            if (tabModel.getCount() == 1) {
+                                                TabCreatorUtil.launchNtp(tabModel.getTabCreator());
+                                            }
+                                        }
                                         tabModelSelector.closeTab(
                                                 TabClosureParams.closeTab(tab)
                                                         .allowUndo(/* allowUndo= */ false)
-                                                        .tabClosingSource(
-                                                                TabClosingSource.OPEN_IN_APP)
                                                         .build());
                                     };
                             // This is posted to prevent a crash as a result of the WebContents
@@ -98,6 +110,9 @@ public class ExplicitActions {
 
     private class Tab {
         Context getContext() { return mContext; }
+        boolean isClosing() { return closing; }
+        boolean isDestroyed() { return destroyed; }
+        boolean isTabInBrowser() { return inBrowser; }
         boolean isOffTheRecord() { return incognito; }
         Object getWindowAndroid() { return new TabModelSelector(); }
     }
@@ -126,7 +141,23 @@ public class ExplicitActions {
         void onExternalNavigationBlocked() { ArgonExternalNavigationPolicy.showBlockedMessage(); }
     }
     private class TabModelSelector {
+        TabModel getModel(boolean privateModel) {
+            if (privateModel) throw new AssertionError("Expected the regular model");
+            return new TabModel();
+        }
         void closeTab(TabClosureParams params) { closures++; }
+    }
+    private class TabModel {
+        int getCount() { return tabCount; }
+        Runnable getTabCreator() {
+            return () -> {
+                if (closures != 0) throw new AssertionError("Last tab closed before NTP");
+                newTabs++;
+            };
+        }
+    }
+    private static class TabCreatorUtil {
+        static void launchNtp(Runnable creator) { creator.run(); }
     }
     private static class TabModelSelectorSupplier {
         static TabModelSelector getValueOrNullFrom(Object window) { return (TabModelSelector) window; }
@@ -134,8 +165,6 @@ public class ExplicitActions {
     private static class TabClosureParams {
         static TabClosureParams closeTab(Tab tab) { return new TabClosureParams(); }
         TabClosureParams allowUndo(boolean allow) { return this; }
-        TabClosureParams tabClosingSource(int source) { return this; }
         TabClosureParams build() { return this; }
     }
-    private static class TabClosingSource { static final int OPEN_IN_APP = 1; }
 }

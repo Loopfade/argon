@@ -50,7 +50,7 @@ service workers останавливаются. Все модели вкладо
 штатный путь TabRemover: наблюдатели получают уведомления, пока WebContents
 ещё существует, затем содержимое уничтожается без поздних обработчиков `unload`.
 Сохраняемые вкладки удерживают WebContents с навигацией на стороне браузера
-до `saveState()`. До удаления данных ожидается завершение всех renderer-процессов.
+до `saveState()`. До удаления данных ожидается завершение всех renderer-процессов. Запрос остановки из уведомления о готовности и переход к следующему этапу после последнего renderer выполняются отдельной задачей UI-последовательности, после выхода из уведомления наблюдателей; барьер хранит уникальные ChildProcessId, а не адреса объектов; отложенная задача разрешает ID только при выполнении и проверяет, что renderer ещё ожидается и готов. Уничтоженный renderer не получает отложенный запрос. Если Shutdown возвращает false, барьер прекращает выдачу новых запросов остановки, снимает оставшихся наблюдателей и передаёт ошибку подготовки в Java после завершения уведомлений; очистка не начинается. Успешная и неуспешная ветки подготовки используют один типизированный запуск барьера. Для отсутствующего уведомления о завершении сохраняется существующий таймаут Java.
 
 Завершение renderer во время явного выхода или восстановления очистки не
 показывает «Опаньки». Проверка повторяется непосредственно перед отложенным
@@ -63,6 +63,14 @@ service workers останавливаются. Все модели вкладо
 Обычная загрузка, внутренние страницы без URLLoader и страницы ошибок одинаково
 освобождают NavigationRequest и сразу возвращают управление. Запрет нового
 renderer не меняет успешный результат повторного Init уже работающего процесса.
+
+Если при восстановлении очистки в замороженную вкладку приходит новая ссылка,
+`TabImpl.loadUrl()` откладывает переход. В Chromium 159 метод
+`WebContentsState.appendPendingNavigation()` возвращает обновлённый снимок
+с историей и новым переходом. Вкладка заменяет им прежний снимок и очищает
+`mPendingLoadParams`. Если снимка нет или метод вернул `null`, вкладка хранит
+только параметры нового перехода. В этом случае прежняя история вкладки
+из снимка не восстанавливается.
 
 После сброса записей localStorage штатный BrowsingDataRemover удаляет выбранные
 категории. Маска web origins сохраняет внутреннее хранилище домашней страницы
@@ -95,11 +103,13 @@ Host-тесты компилируют и выполняют реальную Ja
 проверяет закреплённые Chromium/Vanadium и наличие целей выхода, renderer guard
 и Java в обоих Android-графах. Запросы Ninja выполняются через `-t query`.
 До проверки графов `check-exit-dex.py` компилирует production `ArgonExitFlow`
-закреплённым JDK и упаковывает его настоящим Chromium `dex.py`/CustomD8:
-min API 29, incremental, intermediate и warnings-as-errors, как в обоих APK.
-Контрольный `record` обязан воспроизвести запрет записей, а машина состояний и
-неизменяемый `Selection` — создать DEX с обоими production-классами. Это
-проверяет этап, которого нет у обычного запуска Java host-теста.
+закреплённым JDK и запускает Chromium `dex.py`/CustomD8 с `--min-api=29`,
+`--intermediate` и `--warnings-as-errors`. В Chromium 159 параметр
+`--incremental-dir` удалён. Для контрольного Java `record` допустимы два
+результата — явный отказ `Java records are not supported.` или корректный
+DEX с классом `RecordProbe`. Любая другая ошибка прерывает проверку.
+Для рабочего кода всегда требуется корректный DEX с обоими классами
+`ArgonExitFlow` и `ArgonExitFlow$Selection`.
 Полная Android-компиляция выполняется существующей ручной сборкой с сохраняемым
 ccache; `argon_exit.o` добавлен в её обязательные цели. Эта сборка не запускается
 обычной проверкой PR.
@@ -113,9 +123,11 @@ Play из уведомления, активная загрузка, сохра�
 
 Проверены [Bare 0118](https://github.com/BareBrowser/bare-browser/blob/a5a7ef74f3b77d45720b8c502cbacc30f2f3dbd5/patches/0118-Add-Exit-to-the-app-menu-and-let-it-clear-browsing-d.patch),
 [Bare 0126](https://github.com/BareBrowser/bare-browser/blob/a5a7ef74f3b77d45720b8c502cbacc30f2f3dbd5/patches/0126-Clear-the-pending-flag-when-there-is-nothing-left-to.patch)
-и закреплённый [Vanadium 0154](https://github.com/GrapheneOS/Vanadium/blob/2ae4335402eabcc6e025f3400185fe25094d8521/patches/0154-Toggle-for-closing-tabs-on-exit.patch).
-API и инструменты сборки Argon сверяются с Chromium
-`1d17a2e2ee147bb7d6ae2ab6abdb3a2510c17775`.
+и исторический [Vanadium 0154](https://github.com/GrapheneOS/Vanadium/blob/2ae4335402eabcc6e025f3400185fe25094d8521/patches/0154-Toggle-for-closing-tabs-on-exit.patch).
+В [закреплённой ревизии](../../build-lock.json) настройка `shouldCloseTabsOnExit` находится в [Vanadium 0161](https://github.com/GrapheneOS/Vanadium/blob/f776abbd70ba23ec3f1b4943254455f288e70e02/patches/0161-Toggle-for-closing-tabs-on-exit.patch).
+Контракты [WebContentsState](https://github.com/chromium/chromium/blob/dddaafb376caed960222ec039fe068737c3bb2db/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/WebContentsState.java)
+и [dex.py](https://github.com/chromium/chromium/blob/dddaafb376caed960222ec039fe068737c3bb2db/build/android/gyp/dex.py)
+сверены с Chromium 159.0.8154.58.
 
 | Вопрос | Проверенное решение | Argon |
 | --- | --- | --- |
@@ -123,7 +135,7 @@ API и инструменты сборки Argon сверяются с Chromium
 | Прерванная очистка | Bare хранит pending; 0126 исправляет его сброс при пустой выборке | Версионированный снимок категорий и вкладок; подтверждаются запись начала и завершение, восстановление не зависит от последующего изменения настроек |
 | Несколько окон | Bare передаёт finishAndRemoveTask для текущего Activity | Остановка страниц всех моделей и ожидание renderer-процессов перед завершением приложения |
 | Сохранение вкладок | Vanadium управляет восстановлением через shouldCloseTabsOnExit | Та же настройка; при выходе сохраняется навигация либо закрываются модели без Undo |
-| Совместимость Java | Chromium запрещает records и AutoValue в Android-коде | Selection — static final class с final-полями и прежними аксессорами; явная проверка настоящим D8 |
+| Совместимость Java | Поддержку records проверяет контрольный запуск закреплённого D8 | Selection остаётся static final class с final-полями и прежними аксессорами |
 
 В [сборке 40250577813](https://github.com/Loopfade/argon/actions/runs/40250577813)
 `argon_exit.o` успешно скомпилировался на ARM64 и ARMv7; следующей ошибкой стал
@@ -132,8 +144,8 @@ GN-целей не подтверждают DEX, линковку, упаков�
 полный artifacts-only workflow для обеих архитектур с проверкой ABI, ZIP,
 zipalign, сертификата, подписи и метаданных APK.
 
-Правило запрета records взято из
-[Java style guide закреплённого Chromium](https://github.com/chromium/chromium/blob/1d17a2e2ee147bb7d6ae2ab6abdb3a2510c17775/styleguide/java/java.md).
+Запрет records был указан в
+[руководстве прежней ревизии Chromium](https://github.com/chromium/chromium/blob/1d17a2e2ee147bb7d6ae2ab6abdb3a2510c17775/styleguide/java/java.md).
 Закладки, домашняя страница, дампы, категории удаления и ключи журнала при
 замене Selection не меняются; его содержимое сохраняется как отдельные
 примитивные значения, а не сериализованный Java-объект.

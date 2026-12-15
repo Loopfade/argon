@@ -14,9 +14,48 @@ SPEC.loader.exec_module(scope)
 
 
 class ValidationScopeTests(unittest.TestCase):
+    def test_empty_diff_skips_expensive_steps(self):
+        self.assertEqual(scope.classify([]), {"full": False, "domain": False, "dashboard": False})
+
     def test_documentation_only_changes_skip_expensive_steps(self):
-        self.assertEqual(scope.classify(["README.md", "docs/build-pipeline.md"]),
-                         {"full": False, "domain": False, "dashboard": False})
+        docs = [
+            "README.md", "README.upstream.md", "VALIDATION.md", "AGENTS.md", ".nojekyll",
+            "docs/build-pipeline.md", "docs/operations/agent-orchestration.md",
+            "docs/operations/dashboard-maintenance.md",
+            "docs/operations/github-mcp-operations.md",
+            "tests/visual/README.md", "tests/visual/DIAGNOSTICS.md", "tests/visual/REPORTS.md",
+        ]
+        expected = {"full": False, "domain": False, "dashboard": False}
+        for path in docs:
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify([path]), expected)
+        self.assertEqual(scope.classify(docs), expected)
+
+    def test_documentation_does_not_hide_runtime_or_unknown_changes(self):
+        docs = ["AGENTS.md", "tests/visual/REPORTS.md"]
+        for path in ("tests/visual/cases.json", "tests/visual/plan.json",
+                     "tests/visual/run_regression.py", "tests/visual/unknown.md"):
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify(docs + [path]),
+                                 {"full": True, "domain": False, "dashboard": True})
+        for path in ("chromium_overlay/file.cc", "unknown.md",
+                     ".github/ci/validation-scope.py", ".github/workflows/validate.yml"):
+            with self.subTest(path=path):
+                self.assertEqual(scope.classify(docs + [path]),
+                                 {"full": True, "domain": True, "dashboard": False})
+
+    def test_documentation_exceptions_remain_compatible_with_release_policy(self):
+        spec = importlib.util.spec_from_file_location(
+            "release_policy", ROOT / "scripts/release_policy.py")
+        policy = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(policy)
+        self.assertTrue(scope.DOC_FILES <= policy.DOCUMENTATION_FILES,
+                        scope.DOC_FILES - policy.DOCUMENTATION_FILES)
+
+    def test_regression_dispatcher_only_skips_compiled_checks(self):
+        self.assertEqual(scope.classify([".github/ci/regression-after-build.py",
+                                         "AGENTS.md"]),
+                         {"full": True, "domain": False, "dashboard": False})
 
     def test_workflow_names_still_get_unit_checks_without_android_builds(self):
         self.assertEqual(scope.classify([".github/workflows/build-test-branch.yml", "docs/build-pipeline.md"]),
@@ -64,6 +103,29 @@ class ValidationScopeTests(unittest.TestCase):
             self.assertIn("source.cc", paths)
             self.assertEqual(scope.classify(paths), {"full": True, "domain": True, "dashboard": False})
             self.assertIsNone(scope.changed_paths(root, head, base))
+
+    def test_visual_runner_renamed_to_documentation_keeps_visual_checks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.git(root, "init", "-q", "-b", "main")
+            self.git(root, "config", "user.name", "Fixture")
+            self.git(root, "config", "user.email", "fixture@example.invalid")
+            visual = root / "tests/visual"
+            visual.mkdir(parents=True)
+            (visual / "run_regression.py").write_text("print('runner')")
+            self.git(root, "add", ".")
+            self.git(root, "commit", "-qm", "base")
+            base = self.git(root, "rev-parse", "HEAD")
+            self.git(root, "checkout", "-qb", "topic")
+            (visual / "run_regression.py").rename(visual / "README.md")
+            self.git(root, "add", ".")
+            self.git(root, "commit", "-qm", "rename")
+            head = self.git(root, "rev-parse", "HEAD")
+            self.git(root, "checkout", "-q", "main")
+            self.git(root, "merge", "--no-ff", "-qm", "merge", "topic")
+            paths = scope.changed_paths(root, base, head)
+            self.assertEqual(set(paths), {"tests/visual/run_regression.py", "tests/visual/README.md"})
+            self.assertEqual(scope.classify(paths), {"full": True, "domain": False, "dashboard": True})
 
     def test_invalid_event_commits_cannot_produce_a_skip(self):
         with self.assertRaises(ValueError):

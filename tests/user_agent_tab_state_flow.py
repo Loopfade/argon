@@ -69,6 +69,7 @@ class TabBuilder {
 class TraceEvent implements AutoCloseable {static TraceEvent scoped(String n){return new TraceEvent();}public void close(){}}
 class TabDelegateFactory {}
 class Model {boolean isClosurePending(int id){return false;}void addTab(Tab t,int p,int type,int state){}}
+class StubTabModel extends Model {}
 class Order {boolean willOpenInForeground(int type,boolean incognito){return true;}}
 public class CreatorFlow {
  static <T> T assumeNonNull(T value){return java.util.Objects.requireNonNull(value);}
@@ -77,6 +78,15 @@ public class CreatorFlow {
  TabDelegateFactory createDefaultTabDelegateFactory(){return new TabDelegateFactory();}
 @CREATOR_METHOD@
  public static void main(String[] args){
+  for(Model unavailable:new Model[]{null,new StubTabModel()}){
+   CreatorFlow creator=new CreatorFlow();creator.mTabModel=unavailable;
+   Tab parent=new Tab();parent.setUserAgent(TabUserAgent.DESKTOP);
+   WebContents copy=new WebContents();
+   Tab rejected=creator.createTabWithWebContents(parent,false,copy,TabLaunchType.FROM_TAB_LIST_INTERFACE,
+           -1,CompletableFuture.completedFuture(true));
+   if(rejected!=null||copy.navigation.desktop||parent.getUserAgent()!=TabUserAgent.DESKTOP)
+    throw new AssertionError("unavailable model must reject duplicate without changing UA");
+  }
   for(boolean desktop:new boolean[]{false,true})for(boolean live:new boolean[]{false,true}){
    Tab parent=new Tab();parent.setUserAgent(desktop?TabUserAgent.DESKTOP:TabUserAgent.MOBILE);
    DesktopSiteUtils.rule=!desktop;

@@ -124,17 +124,12 @@ def patch_tab(text):
             // A frozen tab must not hold both serialized state and pending params.
             // Preserve a new launch/VIEW navigation while recovery blocks renderers.
             if (mWebContentsState != null) {{
-                if (mWebContentsState.appendPendingNavigation(
-                        getProfile(), getTitle(), params, false)) {{
-                    mPendingLoadParams = null;
-                }} else {{
-                    mWebContentsState.destroy();
-                    mWebContentsState = null;
-                    mPendingLoadParams = params;
-                }}
-            }} else {{
-                mPendingLoadParams = params;
+                // M159 returns a replacement snapshot, or null if the append failed.
+                mWebContentsState =
+                        mWebContentsState.appendPendingNavigation(
+                                getProfile(), getTitle(), params, /* trackLastEntryWasPending= */ false);
             }}
+            mPendingLoadParams = mWebContentsState == null ? params : null;
             mUrl = new GURL(params.getUrl());
             return new LoadUrlResult(TabLoadStatus.DEFAULT_PAGE_LOAD, null);
         }}''')

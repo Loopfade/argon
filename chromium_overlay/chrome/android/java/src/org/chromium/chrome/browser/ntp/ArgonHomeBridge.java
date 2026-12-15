@@ -157,7 +157,11 @@ public final class ArgonHomeBridge {
     @CalledByNative
     private void updateBounds(float left, float top, float width, float height, float scroll) {
         boolean firstLayout = !mHasBounds;
-        float scrollFraction = Math.max(0f, Math.min(1f, scroll));
+        // Chromium's refactored phone toolbar snaps on any positive scroll.
+        // Give the legacy toolbar the same stable state instead of leaving its
+        // native field partway between the WebUI and the selected toolbar edge.
+        // IME-induced viewport motion must not change the resting scroll state.
+        float scrollFraction = isOmniboxFocused() ? mScrollFraction : (scroll > 0f ? 1f : 0f);
         boolean scrolled = mScrollFraction != scrollFraction;
         mLeft = left;
         mTop = top;
@@ -200,7 +204,10 @@ public final class ArgonHomeBridge {
         }
         // Legacy ToolbarPhone reads the fakebox's animated position instead of
         // applying the URL focus fraction to its own vertical translation.
-        int top = Math.round(mLastBounds.top * (1f - mUrlFocusFraction));
+        // When scrolled, the legacy transition must use toolbar-local bounds
+        // rather than translate the expanded native field into the WebUI.
+        int top = mScrollFraction > 0f ? 0
+                : Math.round(mLastBounds.top * (1f - mUrlFocusFraction));
         bounds.set(mLastBounds.left, top, mLastBounds.right,
                 top + mLastBounds.bottom - mLastBounds.top);
         translation.set(0, 0);

@@ -1,8 +1,11 @@
 """Retries, parallel execution and idempotent dashboard publication."""
 import base64
 import copy
+import hashlib
 import io
 import json
+from pathlib import Path
+import tempfile
 import zipfile
 from datetime import datetime, timedelta, timezone
 import unittest
@@ -168,7 +171,9 @@ class DashboardSnapshotTests(unittest.TestCase):
                   "artifacts": [{"id": 2, "name": "Argon-Test-arm64-v8a", "expired": False}]}
         first = f"BUILD_SOURCE_SHA: {'b' * 40}\n"
         conflicting = first + f"BUILD_SOURCE_SHA: {'c' * 40}\n"
-        with patch.object(dashboard, "api") as api, \
+        listing = {"artifacts": cached["artifacts"]}
+        artifact_path = "repos/fixture/argon/actions/runs/42/artifacts?per_page=100"
+        with patch.object(dashboard, "api", side_effect=respond_with({artifact_path: listing})) as api, \
              patch.object(dashboard.subprocess, "check_output", side_effect=[conflicting, first]):
             bad = dashboard.collect_build("fixture/argon", run, self.now, cached)
             self.assertIsNone(bad["source_sha"])
@@ -177,7 +182,48 @@ class DashboardSnapshotTests(unittest.TestCase):
             self.assertEqual(good["source_sha"], "b" * 40)
             self.assertTrue(good["source_verified"])
             self.assertIsNone(cached["source_sha"])
-            api.assert_not_called()
+            self.assertEqual([call.args[0] for call in api.call_args_list],
+                             [artifact_path, artifact_path])
+
+    def test_cached_artifacts_refresh_without_rewriting_history(self):
+        values = monthly_fixture(self.now)
+        path = "repos/fixture/argon/actions/runs/42/artifacts?per_page=100"
+        apk = {"id": 2, "name": "Argon-arm64-" + "a" * 40 + "-test",
+               "expired": False, "expires_at": "2026-10-06T00:00:00Z"}
+        removed = {"id": 3, "name": "Argon-arm-" + "a" * 40 + "-test",
+                   "expired": False}
+        values[path] = {"artifacts": [apk, removed]}
+        before = self.snapshot(values)
+        values[path] = {"artifacts": [{**apk, "expired": True}]}
+        with patch.object(dashboard, "api", side_effect=respond_with(values)) as api:
+            after = dashboard.build_snapshot("fixture/argon", now=self.now, previous=before)
+        old, new = before["builds"][0], after["builds"][0]
+        self.assertEqual([a["id"] for a in new["artifacts"]], [2])
+        self.assertTrue(new["artifacts"][0]["expired"])
+        self.assertFalse(old["artifacts"][0]["expired"])
+        self.assertEqual([a["id"] for a in old["artifacts"]], [2, 3])
+        for key in ("run", "jobs", "attempts", "source_sha", "source_verified"):
+            self.assertEqual(new[key], old[key], key)
+        self.assertFalse(any("/attempts/" in call.args[0] for call in api.call_args_list))
+        self.assertFalse(dashboard.same_payload(before, after))
+
+    def test_cached_verified_pr_source_survives_artifact_cleanup(self):
+        run = {"id": 42, "status": "completed", "conclusion": "success",
+               "run_attempt": 1, "updated_at": "2026-10-05T02:00:00Z",
+               "head_sha": "a" * 40}
+        cached = {"kind": "test", "run": run, "jobs": [], "attempts": [],
+                  "source_sha": "b" * 40, "pr_number": 7, "source_verified": True,
+                  "artifacts": [{"id": 3, "name": "argon-test-source", "expired": False}]}
+        path = "repos/fixture/argon/actions/runs/42/artifacts?per_page=100"
+        with patch.object(dashboard, "api", side_effect=respond_with({path: {"artifacts": []}})), \
+             patch.object(dashboard, "read_test_source") as read:
+            result = dashboard.collect_build("fixture/argon", run, self.now, cached)
+        self.assertEqual(result["artifacts"], [])
+        self.assertEqual(result["source_sha"], "b" * 40)
+        self.assertEqual(result["pr_number"], 7)
+        self.assertTrue(result["source_verified"])
+        self.assertEqual(cached["artifacts"][0]["id"], 3)
+        read.assert_not_called()
 
     def test_pr_count_uses_reachable_merge_commits_and_excludes_closed_unmerged_prs(self):
         values = monthly_fixture(self.now)
@@ -194,7 +240,9 @@ class DashboardSnapshotTests(unittest.TestCase):
         app_pr = {"number": 102, "title": "Browser fix", "state": "open", "draft": True,
                   "base": {"ref": "main"}, "head": {"sha": "a" * 40}}
         dashboard_pr = {"number": 101, "title": "Dashboard update", "state": "open", "draft": False,
-                        "base": {"ref": "dashboard"}, "head": {"sha": "a" * 40}}
+                        "base": {"ref": "dashboard", "sha": "b" * 40}, "head": {"sha": "a" * 40}}
+        values[f"repos/fixture/argon/compare/{'b' * 40}...{'a' * 40}?per_page=100"] = {
+            "status": "ahead", "total_commits": 1, "commits": [{"sha": "a" * 40}], "files": []}
         values[f"{pulls}?state=open&per_page=100"] = {"__pages__": [[app_pr], [dashboard_pr]]}
         values[f"{pulls}/102"] = app_pr
         values[f"{pulls}/101"] = dashboard_pr
@@ -202,7 +250,27 @@ class DashboardSnapshotTests(unittest.TestCase):
         snapshot = self.snapshot(values)
         self.assertEqual([pr["number"] for pr in snapshot["open_prs"]], [102, 101])
         self.assertTrue(snapshot["open_prs"][0]["draft"])
+        self.assertEqual(snapshot["open_prs"][1]["comparison"]["base_sha"], "b" * 40)
+        self.assertEqual(snapshot["open_prs"][1]["comparison"]["status"], "ahead")
         self.assertEqual(snapshot["unreleased"]["pr_count"], 0)
+
+    def test_split_pages_data_preserves_details_and_legacy_snapshot(self):
+        snapshot = self.snapshot()
+        original = copy.deepcopy(snapshot)
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            dashboard.write_pages_data(snapshot, site)
+            overview = json.loads((site / "dashboard-summary.json").read_text())
+            self.assertEqual(overview["schema_version"], 3)
+            self.assertEqual(len(overview["builds"]), len(snapshot["builds"]))
+            for row, build in zip(overview["builds"], snapshot["builds"]):
+                data = (site / "build-details" / (row["details_key"] + ".json")).read_bytes()
+                self.assertEqual(hashlib.sha256(data).hexdigest(), row["details_key"])
+                self.assertEqual(json.loads(data), {key: build.get(key) or [] for key in ("jobs", "artifacts")})
+                self.assertNotIn("jobs", row)
+            self.assertEqual(snapshot, original)
+            dashboard.write_pages_data(snapshot, site)
+            self.assertEqual(overview, json.loads((site / "dashboard-summary.json").read_text()))
 
     def test_truncated_compare_never_claims_exact_file_or_pr_count(self):
         values = {"repos/x/compare/" + "a" * 40 + "..." + "b" * 40 + "?per_page=100": {"status": "ahead", "total_commits": 3, "commits": [{"sha": "c" * 40}], "files": [{"filename": f"f{i}"} for i in range(300)]}}

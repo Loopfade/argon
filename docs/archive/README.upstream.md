@@ -1,5 +1,10 @@
 # Titanium Browser for Android
 
+> Исторический README исходного проекта Titanium. Сохранён для атрибуции и
+> справки; инструкции по сборке относятся к upstream, не к Argon.
+> Действующие документы: [оглавление](../README.md).
+
+
 [![Stars](https://img.shields.io/github/stars/jqssun/android-titanium-browser?label=Stars&logo=GitHub)](https://github.com/jqssun/android-titanium-browser)
 [![GitHub](https://img.shields.io/github/downloads/jqssun/android-titanium-browser/total?label=GitHub&logo=GitHub)](https://github.com/jqssun/android-titanium-browser/releases)
 [![license](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://github.com/jqssun/android-titanium-browser/blob/main/LICENSE)
@@ -13,7 +18,7 @@ For the latest builds, see [**Releases**](https://github.com/jqssun/android-tita
 [<img height="48" alt="Get it on Google Play" src="https://jqssun.github.io/images/badges/google-play-store.svg">](https://play.google.com/store/apps/details?id=io.github.jqssun.helium)
 [<img height="48" alt="Get it on GitHub" src="https://jqssun.github.io/images/badges/github.svg">](https://github.com/jqssun/android-titanium-browser/releases/latest)
 
-<img alt="Titanium Browser for Android" src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
+<img alt="Titanium Browser for Android" src="../../fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" />
 
 ## Usage
 

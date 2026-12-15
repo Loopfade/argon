@@ -27,15 +27,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "org/chromium/chrome/browser/media/"
 OVERLAY = ROOT / "chromium_overlay/titanium/chromium_src/chrome/android/java"
 CACHE = ROOT / ".build/settings-upstream"
-# Match the exact AndroidX Preference AAR from Chromium 158's pinned
+# Match the exact AndroidX Preference AAR from Chromium 159's pinned
 # third_party/androidx/committed/libs/androidx_preference_preference/README.chromium.
 # Its sources JAR matches the earlier snapshot byte-for-byte (same SHA-256).
-PREFERENCE_URL = ("https://androidx.dev/snapshots/builds/16718948/artifacts/repository/"
+PREFERENCE_URL = ("https://androidx.dev/snapshots/builds/16880189/artifacts/repository/"
                   "androidx/preference/preference/1.3.0-SNAPSHOT/"
-                  "preference-1.3.0-20261025.190601-1")
+                  "preference-1.3.0-20261109.210816-1")
 DEPENDENCIES = {
     "preference.aar": (PREFERENCE_URL + ".aar",
-                       "a1f9405cd648f2dcb56c6ae50bfaf3bb2dc0f7f8e70f8818655ace29193964e3"),
+                       "29790d9ee24ad09d35738dea6acf6686b027f9da3620f947a256823716150781"),
     "preference-sources.jar": (PREFERENCE_URL + "-sources.jar",
                                "80e89a8eaf2bc9c0fd52a3818815e59de891ef413433d81484359e084268d965"),
     # The standalone Android org.json implementation, rather than a fake store.
@@ -51,9 +51,9 @@ DEPENDENCIES = {
 # Keep the exact file SHA-256 and try another official location. The earlier
 # sources JAR has the same pinned digest, unlike the earlier AAR.
 PREFERENCE_SNAPSHOT_ROOT = (
-    "https://androidx.dev/snapshots/builds/16718948/artifacts/repository/")
+    "https://androidx.dev/snapshots/builds/16880189/artifacts/repository/")
 PREFERENCE_CI_ROOT = (
-    "https://ci.android.com/builds/submitted/16718948/androidx_snapshot/"
+    "https://ci.android.com/builds/submitted/16880189/androidx_snapshot/"
     "latest/raw/repository/")
 PREVIOUS_PREFERENCE_SOURCES = (
     "https://androidx.dev/snapshots/builds/16578329/artifacts/repository/"

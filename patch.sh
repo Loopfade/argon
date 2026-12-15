@@ -7,6 +7,7 @@ git apply "$SCRIPT_DIR/patches/argon-pwa-auto-darkening.patch"
 git apply "$SCRIPT_DIR/patches/titanium-android-extensions.patch"
 python3 "$SCRIPT_DIR/scripts/apply_browsing_data_period.py" --chromium-src "$PWD"
 python3 "$SCRIPT_DIR/scripts/apply_homepage.py" --chromium-src "$PWD"
+python3 "$SCRIPT_DIR/scripts/apply_site_search_dialog.py" --chromium-src "$PWD"
 
 # Chromium M154 already handles extension-install dialogs through
 # ExtensionInstallPromptShowParams::GetParentWindow(). Keep this upstream file
@@ -25,7 +26,7 @@ sed -i '/com.google.ar.core.min_apk_version/d' third_party/arcore-android-sdk-cl
 
 cp -r $SCRIPT_DIR/extensions/dist titanium/
 cp $SCRIPT_DIR/extensions/stage_bundled_extensions.inc titanium/dist/
-sed -i 's|"//components/privacy_sandbox/privacy_sandbox_attestations/preload:privacy_sandbox_attestations_assets",|&"//titanium/dist:extension_assets",|' chrome/android/BUILD.gn
+python3 "$SCRIPT_DIR/scripts/apply_titanium.py" --chromium-src "$PWD" || exit 1
 sed -i 's|if (!base::PathService::Get(base::DIR_MODULE, \&cur)) {|if (!base::PathService::Get(chrome::DIR_USER_DATA, \&cur)) {|' chrome/common/chrome_paths.cc
 sed -i 's|#include "extensions/buildflags/buildflags.h"|&\n#include "titanium/dist/stage_bundled_extensions.inc"|' chrome/browser/extensions/external_pref_loader.cc
 sed -i 's|ReadStandaloneExtensionPrefFiles(prefs);|&StageBundledExtensions(base_path_id_, base_path_, prefs);|' chrome/browser/extensions/external_pref_loader.cc
@@ -120,6 +121,8 @@ sed -i '/<ViewStub/{N;N;N;N;N;N; /optional_button_stub/a\
 sed -i 's|(ToolbarTablet) mToolbarLayout,|mToolbarLayout,|' chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java
 sed -i '/\/\/ Draw the signin button if visible./i\        { View extContainer = findViewById(R.id.extensions_toolbar_container); if (extContainer != null \&\& extContainer.getVisibility() != View.GONE \&\& extContainer.getWidth() != 0) { canvas.save(); ViewUtils.translateCanvasToView(mToolbarButtonsContainer, extContainer, canvas); extContainer.draw(canvas); canvas.restore(); } }' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java
 
+python3 "$SCRIPT_DIR/scripts/apply_phone_extension_toolbar.py" --chromium-src "$PWD" || exit 1
+
 # ext: popup
 sed -i '/public class RecyclerViewDelegate {$/a\public View getContainerView() { return mContainer; }' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListCoordinator.java
 sed -i '/private void showPopupOnAnchor() {/,/private void closePopup() {/ s|if (buttonView == null) {|if (false) {|' chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/ExtensionActionListMediator.java # scoped to showPopupOnAnchor
@@ -213,34 +216,4 @@ if [[ "$(sha256sum "$DIALOG_SOURCE" | awk '{print $1}')" != "$DIALOG_SOURCE_SHA2
     exit 1
 fi
 
-
-# Chromium 158 browser tests hardcode extra locale paks (ar, he, en-GB,
-# es) which Argon's en-US/ru-only configuration does not generate. Keep the
-# browser-test assets limited to the two locales actually packaged by Argon.
-python3 - <<'PY'
-from pathlib import Path
-
-path = Path("chrome/test/BUILD.gn")
-source = path.read_text()
-old = """    foreach(_locale,
-            [
-              # RTL layout tests.
-              "ar",
-              "he",
-
-              # Default locale, plus en-GB as the "non-en-US" locale used by
-              # policy and management WebUI tests.
-              "en-US",
-              "en-GB",
-
-              # DevTools localization tests.
-              "es",
-            ]) {"""
-new = '    foreach(_locale, [ "en-US", "ru" ]) {'
-if source.count(old) != 1:
-    raise SystemExit("Unexpected Chromium browser-test locale target; review M158 GN inputs")
-path.write_text(source.replace(old, new, 1))
-PY
-
 export PATCHED=1
-

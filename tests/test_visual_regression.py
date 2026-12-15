@@ -22,7 +22,7 @@ try:
     from analysis_summary import validate_summary
     from android_adapter import Unavailable
     from android_platform import youtube_player_state
-    from regression_report import check_failures, generate
+    from regression_report import check_failures, generate, publish, evidence_index, EVIDENCE_GROUPS
     from run_regression import Run
 finally:
     sys.path.pop(0)
@@ -52,6 +52,25 @@ class RegressionSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.artifact_for_run({**self.run, "status": "in_progress"}, [final])
 
+    def test_auto_baseline_uses_only_earlier_successful_same_pr(self):
+        runs = [{"id": 16, "run_number": 5, "conclusion": "success"},
+                {"id": 12, "run_number": 3, "conclusion": "success"},
+                {"id": 11, "run_number": 2, "conclusion": "failure"},
+                {"id": 10, "run_number": 1, "conclusion": "success"}]
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(mod, "api", return_value={"run_number": 3}), \
+                patch.object(mod, "matching_runs", return_value=runs), \
+                patch.object(mod, "select", return_value={"build_run_id": 10, "build_conclusion": "success"}) as choose:
+            output = Path(tmp) / "baseline.apk"
+            self.assertEqual(mod.auto_baseline(42, {"build_run_id": 12}, output)["build_run_id"], 10)
+            choose.assert_called_once_with(42, 10, output)
+
+    def test_web_regression_dashboard_requires_browser_setup_not_webui_success(self):
+        workflow = (ROOT / ".github/workflows/web-regression.yml").read_text()
+        self.assertIn("id: browser_setup", workflow)
+        self.assertIn("!cancelled() && steps.browser_setup.outcome == 'success' && "
+                      "(inputs.scope == 'all' || inputs.scope == 'dashboard')", workflow)
+
     def test_workflow_manual_and_split_permissions(self):
         text = (ROOT / ".github/workflows/visual-regression.yml").read_text()
         self.assertIn("workflow_dispatch:", text)
@@ -67,13 +86,36 @@ class RegressionSelectionTests(unittest.TestCase):
                         read.index("steps.report.outputs.failures"))
         self.assertIn("if: always() && !cancelled() && needs.regression.outputs.ready == 'true'", write)
 
+    def test_evidence_index_matches_uploaded_archives(self):
+        workflow = (ROOT / ".github/workflows/visual-regression.yml").read_text()
+        catalog = json.loads((ROOT / "tests/visual/cases.json").read_text())
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for case in catalog["cases"]:
+                key, target = case["id"], case["target"]
+                dest = root / target / key
+                dest.mkdir(parents=True)
+                (dest / "screen.png").write_bytes(b"fixture")
+                (dest.parent / (key + ".log")).write_text("fixture")
+                index = evidence_index(dest.parent, key, "https://example.invalid/run", "1")
+                self.assertEqual(len(index["files"]), 2)
+                if target == "android":
+                    prefix = key.split("-", 1)[0]
+                    group = next(group for group, prefixes in EVIDENCE_GROUPS.items() if prefix in prefixes)
+                    self.assertEqual(index["artifact_name"], "Argon-regression-diagnostics-" + group + "-1")
+                    block = workflow.split("name: Argon-regression-diagnostics-" + group + "-", 1)[1].split("retention-days:", 1)[0]
+                    self.assertIn("/android/" + prefix + "-*/", block)
+                    self.assertIn("/android/" + prefix + "-*.log", block)
+                else:
+                    self.assertEqual(index["artifact_name"], "Argon-regression-diagnostics-1")
+
     def test_gate_requires_observations_and_preserves_conditional_android_cases(self):
         summary = {
             "selected_ids": ["PWA-003", "HOME-001", "CA-002", "WEB-001", "WEB-002"],
             "targets": [
                 {"target": "android", "cases": [
                     {"case_id": "PWA-003", "status": "NOT_RUN", "not_run_reason": "PRECONDITION"},
-                    {"case_id": "HOME-001", "status": "NOT_RUN"},
+                    {"case_id": "HOME-001", "status": "NOT_RUN", "not_run_reason": "MISSING_RESULT"},
                     {"case_id": "CA-002", "status": "NOT_RUN", "not_run_reason": "MANUAL_REVIEW"},
                 ]},
                 {"target": "browser", "cases": [
@@ -82,11 +124,13 @@ class RegressionSelectionTests(unittest.TestCase):
                 ]},
             ],
         }
-        self.assertEqual(check_failures(summary), ["HOME-001 (NOT_RUN)", "WEB-001 (FAIL)"])
+        self.assertEqual(check_failures(summary), ["HOME-001 (NOT_RUN, MISSING_RESULT)", "WEB-001 (FAIL)"])
         summary["targets"][0]["cases"][1]["status"] = "PASS"
         summary["targets"][1]["cases"][0]["status"] = "NOT_RUN"
         summary["targets"][1]["cases"][0]["not_run_reason"] = "DEPENDENCY"
-        self.assertEqual(check_failures(summary), ["WEB-001 (NOT_RUN, DEPENDENCY)"])
+        self.assertEqual(check_failures(summary), [])
+        summary["targets"][1]["cases"][0] = {"case_id": "WEB-001", "status": "NOT_RUN", "not_run_reason": "MISSING_RESULT"}
+        self.assertEqual(check_failures(summary), ["WEB-001 (NOT_RUN, MISSING_RESULT)"])
         summary["targets"][1]["cases"][0] = {"case_id": "WEB-001", "status": "PASS"}
         self.assertEqual(check_failures(summary), [])
         summary["targets"].pop()
@@ -95,6 +139,40 @@ class RegressionSelectionTests(unittest.TestCase):
         self.assertEqual(check_failures(summary), [])
         summary["targets"][0]["cases"][0] = {"case_id": "PWA-003", "status": "FAIL"}
         self.assertEqual(check_failures(summary), ["PWA-003 (FAIL)"])
+
+    def test_android_time_budget_stops_between_cases_and_preserves_checkpoint(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(folder)
+            visual = root / "tests/visual"
+            visual.mkdir(parents=True)
+            (visual / "plan.json").write_text(json.dumps({"stages": [
+                {"target": "android", "case_ids": ["HOME-001", "EXIT-001"]}
+            ]}))
+            (root / "tests/android/maestro").mkdir(parents=True)
+            (root / "identity.json").write_text('{"candidate": {}}')
+            (root / "selection.json").write_text('{"case_ids": ["HOME-001", "EXIT-001"]}')
+            run = Run(root, "android")
+            def install(*args):
+                run.installed = run.candidate_ready = True
+                run.save()
+            def complete(case, handler):
+                run.progress[case] = {"status": "PASS"}
+                run.save()
+            run.verify_install = Mock(side_effect=install)
+            run.android_case_matrix = Mock(side_effect=complete)
+            with patch.dict(os.environ, {"ARGON_REGRESSION_BUDGET_SECONDS": "10"}), \
+                    patch("run_regression.ROOT", root), \
+                    patch("run_regression.ANDROID_ADAPTERS", dict.fromkeys(run.selected)), \
+                    patch("run_regression.time.monotonic", side_effect=[0, 5, 11]), \
+                    patch("run_regression.time.sleep"), patch("run_regression.subprocess.Popen"):
+                run.android()
+            run.android_case_matrix.assert_called_once()
+            self.assertEqual(run.android_case_matrix.call_args.args[0], "HOME-001")
+            self.assertEqual(json.loads((run.dir / "time-budget.json").read_text()),
+                             {"next_case": "EXIT-001", "reason": "TIME_BUDGET"})
+            self.assertEqual(json.loads((run.dir / "progress.json").read_text()),
+                             {"installed": True, "cases": {"HOME-001": {"status": "PASS"}}})
 
     def test_interrupted_case_does_not_hide_the_next_result(self):
         def interrupted():
@@ -110,10 +188,379 @@ class RegressionSelectionTests(unittest.TestCase):
             run.run_android_case("PWA-001", lambda: run.record("PWA-001", "PASS", "Список пуст", (1, 2)))
             progress = json.loads((run.dir / "progress.json").read_text())["cases"]
             self.assertEqual(progress["HOME-001"]["status"], "NOT_RUN")
+            self.assertEqual(progress["HOME-001"]["not_run_reason"], "MISSING_RESULT")
             self.assertIn("Android command timed out", (run.dir / "HOME-001/runner-error.log").read_text())
             self.assertEqual(progress["HOME-005"]["status"], "NOT_RUN")
             self.assertEqual(progress["HOME-005"]["steps"], [1])
             self.assertEqual(progress["PWA-001"]["status"], "PASS")
+
+    def test_invalid_expectation_is_an_explicit_executor_error_not_invalid_report(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.record("HOME-015", "FAIL", "Visible native field", (1,), 2)
+            result = run.progress["HOME-015"]
+            self.assertEqual(result["status"], "NOT_RUN")
+            self.assertEqual(result["not_run_reason"], "MISSING_RESULT")
+            self.assertIn("failed=2", result["actual"])
+            self.assertIn("Visible native field", result["actual"])
+            run.record("HOME-015", "FAIL", "Visible native field", (1,), 1)
+            self.assertEqual(run.progress["HOME-015"]["status"], "FAIL")
+
+    def test_webapk_cleanup_checks_actual_remaining_packages(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            existing = {"org.chromium.webapk.existing"}
+            created = "org.chromium.webapk.created"
+            with patch.object(run, "webapks", side_effect=[existing | {created}, existing | {created}]), \
+                    patch("run_regression.execute", return_value=1) as uninstall:
+                error = run.remove_new_webapks("PWA-002", existing)
+                self.assertIn(created, error)
+                self.assertEqual(run.isolation_error, error)
+                self.assertEqual(uninstall.call_args.args[0], ["adb", "uninstall", created])
+            with patch.object(run, "webapks", side_effect=[existing | {created}, existing]), \
+                    patch("run_regression.execute", return_value=0):
+                self.assertIsNone(run.remove_new_webapks("PWA-002", existing))
+
+    def test_cleanup_log_failure_still_marks_worker_unsafe(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            # A directory at the log path makes open("a") fail deterministically.
+            (run.dir / "PWA-002" / "cleanup.log").mkdir(parents=True)
+            created = "org.chromium.webapk.created"
+            other = "org.chromium.webapk.other"
+            with patch.object(run, "webapks", side_effect=[{created, other}, {created}]) as packages, \
+                    patch("run_regression.subprocess.run", side_effect=[
+                        OSError("adb failed"), Mock(returncode=0, stdout="Success")]) as uninstall:
+                error = run.remove_new_webapks("PWA-002", set())
+            self.assertEqual([call.args[0] for call in uninstall.call_args_list],
+                             [["adb", "uninstall", created], ["adb", "uninstall", other]])
+            self.assertEqual(packages.call_count, 2)
+            self.assertIn(created, error)
+            self.assertIn("cleanup.log", error)
+            self.assertEqual(run.isolation_error, error)
+
+    def test_end_case_failure_does_not_repeat_or_lose_primary_result(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.active_case = "PWA-002"
+            capture = run.capture = Mock()
+            capture.snapshot.side_effect = OSError("snapshot failed")
+            capture.finish.side_effect = OSError("finish failed")
+            with patch.object(run, "marker") as marker:
+                run.run_android_case("PWA-002", Mock(side_effect=Unavailable(
+                    "primary dependency", reason="DEPENDENCY")))
+            self.assertIsNone(run.active_case)
+            self.assertIsNone(run.capture)
+            capture.snapshot.assert_called_once()
+            capture.finish.assert_called_once()
+            marker.assert_called_once_with("PWA-002", "END")
+            row = run.progress["PWA-002"]
+            self.assertEqual(row["not_run_reason"], "DEPENDENCY")
+            self.assertIn("primary dependency", row["actual"])
+            self.assertIn("snapshot", row["actual"])
+            self.assertIn("finish", row["actual"])
+
+    def test_runner_log_failure_preserves_matrix_and_stops_other_position(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.installed = run.candidate_ready = True
+            (run.dir / "PWA-002/top/PWA-002/runner-error.log").mkdir(parents=True)
+            called = []
+
+            def fail(child):
+                called.append(child.toolbar_position)
+                child.note_isolation_error(child.dir / "cleanup.log", "WebAPK left")
+                raise RuntimeError("primary crash")
+
+            with patch.object(Run, "pwa_002", fail), patch.object(Run, "marker"):
+                run.android_case_matrix("PWA-002", {"PWA-002": "pwa_002"})
+            self.assertEqual(called, ["top"])
+            self.assertIn("WebAPK left", run.isolation_error)
+            pair = json.loads((run.dir / "progress.json").read_text())["cases"]["PWA-002"]
+            self.assertEqual(pair["not_run_reason"], "MISSING_RESULT")
+            self.assertIn("runner-error.log", pair["toolbar_positions"]["top"]["actual"])
+            self.assertIn("WebAPK left", pair["toolbar_positions"]["bottom"]["actual"])
+
+    def test_failed_child_checkpoint_keeps_observed_failure_in_parent(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.installed = run.candidate_ready = True
+            calls = []
+
+            def fail(child):
+                calls.append(child.toolbar_position)
+                with patch.object(child, "save", side_effect=OSError("checkpoint failed")):
+                    child.record("PWA-002", "FAIL", "observed failure", (1, 2), 1)
+
+            with patch.object(Run, "pwa_002", fail), patch.object(Run, "marker"):
+                run.android_case_matrix("PWA-002", {"PWA-002": "pwa_002"})
+            self.assertEqual(calls, ["top"])
+            pair = json.loads((run.dir / "progress.json").read_text())["cases"]["PWA-002"]
+            self.assertEqual(pair["status"], "FAIL")
+            top = pair["toolbar_positions"]["top"]
+            self.assertEqual(top["failed_expectation"], 1)
+            self.assertEqual(top["steps"], [1, 2])
+            self.assertIn("observed failure", top["actual"])
+            self.assertEqual(pair["toolbar_positions"]["bottom"]["not_run_reason"], "MISSING_RESULT")
+
+    def test_failed_child_checkpoint_demotes_pass_and_manual_review(self):
+        for status, reason in (("PASS", None), ("NOT_RUN", "MANUAL_REVIEW")):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                    "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+                root = Path(tmp)
+                (root / "identity.json").write_text("{}")
+                run = Run(root, "android")
+                run.installed = run.candidate_ready = True
+
+                def fail(child):
+                    child.position_verified = True
+                    passed = (1,) if status == "PASS" else ()
+                    with patch.object(child, "save", side_effect=OSError("checkpoint failed")):
+                        child.record("PWA-002", status, "observed result", (1, 2, 3),
+                                     not_run_reason=reason, passed_expectations=passed)
+
+                with patch.object(Run, "pwa_002", fail), patch.object(Run, "marker"):
+                    run.android_case_matrix("PWA-002", {"PWA-002": "pwa_002"})
+                top = run.progress["PWA-002"]["toolbar_positions"]["top"]
+                self.assertEqual(top["status"], "NOT_RUN")
+                self.assertEqual(top["not_run_reason"], "MISSING_RESULT")
+                self.assertEqual(top["steps"], [1, 2, 3])
+                self.assertIn("observed result", top["actual"])
+                if status == "PASS":
+                    self.assertIn("Наблюдавшиеся ожидания до сбоя: [1]", top["actual"])
+
+    def test_unwritable_parent_marker_log_stops_matrix_without_losing_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.installed = run.candidate_ready = True
+            (run.dir / "markers.log").mkdir()
+            with patch.object(Run, "pwa_002") as handler, \
+                    patch("run_regression.subprocess.run", return_value=Mock(returncode=0, stdout="")) as adb:
+                run.android_case_matrix("PWA-002", {"PWA-002": "pwa_002"})
+            handler.assert_not_called()
+            self.assertEqual(adb.call_count, 2)
+            pair = json.loads((run.dir / "progress.json").read_text())["cases"]["PWA-002"]
+            self.assertEqual(pair["not_run_reason"], "MISSING_RESULT")
+            self.assertIn("markers.log", pair["actual"])
+            self.assertEqual(run.isolation_error.count("markers.log"), 1)
+
+    def test_parent_end_marker_failure_demotes_completed_pair(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.installed = run.candidate_ready = True
+            calls = []
+
+            def complete(child):
+                calls.append(child.toolbar_position)
+                child.position_verified = True
+                child.record("PWA-002", "PASS", "observed result", (1, 2, 3),
+                             passed_expectations=(1,))
+
+            with patch.object(Run, "pwa_002", complete), \
+                    patch("run_regression.subprocess.run", side_effect=[
+                        Mock(returncode=0, stdout=""), OSError("marker failed")]):
+                run.android_case_matrix("PWA-002", {"PWA-002": "pwa_002"})
+            self.assertEqual(calls, ["top", "bottom"])
+            pair = json.loads((run.dir / "progress.json").read_text())["cases"]["PWA-002"]
+            self.assertEqual(pair["not_run_reason"], "MISSING_RESULT")
+            for row in pair["toolbar_positions"].values():
+                self.assertEqual(row["status"], "NOT_RUN")
+                self.assertIn("observed result", row["actual"])
+                self.assertIn("PWA-002/END", row["actual"])
+                self.assertEqual(row["steps"], [1, 2, 3])
+
+    def test_pwa_002_cleanup_keeps_setup_reason_and_primary_observation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text("{}")
+            run = Run(root, "android")
+            run.flows = root
+            created = "org.chromium.webapk.created"
+            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
+                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
+                    patch.object(run, "reset_test_profile"), patch.object(run, "prepare_browser"), \
+                    patch.object(run, "prepare_toolbar"), patch.object(run, "install_pwa",
+                        side_effect=Unavailable("Primary setup error", reason="DEPENDENCY")), \
+                    patch("run_regression.execute", return_value=1):
+                run.run_android_case("PWA-002", run.pwa_002)
+            result = run.progress["PWA-002"]
+            self.assertEqual(result["not_run_reason"], "DEPENDENCY")
+            self.assertEqual(result["steps"], [])
+            self.assertIn("Primary setup error", result["actual"])
+            self.assertIn(created, result["actual"])
+            self.assertIsNotNone(run.isolation_error)
+
+    def test_pwa_002_cleanup_preserves_completed_steps(self):
+        for second in (0, 1):
+            with self.subTest(second=second), tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                    "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+                root = Path(tmp)
+                (root / "identity.json").write_text("{}")
+                run = Run(root, "android")
+                run.flows = root
+                image = run.dir / "PWA-002" / "first" / "pwa-list.png"
+                image.parent.mkdir(parents=True)
+                image.touch()
+                created = "org.chromium.webapk.created"
+                with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
+                        patch.object(run, "begin_case"), patch.object(run, "end_case"), \
+                        patch.object(run, "reset_test_profile"), patch.object(run, "prepare_toolbar"), \
+                        patch.object(run, "prepare_browser"), patch.object(run, "install_pwa"), \
+                        patch.object(run, "marker"), patch.object(run, "flow", side_effect=[0, second]), \
+                        patch("run_regression.execute", return_value=1):
+                    run.run_android_case("PWA-002", run.pwa_002)
+                result = run.progress["PWA-002"]
+                self.assertEqual(result["status"], "NOT_RUN")
+                self.assertEqual(result["steps"], [1, 2, 3] if second == 0 else [1, 2])
+                self.assertEqual(result["not_run_reason"], "MISSING_RESULT" if second == 0 else None)
+                self.assertIn(created, result["actual"])
+                self.assertIsNotNone(run.isolation_error)
+
+    def test_pwa_003_cleanup_keeps_upgrade_dependency(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
+            for role in ("baseline", "candidate"):
+                (root / role).mkdir()
+                (root / role / "test.apk").touch()
+            run = Run(root, "android")
+            reports = run.dir / "upgrade" / "reports"
+            reports.mkdir(parents=True)
+            (reports / "shortcut-fallback.txt").write_text("https://example.org/")
+            created = "org.chromium.webapk.created"
+            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
+                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
+                    patch.object(run, "restore_candidate") as restore, \
+                    patch("run_regression.execute", side_effect=[0, 1, 1]):
+                run.run_android_case("PWA-003", run.pwa_003)
+            result = run.progress["PWA-003"]
+            self.assertEqual(result["not_run_reason"], "DEPENDENCY")
+            self.assertIn("https://example.org/", result["actual"])
+            self.assertIn(created, result["actual"])
+            self.assertIsNotNone(run.isolation_error)
+            restore.assert_called_once_with("PWA-003")
+
+    def test_pwa_003_restore_failure_keeps_dependency_and_cleanup_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
+            for role in ("baseline", "candidate"):
+                (root / role).mkdir()
+                (root / role / "test.apk").touch()
+            run = Run(root, "android")
+            reports = run.dir / "upgrade" / "reports"
+            reports.mkdir(parents=True)
+            (reports / "shortcut-fallback.txt").write_text("https://example.org/")
+            created = "org.chromium.webapk.created"
+            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
+                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
+                    patch.object(run, "restore_candidate", side_effect=RuntimeError("restore failed")), \
+                    patch("run_regression.execute", side_effect=[0, 1, 1]):
+                run.run_android_case("PWA-003", run.pwa_003)
+            result = run.progress["PWA-003"]
+            self.assertEqual(result["not_run_reason"], "DEPENDENCY")
+            self.assertIn("https://example.org/", result["actual"])
+            self.assertIn(created, result["actual"])
+            self.assertIn("RuntimeError", result["actual"])
+            self.assertIn(created, run.isolation_error)
+            self.assertIn("RuntimeError", run.isolation_error)
+            self.assertFalse(run.candidate_ready)
+            self.assertIn("restore failed", (run.dir / "PWA-003/restore-error.log").read_text())
+
+    def test_pwa_003_success_with_cleanup_failure_is_not_pass(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
+            for role in ("baseline", "candidate"):
+                (root / role).mkdir()
+                (root / role / "test.apk").touch()
+            run = Run(root, "android")
+            created = "org.chromium.webapk.created"
+            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
+                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
+                    patch.object(run, "verify_installed_bytes"), patch.object(run, "restore_candidate") as restore, \
+                    patch("run_regression.execute", side_effect=[0, 0, 1]):
+                run.run_android_case("PWA-003", run.pwa_003)
+            result = run.progress["PWA-003"]
+            self.assertEqual(result["status"], "NOT_RUN")
+            self.assertEqual(result["not_run_reason"], "MISSING_RESULT")
+            self.assertEqual(result["steps"], [1, 2, 3, 4, 5])
+            self.assertIn(created, result["actual"])
+            restore.assert_not_called()
+
+    def test_android_isolation_failure_saves_pair_and_stops_before_next_case(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
+                "ARGON_REGRESSION_BUDGET_SECONDS": "10"}):
+            root = Path(tmp)
+            (root / "identity.json").write_text('{"candidate": {}}')
+            (root / "selection.json").write_text('{"case_ids": ["PWA-002", "EXIT-001"]}')
+            run = Run(root, "android")
+            visual = root / "tests/visual"
+            visual.mkdir(parents=True)
+            (visual / "plan.json").write_text(json.dumps({"stages": [
+                {"target": "android", "case_ids": ["PWA-002", "EXIT-001"]}
+            ]}))
+            (root / "tests/android/maestro").mkdir(parents=True)
+            executed = []
+
+            def install(*args):
+                run.installed = run.candidate_ready = True
+
+            def pwa(child):
+                executed.append(child.toolbar_position)
+                message = child.note_isolation_error(child.dir / "PWA-002/cleanup.log", "WebAPK left")
+                child.record("PWA-002", "NOT_RUN", "Primary error\n" + message,
+                             (1, 2), not_run_reason="DEPENDENCY")
+
+            with patch.object(run, "verify_install", side_effect=install), \
+                    patch.object(Run, "pwa_002", pwa), patch.object(Run, "marker"), \
+                    patch("run_regression.ROOT", root), patch("run_regression.time.monotonic", side_effect=[0, 5]), \
+                    patch("run_regression.time.sleep"), patch("run_regression.subprocess.Popen"), \
+                    patch("run_regression.run_adapter") as next_case:
+                with self.assertRaisesRegex(RuntimeError, "WebAPK left"):
+                    run.android()
+            self.assertEqual(executed, ["top"])
+            next_case.assert_not_called()
+            self.assertNotIn("EXIT-001", run.progress)
+            self.assertFalse((run.dir / "time-budget.json").exists())
+            pair = json.loads((run.dir / "progress.json").read_text())["cases"]["PWA-002"]
+            self.assertEqual(pair["status"], "NOT_RUN")
+            self.assertEqual(pair["not_run_reason"], "MISSING_RESULT")
+            top, bottom = (pair["toolbar_positions"][p] for p in ("top", "bottom"))
+            self.assertEqual(top["not_run_reason"], "DEPENDENCY")
+            self.assertEqual(top["steps"], [1, 2])
+            self.assertIn("Primary error", top["actual"])
+            self.assertEqual(bottom["not_run_reason"], "MISSING_RESULT")
+            self.assertIn("WebAPK left", bottom["actual"])
 
     def test_incomplete_case_reports_reason_and_actual_on_one_line(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
@@ -170,6 +617,7 @@ class RegressionSelectionTests(unittest.TestCase):
             packages.assert_called_once()
 
     def test_report_preserves_partial_observations_and_missing_results(self):
+        catalog_sha = "c" * 40
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             output = root / "publish"
@@ -180,28 +628,42 @@ class RegressionSelectionTests(unittest.TestCase):
                          "apk_artifact_id": 99, "artifact_created_at": "2026-12-06T00:00:00Z"}
             (root / "identity.json").write_text(json.dumps({"candidate": candidate}))
             (root / "selection.json").write_text(json.dumps({
-                "mode": "targeted", "profile": "targeted", "case_ids": ["HOME-008", "EXIT-001", "WEB-001"],
+                "mode": "targeted", "profile": "targeted", "case_ids": ["HOME-008", "HOME-015", "EXIT-001", "WEB-001"],
                 "unsupported": [],
             }))
             (root / "android/progress.json").write_text(json.dumps({
                 "installed": True,
                 "cases": {
-                    "HOME-008": {"status": "NOT_RUN", "actual": "Первый кадр записан.",
-                                 "steps": [1], "passed_expectations": [1], "not_run_reason": "MANUAL_REVIEW"},
+                    "HOME-008": {"status": "NOT_RUN", "toolbar_positions": {
+                        p: {"status": "NOT_RUN", "actual": "Первый кадр записан.",
+                            "steps": [1], "passed_expectations": [1], "not_run_reason": "MANUAL_REVIEW",
+                            "position_verified": True} for p in ("top", "bottom")}},
+                    "HOME-015": {"status": "FAIL", "toolbar_positions": {
+                        p: {"status": "FAIL", "actual": "Observed visible native field",
+                            "steps": [1], "passed_expectations": [], "failed_expectation": 2,
+                            "position_verified": True} for p in ("top", "bottom")}},
                 },
             }))
             (root / "browser/progress.json").write_text('{"installed": false, "cases": {}}')
-            with patch.dict(os.environ, {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
-                                         "GITHUB_SERVER_URL": "https://github.com",
-                                         "GITHUB_REPOSITORY": "x/y",
-                                         "GITHUB_OUTPUT": str(root / "outputs"),
-                                         "GITHUB_STEP_SUMMARY": str(root / "summary")}):
+            with (
+                patch.dict(os.environ, {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
+                                        "GITHUB_SERVER_URL": "https://github.com",
+                                        "GITHUB_REPOSITORY": "x/y",
+                                        "GITHUB_OUTPUT": str(root / "outputs"),
+                                        "GITHUB_STEP_SUMMARY": str(root / "summary")}),
+                patch("regression_report.subprocess.check_output", return_value=catalog_sha + "\n") as git_revision,
+            ):
                 generate(root, output)
+            git_revision.assert_called_once_with(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True)
             report = json.loads((output / "regression-10-1-android.json").read_text())
+            self.assertEqual(report["catalog_sha"], catalog_sha)
             results = {row["case_id"]: row for row in report["results"]}
             self.assertEqual(results["HOME-008"]["expectations"][0]["status"], "PASS")
             self.assertEqual(results["HOME-008"]["expectations"][1]["status"], "NOT_RUN")
             self.assertEqual(results["HOME-008"]["not_run_reason"], "MANUAL_REVIEW")
+            self.assertEqual(results["HOME-015"]["status"], "NOT_RUN")
+            self.assertEqual(results["HOME-015"]["not_run_reason"], "MISSING_RESULT")
+            self.assertIn("Observed visible native field", results["HOME-015"]["actual"])
             self.assertEqual(results["EXIT-001"]["not_run_reason"], "MISSING_RESULT")
             self.assertFalse((output / "regression-10-1-browser.json").exists())
             summary = json.loads((output / "analysis-summary.json").read_text())
@@ -210,7 +672,22 @@ class RegressionSelectionTests(unittest.TestCase):
             self.assertEqual(browser["cases"][0]["not_run_reason"], "MISSING_RESULT")
             self.assertEqual(validate_summary(summary, [report], report["catalog"], run_id="10",
                                               attempt="1", pr=42, source_sha=self.source["sha"],
-                                              build_run_id=12, catalog_sha=report["catalog_sha"],
+                                              build_run_id=12, catalog_sha=catalog_sha,
                                               repository="x/y", server="https://github.com"), summary)
-            self.assertIn("failures=EXIT-001 (NOT_RUN, MISSING_RESULT), WEB-001 (NOT_RUN, MISSING_RESULT)\n",
+            self.assertIn("failures=HOME-015 (NOT_RUN, MISSING_RESULT), EXIT-001 (NOT_RUN, MISSING_RESULT), WEB-001 (NOT_RUN, MISSING_RESULT)\n",
                           (root / "outputs").read_text())
+
+            # The trusted publisher reads historical catalog data, not historical code.
+            env = {"GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
+                   "GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "x/y",
+                   "GITHUB_SHA": "e"*40}
+            with patch.dict(os.environ, env), \
+                    patch("regression_report.catalog_inputs", return_value=(report["catalog"], report["plan"])) as inputs, \
+                    patch("regression_report.subprocess.run") as send:
+                publish(output, candidate["source_sha"], 12, 42, catalog_sha)
+                inputs.assert_called_once_with(catalog_sha)
+                self.assertEqual(send.call_count, 3)  # Report, index, deploy.
+                send.reset_mock()
+                with self.assertRaises(ValueError):
+                    publish(output, candidate["source_sha"], 12, 42, "e"*40)
+                send.assert_not_called()

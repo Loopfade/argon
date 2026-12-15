@@ -57,6 +57,18 @@ public class ArgonExitCoordinator {
  public static boolean blocking;
  public static boolean isBlockingPages() { return blocking; }
 }''',
+    'org/chromium/chrome/browser/compositor/CompositorViewHolder.java': '''package org.chromium.chrome.browser.compositor;
+import java.util.ArrayDeque;
+public class CompositorViewHolder {
+ private final ArrayDeque<Runnable> swaps = new ArrayDeque<>();
+ public void requestRender(Runnable afterSwap) { swaps.addLast(afterSwap); }
+ public int pendingSwaps() { return swaps.size(); }
+ public Runnable takeSwap() { return swaps.removeFirst(); }
+ public void swap() {
+  int pending = swaps.size();
+  for (int i = 0; i < pending; i++) takeSwap().run();
+ }
+}''',
     'org/chromium/chrome/browser/tab/TabObserver.java': '''package org.chromium.chrome.browser.tab;
 public interface TabObserver {
  default void onContentChanged(Tab tab) {}

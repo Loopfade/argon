@@ -2,6 +2,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 final class StartupDrawFlow {
     static final class UrlConstants {
@@ -62,13 +63,17 @@ final class StartupDrawFlow {
     // The readiness lifecycle is exercised with the production helper in
     // test_homepage_startup.py; this routing harness supplies an already-ready frame.
     static final class HomeStartup {
-        static void waitForFirstFrame(Tab tab, Runnable ready) { ready.run(); }
+        static void waitForFirstFrame(Tab tab, Supplier<Compositor> compositor, Runnable ready) {
+            check(compositor.get() != null, "startup could not reach the activity compositor");
+            ready.run();
+        }
     }
     static final class Compositor {
         Runnable swapCallback;
         void addDidSwapBuffersCallback(Runnable callback) { swapCallback = callback; }
     }
     final class CompositorSupplier {
+        Compositor get() { return compositor; }
         void addSyncObserverAndCallIfNonNull(Consumer<Compositor> observer) {
             observer.accept(compositor);
         }
