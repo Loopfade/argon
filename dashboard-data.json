@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-15T18:41:27Z",
+  "generated_at": "2026-12-15T18:46:23Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -148075,25 +148075,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-15T18:41:03Z",
+      "updated_at": "2026-12-15T18:45:24Z",
       "merged_at": null,
-      "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
-      "merge_commit_sha": "4f4a5698ee5d20028d983893be9fdf136e8db94b",
+      "head_sha": "821d8a5998946216bdf7c61460e7ca52cb790eb6",
+      "merge_commit_sha": "da5465f0b5c559a34c9ce0304960687efe9158a9",
       "author": "Loopfade",
-      "additions": 132,
-      "deletions": 7,
-      "changed_files": 5,
-      "commits": 1,
+      "additions": 187,
+      "deletions": 10,
+      "changed_files": 7,
+      "commits": 2,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+        "head_sha": "821d8a5998946216bdf7c61460e7ca52cb790eb6",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
-        "commits": 16,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...821d8a5998946216bdf7c61460e7ca52cb790eb6",
+        "commits": 17,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 201,
-        "additions": 13577,
+        "additions": 13045,
         "deletions": 9232,
         "files": [
           {
@@ -149129,7 +149129,7 @@
             "filename": "tests/test_visual_toolbar_matrix.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 154,
+            "additions": 189,
             "deletions": 0
           },
           {
@@ -149178,7 +149178,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 502,
+            "additions": 512,
             "deletions": 0
           },
           {
@@ -149241,7 +149241,7 @@
             "filename": "tests/visual/android_certificates.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 577,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -173958,17 +173958,18 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...821d8a5998946216bdf7c61460e7ca52cb790eb6": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
+      "head_sha": "821d8a5998946216bdf7c61460e7ca52cb790eb6",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
-      "commits": 16,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...821d8a5998946216bdf7c61460e7ca52cb790eb6",
+      "commits": 17,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
+        "821d8a5998946216bdf7c61460e7ca52cb790eb6",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a06fc07506799bbb63bf9b96af2b947d21eda07a",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
@@ -173985,7 +173986,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 201,
-      "additions": 13577,
+      "additions": 13045,
       "deletions": 9232,
       "files": [
         {
@@ -175021,7 +175022,7 @@
           "filename": "tests/test_visual_toolbar_matrix.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 154,
+          "additions": 189,
           "deletions": 0
         },
         {
@@ -175070,7 +175071,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 502,
+          "additions": 512,
           "deletions": 0
         },
         {
@@ -175133,7 +175134,7 @@
           "filename": "tests/visual/android_certificates.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 577,
+          "additions": 0,
           "deletions": 0
         },
         {
