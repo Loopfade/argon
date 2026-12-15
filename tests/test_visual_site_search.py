@@ -36,6 +36,41 @@ class SiteSearchTests(unittest.TestCase):
                 pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\xff"*3
         self.assertEqual(ink_height((w,h,pixels), (0,0,w,h)), 15)
 
+    def test_sparse_descender_rows_do_not_split_the_glyph_band(self):
+        w, h = 100, 60
+
+        def measure(*, gap, caret=False, clipped=False):
+            pixels = bytearray(b"\x20\x20\x20\xff" * w*h)
+            def paint(y, xs):
+                for x in xs:
+                    pixels[(y*w+x)*4:(y*w+x)*4+3] = b"\xff"*3
+            # The main text band, then sparse descenders. A narrow
+            # blinking caret changes the foreground count in the gap.
+            for y in range(10, 25 if not clipped else 18):
+                paint(y, range(20, 40))
+            if not clipped:
+                for y in range(25, 25+gap):
+                    paint(y, (20, 21, 22, 23))
+                for y in range(25+gap, 30+gap):
+                    paint(y, range(20, 28))
+            if caret:
+                for y in range(5, 40):
+                    paint(y, (5, 6))
+            return ink_metrics((w,h,pixels), (0,0,w,h))["ink_px"]
+
+        self.assertEqual(measure(gap=2), 20)
+        self.assertEqual(measure(gap=2, caret=True), 22)
+        self.assertEqual(measure(gap=5), 15)
+        self.assertEqual(measure(gap=2, clipped=True), 8)
+        valid = {"density": 1, "bounds": (0, 0, w, h),
+                 "contrast": 8, "background": [32, 32, 32]}
+        self.assertEqual(field_render_errors(
+            {**valid, "ink_px": measure(gap=2)}, "dark",
+            reference={**valid, "ink_px": measure(gap=2, caret=True)}), [])
+        self.assertTrue(field_render_errors(
+            {**valid, "ink_px": measure(gap=2, clipped=True)}, "dark",
+            reference={**valid, "ink_px": measure(gap=2, caret=True)}))
+
     def test_literal_percent_s_is_split_not_converted_to_space(self):
         value = "https://example.org/?q=%s&view=long"
         self.assertEqual(adb_text_chunks(value), ["https://example.org/?q=%", "s&view=long"])

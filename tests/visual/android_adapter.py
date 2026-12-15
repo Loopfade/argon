@@ -37,6 +37,37 @@ def expect(condition, message, number=1):
         raise ExpectationFailed(number, message)
 
 
+PERMISSION_CONTROLLERS = frozenset({
+    "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+})
+
+
+def default_browser_prompt(device, tree):
+    """Recognize only Android's role-selection dialog, not a browser page."""
+    return any(node.get("package") in PERMISSION_CONTROLLERS
+               for node in device.matches(
+                   tree, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"))
+
+
+def dismiss_browser_prompt(device, tree, label):
+    if not default_browser_prompt(device, tree):
+        return False
+    cancel = [node for node in device.matches(tree, r"Cancel|Отмена", resource="button2")
+              if node.get("package") in PERMISSION_CONTROLLERS]
+    if not cancel:
+        require_no_browser_prompt(device, tree, label)
+    device.tap_node(cancel[-1])
+    time.sleep(.35)
+    return True
+
+
+def require_no_browser_prompt(device, tree, label):
+    if default_browser_prompt(device, tree):
+        device.capture(label + "-system-browser-role")
+        raise Unavailable("Системный диалог выбора браузера перекрывает проверяемое окно.",
+                          reason="PRECONDITION")
+
+
 def bounds(node):
     values = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
     if len(values) != 4 or values[2] <= values[0] or values[3] <= values[1]:
@@ -74,8 +105,23 @@ class Android:
         self.shell("am", "force-stop", APP)
         if "Success" not in self.shell("pm", "clear", APP):
             raise Unavailable("Не удалось подготовить чистый профиль Argon Test.")
-        if self.run.flow(self.case, "prepare", "start-browser"):
+        self.prepare_browser("prepare")
+        position = getattr(self.run, "toolbar_position", None)
+        if position is not None:
+            from android_omnibox import select_position
+            self.run.position_verified = False
+            select_position(self, position)
+            self.run.position_verified = True
+
+    def prepare_browser(self, label):
+        if self.run.flow(self.case, label, "start-browser") == 0:
+            return
+        # Only dismiss the exact system role dialog; retry preparation once.
+        if not dismiss_browser_prompt(self, self.tree(), label):
             raise Unavailable("Maestro не подтвердил готовность обычной вкладки Argon Test.")
+        if self.run.flow(self.case, label + "-after-role-dialog", "start-browser"):
+            raise Unavailable("Maestro не подтвердил готовность после системного диалога.",
+                              reason="PRECONDITION")
 
     def disconnect_devtools(self):
         if self.port:
@@ -259,12 +305,8 @@ class Android:
     def browser_toolbar(self):
         for attempt in range(12):
             screen = self.tree()
-            if self.matches(screen, r"Set .* as your default browser app\?|.*браузер.*по умолчанию\?"):
-                cancel = self.matches(screen, r"Cancel|Отмена", resource="button2")
-                if cancel:
-                    self.tap_node(cancel[-1])
-                    time.sleep(.35)
-                    continue
+            if dismiss_browser_prompt(self, screen, "browser-toolbar"):
+                continue
             if self.matches(screen, resource="context_menu_list_view"):
                 self.dismiss_native_popup("context_menu_list_view")
                 continue
@@ -374,6 +416,14 @@ class Android:
             state = self.evaluate("""({
                 url: location.href, ready: document.readyState,
                 title: document.title, focus: document.activeElement?.id,
+                scrollY: window.scrollY, visibility: document.visibilityState,
+                fakebox: (() => {
+                    const node = document.querySelector('#search-form');
+                    if (!node) return null;
+                    const rect = node.getBoundingClientRect();
+                    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+                            opacity: getComputedStyle(node).opacity, inert: node.inert};
+                })(),
                 modal: document.querySelector('#dialog-title')?.textContent,
                 controls: Array.from(document.querySelectorAll('.dialog [id], .dialog [data-theme-choice]'),
                     node => ({id: node.id, theme:node.dataset.themeChoice, visible:!!node.getClientRects().length})),
@@ -472,7 +522,9 @@ class Android:
             const node = [...document.querySelectorAll({query})].find(
                 option => option.getClientRects().length && !option.disabled);
             if (!node) return false;
-            node.scrollIntoView({{block: "center"}});
+            // Do not move an already visible control to the center of the page:
+            // a real scroll on Home deliberately changes the native toolbar.
+            node.scrollIntoView({{block: "nearest", inline: "nearest", behavior: "instant"}});
             node.click();
             return true;
         }})()""")

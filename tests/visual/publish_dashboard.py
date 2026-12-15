@@ -8,6 +8,8 @@ import re
 import shutil
 from urllib.parse import urlsplit
 
+from toolbar_matrix import POSITIONS
+
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 IDENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}")
@@ -42,6 +44,8 @@ def read_json(path):
 def catalog_index(catalog, plan):
     require(catalog["schema_version"] == 1 and plan["schema_version"] == 1,
             "Unsupported catalog/plan version")
+    if "android_toolbar_positions" in plan:
+        require(plan["android_toolbar_positions"] == list(POSITIONS), "Invalid Android toolbar matrix")
     cases = catalog["cases"]
     by_id = {}
     for case in cases:
@@ -205,6 +209,19 @@ def validate_report(report, report_id):
                         and item["kind"] in {"SCREENSHOT", "VIDEO", "XML", "DOM", "TRACE", "LOG", "MANIFEST"}
                         and positive(item["bytes"]), "Invalid evidence file")
         require(result["status"] in STATUSES and string(result["actual"]), "Invalid case status")
+        if target == "android" and "android_toolbar_positions" in report["plan"]:
+            variants = result.get("toolbar_positions")
+            require(isinstance(variants, dict) and set(variants) == set(POSITIONS),
+                    "Missing Android toolbar position result")
+            for variant in variants.values():
+                require(isinstance(variant, dict) and variant.get("status") in STATUSES
+                        and string(variant.get("actual"))
+                        and type(variant.get("position_verified")) is bool
+                        and (variant["status"] != "PASS" or variant["position_verified"]),
+                        "Invalid Android toolbar position result")
+            states = [variant["status"] for variant in variants.values()]
+            expected = "FAIL" if "FAIL" in states else "PASS" if all(s == "PASS" for s in states) else "NOT_RUN"
+            require(result["status"] == expected, "Case status contradicts toolbar positions")
         if "not_run_reason" in result:
             omission = result["not_run_reason"]
             require(result["status"] == "NOT_RUN" and isinstance(omission, str)
@@ -277,7 +294,8 @@ def collect_analysis_index(directory):
                 continue
             items.append({"id": path.stem, "run_id": run, "run_attempt": attempt,
                           "pr_number": data["pr_number"], "build_run_id": data["build_run_id"],
-                          "build_attempt": data["build_attempt"], "source_sha": data["source_sha"]})
+                          "build_attempt": data["build_attempt"], "source_sha": data["source_sha"],
+                          **({"outcome": data["outcome"]} if data.get("outcome") in {"PASS", "FAIL", "ERROR", "INCOMPLETE"} else {})})
         except (ValueError, KeyError, TypeError, AttributeError, OSError):
             continue
     return sorted(items, key=lambda x: (x["run_id"], x["run_attempt"]), reverse=True)

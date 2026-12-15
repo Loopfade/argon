@@ -58,6 +58,13 @@ jobs:
           ref: dashboard
           persist-credentials: false
 
+      - name: Получить доверенные инструменты и каталог из закреплённой main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          path: _visual_source
+          persist-credentials: false
+
       - name: Настроить GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
@@ -67,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          python3 .github/ci/update-dashboard.py --read-published
+          python3 _visual_source/.github/ci/update-dashboard.py --read-published
 
       - name: Подготовить сайт панели
         id: site
@@ -87,13 +94,6 @@ jobs:
           if old in html:
               index.write_text(html.replace(old, new, 1))
           PY
-
-      - name: Получить каталог и страницу проверок из main
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ github.sha }}
-          path: _visual_source
-          persist-credentials: false
 
       - name: Подготовить страницу визуальных проверок
         run: |

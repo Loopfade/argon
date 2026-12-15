@@ -84,8 +84,16 @@ class EvidenceTests(unittest.TestCase):
             folder.mkdir()
             log = folder / "logcat.txt"
             log.write_text("outside\nstart\nerror\nend\noutside2\n")
-            save_case_log_windows(folder, log, {"cases": {"A": {"start": 2, "end": 4}}})
-            self.assertEqual((folder / "A/case-log.txt").read_text(), "2: start\n3: error\n4: end\n")
-            (folder / "A/empty.png").touch()
-            index = evidence_index(folder, "A", "https://github.com/x/y/actions/runs/1", "1")
-            self.assertEqual([x["path"] for x in index["files"]], ["android/A/case-log.txt"])
+            save_case_log_windows(folder, log, {"cases": {"HOME-001": {"start": 2, "end": 4}}})
+            self.assertEqual((folder / "HOME-001/case-log.txt").read_text(), "2: start\n3: error\n4: end\n")
+            (folder / "HOME-001/empty.png").touch()
+            index = evidence_index(folder, "HOME-001", "https://github.com/x/y/actions/runs/1", "1")
+            self.assertEqual(index["artifact_name"], "Argon-regression-diagnostics-home-theme-1")
+            self.assertEqual([x["path"] for x in index["files"]], ["android/HOME-001/case-log.txt"])
+
+    def test_unknown_android_evidence_group_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "android"
+            folder.mkdir()
+            with self.assertRaisesRegex(ValueError, "No thematic evidence upload for A"):
+                evidence_index(folder, "A", "https://github.com/x/y/actions/runs/1", "1")

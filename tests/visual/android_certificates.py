@@ -439,6 +439,7 @@ def ca_sites(a):
         changed.remove(domain)
         matrix_restart(a, "removed-" + domain)
 
+    pending_failure = None
     try:
         a.step(1)
         change_zones({"ru"}, "enable-ru")
@@ -463,12 +464,24 @@ def ca_sites(a):
         remove_rule(unrelated)
         change_zones({"ru"}, "restore-ru")
         cell("ru-restored", True, 2)
+    except AssertionError as error:
+        pending_failure = error
+        raise
     finally:
-        if changed:
-            settings_page(a, "ca")
-            for domain in changed:
-                remove_ca(a, domain)
-        configure_zones(a, set(ZONES))
+        try:
+            if changed:
+                settings_page(a, "ca")
+                for domain in changed:
+                    remove_ca(a, domain)
+            configure_zones(a, set(ZONES))
+        except Exception as cleanup_error:
+            # Cleanup must not downgrade an already observed FAIL to NOT_RUN.
+            # Keep its expectation number and chain the cleanup exception.
+            if pending_failure is not None:
+                raise pending_failure from cleanup_error
+            if failures:
+                raise failures[0] from cleanup_error
+            raise
     a.step(5)
     if failures:
         raise failures[0]

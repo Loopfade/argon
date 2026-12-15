@@ -13,7 +13,8 @@ from android_exit import exit_settings, explicit_exit, activate_tab
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import (HOME_URL, HOME_READY, HOME_BACKGROUNDS, configure_home_plus, open_home_tab,
     native_new_tab, wait_new_tab, wait_foreground_document, wait_bookmark, native_add, theme, open_panel,
-    fixture_file, downloaded, new_engine, present, expect_home_omnibox_hidden)
+    fixture_file, downloaded, new_engine, present, expect_home_omnibox_hidden, foreground_fixture,
+    home_toolbar_reference, record_home_toolbar, record_toolbar_position, return_home_to_top)
 from android_media import open_media, play, media_state, moves, sample_background
 from android_platform import (desktop, rds_defaults, open_ua_site, measured_ua, chrome_client_hints,
     wait_for_ua_navigation, foreground_ua_document, tablet_tabs, ua_traffic)
@@ -53,6 +54,7 @@ def assert_restored(a, expected, label):
 
 
 def startup_home(a):
+    pending = []
     a.step(1)
     exit_settings(a, set(), False)
     a.use_tab(None)
@@ -61,6 +63,7 @@ def startup_home(a):
         if a.navigate(url):
             raise Unavailable("Не загрузилась контрольная страница.")
         ready_site(a, url, "site-before")
+        reference = home_toolbar_reference(a, "startup-home-control")
         native_new_tab(a)
         a.wait_web(HOME_READY)
         theme(a, "amoled")
@@ -71,11 +74,14 @@ def startup_home(a):
         explicit_exit(a, keyboard=True)
         a.launch()
         ready_home(a, "restored-active-home")
+        record_home_toolbar(a, reference, "restored-active-home-toolbar", pending, number=1)
         assert_restored(a, [url, HOME_URL], "after-exit")
         wait_bookmark(a, "Startup retained bookmark")
         expect(a.evaluate("document.documentElement.dataset.theme") == "amoled",
                "Восстановленная главная потеряла выбранную тему.")
-    return "Активная Home и фоновый контрольный сайт восстановлены без дублирования; тема и закладка сохранены."
+    if pending:
+        raise Unavailable("; ".join(pending), reason="PRECONDITION")
+    return "Активная Home и фоновый контрольный сайт восстановлены без дублирования; тема, закладка и панель проверены."
 
 
 def startup_site(a):
@@ -100,6 +106,7 @@ def startup_site(a):
 
 
 def startup_cycles(a):
+    pending = []
     a.step(1)
     exit_settings(a, set(), False)
     a.use_tab(None)
@@ -119,39 +126,57 @@ def startup_cycles(a):
             a.key("KEYCODE_ENTER")
             ready_site(a, url, f"cycle-{number}-site")
             a.wait_keyboard_hidden()
+            position = record_toolbar_position(a, a.run.toolbar_position, pending)
+            ready_site(a, url, f"cycle-{number}-position")
+            reference = home_toolbar_reference(a, f"cycle-{number}-control", position)
             a.tap(resource="home_button")
             ready_home(a, f"cycle-{number}-home")
+            record_home_toolbar(a, reference, f"cycle-{number}-home-toolbar", pending, number=1)
             expect(tab_count(a) == baseline, "Переход Home создал лишнюю вкладку.")
             explicit_exit(a, keyboard=True)
             a.launch()
             ready_home(a, f"cycle-{number}-restored")
+            record_home_toolbar(a, reference, f"cycle-{number}-restored-toolbar", pending, number=1)
             current = wait_bookmark(a, "Cycle bookmark")
             expect(current["id"] == item["id"] and
                    a.evaluate("document.documentElement.dataset.theme") == "dark" and tab_count(a) == baseline,
                    "После повторного запуска изменилась закладка, тема или число вкладок.")
             observations.append({"cycle": number, "target": a.target, "tabs": a.tabs()})
             a.observe("startup-cycles", observations)
-    return "Три независимых цикла ввода адреса, Home, явного выхода и восстановления завершены с теми же данными."
+    if pending:
+        raise Unavailable("; ".join(pending), reason="PRECONDITION")
+    return "Три независимых цикла ввода адреса, Home, явного выхода и восстановления завершены с теми же данными и проверкой панели."
 
 
 def consecutive_tabs(a):
+    pending = []
     a.step(1)
-    a.home()
-    configure_home_plus(a)
-    a.use_tab(None)
-    ready_home(a, "before-plus")
-    observations = []
-    for number in range(1, 6):
-        before = {tab["id"] for tab in a.tabs()}
-        open_home_tab(a, "plus")
-        after = {tab["id"] for tab in a.tabs()}
-        expect(before <= after and len(after - before) == 1 and a.target in after - before,
-               "Одно нажатие + не создало ровно одну независимую вкладку.")
-        a.wait_web(HOME_READY)
-        observations.append({"number": number, "target": a.target, "tabs": len(after)})
-        a.observe("consecutive-tabs", observations)
-        a.capture(f"plus-{number}")
-    return "Пять нажатий + создали пять отдельных, видимых и готовых домашних вкладок."
+    with Fixture(a.folder / "plus-toolbar-http.jsonl") as port, a.reverse(port):
+        url = f"http://127.0.0.1:{port}/"
+        foreground_fixture(a, url)
+        configure_home_plus(a)
+        position = record_toolbar_position(a, a.run.toolbar_position, pending)
+        foreground_fixture(a, url)
+        reference = home_toolbar_reference(a, "plus-toolbar-control", position)
+        a.tap(resource="home_button")
+        a.use_tab(None)
+        ready_home(a, "before-plus")
+        record_home_toolbar(a, reference, "before-plus-toolbar", pending, number=1, require_plus=True)
+        observations = []
+        for number in range(1, 6):
+            before = {tab["id"] for tab in a.tabs()}
+            open_home_tab(a, "plus")
+            after = {tab["id"] for tab in a.tabs()}
+            expect(before <= after and len(after - before) == 1 and a.target in after - before,
+                   "Одно нажатие + не создало ровно одну независимую вкладку.")
+            a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, f"plus-{number}-toolbar", pending, number=1, require_plus=True)
+            observations.append({"number": number, "target": a.target, "tabs": len(after)})
+            a.observe("consecutive-tabs", observations)
+            a.capture(f"plus-{number}")
+    if pending:
+        raise Unavailable("; ".join(pending), reason="PRECONDITION")
+    return "Пять нажатий + создали пять отдельных, видимых и готовых домашних вкладок без остаточной адресной плашки."
 
 
 def form_factor(a):
@@ -160,7 +185,8 @@ def form_factor(a):
     ready_home(a, "phone-before")
     original = native_add(a, "Form factor bookmark", "https://example.org/form-factor")
     a.web_click("#edit-done")
-    expect_home_omnibox_hidden(a, "перед сменой форм-фактора")
+    return_home_to_top(a, "form-factor-before")
+    expect_home_omnibox_hidden(a, "перед сменой форм-фактора", number=1)
     before = tab_count(a)
     with tablet_tabs(a):
         a.use_tab(None)
@@ -173,7 +199,7 @@ def form_factor(a):
         a.capture("tablet")
     a.use_tab(None)
     ready_home(a, "phone-after")
-    expect_home_omnibox_hidden(a, "после возврата телефона")
+    expect_home_omnibox_hidden(a, "после возврата телефона", number=1)
     expect(wait_bookmark(a, "Form factor bookmark")["id"] == original["id"] and tab_count(a) == before,
            "Возврат форм-фактора изменил данные.")
     return "На планшете работает нативный адресный ввод, на телефоне центральный поиск; вкладка и закладка сохранены."

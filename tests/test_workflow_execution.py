@@ -119,6 +119,7 @@ class WorkflowExecutionTests(unittest.TestCase):
         gh.chmod(0o755)
         (root / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
         (root / ".github").symlink_to(ROOT / ".github", target_is_directory=True)
+        (root / "_visual_source").symlink_to(ROOT, target_is_directory=True)
         assets = root / "public-assets"
         assets.mkdir()
         names = [f"Argon-{VERSION}-release-{abi}.apk{suffix}"
@@ -342,6 +343,12 @@ class WorkflowExecutionTests(unittest.TestCase):
         self.assertEqual([call[call.index("--method") + 1] for call in writes], ["PUT", "POST"])
 
     def test_pages_reads_data_branch_snapshot_without_writes(self):
+        # A data-only branch has no executable project scripts. Simulate an
+        # obsolete or absent updater there; only the trusted main checkout runs.
+        (self.root / ".github").unlink()
+        old = self.root / ".github/ci"
+        old.mkdir(parents=True)
+        (old / "update-dashboard.py").write_text("raise SystemExit('untrusted dashboard script')\n")
         result = self.execute("deploy-dashboard.yml", "snapshot")
         self.assertEqual(result.returncode, 0, result.stderr)
         snapshot = json.loads((self.root / "dashboard-data.json").read_text())
@@ -351,6 +358,7 @@ class WorkflowExecutionTests(unittest.TestCase):
 
     def test_pages_uses_checkout_snapshot_before_first_data_branch_update(self):
         self.env["DASHBOARD_NO_BRANCH"] = "1"
+        (self.root / ".github").unlink()
         original = '{"generated_at":"checkout"}\n'
         (self.root / "dashboard-data.json").write_text(original)
         result = self.execute("deploy-dashboard.yml", "snapshot")

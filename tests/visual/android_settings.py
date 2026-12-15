@@ -102,9 +102,32 @@ def search(a, value):
         confirm_query(a, value)
 
 
+def search_results_view(a, tree, known_bounds=None):
+    lists = a.matches(tree, resource="recycler_view")
+    if len(lists) >= 2:
+        return lists[-1]  # Legacy two-pane layout.
+    if (len(lists) != 1 or not lists[0].get("class", "").endswith("RecyclerView")
+            or not a.matches(tree, resource="clear_text")):
+        return None
+    detail = a.matches(tree, resource="preferences_detail")
+    results = lists[0]
+    if len(detail) != 1 or not any(n is results for n in detail[0].iter("node")):
+        return None
+    # M159 exposes only the active detail list on narrow screens. Require a
+    # search result's direct, unlabelled category header before accepting it,
+    # not a regular Preference row. After scrolling the header may leave view.
+    grouped = any(n.get("class") == "android.widget.TextView"
+                  and not n.get("resource-id") and n.get("text")
+                  and n.get("clickable") == "false" and bounds(n) for n in results)
+    if grouped or (known_bounds is not None and bounds(results) == known_bounds):
+        return results
+    return None
+
+
 def result_list(a, pattern):
     """Read search results only, excluding the underlying list of preferences."""
     previous = None
+    known_bounds = None
     for _ in range(9):
         tree = a.tree()
         if not a.matches(tree, resource="search_query"):
@@ -113,11 +136,11 @@ def result_list(a, pattern):
         # the help link after completing a search with no matching settings.
         if a.matches(tree, resource="empty_state_text_description"):
             return []
-        lists = a.matches(tree, resource="recycler_view")
-        if len(lists) < 2:
+        results = search_results_view(a, tree, known_bounds)
+        if results is None:
             time.sleep(0.3)
             continue
-        results = lists[-1]
+        known_bounds = bounds(results)
         matches = a.matches(results, pattern, resource="title")
         if matches:
             return matches

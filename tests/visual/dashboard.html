@@ -43,6 +43,8 @@ footer{padding:16px 0;color:var(--muted)}.notice{border-left:3px solid var(--wai
 const $=id=>document.getElementById(id);
 const labels={PASS:"Пройдено",FAIL:"Не пройдено",NOT_RUN:"Не выполнено",NOT_SELECTED:"Не выбрано",NO_REPORT:"Нет отчёта",OTHER_TARGET:"Другая платформа"};
 const styles={PASS:"pass",FAIL:"fail",NOT_RUN:"wait",NOT_SELECTED:"unknown",NO_REPORT:"unknown",OTHER_TARGET:"unknown"};
+const outcomeNames={PASS:"PASS — пройдено",FAIL:"FAIL — нарушение ожиданий",ERROR:"ERROR — сбой исполнения",INCOMPLETE:"INCOMPLETE — неполная проверка"};
+function outcomeLabel(s){return el("span",outcomeNames[s],s==="PASS"?"pass":s==="INCOMPLETE"?"wait":"fail")}
 const toolNames={"android-mcp":"Android MCP","browser-mcp":"Browser MCP",maestro:"Maestro",playwright:"Playwright",host:"Host"};
 const repo="https://github.com/Loopfade/argon";
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -75,7 +77,7 @@ function prepare(data){
   if((data.analysis_index||[]).length){
     const details=el("details",undefined,"panel");details.append(el("summary","Сводки для чата — последние 20 прогонов"));
     for(const s of data.analysis_index.slice(0,20)){
-      const p=el("p");p.append(link("PR #"+s.pr_number+" · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"),document.createTextNode(" · APK run "+s.build_run_id+" · "+s.source_sha.slice(0,8)));details.append(p);
+      const p=el("p");p.append(link("PR #"+s.pr_number+" · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"),document.createTextNode(" · APK run "+s.build_run_id+" · "+s.source_sha.slice(0,8)));if(outcomeNames[s.outcome])p.append(document.createTextNode(" · "),outcomeLabel(s.outcome));details.append(p);
     }
     analysis.append(details);
   }
@@ -168,7 +170,7 @@ function render(){
   identity.append(dl);
   const summaries=(model.analysis_index||[]).filter(s=>s.build_run_id===run&&s.source_sha===sha&&s.build_attempt===(r?.build_attempt||b?.attempt));
   for(const s of summaries.slice(0,5)){
-    const p=el("p");p.append(link("Сводка для анализа в чате · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"));identity.append(p);
+    const p=el("p");p.append(link("Сводка для анализа в чате · "+s.id,repo+"/blob/dashboard/visual-analysis/"+s.id+".json"));if(outcomeNames[s.outcome])p.append(document.createTextNode(" · "),outcomeLabel(s.outcome));identity.append(p);
   }
   const notice=$("notice");notice.hidden=false;
   notice.textContent=!r?"Нет выбранного отчёта. Показан актуальный каталог, а не результаты этой сборки."

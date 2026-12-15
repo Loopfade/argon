@@ -10,9 +10,12 @@ import sys
 
 DOCUMENTATION_FILES = {
     "README.md",
-    "README.upstream.md",
+    "README.upstream.md",  # Historical root path; compare includes both sides of renames.
     "VALIDATION.md",
-    "BUILDING.md",
+    "AGENTS.md",
+    "tests/visual/README.md",
+    "tests/visual/DIAGNOSTICS.md",
+    "tests/visual/REPORTS.md",
     "index.html",
     "dashboard-data.json",
     ".nojekyll",
@@ -32,41 +35,19 @@ RELEASE_LICENSES = (
     "Ruthenium-LICENSE.txt",
     "Titanium-LICENSE.txt",
 )
-RELEASE_PAYLOAD_FILES = {
-    ".gclient",
-    "args.gn",
-    "build-lock.json",
-    "build.sh",
-    "common.sh",
-    "patch.sh",
-    "vanadium",
-    "docker/chromium/Dockerfile",
-    "scripts/VerifyReleaseKey.java",
-    "scripts/apply_scoped_ca.py",
-    "scripts/apply_dark_themes.py",
-    "scripts/apply_browsing_data_period.py",
-    "scripts/apply_user_agent.py",
-    "scripts/apply_external_navigation.py",
-    "scripts/apply_pwa_appearance.py",
-    "scripts/configure_build.py",
-    "scripts/fetch_pinned_extension.py",
-    "scripts/fetch_pinned_filter_lists.py",
-    "scripts/preflight.py",
-    "scripts/prepare_chromium.sh",
-    "scripts/image_source_inputs.py",
-    "scripts/sign_and_verify.py",
-    "scripts/build_identity.py",
-    "scripts/apk_identity.py",
+# These files affect only release publication or independent validation, not
+# APK bytes or signing identity. Keep this explicit: unknown paths fail closed.
+RELEASE_NON_PAYLOAD_FILES = {
+    "scripts/release_policy.py",
+    ".github/workflows/publish-release.yml",
+    "tests/test_release_publishing.py",
+    "tests/test_release_numbering.py",
+    "tests/test_armv7_workflow.py",
+    ".github/ci/validation-scope.py",
+    ".github/workflows/validate.yml",
+    "tests/test_validation_scope.py",
+    "docker/chromium/filter-cache/README.md",  # Notes, not the pinned filter bytes.
 }
-RELEASE_PAYLOAD_PREFIXES = (
-    "licenses/",
-    "patches/",
-    "certificates/",
-    "chromium_overlay/",
-    "extensions/",
-    "res/",
-    "vanadium/",
-)
 
 
 def select_release_revision(
@@ -171,11 +152,11 @@ def unsafe_main_drift(compare: dict) -> list[str]:
 
 
 def is_release_payload_path(path: str) -> bool:
-    return path in RELEASE_PAYLOAD_FILES or path.startswith(RELEASE_PAYLOAD_PREFIXES)
+    return not (is_documentation_path(path) or path in RELEASE_NON_PAYLOAD_FILES)
 
 
 def unsafe_release_payload_drift(compare: dict) -> list[str]:
-    """Return changes that can alter an APK payload or its signing identity."""
+    """Reject changes unless known not to alter APK bytes or signing identity."""
     try:
         return [path for path in _changed_paths(compare)
                 if is_release_payload_path(path)]

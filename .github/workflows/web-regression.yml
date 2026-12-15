@@ -1,0 +1,62 @@
+name: Независимая браузерная регрессия Argon
+run-name: Браузерная регрессия · ${{ inputs.scope }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Проверяемая область без APK
+        type: choice
+        options: [all, webui, dashboard]
+        default: all
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Проверить WebUI и дашборд без APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Получить закреплённую ревизию
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Установить Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Установить Chromium для проверок интерфейса
+        id: browser_setup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/argon-browser-ui" --no-save --ignore-scripts playwright@1.56.1
+          "$RUNNER_TEMP/argon-browser-ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          printf 'ARGON_PLAYWRIGHT_MODULE=%s/argon-browser-ui/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Проверить WebUI главной страницы
+        if: inputs.scope == 'all' || inputs.scope == 'webui'
+        env:
+          ARGON_UI_ARTIFACTS: ${{ runner.temp }}/webui
+          ARGON_RECORD_EVIDENCE: '1'
+        run: node tests/homepage/ui-check.mjs
+      - name: Проверить дашборд на всех контрольных ширинах
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && (inputs.scope == 'all' || inputs.scope == 'dashboard') }}
+        env:
+          ARGON_RECORD_EVIDENCE: '1'
+        run: |
+          set -euo pipefail
+          for width in 320 620 621 1200; do
+            ARGON_DASHBOARD_WIDTH="$width" ARGON_DASHBOARD_ARTIFACTS="$RUNNER_TEMP/dashboard/$width" node tests/dashboard/ui-check.mjs
+          done
+      - name: Сохранить браузерные материалы без привязки к APK
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Argon-browser-evidence-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/webui/
+            ${{ runner.temp }}/dashboard/
+          if-no-files-found: warn
+          retention-days: 30

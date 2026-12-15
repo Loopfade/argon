@@ -2,10 +2,12 @@
 
 import base64
 import json
+import math
 import re
 import time
 
-from android_adapter import Unavailable, bounds, expect
+from android_adapter import Unavailable, bounds, expect, require_no_browser_prompt
+from android_omnibox import calibrate, check_hidden, check_scrolled, select_position
 from android_settings import switch
 from ua_fixture import Fixture
 
@@ -605,6 +607,8 @@ def set_cold_home_night_mode(a, mode):
 
 
 def home_cold(a):
+    pending = []
+    reference = None
 
     def capture_home(label, effective, requested_at):
         if a.target is None:
@@ -617,6 +621,7 @@ def home_cold(a):
         expect(palette["theme"] == effective and palette["background"] == HOME_BACKGROUNDS[effective],
                f"Главная после запуска применила другую тему или фон: {palette}.")
         a.capture(label)
+        record_home_toolbar(a, reference, label + "-toolbar", pending, number=2, require_plus=True)
 
     def exit_and_launch(label, effective):
         # The restored-background case deliberately exits with Home active.
@@ -645,9 +650,12 @@ def home_cold(a):
         close_tabs(True)
         night = re.search(r"Night mode: (yes|no|auto|custom)\b", a.shell("cmd", "uimode", "night"))
         for choice in ("light", "dark", "amoled"):
+            foreground_fixture(a, url)
+            selected = record_toolbar_position(a, a.run.toolbar_position, pending)
             a.home()
             theme(a, choice)
             foreground_fixture(a, url)
+            reference = home_toolbar_reference(a, "cold-" + choice + "-control", selected)
             exit_and_launch("cold-" + choice, choice)
         if night:
             a.home()
@@ -657,6 +665,7 @@ def home_cold(a):
                     foreground_fixture(a, url)
                     set_cold_home_night_mode(a, mode)
                     foreground_fixture(a, url)
+                    reference = home_toolbar_reference(a, "cold-system-" + effective + "-control")
                     exit_and_launch("cold-system-" + effective, effective)
             finally:
                 set_cold_home_night_mode(a, night[1])
@@ -667,6 +676,7 @@ def home_cold(a):
         native_new_tab(a, private=True)
         a.find(resource="new_tab_incognito_title")
         foreground_fixture(a, url)
+        reference = home_toolbar_reference(a, "cold-restored-control")
         open_home_tab(a, "menu")
         theme(a, "dark")
         native_add(a, "Cold home bookmark", url)
@@ -697,12 +707,12 @@ def home_cold(a):
 
         a.step(3)
         foreground_fixture(a, url)
+        reference = home_toolbar_reference(a, "cold-new-tab-control")
         requested = open_home_tab(a, "menu")
         capture_home("cold-new-tab-menu", "dark", requested)
         requested = open_home_tab(a, "plus")
         capture_home("cold-new-tab-plus", "dark", requested)
         offline = offline_home_tab(a, capture_home)
-    pending = []
     if not night:
         pending.append("Android не показал исходный системный режим темы.")
     if offline:
@@ -713,13 +723,162 @@ def home_cold(a):
                       "Требуется сверить первые кадры на видео.", reason="MANUAL_REVIEW")
 
 
-def expect_home_omnibox_hidden(a, phase):
+def valid_home_offset(offset):
+    return type(offset) in (int, float) and math.isfinite(offset) and offset >= 0
+
+
+def home_compositor_bounds(a, label, tree=None):
+    if tree is None:
+        tree = a.tree()
+        require_no_browser_prompt(a, tree, label)
+    nodes = a.matches(tree, resource="compositor_view_holder")
+    rect = bounds(nodes[-1]) if nodes else None
+    if rect is None:
+        a.capture(label + "-compositor-unavailable")
+        raise Unavailable("Не подтверждены границы композитора Home для жеста.",
+                          reason="PRECONDITION")
+    return rect
+
+
+def return_home_to_top(a, label):
+    """Establish the resting state after a test deliberately opened page controls."""
+    a.wait_web(HOME_READY)
+    offsets = []
+    for attempt in range(5):
+        tree = a.tree()
+        require_no_browser_prompt(a, tree, label)
+        offset = a.evaluate("window.scrollY")
+        offsets.append(offset)
+        a.observe(label + "-scroll-before", {"offsets": offsets})
+        if valid_home_offset(offset) and offset == 0:
+            return
+        if attempt == 4 or not valid_home_offset(offset):
+            break
+        left, top, right, bottom = home_compositor_bounds(a, label, tree)
+        x = (left + right) // 2
+        upper, lower = top + (bottom - top) // 4, bottom - (bottom - top) // 4
+        a.shell("input", "swipe", x, upper, x, lower, 380)
+        time.sleep(.5)
+    a.capture(label + "-scroll-not-restored")
+    raise Unavailable("Не подтверждён возврат Home к нулевому смещению.",
+                      reason="PRECONDITION")
+
+
+def expect_home_omnibox_hidden(a, phase, number=2):
     a.wait_web(HOME_READY + " && !!document.querySelector('#search-input.native-search-box')")
     deadline = time.monotonic() + 6
-    while a.matches(a.tree(), resource="url_bar"):
+    while True:
+        tree = a.tree()
+        require_no_browser_prompt(a, tree, "home-omnibox")
+        visible = bool(a.matches(tree, resource="url_bar"))
+        offset = a.evaluate("window.scrollY")
+        a.observe("home-omnibox-rest-state", {"phase": phase, "scrollY": offset})
+        at_top = valid_home_offset(offset) and offset == 0
+        if not visible and at_top:
+            return
         if time.monotonic() >= deadline:
-            expect(False, f"Панель адреса остаётся видимой на главной странице телефона {phase}.", 2)
+            a.capture("visible-native-omnibox" if visible else "home-rest-unconfirmed")
+            if not at_top:
+                raise Unavailable("Не подтверждено нулевое смещение Home.", reason="PRECONDITION")
+            expect(False, f"Панель адреса остаётся видимой на главной странице телефона {phase}.", number)
         time.sleep(0.25)
+
+
+def record_toolbar_position(a, position, pending):
+    try:
+        select_position(a, position, select=False)
+    except Unavailable as error:
+        pending.append(position + ": " + str(error))
+        a.observe("toolbar-position-" + position, {"reason": str(error)})
+        a.browser_toolbar()
+        return None
+    return position
+
+
+def home_toolbar_reference(a, label, position=None):
+    try:
+        return calibrate(a, label, position)
+    except Unavailable as error:
+        a.observe(label + "-unqualified", {"reason": str(error)})
+        return None
+
+
+def record_home_toolbar(a, reference, label, pending, *, number=2, require_plus=False):
+    """Continue other phases on missing evidence, never turn an omission into PASS."""
+    try:
+        expect_home_omnibox_hidden(a, label, number)
+        check_hidden(a, reference, label, number=number, require_plus=require_plus)
+    except Unavailable as error:
+        pending.append(label + ": " + str(error))
+        a.observe(label + "-unqualified", {"reason": str(error)})
+
+
+def home_toolbar_matrix(a, url, pending):
+    from android_theme import theme_settings
+
+    for position in (a.run.toolbar_position,):
+        foreground_fixture(a, url)
+        selected = record_toolbar_position(a, position, pending)
+        if selected is None:
+            continue
+        for mode, home_mode in (("light", "light"), ("dark", "dark"), ("dark_amoled", "amoled")):
+            label = "toolbar-" + position + "-" + home_mode
+            try:
+                theme_settings(a, mode, select=True)
+                a.browser_toolbar()
+                foreground_fixture(a, url)
+                reference = home_toolbar_reference(a, label + "-control", selected)
+                open_home_tab(a, "plus")
+                record_home_toolbar(a, reference, label + "-new", pending, require_plus=True)
+                theme(a, home_mode)
+                return_home_to_top(a, label + "-theme")
+                record_home_toolbar(a, reference, label + "-theme", pending, require_plus=True)
+                a.web_click("#search-input.native-search-box")
+                field = a.find(resource="url_bar", kind="EditText")
+                expect(field.get("focused") == "true", "Поиск Home не активировал omnibox: " + label, 2)
+                cancel_home_omnibox(a)
+                record_home_toolbar(a, reference, label + "-cancel", pending, require_plus=True)
+                a.web_click("#search-input.native-search-box")
+                a.replace_text(a.find(resource="url_bar", kind="EditText"), url)
+                a.key("KEYCODE_ENTER")
+                a.wait_web(f"location.href === {json.dumps(url)} && document.title === 'Argon UA fixture'")
+                a.wait_keyboard_hidden()
+                reference = home_toolbar_reference(a, label + "-return-control", selected)
+                a.tap(resource="home_button")
+                a.wait_web(HOME_READY)
+                record_home_toolbar(a, reference, label + "-home", pending, require_plus=True)
+                left, top, right, bottom = home_compositor_bounds(a, label)
+                x = (left + right) // 2
+                upper, lower = top + (bottom - top) // 4, bottom - (bottom - top) // 4
+                offsets = [a.evaluate("window.scrollY")]
+                if not valid_home_offset(offsets[0]):
+                    pending.append(label + ": исходное смещение страницы не подтверждено")
+                for name, start, end in (("up", lower, upper), ("down", upper, lower)):
+                    a.shell("input", "swipe", x, start, x, end, 380)
+                    time.sleep(.5)
+                    a.wait_web(HOME_READY)
+                    offset = a.evaluate("window.scrollY")
+                    offsets.append(offset)
+                    gesture = label + "-gesture-" + name
+                    if not valid_home_offset(offset):
+                        pending.append(gesture + ": смещение страницы не подтверждено")
+                    elif offset > 0:
+                        # Scrolling may reveal the native field at the selected edge.
+                        try:
+                            check_scrolled(a, gesture, position=position)
+                        except Unavailable as error:
+                            pending.append(gesture + ": " + str(error))
+                            a.observe(gesture + "-unqualified", {"reason": str(error)})
+                    else:
+                        record_home_toolbar(a, reference, gesture, pending, require_plus=True)
+                valid_offsets = [offset for offset in offsets if valid_home_offset(offset)]
+                a.observe(label + "-scroll", {"offsets": offsets,
+                                               "moved": len(set(valid_offsets)) > 1})
+                if not valid_home_offset(offsets[-1]) or offsets[-1] != 0:
+                    pending.append(label + ": возврат к исходному положению после прокрутки не подтверждён")
+            except Unavailable as error:
+                pending.append(label + ": " + str(error))
+                a.observe(label + "-unqualified", {"reason": str(error)})
 
 
 def cancel_home_omnibox(a):
@@ -740,16 +899,36 @@ def cancel_home_omnibox(a):
 
 
 def home_navigation(a):
+    pending = []
     with Fixture(a.folder / "home-navigation-http.jsonl") as port, a.reverse(port):
         url = f"http://127.0.0.1:{port}/"
         custom = url + "?custom-home"
         a.step(1)
         foreground_fixture(a, url)
         configure_home_plus(a)
+        reference = home_toolbar_reference(a, "home-navigation-control")
         open_home_tab(a, "menu")
+        record_home_toolbar(a, reference, "home-menu-toolbar", pending, require_plus=True)
         open_home_tab(a, "overview")
+        previous_home = a.target
+        record_home_toolbar(a, reference, "home-overview-toolbar", pending, require_plus=True)
         open_home_tab(a, "plus")
+        new_home = a.target
+        record_home_toolbar(a, reference, "home-plus-toolbar", pending, require_plus=True)
         a.capture("normal-new-tab")
+        try:
+            a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_SHIFT_LEFT", "KEYCODE_TAB")
+            a.use_tab(previous_home)
+            a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, "home-tab-previous", pending, require_plus=True)
+            a.shell("input", "keycombination", "KEYCODE_CTRL_LEFT", "KEYCODE_TAB")
+            a.use_tab(new_home)
+            a.wait_web(HOME_READY)
+            record_home_toolbar(a, reference, "home-tab-next", pending, require_plus=True)
+        except Unavailable as error:
+            pending.append("Переключение вкладок: " + str(error))
+            a.use_tab(None)
+            wait_foreground_document(a, HOME_URL, HOME_READY, label="home-after-tab-switch")
 
         a.step(2)
         expect_home_omnibox_hidden(a, "до ввода")
@@ -757,14 +936,18 @@ def home_navigation(a):
         field = a.find(resource="url_bar", kind="EditText")
         expect(field.get("focused") == "true", "После нажатия поиск не перевёл фокус в адресную строку.", 2)
         cancel_home_omnibox(a)
+        record_home_toolbar(a, reference, "home-navigation-cancel", pending, require_plus=True)
         a.web_click("#search-input.native-search-box")
         a.replace_text(a.find(resource="url_bar", kind="EditText"), url)
         a.key("KEYCODE_ENTER")
         a.wait_web(f"location.href === {json.dumps(url)} && document.title === 'Argon UA fixture'")
         expect(a.find(resource="url_bar", kind="EditText", required=False) is not None,
                "На обычной странице не появился штатный адресный ввод.")
+        a.wait_keyboard_hidden()
+        reference = home_toolbar_reference(a, "home-navigation-return-control")
         a.key("KEYCODE_BACK")
-        expect_home_omnibox_hidden(a, "после возврата с обычного сайта")
+        record_home_toolbar(a, reference, "home-navigation-return", pending, require_plus=True)
+        home_toolbar_matrix(a, url, pending)
 
         a.step(3)
         foreground_fixture(a, url)
@@ -786,7 +969,11 @@ def home_navigation(a):
         expect(a.find(resource="new_tab_incognito_title", required=False) is not None,
                "Приватная вкладка не показала штатный экран инкогнито.", 3)
         a.capture("incognito-new-tab")
-    return ("Меню, обзор, кнопка + и Домой открыли Argon. Omnibox скрывается в покое и доступен при поиске. "
+    if pending:
+        a.finish_step()
+        raise Unavailable("Не подтверждены все области панели: " + "; ".join(pending), reason="PRECONDITION")
+    return ("Меню, обзор, кнопка + и Домой открыли Argon. В выбранной настройке панели и трёх "
+            "ручных темах подтверждены скрытие omnibox, пиксели плашки и кнопки браузера. "
             "Домой использует заданный URL, инкогнито открывает штатный приватный экран.")
 
 

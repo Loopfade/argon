@@ -77,6 +77,19 @@ def target_hint(target, report_id, selected, results, candidates, availability):
             "marker_error_count": len(candidates.get("marker_errors", []))}
 
 
+def regression_outcome(targets):
+    rows = [row for target in targets for row in target["cases"]]
+    if any(row["status"] == "FAIL" for row in rows):
+        return "FAIL"
+    if not rows or any(row["status"] == "NOT_RUN"
+                       and row.get("not_run_reason") == "MISSING_RESULT"
+                       and row.get("reason") != "UNSUPPORTED" for row in rows):
+        return "ERROR"
+    if any(row["status"] == "NOT_RUN" for row in rows):
+        return "INCOMPLETE"
+    return "PASS"
+
+
 def build_summary(identity, catalog_sha, selection, targets, run_id, attempt, run_url):
     c = identity["candidate"]
     return {"schema_version": 1, "summary_id": f"regression-{run_id}-{attempt}",
@@ -86,9 +99,10 @@ def build_summary(identity, catalog_sha, selection, targets, run_id, attempt, ru
             "apk_sha256": c["apk_sha256"], "apk_arch": c["apk_arch"],
             "apk_artifact_id": c["apk_artifact_id"], "mode": selection["mode"],
             "selected_ids": selection["case_ids"],
+            **({"scope": selection["scope"]} if selection.get("scope") == "android" else {}),
             "diagnostics_artifact": f"Argon-regression-diagnostics-{attempt}",
             "summary_artifact": f"Argon-regression-analysis-{attempt}",
-            "targets": targets,
+            "targets": targets, "outcome": regression_outcome(targets),
             "analysis_state": "NOT_REVIEWED"}
 
 
@@ -111,8 +125,13 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
     known = {c["id"]: c for c in catalog["cases"]}
     ids = summary["selected_ids"]
     require(isinstance(ids, list) and bool(ids) and len(ids) == len(set(ids)) and set(ids) <= known.keys(), "Invalid selection")
+    scope = summary.get("scope", "all")
+    require(scope in {"all", "android"}, "Invalid scope")
+    require(scope == "all" or all(known[key]["target"] == scope for key in ids), "Selection outside scope")
     if summary["mode"] in {"full", "p0"}:
-        require(set(ids) == {c["id"] for c in catalog["cases"] if summary["mode"] == "full" or c["priority"] == "P0"}, "Incomplete profile")
+        require(set(ids) == {c["id"] for c in catalog["cases"]
+                            if (scope == "all" or c["target"] == scope)
+                            and (summary["mode"] == "full" or c["priority"] == "P0")}, "Incomplete profile")
     report_map = {r["report_id"]: r for r in reports}
     found, seen, targets = set(), set(), set()
 
@@ -181,7 +200,9 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
         require(t["counts"] == dict(Counter(c["status"] for c in t["cases"])), "Invalid totals")
     require(seen == set(ids) and found == set(report_map), "Incomplete summary")
     # Reject unexpected fields, including raw excerpts, recursively where data is variable.
-    require(set(summary) == {"schema_version","summary_id","run_id","run_attempt","run_url","pr_number","source_sha","catalog_sha",
+    if "outcome" in summary:
+        require(summary["outcome"] == regression_outcome(summary["targets"]), "Incorrect regression outcome")
+    require(set(summary) - {"scope", "outcome"} == {"schema_version","summary_id","run_id","run_attempt","run_url","pr_number","source_sha","catalog_sha",
             "build_run_id","build_attempt","apk_sha256","apk_arch","apk_artifact_id","mode","selected_ids","diagnostics_artifact",
             "summary_artifact","targets","analysis_state"}, "Unexpected summary fields")
     for t in summary["targets"]:

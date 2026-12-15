@@ -30,3 +30,36 @@ class VisualLogTests(unittest.TestCase):
                            "Fatal signal 11"], "r", ["A"])
         self.assertEqual(result["cases"]["A"]["coverage"], "PARTIAL")
         self.assertTrue(result["marker_errors"])
+
+    def test_worker_boundary_keeps_unfinished_interval_local(self):
+        class Once:
+            def __init__(self):
+                self.read = False
+
+            def __iter__(self):
+                if self.read:
+                    raise AssertionError("Repeated read of the log")
+                self.read = True
+                return iter([
+                    "<<< ARGON WORKER worker-1 >>>",
+                    "ARGON_VISUAL report=r case=A event=BEGIN",
+                    "ARGON_VISUAL report=r-top case=A event=BEGIN",
+                    "FATAL EXCEPTION old",
+                    "<<< ARGON WORKER worker-2 >>>",
+                    "ANR in browser outside",
+                    "ARGON_VISUAL report=r case=B event=BEGIN",
+                    "ARGON_VISUAL report=r-bottom case=B event=BEGIN",
+                    "ERR_CERT_AUTHORITY_INVALID",
+                    "ARGON_VISUAL report=r-bottom case=B event=END",
+                    "ARGON_VISUAL report=r case=B event=END",
+                ])
+
+        reports = mod.scan_many(Once(), ["r", "r-top", "r-bottom"], ["A", "B"])
+        for rid in ("r", "r-top"):
+            a = reports[rid]["cases"]["A"]
+            self.assertEqual(a["coverage"], "PARTIAL")
+            self.assertEqual([x["line"] for x in a["candidates"]], [4])
+        self.assertEqual(reports["r"]["cases"]["B"]["coverage"], "COMPLETE")
+        self.assertEqual(reports["r-bottom"]["cases"]["B"]["coverage"], "COMPLETE")
+        self.assertEqual([x["line"] for x in reports["r"]["cases"]["B"]["candidates"]], [9])
+        self.assertIn(6, [x["line"] for x in reports["r"]["unassigned"]])

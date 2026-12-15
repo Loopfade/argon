@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -87,6 +88,8 @@ class FullBuildTests(unittest.TestCase):
         called = set(re.findall(r'\$SCRIPT_DIR/(scripts/apply_[^"\s]+\.py)"', scripts))
         self.assertTrue(called)
         self.assertEqual(called - copied, set())
+        prepared_inputs = runpy.run_path(str(ROOT / ".github/ci/check-prepared-inputs.py"))
+        self.assertEqual(called - set(prepared_inputs["PREPARED_INPUTS"]), set())
 
     def test_prepared_image_ignores_docs_but_tracks_overlay_and_toolchain_recipe(self):
         checkout = self.checkout()

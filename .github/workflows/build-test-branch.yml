@@ -1,5 +1,5 @@
 name: Сборка Argon test из PR (без публикации)
-run-name: Тестовая сборка Argon — PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }}
+run-name: Тестовая сборка Argon — PR №${{ inputs.pr_number }} · запуск №${{ github.run_number }} · регрессия ${{ inputs.regression_mode }}
 
 # Run on main to share compilation caches; compile the selected PR head SHA.
 on:
@@ -18,6 +18,24 @@ on:
         description: 'Продолжать после тайм-аута с накопленным кешем main'
         type: boolean
         default: true
+      regression_mode:
+        description: Профиль Android-регрессии после успешной сборки
+        type: choice
+        options: [p0, full, changed, targeted, failed, none]
+        default: p0
+        required: true
+      case_ids:
+        description: ID сценариев Android для targeted (через запятую)
+        type: string
+        required: false
+      baseline_run_id:
+        description: ID прежней сборки APK (пусто — автоматически)
+        type: string
+        required: false
+      previous_reports:
+        description: ID прежних отчётов для failed (пусто — автоматически)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -66,6 +84,25 @@ jobs:
         with:
           name: argon-test-source
           path: ${{ runner.temp }}/argon-test-source/source.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Закрепить параметры автоматической регрессии
+        if: github.run_attempt == 1
+        env:
+          REQUEST_FILE: ${{ runner.temp }}/argon-regression-request/request.json
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          PR: ${{ inputs.pr_number }}
+          MODE: ${{ inputs.regression_mode }}
+          CASE_IDS: ${{ inputs.case_ids }}
+          BASELINE: ${{ inputs.baseline_run_id }}
+          PREVIOUS: ${{ inputs.previous_reports }}
+        run: python3 .github/ci/regression-after-build.py request
+      - name: Сохранить параметры для завершённой сборки
+        if: github.run_attempt == 1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: argon-regression-request
+          path: ${{ runner.temp }}/argon-regression-request/request.json
           if-no-files-found: error
           retention-days: 30
       - name: Получить закреплённый коммит временной ветки

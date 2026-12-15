@@ -233,6 +233,7 @@ def ink_metrics(frame, rect):
     background = Counter(color for row in rows for color in row).most_common(1)[0][0]
     width = r-l
     bands, band = [], []
+    gap = 0
     for row in rows:
         # Browser text contrasts with its background in all channels.
         # A saturated spell-check underline (red in the recorded dark
@@ -250,11 +251,18 @@ def ink_metrics(frame, rect):
             run = run + 1 if active else 0
             longest = max(longest, run)
         if max(5, width//35) <= len(fg) < width*.90 and longest < width*.50:
+            # A blinking caret can move a sparse descender row just above
+            # or below the foreground threshold. Keep nearby detected rows
+            # in one text band, but never count the intervening empty rows
+            # as glyph pixels. Separate distant labels and decorations.
+            if gap > 2:
+                if band:
+                    bands.append(band)
+                band = []
             band.append(fg)
+            gap = 0
         else:
-            if band:
-                bands.append(band)
-            band = []
+            gap += 1
     if band:
         bands.append(band)
     best = max(bands, key=len, default=[])

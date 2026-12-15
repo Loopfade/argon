@@ -11,6 +11,7 @@ import subprocess
 from publish_dashboard import catalog_index, validate_report
 from android_cases import CASES as ANDROID_ADAPTERS
 from settings_search_index import resolve_search_upgrade
+from regression_resume import catalog_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
 ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial", "PWA-003": "maestro",
@@ -22,10 +23,11 @@ def tokens(value):
     return [x for x in re.split(r"[\s,;]+", value.strip()) if x]
 
 
-def select(catalog, plan, mode, explicit=(), previous=(), changed=()):
+def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all"):
     by_id = catalog_index(catalog, plan)
     ordered = [key for s in plan["stages"] for key in s["case_ids"]]
     reasons = {}
+    fallback = None
     if mode == "full":
         chosen = set(ordered)
     elif mode == "p0":
@@ -53,35 +55,60 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=()):
             name = path.lower().replace('-', '_')
             groups = set()
             for terms, prefixes in [
-                (("homepage", "argon_home", "bookmark"), ("HOME", "BM", "EXIT", "SITE", "THEME")),
+                (("homepage", "argon_home", "bookmark", "toolbar", "omnibox"), ("HOME", "BM", "EXIT", "SITE", "THEME")),
                 (("user_agent", "useragent", "desktop_site", "desktopsite", "viewport"), ("UA", "SITE", "PWA", "CA")),
                 (("background_playback", "backgroundplayback", "media"), ("MEDIA", "EXIT")),
                 (("external_navigation", "externalnavigation"), ("NAV", "SEARCH", "LIST", "SITE")),
                 (("certificate", "scoped_ca", "argon_ca"), ("CA", "SITE", "LIST", "SEARCH")),
                 (("exit", "browsing_data", "browsingdata"), ("EXIT", "CLEAR", "HOME")),
                 (("webapp", "pwa", "webapk"), ("PWA", "SEARCH", "LIST")),
-                (("settings", "search"), ("SEARCH", "LIST")),
+                (("settings", "search", "dialog"), ("SEARCH", "LIST")),
                 (("dashboard", "index.html"), ("WEB",)),
                 (("extension",), ("EXT",)),
                 (("theme", "dark"), ("THEME", "HOME", "PWA")),
             ]:
                 if any(term in name for term in terms):
                     groups.update(prefixes)
+            # Keep expensive cross-component checks explicit instead of selecting all EXT cases.
+            if any(term in name for term in ("homepage", "argon_home", "bookmark", "toolbar", "omnibox", "extension")):
+                direct.update({"EXT-005"} & by_id.keys())
+            if any(term in name for term in ("settings", "search", "dialog", "bookmark",
+                                              "certificate", "scoped_ca", "argon_ca",
+                                              "user_agent", "useragent", "background_playback",
+                                              "backgroundplayback", "external_navigation", "externalnavigation")):
+                direct.update({"DIALOG-001"} & by_id.keys())
             matches = direct | {key for key in by_id if key.split("-")[0] in groups}
             if not matches or path.startswith(("patches/", "vanadium/", "tests/visual/", ".github/")) or path in {"build-lock.json", "args.gn", ".gclient", ".gitmodules"}:
                 matches = set(ordered)
+                fallback = "Shared or unmapped change; full regression selected"
             for key in matches:
                 reasons.setdefault(key, []).append(path)
             chosen |= matches
         if not changed:
             raise ValueError("Changed mode requires a nonempty verified diff")
+        if fallback:
+            mode = "full"
     else:
         raise ValueError("Unknown mode")
+    if scope not in {"all", "android"}:
+        raise ValueError("Unknown selection scope")
+    if scope == "android":
+        if mode == "targeted" and any(by_id[key]["target"] != "android" for key in chosen):
+            raise ValueError("Browser cases must be run independently of APK regression")
+        chosen = {key for key in chosen if by_id[key]["target"] == "android"}
+        if not chosen and mode == "changed":
+            # The identified impact is browser-only. Keep a small APK smoke
+            # profile separate; never report browser checks as APK checks.
+            mode = "p0"
+            fallback = "Only browser areas matched; separate Android P0 smoke selected"
+            chosen = {key for key, c in by_id.items()
+                      if c["target"] == "android" and c["priority"] == "P0"}
     if not chosen:
         raise ValueError("No cases selected")
-    return {"mode": mode, "profile": mode if mode in {"full", "p0"} else "targeted",
+    return {"mode": mode, "scope": scope, "profile": mode if mode in {"full", "p0"} else "targeted",
             "case_ids": [key for key in ordered if key in chosen],
-            "reasons": reasons, "previous_report_ids": [r["report_id"] for r in previous],
+            **({"fallback_reason": fallback} if fallback else {}),
+            "reasons": {key: paths for key, paths in reasons.items() if key in chosen}, "previous_report_ids": [r["report_id"] for r in previous],
             "unsupported": [key for key in ordered if key in chosen and key not in ADAPTERS]}
 
 
@@ -112,6 +139,36 @@ def load_previous(ids, pr):
     return reports
 
 
+def exact_git_diff(base, sha, *, root=ROOT):
+    """Compare two pinned trees, not a merge-base diff of rewritten history."""
+    if any(not re.fullmatch(r"[a-f0-9]{40}", value or "") for value in (base, sha)):
+        raise ValueError("Invalid source revision")
+    git = ["git", "-C", str(root), "--literal-pathspecs"]
+    missing = [ref for ref in (base, sha) if subprocess.run(
+        git + ["cat-file", "-e", ref + "^{commit}"], capture_output=True).returncode]
+    if missing:
+        subprocess.run(git + ["fetch", "--no-tags", "--no-recurse-submodules", "--depth=1",
+                              "origin", *dict.fromkeys(missing)], check=True, timeout=180)
+    args = ["diff", "--no-renames", "--no-ext-diff", "--no-textconv"]
+    raw = subprocess.check_output(git + args + ["--name-status", "-z", base, sha, "--"],
+                                  timeout=60).decode("utf-8").split("\0")
+    # git -z emits status, path, status, path, with a final NUL.
+    if raw[-1] != "" or len(raw[:-1]) % 2:
+        raise ValueError("Invalid exact tree diff")
+    rows = []
+    for status, path in zip(raw[:-1:2], raw[1:-1:2]):
+        kinds = {"A": "added", "D": "removed", "M": "modified", "T": "modified"}
+        if status not in kinds or not path:
+            raise ValueError("Unsupported exact tree diff entry")
+        row = {"filename": path, "status": kinds[status]}
+        if path.startswith(("scripts/apply_", "patches/", "chromium_overlay/")) and path.endswith(
+                (".py", ".patch", ".java", ".xml")):
+            row["patch"] = subprocess.check_output(
+                git + args + [base, sha, "--", path], text=True, timeout=60)
+        rows.append(row)
+    return rows
+
+
 def compare_files(candidate, baseline):
     sha = candidate["source_sha"]
     base = baseline["source_sha"] if baseline else None
@@ -119,6 +176,8 @@ def compare_files(candidate, baseline):
         raise ValueError("Changed mode requires baseline_run_id (exact old source)")
     data = api(f"compare/{base}...{sha}")
     files = data.get("files", [])
+    if data.get("status") in {"diverged", "behind"}:
+        return exact_git_diff(base, sha)
     if len(files) >= 300 or data.get("status") not in {"ahead", "identical"}:
         return None
     return files
@@ -130,22 +189,76 @@ def paths_from_compare(files):
     return sorted({name for f in files for name in (f["filename"], f.get("previous_filename")) if name})
 
 
+def auto_previous(pr, catalog, scope):
+    # Published report IDs are untrusted names, not executable paths.
+    rows = api("contents/visual-reports?ref=dashboard")
+    if not isinstance(rows, list) or len(rows) >= 1000:
+        raise ValueError("Cannot determine complete report inventory; specify previous_reports")
+    groups = {}
+    for row in rows:
+        match = re.fullmatch(r"regression-([1-9][0-9]*)-([1-9][0-9]*)-(android|browser)\.json", row.get("name", ""))
+        if match and row.get("type") == "file":
+            run, attempt, target = match.groups()
+            if scope == "all" or target == scope:
+                groups.setdefault((int(run), int(attempt)), []).append(row["name"][:-5])
+    known = {c["id"]: c for c in catalog["cases"]}
+    for (run, attempt), ids in sorted(groups.items(), reverse=True):
+        try:
+            reports = load_previous(sorted(ids), pr)
+            meta = api(f"actions/runs/{run}/attempts/{attempt}")
+            if (meta["status"] != "completed"
+                    or meta["path"].split("@", 1)[0] != ".github/workflows/visual-regression.yml"):
+                continue
+            compatible = True
+            for report in reports:
+                old = {c["id"]: c for c in report["catalog"]["cases"]}
+                for row in report["results"]:
+                    key = row["case_id"]
+                    if key not in known or any(old[key][field] != known[key][field]
+                            for field in ("target", "steps", "expected", "preconditions")):
+                        compatible = False
+            if compatible:
+                return reports
+        except (ValueError, KeyError, OSError, subprocess.CalledProcessError):
+            continue
+    raise ValueError("No compatible completed published regression report for this PR")
+
+
+def changed_selection(candidate, baseline):
+    if not baseline:
+        return None, "No verified baseline; full regression selected"
+    try:
+        files = compare_files(candidate, baseline)
+    except (ValueError, OSError, subprocess.SubprocessError, KeyError):
+        return None, "Comparison unavailable; full regression selected"
+    if not files:
+        return None, "Empty or incomplete comparison; full regression selected"
+    return files, None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--mode", required=True)
     parser.add_argument("--cases", default="")
     parser.add_argument("--previous", default="")
+    parser.add_argument("--scope", choices=("all", "android"), default="all")
     a = parser.parse_args()
     identity = json.loads((a.root / "identity.json").read_text())
     candidate = identity["candidate"]
-    catalog = json.loads((ROOT / "tests/visual/cases.json").read_text())
-    plan = json.loads((ROOT / "tests/visual/plan.json").read_text())
-    previous = load_previous(tokens(a.previous), candidate["pr_number"]) if a.mode == "failed" else []
+    catalog, plan = catalog_inputs()
+    previous = []
+    if a.mode == "failed":
+        previous = (load_previous(tokens(a.previous), candidate["pr_number"]) if tokens(a.previous)
+                    else auto_previous(candidate["pr_number"], catalog, a.scope))
     baseline = identity.get("baseline")
-    files = compare_files(candidate, baseline) if a.mode == "changed" else None
+    files, fallback = changed_selection(candidate, baseline) if a.mode == "changed" else (None, None)
     changed = paths_from_compare(files) if a.mode == "changed" else []
-    selected = select(catalog, plan, a.mode, tokens(a.cases), previous, changed)
+    mode = "full" if fallback else a.mode
+    selected = select(catalog, plan, mode, tokens(a.cases), previous, changed, a.scope)
+    if fallback:
+        selected["fallback_reason"] = fallback
+    fallback = selected.get("fallback_reason")
     if "SEARCH-003" in selected["case_ids"] and baseline:
         selected["search_upgrade_index"] = None
         try:
@@ -154,12 +267,16 @@ def main():
             if files is not None:
                 selected["search_upgrade_index"] = resolve_search_upgrade(
                     api, baseline["source_sha"], candidate["source_sha"], files)
-        except (ValueError, subprocess.CalledProcessError):
+        except (ValueError, OSError, subprocess.SubprocessError, KeyError):
             # APK selection and the other cases do not depend on the comparison.
             pass
     (a.root / "selection.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-        out.write(f"\n## Профиль {a.mode}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")
+        out.write(f"\n## Профиль {selected['mode']} / {a.scope}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")
+        if fallback:
+            out.write(f"Причина изменения профиля changed: {fallback}.\n\n")
+        if previous:
+            out.write("Предыдущие отчёты: " + ", ".join(r["report_id"] for r in previous) + "\n\n")
         out.write(", ".join(selected["case_ids"]) + "\n")
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         executable = set(selected["case_ids"]) & ADAPTERS.keys()

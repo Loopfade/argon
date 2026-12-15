@@ -9,7 +9,8 @@ import subprocess
 FIRST_HOST = "argon-visual.example.com"
 CHILD_HOST = f"child.{FIRST_HOST}"
 SECOND_HOST = "argon-visual.example.org"
-HOSTS = (FIRST_HOST, CHILD_HOST, SECOND_HOST)
+NAVIGATION_HOST = "argon-link-handler.example.net"
+HOSTS = (FIRST_HOST, CHILD_HOST, SECOND_HOST, NAVIGATION_HOST)
 HTTPS_CASES = {"UA-001", "UA-002", "UA-003", "UA-004", "UA-007", "UA-008", "CA-009",
                "HOME-018", "MEDIA-001", "MEDIA-002", "MEDIA-004", "NAV-001"}
 
@@ -26,7 +27,7 @@ def make_identity(directory):
     request = directory / "server.csr"
     extensions = directory / "server.cnf"
     # Limit the private CA to the fixture DNS names for the duration of this job.
-    constraints = ",".join(f"permitted;DNS:{host}" for host in (FIRST_HOST, SECOND_HOST))
+    constraints = ",".join(f"permitted;DNS:{host}" for host in (FIRST_HOST, SECOND_HOST, NAVIGATION_HOST))
     openssl("req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
             "-subj", "/CN=Argon Visual Fixture", "-days", 1, "-keyout", root_key, "-out", root,
             "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",

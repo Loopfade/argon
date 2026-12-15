@@ -37,6 +37,7 @@ import apply_site_search_dialog as site_search
 import apply_exit as explicit_exit
 import apply_user_agent as user_agent
 import apply_homepage as homepage
+import apply_phone_extension_toolbar as phone_extension_toolbar
 import apply_external_navigation as external_navigation
 import apply_pwa_appearance as pwa_appearance
 from android_upstream_regressions import verify_upstream as verify_android_regressions
@@ -131,7 +132,8 @@ BASE_PATHS += tuple(path for path in (*deletion_period.INPUT_PATHS, *deletion_pe
 BASE_PATHS += tuple(path for path in explicit_exit.INPUT_PATHS
                     if not str(path).startswith("titanium/") and path not in BASE_PATHS)
 EXIT_DOWNLOAD_API = Path("components/download/public/common/simple_download_manager.h")
-BASE_PATHS += (EXIT_DOWNLOAD_API, apply_titanium.TRIALS, site_search.LAYOUT, site_search.COORDINATOR)
+BASE_PATHS += (EXIT_DOWNLOAD_API, apply_titanium.TRIALS, site_search.LAYOUT,
+               site_search.COORDINATOR, site_search.COORDINATOR_TEST)
 BASE_PATHS += (SETTINGS_API, STATE_API)
 BASE_PATHS += tuple(path for path in dark_themes.INPUT_PATHS if path not in BASE_PATHS)
 BASE_PATHS += tuple(path for path in user_agent.INPUT_PATHS
@@ -682,6 +684,7 @@ def main():
         verify_pinned_generator(src)
         deletion_period.apply(src)
         homepage.apply(src)
+        phone_extension_toolbar.apply(src)
         dark_themes.apply(src)
         print(verify_android_regressions(src))
         patch.apply(src, product_name=False)
@@ -758,6 +761,7 @@ def main():
         modulemap.apply(src)
         deletion_period.apply(src)
         homepage.apply(src)
+        phone_extension_toolbar.apply(src)
         dark_themes.apply(src)
         patch.apply(src, product_name=False)
         user_agent.apply(src)

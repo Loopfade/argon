@@ -143,7 +143,7 @@ Argon позволяет воспроизводить аудио и видео �
 
 Команда «Открыть в приложении», где она доступна, проверяет тот же режим и список перед запуском приложения. Команда «Поделиться» и открытие скачанных файлов не относятся к переходам по ссылкам и этой настройкой не управляются.
 
-Подробности реализации и проверок описаны в [docs/external-navigation.md](docs/external-navigation.md).
+Подробности реализации и проверок описаны в [docs/features/external-navigation.md](docs/features/external-navigation.md).
 
 </details>
 
@@ -165,7 +165,7 @@ Argon позволяет воспроизводить аудио и видео �
 
 Строки Firefox и Яндекса предназначены для совместимости с сайтами. Движок остаётся Chromium, другие свойства браузера могут его идентифицировать. Эти варианты и своя строка не отправляют HTTP-заголовки UA Client Hints. Функция не обеспечивает анонимность или полную эмуляцию другого браузера.
 
-Сценарии проверки и границы автоматических тестов описаны в [docs/user-agent.md](docs/user-agent.md).
+Сценарии проверки и границы автоматических тестов описаны в [docs/features/user-agent.md](docs/features/user-agent.md).
 
 </details>
 
@@ -337,4 +337,4 @@ Argon основан на [Titanium](https://github.com/jqssun/android-titanium-
 
 В **Настройки → О браузере Argon** (на английском — **About Argon**) есть описание форка и ссылки на исходный код Argon, сообщения об ошибках и исходный проект Titanium. На том же экране доступны версия приложения, версия Android и юридическая информация.
 
-[Лицензия Argon](https://github.com/Loopfade/argon/blob/main/LICENSE) · [Лицензии сторонних компонентов](licenses/) · [Сборка и проверки](https://github.com/Loopfade/argon/blob/main/VALIDATION.md) · [Полная ручная сборка](docs/build-pipeline.md)
+[Лицензия Argon](https://github.com/Loopfade/argon/blob/main/LICENSE) · [Лицензии сторонних компонентов](licenses/) · [Сборка и проверки](https://github.com/Loopfade/argon/blob/main/VALIDATION.md) · [Полная ручная сборка](docs/operations/build-pipeline.md) · [Документация проекта](docs/README.md)

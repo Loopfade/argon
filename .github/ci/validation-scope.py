@@ -8,7 +8,11 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-DOC_FILES = {"README.md", "README.upstream.md", "VALIDATION.md", ".nojekyll"}
+DOC_FILES = {
+    "README.md", "VALIDATION.md", "AGENTS.md", ".nojekyll",
+    "README.upstream.md",  # Historical root path; retain for complete rename diffs.
+    "tests/visual/README.md", "tests/visual/DIAGNOSTICS.md", "tests/visual/REPORTS.md",
+}
 DASHBOARD_FILES = {
     "index.html", "dashboard-data.json", ".github/ci/update-dashboard.py",
     ".github/workflows/deploy-dashboard.yml",
@@ -23,7 +27,7 @@ RUNTIME_FILES = {
     ".github/ci/continuous-build.py", ".github/ci/run-in-build-container.sh",
     ".github/ci/prune-compiler-cache.py", ".github/ci/prune-prepared-images.py",
     ".github/ci/inspect-cached-modules.py", ".github/ci/inspect-compiler-cache.py",
-    ".github/ci/update-dashboard.py",
+    ".github/ci/update-dashboard.py", ".github/ci/regression-after-build.py",
 }
 
 

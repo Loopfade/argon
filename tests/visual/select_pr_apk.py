@@ -151,11 +151,31 @@ def select(pr, run_id, output):
     raise ValueError("No available verifiable APK for requested PR/run. " + "; ".join(failures))
 
 
+def auto_baseline(pr, candidate, output):
+    current = api(f"actions/runs/{candidate['build_run_id']}")
+    for run in matching_runs(pr):
+        if (run["run_number"] >= current["run_number"]
+                or run.get("conclusion") != "success"):
+            continue
+        try:
+            baseline = select(pr, run["id"], output)
+            if baseline["build_conclusion"] == "success":
+                return baseline
+            output.unlink(missing_ok=True)
+        except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile,
+                subprocess.CalledProcessError):
+            continue
+    raise ValueError("No previous successful verifiable APK for this PR")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pr", type=int, required=True)
     parser.add_argument("--run-id", type=int)
     parser.add_argument("--baseline-run-id", type=int)
+    parser.add_argument("--auto-baseline", action="store_true")
+    parser.add_argument("--expected-attempt", type=int)
+    parser.add_argument("--expected-sha")
     parser.add_argument("--root", type=Path, required=True)
     args = parser.parse_args()
     if args.pr < 1 or any(x is not None and x < 1 for x in (args.run_id, args.baseline_run_id)):
@@ -166,12 +186,22 @@ def main():
         raise ValueError("Expected a PR into this repository's main")
     args.root.mkdir(parents=True, exist_ok=True)
     candidate = select(args.pr, args.run_id, args.root / "candidate/test.apk")
+    if args.expected_attempt is not None and (candidate["build_attempt"] != args.expected_attempt
+            or candidate["build_conclusion"] != "success"):
+        raise ValueError("Candidate attempt is not the expected successful build")
+    if args.expected_sha is not None and candidate["source_sha"] != args.expected_sha:
+        raise ValueError("Candidate source does not match the pinned build request")
     identity = {"candidate": candidate, "pr_state": pr["state"], "baseline": None}
     if args.baseline_run_id:
         try:
             if args.baseline_run_id == candidate["build_run_id"]:
                 raise ValueError("Baseline and candidate must be different runs")
             identity["baseline"] = select(None, args.baseline_run_id, args.root / "baseline/test.apk")
+        except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
+            identity["baseline_error"] = str(exc)
+    elif args.auto_baseline:
+        try:
+            identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk")
         except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
             identity["baseline_error"] = str(exc)
     (args.root / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
@@ -184,6 +214,9 @@ def main():
                   f"- Исходный SHA: {candidate['source_sha']}\n"
                   f"- APK artifact {candidate['apk_artifact_id']}, SHA-256: {candidate['apk_sha256']}\n"
                   f"- Состояние исходной сборки: {candidate['build_conclusion']}\n")
+        if identity["baseline"]:
+            old = identity["baseline"]
+            out.write(f"- Baseline: Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")
         if identity.get("baseline_error"):
             out.write("- Baseline недоступен; кейс обновления будет отмечен NOT_RUN.\n")
 

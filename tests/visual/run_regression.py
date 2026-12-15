@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Execute implemented regression adapters; never infer missing observations."""
 import argparse
+import copy
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,9 @@ import time
 import traceback
 from xml.etree import ElementTree
 
-from android_adapter import Unavailable
+from android_adapter import Android, ExpectationFailed, Unavailable
+from android_omnibox import select_position
+from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 from android_evidence import AndroidEvidence
 from android_cases import CASES as ANDROID_ADAPTERS, run_adapter
 
@@ -20,7 +23,34 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = "app.titaniumru.browser.test"
 
 
-def execute(cmd, log, *, env=None, timeout=600):
+def append_diagnostic(log, message):
+    """Auxiliary logs must not control device actions or erase observations."""
+    try:
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as stream:
+            stream.write(message)
+    except OSError as error:
+        return "Не удалось записать " + log.name + ": " + type(error).__name__
+    return None
+
+
+def execute(cmd, log, *, env=None, timeout=600, independent_log=False, on_log_error=None):
+    if independent_log:
+        # Cleanup must run even when its auxiliary log cannot be opened.
+        try:
+            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    env=env, timeout=timeout, check=False, text=True,
+                                    errors="replace")
+            code, output = result.returncode, result.stdout or ""
+        except (OSError, subprocess.TimeoutExpired) as error:
+            code, output = 125, f"Runner error: {error}\n"
+        warning = append_diagnostic(log, output)
+        if warning:
+            if on_log_error:
+                on_log_error(warning)
+            else:
+                print(warning, flush=True)
+        return code
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as stream:
         try:
@@ -69,12 +99,17 @@ class Run:
         self.progress = {}
         catalog = json.loads((ROOT / "tests/visual/cases.json").read_text())
         self.case_steps = {case["id"]: len(case["steps"]) for case in catalog["cases"]}
+        self.case_expectations = {case["id"]: len(case["expected"]) for case in catalog["cases"]}
         self.selected = set(json.loads((root / "selection.json").read_text())["case_ids"]) if (root / "selection.json").exists() else None
         self.log = self.dir / ("logcat.txt" if target == "android" else "browser.log")
         self.installed = False
         self.candidate_ready = False
+        self.isolation_error = None
         self.capture = None
         self.active_case = None
+        self.toolbar_position = None
+        self.position_verified = False
+        self.deadline = None
 
     def wanted(self, case):
         return self.selected is None or case in self.selected
@@ -92,11 +127,15 @@ class Run:
         if step is not None:
             msg += f" step={step}"
         if self.target == "android":
-            execute(["adb", "shell", "log", "-t", "ArgonUiCheck", msg],
-                    self.dir / "markers.log", timeout=15)
+            code = execute(["adb", "shell", "log", "-t", "ArgonUiCheck", msg],
+                           self.dir / "markers.log", timeout=15, independent_log=True,
+                           on_log_error=self.mark_isolation_error)
+            if code:
+                self.mark_isolation_error(f"Не подтверждён маркер {case}/{event}: {code}")
         else:
-            with self.log.open("a", encoding="utf-8") as out:
-                out.write(msg + "\n")
+            warning = append_diagnostic(self.log, msg + "\n")
+            if warning:
+                self.mark_isolation_error(warning)
 
     def begin_case(self, case):
         self.active_case = case
@@ -106,12 +145,38 @@ class Run:
         self.capture.snapshot("before")
 
     def end_case(self, case, failed=False):
-        if self.capture:
-            self.capture.snapshot("after" if not failed else "failure", dump=failed)
-            self.capture.finish()
-            self.capture = None
-        self.marker(case, "END")
+        # Clear ownership before fallible I/O; never finalize the same capture twice.
+        capture, self.capture = self.capture, None
         self.active_case = None
+        actions = []
+        if capture:
+            actions.extend((("snapshot", lambda: capture.snapshot(
+                "after" if not failed else "failure", dump=failed)),
+                ("finish", capture.finish)))
+        actions.append(("marker", lambda: self.marker(case, "END")))
+        for stage, action in actions:
+            try:
+                action()
+            except Exception as error:
+                self.note_isolation_error(self.dir / case / "end-case-error.log",
+                    "Не удалось завершить сбор доказательств (" + stage + "): " + type(error).__name__,
+                    details=traceback.format_exc())
+
+    def qualify_isolation(self, case, row):
+        row = dict(row)
+        if self.isolation_error:
+            lines = row["actual"].splitlines()
+            for message in self.isolation_error.splitlines():
+                if message not in lines:
+                    lines.append(message)
+            row["actual"] = "\n".join(lines)
+            if row["status"] == "PASS" or row.get("not_run_reason") == "MANUAL_REVIEW":
+                row.update(status="NOT_RUN", not_run_reason="MISSING_RESULT")
+                passed = row["passed_expectations"]
+                if set(passed) == set(range(1, self.case_expectations[case] + 1)):
+                    row["actual"] += "\nНаблюдавшиеся ожидания до сбоя: " + str(passed)
+                    row["passed_expectations"] = []
+        return checked_observation(row, self.case_steps[case], self.case_expectations[case])
 
     def record(self, case, status, actual, steps=(), failed_expectation=None, *,
                not_run_reason=None, passed_expectations=()):
@@ -122,7 +187,7 @@ class Run:
                 numbers = ", ".join(map(str, sorted(missing)))
                 status = "NOT_RUN"
                 actual = f"Не подтверждены шаги {numbers}. {actual}"
-        if not_run_reason == "MANUAL_REVIEW" and case in {"HOME-008", "THEME-001", "EXIT-005"}:
+        if not self.isolation_error and not_run_reason == "MANUAL_REVIEW" and case in {"HOME-008", "THEME-001", "EXIT-005"}:
             evidence = self.dir / case / "evidence"
             manifest = evidence / "capture.json"
             captures = json.loads(manifest.read_text()) if manifest.is_file() else []
@@ -130,10 +195,14 @@ class Run:
                        and (evidence / item["file"]).is_file() for item in captures):
                 not_run_reason = None
                 actual = "Видео первых кадров не сохранилось. Результат перехода черновой."
-        self.progress[case] = {"status": status, "actual": actual, "steps": completed_steps,
-                               "failed_expectation": failed_expectation,
-                               "passed_expectations": list(passed_expectations),
-                               "not_run_reason": not_run_reason}
+        row = self.qualify_isolation(case,
+            {"status": status, "actual": actual, "steps": completed_steps,
+             "failed_expectation": failed_expectation, "passed_expectations": list(passed_expectations),
+             "not_run_reason": not_run_reason})
+        self.progress[case] = row
+        status, actual, not_run_reason = row["status"], row["actual"], row["not_run_reason"]
+        if self.toolbar_position is not None:
+            self.progress[case]["position_verified"] = self.position_verified
         self.save()
         summary = f"{case} завершён со статусом {status}"
         if status != "PASS":
@@ -200,13 +269,56 @@ class Run:
         return {name for name in names if re.fullmatch(r"org\.chromium\.webapk\.[A-Za-z0-9_.]+", name)}
 
     def remove_new_webapks(self, case, original):
-        for package in sorted(self.webapks() - original):
-            execute(["adb", "uninstall", package], self.dir / case / "cleanup.log", timeout=60)
+        # Return a separate outcome; never replace the case's primary observation.
+        log = self.dir / case / "cleanup.log"
+        try:
+            for package in sorted(self.webapks() - original):
+                execute(["adb", "uninstall", package], log, timeout=60, independent_log=True)
+            remaining = self.webapks() - original
+            if not remaining:
+                return
+            message = "Не подтверждено удаление созданных WebAPK: " + ", ".join(sorted(remaining))
+        except (OSError, subprocess.SubprocessError) as error:
+            message = "Не удалось подтвердить очистку WebAPK: " + type(error).__name__
+        return self.note_isolation_error(log, message)
+
+    def mark_isolation_error(self, message):
+        lines = (self.isolation_error or "").splitlines()
+        for line in message.splitlines():
+            if line not in lines:
+                lines.append(line)
+        self.isolation_error = "\n".join(lines)
+
+    def note_isolation_error(self, log, message, *, details=""):
+        # Mark the worker unsafe before attempting any fallible diagnostics.
+        self.mark_isolation_error(message)
+        warning = append_diagnostic(log, message + "\n" + details)
+        if warning:
+            self.mark_isolation_error(warning)
+            message += "\n" + warning
+        return message
 
     def reset_test_profile(self):
         outcome = subprocess.check_output(["adb", "shell", "pm", "clear", APP], text=True, timeout=30)
         if outcome.strip() != "Success":
             raise RuntimeError("Argon Test profile did not reset")
+
+    def prepare_browser(self, case, label):
+        device = Android(self, case)
+        try:
+            device.prepare_browser(label)
+        finally:
+            device.close()
+
+    def prepare_toolbar(self, case):
+        if self.toolbar_position is None:
+            return
+        device = Android(self, case)
+        try:
+            select_position(device, self.toolbar_position)
+            self.position_verified = True
+        finally:
+            device.close()
 
     def install_pwa(self, case, label, url):
         before = self.webapks()
@@ -238,9 +350,10 @@ class Run:
         self.begin_case(case)
         self.reset_test_profile()
         self.marker(case, "STEP", 1)
-        start = self.flow(case, "start", "start-browser")
+        self.prepare_browser(case, "start")
+        self.prepare_toolbar(case)
         self.marker(case, "STEP", 2)
-        empty = self.flow(case, "empty", "pwa-empty-settings") if start == 0 else 125
+        empty = self.flow(case, "empty", "pwa-empty-settings")
         if empty == 0:
             self.capture.snapshot("pwa-settings", dump=True)
             tree = self.dir / case / "evidence" / "pwa-settings.xml"
@@ -256,13 +369,15 @@ class Run:
         case = "PWA-002"
         original = self.webapks()
         self.begin_case(case)
+        # Shared flows are used sequentially on this worker; never reuse an old reference.
+        (self.flows / "pwa-reference.png").unlink(missing_ok=True)
         first = second = 125
         setup_error = None
         not_run_reason = None
         try:
             self.reset_test_profile()
-            if self.flow(case, "prepare-browser", "start-browser"):
-                raise Unavailable("Maestro не смог подготовить браузер для установки PWA.")
+            self.prepare_browser(case, "prepare-browser")
+            self.prepare_toolbar(case)
             for label, url in (("airhorner", "https://airhorner.com/"),
                                ("pwa-today", "https://whatpwacando.today/")):
                 self.install_pwa(case, label, url)
@@ -280,13 +395,20 @@ class Run:
             setup_error = str(error)
             not_run_reason = error.reason
         finally:
-            self.end_case(case, failed=second != 0)
-            self.remove_new_webapks(case, original)
-        self.record(case, "NOT_RUN",
+            try:
+                self.end_case(case, failed=second != 0)
+            finally:
+                cleanup_error = self.remove_new_webapks(case, original)
+        actual = (
             "Maestro нашёл оба PWA и сравнил первый/повторный кадры; абсолютная корректность фона, отступов и скруглений требует визуального анализа."
-            if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.",
+            if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.")
+        if second == 0:
+            not_run_reason = "MISSING_RESULT" if cleanup_error else "MANUAL_REVIEW"
+        if cleanup_error:
+            actual += "\n" + cleanup_error
+        self.record(case, "NOT_RUN", actual,
             (1, 2, 3) if second == 0 else (1, 2) if first == 0 else (),
-            not_run_reason="MANUAL_REVIEW" if second == 0 else not_run_reason)
+            not_run_reason=not_run_reason)
 
     def pwa_003(self):
         if self.identity.get("baseline"):
@@ -295,12 +417,13 @@ class Run:
             if original:
                 self.record("PWA-003", "NOT_RUN", "У профиля обновления уже есть посторонние WebAPK.")
                 return
-            work = self.root / "upgrade"
+            work = self.dir / "upgrade"
             for role in ("baseline", "candidate"):
                 (work / role).mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(self.root / role / "test.apk", work / role / "test.apk")
             self.begin_case("PWA-003")
             status = 125
+            restore_error = None
             try:
                 self.candidate_ready = False
                 if execute(["adb", "uninstall", APP], self.dir / "upgrade-reset.log", timeout=60):
@@ -308,7 +431,15 @@ class Run:
                 status = execute(["bash", str(ROOT / "tests/android/run-pwa-upgrade.sh")],
                                  self.dir / "PWA-003" / "upgrade.log",
                                  env={**os.environ, "ARGON_UI_DIR": str(work),
-                                      "ARGON_VISUAL_REPORT_ID": self.report_id}, timeout=900)
+                                      "ARGON_VISUAL_REPORT_ID": self.report_id,
+                                      "ARGON_TOOLBAR_POSITION": self.toolbar_position or ""}, timeout=1200)
+                if status == 0 and self.toolbar_position is not None:
+                    proofs = [work / "reports" / f"toolbar-{role}.json" for role in ("baseline", "candidate")]
+                    self.position_verified = all(
+                        path.is_file() and json.loads(path.read_text()).get("position") == self.toolbar_position
+                        and json.loads(path.read_text()).get("verified") is True for path in proofs)
+                    if not self.position_verified:
+                        status = 125
                 if (work / "reports").is_dir():
                     shutil.copytree(work / "reports", self.dir / "PWA-003" / "upgrade-reports", dirs_exist_ok=True)
                 if status == 0:
@@ -316,11 +447,23 @@ class Run:
                     self.candidate_ready = True
             finally:
                 try:
-                    self.end_case("PWA-003", failed=not self.candidate_ready)
-                    self.remove_new_webapks("PWA-003", original)
+                    try:
+                        self.end_case("PWA-003", failed=not self.candidate_ready)
+                    finally:
+                        cleanup_error = self.remove_new_webapks("PWA-003", original)
                 finally:
                     if not self.candidate_ready:
-                        self.restore_candidate("PWA-003")
+                        try:
+                            self.restore_candidate("PWA-003")
+                        except Exception as error:
+                            # Restoration is separate from the upgrade observation.
+                            # Even if it fails, retain the original result and stop
+                            # the worker rather than executing on an unverified APK.
+                            self.candidate_ready = False
+                            restore_error = self.note_isolation_error(
+                                self.dir / "PWA-003" / "restore-error.log",
+                                "Не удалось восстановить candidate APK: " + type(error).__name__,
+                                details=traceback.format_exc())
             pending_webapk = work / "reports" / "pending-webapk.txt"
             shortcut_fallback = work / "reports" / "shortcut-fallback.txt"
             not_run_reason = None
@@ -335,7 +478,12 @@ class Run:
                 actual = f"Установка WebAPK для {url} на базовом APK не подтверждена. Проверка обновления не началась."
             else:
                 actual = "Сценарий обновления не завершился. См. этапы и журналы."
-            self.record("PWA-003", "PASS" if status == 0 else "NOT_RUN",
+            isolation_failure = "\n".join(filter(None, (cleanup_error, restore_error)))
+            if isolation_failure:
+                actual += "\n" + isolation_failure
+                if status == 0:
+                    not_run_reason = "MISSING_RESULT"
+            self.record("PWA-003", "PASS" if status == 0 and not isolation_failure else "NOT_RUN",
                         actual,
                         (1, 2, 3, 4, 5) if status == 0 else (), not_run_reason=not_run_reason)
         else:
@@ -348,17 +496,120 @@ class Run:
     def run_android_case(self, case, handler):
         try:
             handler()
-        except Exception:
-            log = self.dir / case / "runner-error.log"
-            log.parent.mkdir(parents=True, exist_ok=True)
-            log.write_text(traceback.format_exc(), encoding="utf-8")
+        except (ExpectationFailed, Unavailable) as error:
             if self.active_case == case:
                 self.end_case(case, failed=True)
-            self.record(case, "NOT_RUN", "Ошибка исполнения кейса. См. runner-error.log.")
+            failed = isinstance(error, ExpectationFailed)
+            self.record(case, "FAIL" if failed else "NOT_RUN", str(error),
+                        failed_expectation=error.number if failed else None,
+                        not_run_reason=None if failed else error.reason)
+        except Exception as error:
+            log = self.dir / case / "runner-error.log"
+            warning = append_diagnostic(log, traceback.format_exc())
+            if self.active_case == case:
+                self.end_case(case, failed=True)
+            actual = "Ошибка исполнения кейса (" + type(error).__name__ + ")."
+            actual += " См. runner-error.log." if not warning else " " + warning
+            if warning:
+                self.mark_isolation_error(warning)
+            if case in self.progress:
+                # A failing child checkpoint must not replace an already observed result.
+                # The matrix owner will persist the in-memory row and stop the worker.
+                if warning:
+                    self.mark_isolation_error(actual)
+                else:
+                    self.note_isolation_error(log, actual)
+            else:
+                self.record(case, "NOT_RUN", actual, not_run_reason="MISSING_RESULT")
         if case not in self.progress:
-            self.record(case, "NOT_RUN", "Исполнитель завершился без результата кейса.")
+            self.record(case, "NOT_RUN", "Исполнитель завершился без результата кейса.",
+                        not_run_reason="MISSING_RESULT")
+
+    def pause_android(self, case):
+        self.save()
+        (self.dir / "time-budget.json").write_text(json.dumps({
+            "next_case": case, "reason": "TIME_BUDGET"
+        }) + "\n")
+        print("Android regression paused before completing " + case, flush=True)
+
+    def android_case_matrix(self, case, handlers):
+        """One atomic checkpoint for a pair. Child report IDs separate log markers."""
+        rows = {}
+        self.marker(case, "BEGIN")
+        ended = False
+        try:
+            for index, position in enumerate(POSITIONS):
+                if index and not self.isolation_error and self.deadline is not None and time.monotonic() >= self.deadline:
+                    # Preserve completed top evidence, but do not claim a complete pair.
+                    self.pause_android(case)
+                    return False
+                child = copy.copy(self)
+                child.dir = self.dir / case / position
+                child.dir.mkdir(parents=True, exist_ok=True)
+                # The worker has one isolated Maestro tree; case executions are serial.
+                # PWA-002 overwrites its own reference before comparing any frames.
+                child.flows = getattr(self, "flows", self.dir / "maestro")
+                child.report_id = self.report_id + "-" + position
+                child.progress = {}
+                child.active_case = child.capture = None
+                child.toolbar_position = position
+                child.position_verified = False
+                try:
+                    if child.isolation_error:
+                        child.record(case, "NOT_RUN", "Изоляция профиля нарушена: " + child.isolation_error,
+                                     not_run_reason="MISSING_RESULT")
+                    elif not child.candidate_ready:
+                        child.record(case, "NOT_RUN", "Не подтверждена установка APK.",
+                                     not_run_reason="MISSING_RESULT")
+                    elif case in ANDROID_ADAPTERS:
+                        child.run_android_case(case, lambda: run_adapter(child, case))
+                    elif case in handlers:
+                        child.run_android_case(case, getattr(child, handlers[case]))
+                    else:
+                        child.record(case, "NOT_RUN", "У кейса из каталога нет исполнителя.")
+                except Exception as error:
+                    child.note_isolation_error(child.dir / case / "matrix-error.log",
+                        "Сбой сохранения результата конфигурации: " + type(error).__name__,
+                        details=traceback.format_exc())
+                    if child.active_case == case:
+                        child.end_case(case, failed=True)
+                finally:
+                    self.candidate_ready = child.candidate_ready
+                    self.isolation_error = child.isolation_error
+                    row = child.progress.get(case, missing_variant())
+                    rows[position] = child.qualify_isolation(case, row) if child.isolation_error else row
+                # CA-002 and CA-004 share a single qualified endpoint on this worker.
+                if hasattr(child, "ministry_tls_selection"):
+                    self.ministry_tls_selection = child.ministry_tls_selection
+            # End marker is part of the evidence; qualify the pair before saving.
+            previous_error = self.isolation_error
+            self.marker(case, "END")
+            ended = True
+            if self.isolation_error != previous_error:
+                rows = {position: self.qualify_isolation(case, row)
+                        for position, row in rows.items()}
+            combined = aggregate(rows)
+            self.progress[case] = combined
+            self.save()
+            # The atomic progress file is authoritative; failure of the auxiliary
+            # matrix copy must not discard the pair already recorded.
+            try:
+                (self.dir / case / "toolbar-matrix.json").write_text(
+                    json.dumps(combined, ensure_ascii=False, indent=2) + "\n")
+            except OSError as error:
+                self.note_isolation_error(self.dir / case / "matrix-error.log",
+                    "Не удалось записать toolbar-matrix.json: " + type(error).__name__)
+            return True
+        finally:
+            if not ended:
+                self.marker(case, "END")
 
     def android(self):
+        budget = int(os.environ.get("ARGON_REGRESSION_BUDGET_SECONDS", "0"))
+        if budget < 0:
+            raise ValueError("Invalid Android regression budget")
+        deadline = time.monotonic() + budget if budget else None
+        self.deadline = deadline
         self.flows = self.dir / "maestro"
         shutil.copytree(ROOT / "tests/android/maestro", self.flows, dirs_exist_ok=True)
         with self.log.open("w") as stream:
@@ -367,22 +618,25 @@ class Run:
             try:
                 self.verify_install(self.root / "candidate/test.apk", self.identity["candidate"])
                 cases = json.loads((ROOT / "tests/visual/plan.json").read_text())["stages"]
-                handlers = {"PWA-001": self.pwa_001, "PWA-002": self.pwa_002,
-                            "PWA-003": self.pwa_003}
+                handlers = {"PWA-001": "pwa_001", "PWA-002": "pwa_002", "PWA-003": "pwa_003"}
                 for stage in cases:
                     if stage["target"] != "android":
                         continue
                     for case in stage["case_ids"]:
                         if not self.wanted(case):
                             continue
-                        if not self.candidate_ready:
-                            self.record(case, "NOT_RUN", "После проверки обновления APK не удалось подтвердить повторно.")
-                        elif case in ANDROID_ADAPTERS:
-                            self.run_android_case(case, lambda: run_adapter(self, case))
-                        elif case in handlers:
-                            self.run_android_case(case, handlers[case])
-                        else:
-                            self.record(case, "NOT_RUN", "У кейса из каталога нет исполнителя.")
+                        # Stop only between cases; the hard step timeout is a
+                        # fallback for a case that itself runs too long.
+                        if deadline is not None and time.monotonic() >= deadline:
+                            self.pause_android(case)
+                            return
+                        completed = self.android_case_matrix(case, handlers)
+                        if self.isolation_error:
+                            # The pair and primary diagnostics have been saved.
+                            # No more cases may run on this contaminated worker.
+                            raise RuntimeError("Нарушена изоляция профиля: " + self.isolation_error)
+                        if completed is False:
+                            return
             finally:
                 if self.active_case:
                     self.end_case(self.active_case, failed=True)
@@ -436,7 +690,8 @@ class Run:
                            else "Использован тестовый транспорт WebUI.")
                         if passed else "Playwright: обнаружено нарушение assertion; см. лог."
                         if failed else "Playwright не завершил проверки; требуется разбор лога.",
-                        range(1, n + 1) if passed else (), 1 if failed else None)
+                        range(1, n + 1) if passed else (), 1 if failed else None,
+                        not_run_reason="MISSING_RESULT" if not passed and not failed else None)
 
 
 def main():

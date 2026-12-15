@@ -13,7 +13,7 @@ from urllib.parse import quote
 from android_adapter import APP, Unavailable, expect
 from android_settings import add_nav, exact, settings_page
 from android_fixture import secure_fixture
-from https_fixture import FIRST_HOST
+from https_fixture import NAVIGATION_HOST
 
 
 TITLE = "Argon external navigation fixture"
@@ -180,7 +180,7 @@ def nav_modes(a):
         if os.environ.get("ARGON_VISUAL_NAV_HANDLER") == HANDLER_APP:
             try:
                 port, _ = stack.enter_context(secure_fixture(a, "navigation-handler"))
-                candidate = f"https://{FIRST_HOST}:{port}/?case=external-handler"
+                candidate = f"https://{NAVIGATION_HOST}:{port}/?case=external-handler"
                 resolved = resolved_package(a, candidate)
                 a.observe("https-handler-resolution", {"url": candidate, "resolved": resolved})
                 if resolved == HANDLER_APP:
@@ -203,7 +203,7 @@ def nav_modes(a):
                     settings_page(a, "navigation")
                     add_nav(a, INTENT_HOST)
                     if handler_url:
-                        add_nav(a, FIRST_HOST)
+                        add_nav(a, NAVIGATION_HOST)
                     a.capture("navigation-allowed-host")
                 a.launch()
                 a.browser_toolbar()

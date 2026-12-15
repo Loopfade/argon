@@ -159,6 +159,66 @@ class CertificateTests(unittest.TestCase):
             with self.assertRaises(ExpectationFailed):
                 certificates.ca_sites(device)
 
+    def test_matrix_cleanup_does_not_replace_confirmed_failure(self):
+        url = "https://bspb.ru/"
+        fingerprints = ["leaf", "issuer", "root"]
+        denied = {"all-zones-denied", "other-zones-denied",
+                  "unrelated-rule-denied", "exact-rule-revoked"}
+
+        for failure_label in ("ru-allowed", "unrelated-rule-denied", None):
+            with self.subTest(failure_label=failure_label):
+                device = Mock()
+                failure = ExpectationFailed(2, "confirmed policy failure")
+                cleanup = Unavailable("cleanup unavailable")
+
+                def verify(a, label, *args):
+                    if label == failure_label:
+                        raise failure
+
+                def navigate(a, url, label):
+                    if label in denied:
+                        return {"errorText": "net::ERR_CERT_AUTHORITY_INVALID",
+                                "lastRequestUrl": url}
+                    return {"final": url, "lockedChain": True,
+                            "fingerprints": fingerprints}
+
+                def configure(a, enabled):
+                    if enabled == set(certificates.ZONES):
+                        raise cleanup
+
+                with (patch.object(certificates, "select_live_endpoint", return_value=url),
+                      patch.object(certificates, "quiesce_matrix_tabs"),
+                      patch.object(certificates, "matrix_restart"),
+                      patch.object(certificates, "verify_matrix_policy", side_effect=verify),
+                      patch.object(certificates, "configure_zones", side_effect=configure) as zones,
+                      patch.object(certificates, "capture_navigation",
+                                   side_effect=lambda a, label, navigate: (navigate(), None)),
+                      patch.object(certificates, "fresh_certificate_navigation", side_effect=navigate),
+                      patch.object(certificates, "require_ministry_connection"),
+                      patch.object(certificates, "settings_page"),
+                      patch.object(certificates, "add_ca"),
+                      patch.object(certificates, "remove_ca"),
+                      patch.object(certificates, "cert_directory"),
+                      patch.object(certificates, "probe", return_value={"chain": {
+                          "valid": True, "verified_fingerprints": fingerprints}}),
+                      patch.object(certificates, "authority_warning")):
+                    expected_type = ExpectationFailed if failure_label else Unavailable
+                    # A caller's handled assertion is not a CA matrix failure.
+                    # Run under that exception context to guard against using
+                    # sys.exc_info() in an otherwise successful matrix.
+                    try:
+                        raise AssertionError("unrelated caller assertion")
+                    except AssertionError:
+                        with self.assertRaises(expected_type) as caught:
+                            certificates.ca_sites(device)
+                zones.assert_called_with(device, set(certificates.ZONES))
+                if failure_label:
+                    self.assertIs(caught.exception, failure)
+                    self.assertEqual(caught.exception.number, 2)
+                    self.assertIs(caught.exception.__cause__, cleanup)
+                else:
+                    self.assertIs(caught.exception, cleanup)
+
     def test_pinned_chain_on_other_final_host_is_not_the_control_site(self):
         with self.assertRaises(Unavailable) as error:
             certificates.require_ministry_connection(Mock(), {"lockedChain": True,

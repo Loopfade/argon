@@ -4,7 +4,7 @@ set -euo pipefail
 out="$1"
 mkdir -p "$out"
 package=org.argon.regression.linkhandler
-host=argon-visual.example.com
+host="$(PYTHONPATH=tests/visual python3 -c 'from https_fixture import NAVIGATION_HOST; print(NAVIGATION_HOST)')"
 # Use resources built with the host aapt package, not the newer guest
 # Android 15 resource table (the latter cannot be parsed by host aapt).
 framework="$(dpkg -L android-framework-res | grep '/framework-res\.apk$')"

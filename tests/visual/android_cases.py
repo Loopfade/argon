@@ -13,19 +13,20 @@ from android_exit import CASES as EXIT_CASES
 from android_expanded import CASES as EXPANDED_CASES
 from android_site_search import site_search_dialogs
 from android_dialogs import editor_case
+from android_extension_toolbar import extension_toolbar_stress
 
 
 CASES = {**HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **SITE_CASES, **EXIT_CASES, **CERTIFICATE_CASES,
-         "THEME-001": theme_native, "SEARCH-004": site_search_dialogs, "DIALOG-001": editor_case, **EXPANDED_CASES}
+         "THEME-001": theme_native, "SEARCH-004": site_search_dialogs, "DIALOG-001": editor_case, "EXT-005": extension_toolbar_stress, **EXPANDED_CASES}
 
 
 def run_adapter(run, case):
     device = Android(run, case)
-    run.begin_case(case)
     failed_expectation = None
     not_run_reason = None
     passed_expectations = ()
     try:
+        run.begin_case(case)
         device.prepare()
         actual = CASES[case](device)
         device.finish_step()
@@ -38,13 +39,30 @@ def run_adapter(run, case):
         not_run_reason = error.reason
         passed_expectations = error.passed_expectations
     except Exception:
-        (device.folder / "adapter-error.log").write_text(traceback.format_exc())
-        status, actual = "NOT_RUN", "Необработанная ошибка адаптера. См. adapter-error.log."
+        diagnostic = traceback.format_exc()
+        try:
+            (device.folder / "adapter-error.log").write_text(diagnostic)
+            actual = "Необработанная ошибка адаптера. См. adapter-error.log."
+        except OSError as error:
+            actual = "Необработанная ошибка адаптера; журнал недоступен: " + type(error).__name__
+            run.mark_isolation_error(actual)
+        status = "NOT_RUN"
+        not_run_reason = "MISSING_RESULT"
     try:
-        run.end_case(case, failed=status != "PASS")
+        if run.active_case == case:
+            run.end_case(case, failed=status != "PASS")
         if status != "PASS":
             device.observe_web_state()
+    except Exception as error:
+        run.note_isolation_error(device.folder / "adapter-error.log",
+            "Не удалось сохранить наблюдение WebContents: " + type(error).__name__,
+            details=traceback.format_exc())
     finally:
-        device.close()
+        try:
+            device.close()
+        except Exception as error:
+            run.note_isolation_error(device.folder / "adapter-error.log",
+                "Не удалось завершить адаптер: " + type(error).__name__,
+                details=traceback.format_exc())
     run.record(case, status, actual, sorted(set(device.steps)), failed_expectation,
                not_run_reason=not_run_reason, passed_expectations=passed_expectations)
