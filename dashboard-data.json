@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-15T07:38:39Z",
+  "generated_at": "2026-12-15T07:42:34Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -146200,25 +146200,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-07T11:54:36Z",
-      "updated_at": "2026-12-15T07:37:50Z",
+      "updated_at": "2026-12-15T07:41:57Z",
       "merged_at": null,
-      "head_sha": "1442f1d3c08e8ad85a0b681607c35be6c338c9d1",
-      "merge_commit_sha": "887f690ae55bb813e1ca7e85b41e20336871aad8",
+      "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
+      "merge_commit_sha": "0c7ff51bc3c379bd65026db3d494deec859e50e4",
       "author": "Loopfade",
-      "additions": 13588,
-      "deletions": 9854,
+      "additions": 13689,
+      "deletions": 9860,
       "changed_files": 174,
-      "commits": 20,
+      "commits": 21,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "1442f1d3c08e8ad85a0b681607c35be6c338c9d1",
+        "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1442f1d3c08e8ad85a0b681607c35be6c338c9d1",
-        "commits": 30,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0",
+        "commits": 31,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 199,
-        "additions": 13628,
+        "additions": 13672,
         "deletions": 9207,
         "files": [
           {
@@ -147128,7 +147128,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 264,
+            "additions": 272,
             "deletions": 0
           },
           {
@@ -147191,14 +147191,14 @@
             "filename": "tests/test_visual_omnibox.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 119,
+            "additions": 120,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 338,
+            "additions": 363,
             "deletions": 0
           },
           {
@@ -147317,7 +147317,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 565,
+            "additions": 575,
             "deletions": 0
           },
           {
@@ -172432,12 +172432,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...1442f1d3c08e8ad85a0b681607c35be6c338c9d1": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "1442f1d3c08e8ad85a0b681607c35be6c338c9d1",
+      "head_sha": "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...1442f1d3c08e8ad85a0b681607c35be6c338c9d1",
-      "commits": 30,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...8452bb15f23dbb39f5a588541e96fa91f0c667f0",
+      "commits": 31,
       "commit_shas": [
         "0a70f52d1befb2f8ed04ce5ccdcb5a58269a3ece",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -172452,6 +172452,7 @@
         "78a0454e8ffade98092d5a83ff61445f9370778e",
         "78ae246bb0c9d2e25736aa22896dee7845138305",
         "7904e8348592ede1b7d13d4ff1393a6ef6d6ce31",
+        "8452bb15f23dbb39f5a588541e96fa91f0c667f0",
         "887de2e6c5a5a3c36f5ca081384c680a7d0c25ea",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "99a95ad88ec1282c0b20811026d0324544a1a628",
@@ -172473,7 +172474,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 199,
-      "additions": 13628,
+      "additions": 13672,
       "deletions": 9207,
       "files": [
         {
@@ -173383,7 +173384,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 264,
+          "additions": 272,
           "deletions": 0
         },
         {
@@ -173446,14 +173447,14 @@
           "filename": "tests/test_visual_omnibox.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 119,
+          "additions": 120,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 338,
+          "additions": 363,
           "deletions": 0
         },
         {
@@ -173572,7 +173573,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 565,
+          "additions": 575,
           "deletions": 0
         },
         {
