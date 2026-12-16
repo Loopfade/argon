@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-16T03:51:56Z",
+  "generated_at": "2026-12-16T03:54:36Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147539,25 +147539,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-16T03:49:31Z",
+      "updated_at": "2026-12-16T03:54:07Z",
       "merged_at": null,
-      "head_sha": "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
-      "merge_commit_sha": "cd6e8534b08ebac07e1c1344c46e1d5a57a3d8ef",
+      "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+      "merge_commit_sha": "5cdb193c970aad4cab213b57a7c03f6561e6d6b0",
       "author": "Loopfade",
-      "additions": 1218,
+      "additions": 1012,
       "deletions": 21,
-      "changed_files": 33,
-      "commits": 7,
+      "changed_files": 27,
+      "commits": 8,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
+        "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
-        "commits": 22,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+        "commits": 23,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 214,
-        "additions": 13348,
+        "changed_files": 208,
+        "additions": 13262,
         "deletions": 9232,
         "files": [
           {
@@ -147669,7 +147669,7 @@
             "filename": "README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 67,
+            "additions": 65,
             "deletions": 38
           },
           {
@@ -148394,13 +148394,6 @@
             "deletions": 2
           },
           {
-            "filename": "tests/test_download_links.py",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 84,
-            "deletions": 0
-          },
-          {
             "filename": "tests/test_exit.py",
             "previous_filename": null,
             "status": "modified",
@@ -149011,41 +149004,6 @@
           },
           {
             "filename": "tests/visual/verify_toolbar_position.py",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 0,
-            "deletions": 0
-          },
-          {
-            "filename": "tools/download-links/README.md",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 0,
-            "deletions": 0
-          },
-          {
-            "filename": "tools/download-links/links.mjs",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 0,
-            "deletions": 0
-          },
-          {
-            "filename": "tools/download-links/manifest.json",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 0,
-            "deletions": 0
-          },
-          {
-            "filename": "tools/download-links/popup.html",
-            "previous_filename": null,
-            "status": "added",
-            "additions": 0,
-            "deletions": 0
-          },
-          {
-            "filename": "tools/download-links/popup.mjs",
             "previous_filename": null,
             "status": "added",
             "additions": 0,
@@ -176485,12 +176443,12 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...f2f949c15ba768d8e0da47463dd8fcedc7f8abb0": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
+      "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
-      "commits": 22,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+      "commits": 23,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "2a850485a4edbcf7b8b7b13a9efeb192bfe44ea8",
@@ -176513,12 +176471,13 @@
         "e571f0c4ca54924bfda34bb428646c62e1ec3c2c",
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
         "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
-        "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0"
+        "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
+        "fa3deee42c70e41585838bb90d6ecf5c69528e2e"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 214,
-      "additions": 13348,
+      "changed_files": 208,
+      "additions": 13262,
       "deletions": 9232,
       "files": [
         {
@@ -176630,7 +176589,7 @@
           "filename": "README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 67,
+          "additions": 65,
           "deletions": 38
         },
         {
@@ -177355,13 +177314,6 @@
           "deletions": 2
         },
         {
-          "filename": "tests/test_download_links.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 84,
-          "deletions": 0
-        },
-        {
           "filename": "tests/test_exit.py",
           "previous_filename": null,
           "status": "modified",
@@ -177972,41 +177924,6 @@
         },
         {
           "filename": "tests/visual/verify_toolbar_position.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 0,
-          "deletions": 0
-        },
-        {
-          "filename": "tools/download-links/README.md",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 0,
-          "deletions": 0
-        },
-        {
-          "filename": "tools/download-links/links.mjs",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 0,
-          "deletions": 0
-        },
-        {
-          "filename": "tools/download-links/manifest.json",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 0,
-          "deletions": 0
-        },
-        {
-          "filename": "tools/download-links/popup.html",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 0,
-          "deletions": 0
-        },
-        {
-          "filename": "tools/download-links/popup.mjs",
           "previous_filename": null,
           "status": "added",
           "additions": 0,
