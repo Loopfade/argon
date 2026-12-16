@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-16T03:54:36Z",
+  "generated_at": "2026-12-16T04:03:48Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147539,25 +147539,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-16T03:54:07Z",
+      "updated_at": "2026-12-16T04:03:51Z",
       "merged_at": null,
-      "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
-      "merge_commit_sha": "5cdb193c970aad4cab213b57a7c03f6561e6d6b0",
+      "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
+      "merge_commit_sha": "7529cca80d6969b719ab852258c2d8428abbc903",
       "author": "Loopfade",
-      "additions": 1012,
-      "deletions": 21,
-      "changed_files": 27,
-      "commits": 8,
+      "additions": 1265,
+      "deletions": 24,
+      "changed_files": 29,
+      "commits": 9,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+        "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e",
-        "commits": 23,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875",
+        "commits": 24,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 208,
-        "additions": 13262,
+        "changed_files": 210,
+        "additions": 13385,
         "deletions": 9232,
         "files": [
           {
@@ -148212,6 +148212,13 @@
             "deletions": 3
           },
           {
+            "filename": "tests/fixtures/homepage/ArgonHomeReloadFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 0
+          },
+          {
             "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
             "previous_filename": null,
             "status": "modified",
@@ -148329,6 +148336,13 @@
             "status": "modified",
             "additions": 4,
             "deletions": 2
+          },
+          {
+            "filename": "tests/homepage/browser-search.test.mjs",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 10,
+            "deletions": 0
           },
           {
             "filename": "tests/homepage/ui-check.mjs",
@@ -148530,7 +148544,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 482,
+            "additions": 553,
             "deletions": 0
           },
           {
@@ -148593,7 +148607,7 @@
             "filename": "tests/test_visual_omnibox.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 156,
+            "additions": 166,
             "deletions": 0
           },
           {
@@ -148691,7 +148705,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 527,
+            "additions": 539,
             "deletions": 0
           },
           {
@@ -176443,12 +176457,12 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+      "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fa3deee42c70e41585838bb90d6ecf5c69528e2e",
-      "commits": 23,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875",
+      "commits": 24,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "2a850485a4edbcf7b8b7b13a9efeb192bfe44ea8",
@@ -176472,12 +176486,13 @@
         "ee64925aa25d9d5e04aaf104e310b362ae696ff9",
         "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
         "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
-        "fa3deee42c70e41585838bb90d6ecf5c69528e2e"
+        "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+        "ff81ce887b2b9dd8ed54161cd867569eb06a5875"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 208,
-      "additions": 13262,
+      "changed_files": 210,
+      "additions": 13385,
       "deletions": 9232,
       "files": [
         {
@@ -177132,6 +177147,13 @@
           "deletions": 3
         },
         {
+          "filename": "tests/fixtures/homepage/ArgonHomeReloadFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 0
+        },
+        {
           "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
           "previous_filename": null,
           "status": "modified",
@@ -177249,6 +177271,13 @@
           "status": "modified",
           "additions": 4,
           "deletions": 2
+        },
+        {
+          "filename": "tests/homepage/browser-search.test.mjs",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 10,
+          "deletions": 0
         },
         {
           "filename": "tests/homepage/ui-check.mjs",
@@ -177450,7 +177479,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 482,
+          "additions": 553,
           "deletions": 0
         },
         {
@@ -177513,7 +177542,7 @@
           "filename": "tests/test_visual_omnibox.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 156,
+          "additions": 166,
           "deletions": 0
         },
         {
@@ -177611,7 +177640,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 527,
+          "additions": 539,
           "deletions": 0
         },
         {
