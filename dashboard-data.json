@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-16T04:03:48Z",
+  "generated_at": "2026-12-16T04:37:16Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -147539,25 +147539,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-16T04:03:51Z",
+      "updated_at": "2026-12-16T04:37:11Z",
       "merged_at": null,
-      "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
-      "merge_commit_sha": "7529cca80d6969b719ab852258c2d8428abbc903",
+      "head_sha": "212a81da53da173dc0352d8f1394af869aa2d6fd",
+      "merge_commit_sha": "4f538f923a634b18ffa39fd0cf411c8ce88592a8",
       "author": "Loopfade",
-      "additions": 1265,
-      "deletions": 24,
+      "additions": 1469,
+      "deletions": 51,
       "changed_files": 29,
-      "commits": 9,
+      "commits": 10,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
+        "head_sha": "212a81da53da173dc0352d8f1394af869aa2d6fd",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875",
-        "commits": 24,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...212a81da53da173dc0352d8f1394af869aa2d6fd",
+        "commits": 25,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 210,
-        "additions": 13385,
+        "additions": 13172,
         "deletions": 9232,
         "files": [
           {
@@ -147823,7 +147823,7 @@
             "filename": "docs/features/homepage.md",
             "previous_filename": "docs/homepage.md",
             "status": "renamed",
-            "additions": 26,
+            "additions": 30,
             "deletions": 5
           },
           {
@@ -148005,7 +148005,7 @@
             "filename": "scripts/apply_toolbar_pinning.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 188,
+            "additions": 192,
             "deletions": 0
           },
           {
@@ -148509,7 +148509,7 @@
             "filename": "tests/test_toolbar_pinning.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 163,
+            "additions": 173,
             "deletions": 0
           },
           {
@@ -148544,7 +148544,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 553,
+            "additions": 631,
             "deletions": 0
           },
           {
@@ -148656,7 +148656,7 @@
             "filename": "tests/test_visual_toolbar_matrix.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 206,
+            "additions": 221,
             "deletions": 0
           },
           {
@@ -148705,7 +148705,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 539,
+            "additions": 540,
             "deletions": 0
           },
           {
@@ -148733,7 +148733,7 @@
             "filename": "tests/visual/android_adapter.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 626,
+            "additions": 652,
             "deletions": 0
           },
           {
@@ -148754,7 +148754,7 @@
             "filename": "tests/visual/android_cdp_navigation.mjs",
             "previous_filename": null,
             "status": "added",
-            "additions": 351,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -176457,14 +176457,15 @@
       "deletions": 0,
       "files": []
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...212a81da53da173dc0352d8f1394af869aa2d6fd": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "ff81ce887b2b9dd8ed54161cd867569eb06a5875",
+      "head_sha": "212a81da53da173dc0352d8f1394af869aa2d6fd",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...ff81ce887b2b9dd8ed54161cd867569eb06a5875",
-      "commits": 24,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...212a81da53da173dc0352d8f1394af869aa2d6fd",
+      "commits": 25,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
+        "212a81da53da173dc0352d8f1394af869aa2d6fd",
         "2a850485a4edbcf7b8b7b13a9efeb192bfe44ea8",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
@@ -176492,7 +176493,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 210,
-      "additions": 13385,
+      "additions": 13172,
       "deletions": 9232,
       "files": [
         {
@@ -176758,7 +176759,7 @@
           "filename": "docs/features/homepage.md",
           "previous_filename": "docs/homepage.md",
           "status": "renamed",
-          "additions": 26,
+          "additions": 30,
           "deletions": 5
         },
         {
@@ -176940,7 +176941,7 @@
           "filename": "scripts/apply_toolbar_pinning.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 188,
+          "additions": 192,
           "deletions": 0
         },
         {
@@ -177444,7 +177445,7 @@
           "filename": "tests/test_toolbar_pinning.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 163,
+          "additions": 173,
           "deletions": 0
         },
         {
@@ -177479,7 +177480,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 553,
+          "additions": 631,
           "deletions": 0
         },
         {
@@ -177591,7 +177592,7 @@
           "filename": "tests/test_visual_toolbar_matrix.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 206,
+          "additions": 221,
           "deletions": 0
         },
         {
@@ -177640,7 +177641,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 539,
+          "additions": 540,
           "deletions": 0
         },
         {
@@ -177668,7 +177669,7 @@
           "filename": "tests/visual/android_adapter.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 626,
+          "additions": 652,
           "deletions": 0
         },
         {
@@ -177689,7 +177690,7 @@
           "filename": "tests/visual/android_cdp_navigation.mjs",
           "previous_filename": null,
           "status": "added",
-          "additions": 351,
+          "additions": 0,
           "deletions": 0
         },
         {
