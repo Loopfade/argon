@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-17T11:57:15Z",
+  "generated_at": "2026-12-17T14:09:09Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -149345,25 +149345,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-17T11:19:05Z",
+      "updated_at": "2026-12-17T14:09:10Z",
       "merged_at": null,
-      "head_sha": "3064146e293fc42077926cd8136815c658d26708",
-      "merge_commit_sha": "8c25a50320c6222d18293f47689e1f0f2ef87791",
+      "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
+      "merge_commit_sha": "8c0807cb909169ed116385dc536ffddb27b8bc5c",
       "author": "Loopfade",
-      "additions": 2550,
-      "deletions": 101,
+      "additions": 2748,
+      "deletions": 110,
       "changed_files": 39,
-      "commits": 20,
+      "commits": 22,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "3064146e293fc42077926cd8136815c658d26708",
+        "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...3064146e293fc42077926cd8136815c658d26708",
-        "commits": 35,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253",
+        "commits": 37,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 215,
-        "additions": 13060,
+        "additions": 12942,
         "deletions": 9236,
         "files": [
           {
@@ -150343,7 +150343,7 @@
             "filename": "tests/test_toolbar_fixtures.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 284,
+            "additions": 379,
             "deletions": 0
           },
           {
@@ -150560,7 +150560,7 @@
             "filename": "tests/visual/analysis_summary.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 213,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -179922,12 +179922,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...3064146e293fc42077926cd8136815c658d26708": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "3064146e293fc42077926cd8136815c658d26708",
+      "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...3064146e293fc42077926cd8136815c658d26708",
-      "commits": 35,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253",
+      "commits": 37,
       "commit_shas": [
         "0062f76751ae967ca3ab5328714baf1ce26d7adf",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -179963,12 +179963,14 @@
         "f1d4f1d9c5f76044061d6110bb980e31a9dc347a",
         "f2f949c15ba768d8e0da47463dd8fcedc7f8abb0",
         "fa3deee42c70e41585838bb90d6ecf5c69528e2e",
+        "fa843a05a58f4aea46ebdfb59d4243dedf6bc78d",
+        "fddeb482157d52ac817ff044242439d97c260253",
         "ff81ce887b2b9dd8ed54161cd867569eb06a5875"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 215,
-      "additions": 13060,
+      "additions": 12942,
       "deletions": 9236,
       "files": [
         {
@@ -180948,7 +180950,7 @@
           "filename": "tests/test_toolbar_fixtures.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 284,
+          "additions": 379,
           "deletions": 0
         },
         {
@@ -181165,7 +181167,7 @@
           "filename": "tests/visual/analysis_summary.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 213,
+          "additions": 0,
           "deletions": 0
         },
         {
