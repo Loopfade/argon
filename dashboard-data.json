@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-17T14:09:09Z",
+  "generated_at": "2026-12-17T17:42:13Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -149345,25 +149345,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-15T18:41:03Z",
-      "updated_at": "2026-12-17T14:09:10Z",
+      "updated_at": "2026-12-17T17:40:08Z",
       "merged_at": null,
-      "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
-      "merge_commit_sha": "8c0807cb909169ed116385dc536ffddb27b8bc5c",
+      "head_sha": "89982e89881e7758f62b6094c1d26126a7b1848d",
+      "merge_commit_sha": "6bdfb89913dcfd8f14d0b51bc2ab43b202db2d01",
       "author": "Loopfade",
-      "additions": 2748,
-      "deletions": 110,
+      "additions": 2831,
+      "deletions": 111,
       "changed_files": 39,
-      "commits": 22,
+      "commits": 23,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
+        "head_sha": "89982e89881e7758f62b6094c1d26126a7b1848d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253",
-        "commits": 37,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...89982e89881e7758f62b6094c1d26126a7b1848d",
+        "commits": 38,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 215,
-        "additions": 12942,
+        "additions": 13007,
         "deletions": 9236,
         "files": [
           {
@@ -150343,7 +150343,7 @@
             "filename": "tests/test_toolbar_fixtures.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 379,
+            "additions": 432,
             "deletions": 0
           },
           {
@@ -150497,7 +150497,7 @@
             "filename": "tests/test_visual_toolbar_matrix.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 253,
+            "additions": 258,
             "deletions": 0
           },
           {
@@ -150546,7 +150546,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 565,
+            "additions": 572,
             "deletions": 0
           },
           {
@@ -179922,12 +179922,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...89982e89881e7758f62b6094c1d26126a7b1848d": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "fddeb482157d52ac817ff044242439d97c260253",
+      "head_sha": "89982e89881e7758f62b6094c1d26126a7b1848d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...fddeb482157d52ac817ff044242439d97c260253",
-      "commits": 37,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...89982e89881e7758f62b6094c1d26126a7b1848d",
+      "commits": 38,
       "commit_shas": [
         "0062f76751ae967ca3ab5328714baf1ce26d7adf",
         "0a97af66630f569a3616861c33e601a21222a158",
@@ -179943,6 +179943,7 @@
         "713b6894b325b9c81ebf8fd6a0cb4889ba1572fc",
         "75bf967a6260020bd0fab30ae518f7f016f07117",
         "821d8a5998946216bdf7c61460e7ca52cb790eb6",
+        "89982e89881e7758f62b6094c1d26126a7b1848d",
         "8db5bcabd3ddd3e67b7edace6d309f8d7e9d7c1d",
         "a06fc07506799bbb63bf9b96af2b947d21eda07a",
         "a730225bf5b9678bb993516cbcde9c16f33008f4",
@@ -179970,7 +179971,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 215,
-      "additions": 12942,
+      "additions": 13007,
       "deletions": 9236,
       "files": [
         {
@@ -180950,7 +180951,7 @@
           "filename": "tests/test_toolbar_fixtures.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 379,
+          "additions": 432,
           "deletions": 0
         },
         {
@@ -181104,7 +181105,7 @@
           "filename": "tests/test_visual_toolbar_matrix.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 253,
+          "additions": 258,
           "deletions": 0
         },
         {
@@ -181153,7 +181154,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 565,
+          "additions": 572,
           "deletions": 0
         },
         {
