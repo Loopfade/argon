@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-18T02:45:53Z",
+  "generated_at": "2026-12-18T02:51:04Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-18T02:06:50Z",
         "completed_at": null,
-        "duration_ms": 2343000,
-        "runner_ms": 4586000
+        "duration_ms": 2654000,
+        "runner_ms": 5208000
       },
       "jobs": [
         {
@@ -146691,8 +146691,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-18T02:06:50Z",
     "completed_at": null,
-    "duration_ms": 2343000,
-    "runner_ms": 4586000
+    "duration_ms": 2654000,
+    "runner_ms": 5208000
   },
   "runs": [
     {
@@ -146712,8 +146712,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-18T02:06:50Z",
       "completed_at": null,
-      "duration_ms": 2343000,
-      "runner_ms": 4586000
+      "duration_ms": 2654000,
+      "runner_ms": 5208000
     },
     {
       "id": 50021569823,
@@ -147624,25 +147624,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-18T02:45:32Z",
+      "updated_at": "2026-12-18T02:50:16Z",
       "merged_at": null,
-      "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
-      "merge_commit_sha": "3ab6cb853aeb9739cec8e5387cbe4b287a5c5d4e",
+      "head_sha": "515e3dfd5787416580cb769e8e3792542c4b40f2",
+      "merge_commit_sha": "5ad5d107cd31fc2f8f0538923be5aaff24d191ed",
       "author": "Loopfade",
-      "additions": 174,
-      "deletions": 29,
-      "changed_files": 10,
-      "commits": 2,
+      "additions": 252,
+      "deletions": 40,
+      "changed_files": 12,
+      "commits": 3,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
+        "head_sha": "515e3dfd5787416580cb769e8e3792542c4b40f2",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c",
-        "commits": 19,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...515e3dfd5787416580cb769e8e3792542c4b40f2",
+        "commits": 20,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 215,
-        "additions": 12937,
+        "additions": 12965,
         "deletions": 9236,
         "files": [
           {
@@ -148692,7 +148692,7 @@
             "filename": "tests/test_visual_exit.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 186,
+            "additions": 211,
             "deletions": 0
           },
           {
@@ -148825,7 +148825,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 610,
+            "additions": 613,
             "deletions": 0
           },
           {
@@ -178655,15 +178655,16 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...515e3dfd5787416580cb769e8e3792542c4b40f2": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
+      "head_sha": "515e3dfd5787416580cb769e8e3792542c4b40f2",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c",
-      "commits": 19,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...515e3dfd5787416580cb769e8e3792542c4b40f2",
+      "commits": 20,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
+        "515e3dfd5787416580cb769e8e3792542c4b40f2",
         "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
         "6d2b7bf84a7a50ccb7d95a1f37b4976589f5e313",
         "711d019cda45b2109257aabdd268010536bd4924",
@@ -178685,7 +178686,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 215,
-      "additions": 12937,
+      "additions": 12965,
       "deletions": 9236,
       "files": [
         {
@@ -179735,7 +179736,7 @@
           "filename": "tests/test_visual_exit.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 186,
+          "additions": 211,
           "deletions": 0
         },
         {
@@ -179868,7 +179869,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 610,
+          "additions": 613,
           "deletions": 0
         },
         {
