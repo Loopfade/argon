@@ -616,6 +616,20 @@ class RegressionSelectionTests(unittest.TestCase):
             self.assertEqual(outcome.exception.reason, "DEPENDENCY")
             packages.assert_called_once()
 
+    def test_targeted_manual_review_does_not_hide_execution_failures(self):
+        manual = {"case_id": "HOME-008", "status": "NOT_RUN", "not_run_reason": "MANUAL_REVIEW"}
+        summary = {"mode": "targeted", "selected_ids": ["HOME-008"],
+                   "targets": [{"cases": [manual]}]}
+        self.assertEqual(check_failures(summary), [])
+        self.assertEqual(manual["status"], "NOT_RUN")
+        summary["selected_ids"].extend(["HOME-009", "EXT-005", "HOME-015"])
+        summary["targets"][0]["cases"].extend([
+            {"case_id": "HOME-009", "status": "NOT_RUN", "not_run_reason": "PRECONDITION"},
+            {"case_id": "EXT-005", "status": "NOT_RUN"},
+        ])
+        self.assertEqual(check_failures(summary), [
+            "HOME-009 (NOT_RUN, PRECONDITION)", "EXT-005 (NOT_RUN)", "HOME-015 (NOT_RUN)"])
+
     def test_report_preserves_partial_observations_and_missing_results(self):
         catalog_sha = "c" * 40
         with tempfile.TemporaryDirectory() as tmp:

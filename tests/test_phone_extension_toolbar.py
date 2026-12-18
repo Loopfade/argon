@@ -68,6 +68,19 @@ public class PhoneToolbarWidthFlow {
         require(c.menu==96 && c.visible==0 && c.budget==40 && c.pins==10);
         phone.allocateArgonExtensionWidth(640);
         require(c.menu==0 && c.visible==0 && c.pins==10);
+        // The menu keeps priority at the one-icon boundary, even with a popup.
+        phone.allocateArgonExtensionWidth(775);
+        require(c.menu==96 && c.visible==0 && c.budget==95);
+        phone.allocateArgonExtensionWidth(776);
+        require(c.visible==1 && c.budget==96);
+        c.popup=96;
+        phone.allocateArgonExtensionWidth(776);
+        require(c.visible==0 && c.menu==96 && c.budget==0 && c.pins==10);
+        phone.mToolbarButtonsContainer.children[1].visibility=GONE;
+        phone.allocateArgonExtensionWidth(776);
+        require(c.visible==1 && c.budget==96);
+        phone.mToolbarButtonsContainer.children[1].visibility=0;
+        c.popup=0;
         phone.allocateArgonExtensionWidth(824);
         require(c.menu==96 && c.visible==1 && c.pins==10);
         phone.allocateArgonExtensionWidth(320);

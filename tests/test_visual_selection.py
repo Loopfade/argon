@@ -80,6 +80,8 @@ class SelectCasesTests(unittest.TestCase):
     def test_changed_includes_cross_component_regressions(self):
         for path, case in (
             ("scripts/apply_homepage.py", "EXT-005"),
+            ("scripts/apply_toolbar_pinning.py", "SEARCH-001"),
+            ("chromium_overlay/chrome/android/java/res/values/argon_toolbar_pinning.xml", "SEARCH-002"),
             ("scripts/apply_phone_extension_toolbar.py", "EXT-005"),
             ("chrome/browser/toolbar_layout.java", "EXT-005"),
             ("chrome/browser/omnibox_layout.java", "EXT-005"),

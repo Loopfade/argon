@@ -37,7 +37,11 @@ def input_tree(root):
         homepage.TOOLBAR_PHONE: homepage.PHONE_SHORTCUT_IMPORT_BEFORE + '\n'
             + homepage.PHONE_CAPTURE_FIELD_BEFORE + '\n'
             + (FIXTURES / 'toolbar_phone_capture.java.in').read_text()
-            + (FIXTURES / 'toolbar_shortcut.java.in').read_text(),
+            + (FIXTURES / 'toolbar_shortcut.java.in').read_text()
+            + (FIXTURES / 'toolbar_phone_scroll.java.in').read_text()
+            + (FIXTURES / 'toolbar_phone_color.java.in').read_text(),
+        homepage.ADAPTIVE_BUTTON: (FIXTURES / 'adaptive_button_get.java.in').read_text()
+            + '    private boolean shouldButtonShowBasedOnScreenWidth() {\n    }\n',
         homepage.NEW_TAB_BUTTON: (FIXTURES / 'new_tab_button.java.in').read_text(),
         homepage.SESSION_BUILDER: (FIXTURES / 'serialized_navigation_builder.cc.in').read_text(),
         homepage.SESSION_CONTROLLER: (FIXTURES / 'restored_navigation_controller.cc.in').read_text(),
@@ -72,6 +76,8 @@ class HomepageTests(unittest.TestCase):
     def test_changed_toolbar_shortcut_sources_reject_the_whole_patch(self):
         for path, before, after in (
             (homepage.TOOLBAR_PHONE, 'return !(isNtp && isSignInLevelUp);', 'return false;'),
+            (homepage.TOOLBAR_PHONE, 'float oldScrollFraction =', 'final float oldScrollFraction ='),
+            (homepage.ADAPTIVE_BUTTON, 'mSingleProvider == null', 'mSingleProvider != null'),
             (homepage.NEW_TAB_BUTTON, 'if (tab == null)', 'if (tab != null)'),
         ):
             with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
@@ -194,6 +200,7 @@ class HomepageTests(unittest.TestCase):
             ('VisualState.NORMAL);', 'VisualState.INCOGNITO);'),
             ('if (isLayoutRequested()', 'if (!isLayoutRequested()'),
             ('assert mTextureCaptureMode != textureMode;', 'assert true;'),
+            ('Math.round(mUrlExpansionFraction * 255)', '0'),
             ('mUrlExpansionFraction > 0;', 'mUrlExpansionFraction >= 0;'),
         ):
             with self.subTest(before=before), tempfile.TemporaryDirectory() as directory:

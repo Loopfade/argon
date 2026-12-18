@@ -11,6 +11,7 @@ from test_homepage_bookmarks import WEBUI_HANDLER, verify_bookmark_webui_api
 from test_homepage_bookmark_manager import BOOKMARK_MANAGER_APIS, verify_bookmark_manager_api
 from test_homepage_bookmark_edit import BOOKMARK_EDIT_APIS, verify_bookmark_edit_api
 from test_homepage_shortcut import verify_shortcut_sources
+from test_toolbar_pinning import verify_pinned_sources
 from test_homepage_startup import run_startup_flow
 from homepage_restore_flow import DRIVER as RESTORE_DRIVER, verify_upstream as verify_home_restore
 from homepage_restore_flow import run_restored_home_load
@@ -60,6 +61,7 @@ def main():
         raise ValueError('Review the pinned search provider policy guard')
     verify_url_override_api(read(URL_OVERRIDES))
     verify_shortcut_sources(read)
+    verify_pinned_sources(read)
     toolbar_phone = read(TOOLBAR_PHONE)
     verify_toolbar_scroll_source(toolbar_phone)
     token = read(PHONE_TOKEN)

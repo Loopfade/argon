@@ -93,6 +93,7 @@ case "${1:-}" in
     python3 "$SCRIPT_DIR/scripts/apply_exit.py" --chromium-src "$PWD"
     python3 "$SCRIPT_DIR/scripts/apply_external_navigation.py" --chromium-src "$PWD"
     python3 "$SCRIPT_DIR/scripts/apply_pwa_appearance.py" --chromium-src "$PWD"
+    python3 "$SCRIPT_DIR/scripts/apply_toolbar_pinning.py" --chromium-src "$PWD"
     touch "$SCRIPT_DIR/.build/argon-patched"
     ;;
   validate)

@@ -129,6 +129,29 @@ def resolved_package(a, url):
     return component[1] if component else None
 
 
+def qualify_https_handler(a, candidate):
+    """Do not substitute install success or a generic ResolverActivity for a handler."""
+    resolved = resolved_package(a, candidate)
+    a.observe("https-handler-resolution", {"url": candidate, "resolved": resolved})
+    if resolved == HANDLER_APP:
+        return candidate
+    # Keep useful evidence for a failed runtime qualification. These commands
+    # are read-only and cannot choose a handler or alter browser policy.
+    diagnostics = {}
+    for key, command in (
+        ("app_links", ("pm", "get-app-links", "--user", "0", HANDLER_APP)),
+        ("activities", ("cmd", "package", "query-activities", "--brief",
+                        "--user", "0", "-a", "android.intent.action.VIEW",
+                        "-c", "android.intent.category.BROWSABLE", "-d", candidate)),
+    ):
+        try:
+            diagnostics[key] = a.shell(*command)
+        except Unavailable as error:
+            diagnostics[key] = str(error)
+    a.observe("https-handler-unqualified", diagnostics)
+    return None
+
+
 def check_https_handler(a, source, destination, allowed):
     open_fixture(a, source)
     tap_link(a, "https-handler")
@@ -181,10 +204,7 @@ def nav_modes(a):
             try:
                 port, _ = stack.enter_context(secure_fixture(a, "navigation-handler"))
                 candidate = f"https://{NAVIGATION_HOST}:{port}/?case=external-handler"
-                resolved = resolved_package(a, candidate)
-                a.observe("https-handler-resolution", {"url": candidate, "resolved": resolved})
-                if resolved == HANDLER_APP:
-                    handler_url = candidate
+                handler_url = qualify_https_handler(a, candidate)
             except Unavailable as error:
                 a.observe("https-handler-unavailable", {"reason": str(error)})
         url = stack.enter_context(fixture(a, handler_url))

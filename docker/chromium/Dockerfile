@@ -61,7 +61,7 @@ COPY --chown=argon:argon scripts/apply_scoped_ca.py scripts/apply_background_pla
     scripts/apply_homepage.py scripts/apply_exit.py scripts/apply_dark_themes.py \
     scripts/apply_user_agent.py scripts/apply_external_navigation.py \
     scripts/apply_pwa_appearance.py scripts/apply_titanium.py scripts/apply_site_search_dialog.py \
-    scripts/apply_phone_extension_toolbar.py ./scripts/
+    scripts/apply_phone_extension_toolbar.py scripts/apply_toolbar_pinning.py ./scripts/
 COPY --chown=argon:argon patches/ ./patches/
 COPY --chown=argon:argon chromium_overlay/ ./chromium_overlay/
 COPY --chown=argon:argon certificates/ ./certificates/

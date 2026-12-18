@@ -12,6 +12,7 @@ PREPARED_INPUTS = (
     "scripts/prepare_chromium.sh", "scripts/image_source_inputs.py",
     "scripts/apply_scoped_ca.py", "scripts/fetch_pinned_extension.py",
     "scripts/apply_phone_extension_toolbar.py",
+    "scripts/apply_toolbar_pinning.py",
     "scripts/apply_background_playback.py",
     "scripts/apply_external_navigation.py",
     "scripts/apply_pwa_appearance.py",

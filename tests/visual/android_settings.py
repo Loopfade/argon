@@ -7,6 +7,8 @@ from android_adapter import APP, Unavailable, bounds, expect
 
 
 MEDIA_LIMIT_MINUTES = (1, 120)
+TOOLBAR_PIN_TITLES = ("Toolbar always on screen", "Панель инструментов всегда на экране")
+TOOLBAR_PIN_LABEL = "|".join(TOOLBAR_PIN_TITLES)
 
 
 NAMES = {
@@ -206,6 +208,10 @@ def search_all(a):
                 a.key("KEYCODE_BACK")  # User-Agent opens a dialog in Privacy settings.
             actual.append((lang, key, names[index]))
             a.browser_toolbar()
+        a.settings(r"Appearance|Внешний вид")
+        switch_control(a, exact(TOOLBAR_PIN_TITLES[index]))
+        actual.append((lang, "toolbar-pin", TOOLBAR_PIN_TITLES[index]))
+        a.browser_toolbar()
     a.observe("visible-settings", actual)
     a.step(2)
     results = []
@@ -220,10 +226,16 @@ def search_all(a):
                               evidence=f"search-{lang}-{key}" if label == "full" else None)
                 results.append({"language": lang, "query": query, "result": title,
                                 "destination": DESTINATIONS[key]})
+        title = TOOLBAR_PIN_TITLES[index]
+        for label, query in (("full", title), ("partial", title.split()[0])):
+            search_result(a, query, title, enter=(label == "full"), destination=exact(title),
+                          evidence=f"search-{lang}-toolbar-pin" if label == "full" else None)
+            results.append({"language": lang, "query": query, "result": title,
+                            "destination": title})
     a.step(3)
     a.observe("settings-search-results", results)
     a.step(4)
-    return "Фактические названия и переходы семи пунктов проверены по полным и частичным запросам на русском и английском."
+    return "Фактические названия и переходы восьми пунктов проверены по полным и частичным запросам на русском и английском."
 
 
 def search_keywords(a):

@@ -63,6 +63,7 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all
                 (("exit", "browsing_data", "browsingdata"), ("EXIT", "CLEAR", "HOME")),
                 (("webapp", "pwa", "webapk"), ("PWA", "SEARCH", "LIST")),
                 (("settings", "search", "dialog"), ("SEARCH", "LIST")),
+                (("toolbar_pinning",), ("SEARCH",)),
                 (("dashboard", "index.html"), ("WEB",)),
                 (("extension",), ("EXT",)),
                 (("theme", "dark"), ("THEME", "HOME", "PWA")),

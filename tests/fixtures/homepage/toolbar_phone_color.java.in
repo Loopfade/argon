@@ -1,0 +1,55 @@
+// Copyright 2015 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+    private @ColorInt int getToolbarColorForVisualState(final @VisualState int visualState) {
+        switch (visualState) {
+            case VisualState.NEW_TAB_NORMAL:
+                // We are likely in the middle of a layout animation, and the NTP cannot draw itself
+                // yet. Use the NTP background color, which will match what the NTP eventually
+                // draws itself.
+                if (!getToolbarDataProvider().getNewTabPageDelegate().hasCompletedFirstLayout()) {
+                    return mToolbarBackgroundColorForNtp;
+                }
+
+                // During transition we cannot rely on the background to be opaque yet, so keep full
+                // alpha until the transition is over.
+                int alpha = mInLayoutTransition ? 255 : Math.round(mUrlExpansionFraction * 255);
+
+                // When the NTP fake search box is visible, the background color should be
+                // transparent. When the location bar reaches the top of the screen (i.e. location
+                // bar is fully expanded), the background needs to change back to the NTP toolbar
+                // color so that the NTP content is not visible beneath the toolbar. In between the
+                // transition, we set a translucent NTP toolbar color based on the expansion
+                // progress of the toolbar.
+                return ColorUtils.setAlphaComponent(mToolbarBackgroundColorForNtp, alpha);
+            case VisualState.NEW_TAB_SEARCH_ENGINE_NO_LOGO:
+                return mToolbarBackgroundColorForNtp;
+            case VisualState.NORMAL:
+                if (mIsInLoadingPhaseFromNtpToWebpage) {
+                    return mToolbarBackgroundColorForNtp;
+                }
+                if (urlHasFocus()) {
+                    return getToolbarDefaultColor(/* shouldUseFocusColor= */ false);
+                }
+                return getToolbarDataProvider().getPrimaryColor();
+            case VisualState.INCOGNITO:
+                boolean isBottomBarEnabled = BottomBarConfigUtils.isBottomBarEnabled(getContext());
+                boolean isBottomPosition =
+                        mBrowserControlsStateProvider != null
+                                && mBrowserControlsStateProvider.getControlsPosition()
+                                        == ControlsPosition.BOTTOM;
+                return (isBottomBarEnabled && isBottomPosition)
+                        ? IncognitoColors.getColorSurfaceContainerHigh(
+                                getContext(), /* isIncognito= */ true)
+                        : ChromeColors.getDefaultThemeColor(getContext(), /* isIncognito= */ true);
+            case VisualState.BRAND_COLOR:
+                if (urlHasFocus()) {
+                    return getToolbarDefaultColor(/* shouldUseFocusColor= */ false);
+                }
+                return getToolbarDataProvider().getPrimaryColor();
+            default:
+                assert false;
+                return ChromeColors.getDefaultThemeColor(getContext(), /* isIncognito= */ false);
+        }
+    }

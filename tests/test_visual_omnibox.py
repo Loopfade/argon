@@ -7,7 +7,8 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
     from android_adapter import Android, ExpectationFailed, Unavailable
-    from android_omnibox import check_hidden, check_scrolled, pill_scores, shifted_rect, verdict
+    from android_omnibox import (check_hidden, check_scrolled, full_scrolled_field,
+                                 pill_scores, shifted_rect, verdict)
 finally:
     sys.path.pop(0)
 
@@ -117,6 +118,29 @@ class OmniboxEvidenceTests(unittest.TestCase):
                     with self.assertRaises(Unavailable) as error:
                         check_scrolled(device, "scrolled", position="bottom")
                     self.assertEqual(error.exception.reason, "PRECONDITION")
+
+    def test_scrolled_geometry_rejects_clipping_at_both_edges(self):
+        reference = {"field": (35, 25, 180, 55), "menu": (200, 20, 230, 60)}
+        for top in (20, 410):
+            toolbar = (0, top, 240, top + 40)
+            menu = (200, top, 230, top + 40)
+            with self.subTest(top=top):
+                self.assertTrue(full_scrolled_field((35, top+5, 180, top+35), toolbar, menu, reference))
+                for rect in ((35, top-5, 180, top+25), (35, top+5, 180, top+20),
+                             (35, top+9, 180, top+39), (35, top+15, 180, top+45), None):
+                    self.assertFalse(full_scrolled_field(rect, toolbar, menu, reference))
+        with self.assertRaises(Unavailable):
+            full_scrolled_field((35, 25, 180, 55), None, reference["menu"], reference)
+
+    def test_missing_menu_cannot_hide_clipping_or_prove_success(self):
+        ref = {"field": (35, 25, 180, 55), "menu": (200, 20, 230, 60)}
+        for top in (20, 410):
+            toolbar = (0, top, 240, top + 40)
+            for y, h in ((-10, 30), (5, 15), (20, 30)):
+                field = (35, top + y, 210, top + y + h)
+                self.assertFalse(full_scrolled_field(field, toolbar, None, ref))
+            with self.assertRaises(Unavailable):
+                full_scrolled_field((35, top, 210, top + 40), toolbar, None, ref)
 
     def test_missing_positive_control_does_not_pass(self):
         device = Mock()

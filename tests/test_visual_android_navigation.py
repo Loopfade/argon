@@ -2,6 +2,7 @@
 
 import sys
 import unittest
+from contextlib import ExitStack
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import Mock, call, patch
@@ -11,11 +12,17 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_adapter import Android, ExpectationFailed, Unavailable, require_no_browser_prompt
+    from android_adapter import (Android, APP, ExpectationFailed, Unavailable,
+                                 prepare_disposable_browser_role, preserving_cleanup,
+                                 require_no_browser_prompt)
+    from android_omnibox import MissingScrollMenu
     from android_home import (HOME_READY, HOME_URL, wait_foreground_document,
-                              expect_home_omnibox_hidden, return_home_to_top)
+                              expect_home_omnibox_hidden, return_home_to_top,
+                              stable_home_scroll, home_fling_gesture, toolbar_pin_site,
+                              check_home_tap, short_home_scroll, toolbar_pin_fullscreen,
+                              restore_toolbar_pin)
     from android_site import SITE_B, native_site
-    from android_navigation import HANDLER_APP, resolved_package
+    from android_navigation import HANDLER_APP, qualify_https_handler, resolved_package
     from https_fixture import FIRST_HOST, SECOND_HOST, CHILD_HOST, NAVIGATION_HOST, HOSTS
 finally:
     sys.path.pop(0)
@@ -207,6 +214,212 @@ class KeyboardAndMenuTests(unittest.TestCase):
                         expect_home_omnibox_hidden(device, "rest", number=1)
                 self.assertEqual(error.exception.reason, "PRECONDITION")
 
+    def test_fast_scroll_requires_four_stable_numeric_samples(self):
+        for offset in (0, 130.5):
+            self.assertEqual(stable_home_scroll([(0, offset), (.26, offset),
+                                                (.52, offset), (.78, offset)]), offset)
+        for offsets in ([0, 1, 2, 3], [0, 1, 1, 1], [False]*4, [None]*4, [float("nan")]*4):
+            self.assertIsNone(stable_home_scroll(list(zip((0, .26, .52, .78), offsets))))
+        self.assertIsNone(stable_home_scroll([(0, 1), (.1, 1), (.2, 1), (.3, 1)]))
+
+    def test_fast_scroll_cannot_pass_without_actual_movement(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.evaluate.return_value = 0
+        with patch("android_home.home_compositor_bounds", return_value=(0, 0, 200, 400)), \
+                patch("android_home.wait_home_fling_settled", return_value=0), \
+                patch("android_home.expect_home_omnibox_hidden") as hidden, patch("android_home.check_hidden"), \
+                self.assertRaises(Unavailable):
+            home_fling_gesture(device, {}, "top", "fast", (("up", 50),), require_up=True)
+        hidden.assert_not_called()
+        device.shell.assert_called_once_with("sh", "-c", "input swipe 100 320 100 80 50")
+
+    def test_autohide_requires_controls_outside_the_screen(self):
+        ref = {"size": (200, 400), "menu": (150, 0, 199, 40), "field": (10, 0, 140, 40)}
+        for control, visible in (
+            ('<node resource-id="app:id/menu_button" bounds="[151,0][199,40]"/>', True),
+            ('<node resource-id="app:id/menu_button" enabled="false" bounds="[150,0][199,40]"/>', True),
+            ('<node resource-id="app:id/url_bar" bounds="[10,399][140,439]"/>', True),
+            ('<node resource-id="app:id/toolbar" bounds="[0,-40][200,0]"/>', False),
+            ('<node resource-id="app:id/toolbar" bounds="[0,400][200,440]"/>', False),
+            ('<node resource-id="app:id/url_bar" bounds="[0,0][0,0]"/>', False),
+            ('<node resource-id="app:id/toolbar" bounds="invalid"/>', False),
+            ("", False),
+        ):
+            with self.subTest(control=control):
+                device = Mock(spec=Android)
+                device.run = Mock()
+                device.evaluate.side_effect = [0, 200]
+                device.tree.return_value = ElementTree.fromstring(
+                    '<root><node resource-id="app:id/compositor_view_holder" bounds="[0,0][200,400]"/>'
+                    + control + '</root>')
+                device.matches.side_effect = Android.matches.__get__(device)
+                with (patch("android_home.foreground_fixture"),
+                      patch("android_home.calibrate", return_value=ref),
+                      patch("android_home.require_no_browser_prompt"),
+                      patch("android_home.time.sleep")):
+                    if visible:
+                        with self.assertRaises(ExpectationFailed):
+                            toolbar_pin_site(device, "https://example.test", "off", pinned=False)
+                    else:
+                        self.assertEqual(toolbar_pin_site(device, "https://example.test", "off",
+                                                          pinned=False), ref)
+
+    def test_fullscreen_rejects_disabled_or_partly_visible_native_controls(self):
+        for control, visible in (
+            ('<node resource-id="app:id/menu_button" enabled="false" bounds="[150,0][199,40]"/>', True),
+            ('<node resource-id="app:id/url_bar" enabled="false" bounds="[10,399][140,439]"/>', True),
+            ('<node resource-id="app:id/toolbar" bounds="[0,0][200,40]"/>', True),
+            ('<node resource-id="app:id/toolbar" bounds="[0,-40][200,0]"/>', False),
+            ('<node resource-id="app:id/url_bar" bounds="[0,0][0,0]"/>', False),
+            ("", False),
+        ):
+            with self.subTest(control=control):
+                device = Mock(spec=Android)
+                device.run = Mock()
+                device.evaluate.return_value = True
+                device.tree.return_value = ElementTree.fromstring("<root>" + control + "</root>")
+                device.matches.side_effect = Android.matches.__get__(device)
+                with patch("android_home.require_no_browser_prompt"), patch("android_home.time.sleep"):
+                    if visible:
+                        with self.assertRaises(ExpectationFailed):
+                            toolbar_pin_fullscreen(device, {"size": (200, 400)})
+                    else:
+                        toolbar_pin_fullscreen(device, {"size": (200, 400)})
+                device.wait_web.assert_any_call("!document.fullscreenElement")
+
+    def test_fullscreen_failure_survives_exit_failure(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.evaluate.side_effect = [True, Unavailable("exit failed")]
+        device.tree.return_value = ElementTree.fromstring(
+            '<root><node resource-id="app:id/toolbar" bounds="[0,0][200,40]"/></root>')
+        device.matches.side_effect = Android.matches.__get__(device)
+        with patch("android_home.require_no_browser_prompt"), patch("android_home.time.sleep"):
+            with self.assertRaisesRegex(ExpectationFailed, "полноэкранный"):
+                toolbar_pin_fullscreen(device, {"size": (200, 400)})
+        device.run.mark_isolation_error.assert_called_once()
+        device.observe.assert_called_once_with("toolbar-pin-fullscreen-cleanup-error",
+                                               {"reason": "exit failed", "type": "Unavailable"})
+
+    def test_cleanup_keeps_primary_and_never_grants_pass_on_failure(self):
+        for primary in (ExpectationFailed(2, "primary"), Unavailable("primary"), None):
+            with self.subTest(primary=primary):
+                device = Mock(spec=Android)
+                device.run = Mock()
+                cleanup = Mock(side_effect=Unavailable("cleanup"))
+                expected = type(primary) if primary else Unavailable
+                with self.assertRaises(expected) as result:
+                    with preserving_cleanup(device, "test", cleanup):
+                        if primary:
+                            raise primary
+                if primary:
+                    self.assertIs(result.exception, primary)
+                else:
+                    self.assertEqual(result.exception.reason, "MISSING_RESULT")
+                cleanup.assert_called_once_with()
+                device.run.mark_isolation_error.assert_called_once()
+                device.observe.assert_called_once_with("test-cleanup-error",
+                                                       {"reason": "cleanup", "type": "Unavailable"})
+
+    def test_cleanup_observation_error_does_not_replace_primary(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.observe.side_effect = OSError("no evidence")
+        primary = ExpectationFailed(2, "primary")
+        with self.assertRaises(ExpectationFailed) as result:
+            with preserving_cleanup(device, "test", Mock(side_effect=Unavailable("cleanup"))):
+                raise primary
+        self.assertIs(result.exception, primary)
+        self.assertEqual(device.run.mark_isolation_error.call_count, 2)
+
+    def test_restore_toolbar_pin_requires_confirmed_off(self):
+        device = Mock(spec=Android)
+        with patch("android_home.foreground_fixture"), patch("android_home.set_toolbar_pin", return_value=True):
+            with self.assertRaises(Unavailable):
+                restore_toolbar_pin(device, "https://example.test")
+
+    def test_short_home_tap_needs_native_focus_and_keyboard(self):
+        for focus, ime, error in (("true", True, None), ("true", False, Unavailable),
+                                  ("false", False, ExpectationFailed)):
+            with self.subTest(focus=focus, ime=ime):
+                device = Mock(spec=Android)
+                node = ElementTree.fromstring('<node focused="false" bounds="[10,400][180,440]"/>')
+                after = ElementTree.fromstring(f'<node focused="{focus}" bounds="[10,400][180,440]"/>')
+                device.matches.side_effect = [[node]] + [[after]] * 4
+                device.keyboard_shown.side_effect = [False] + [ime] * 4
+                device.evaluate.return_value = True
+                with patch("android_home.require_no_browser_prompt"), patch("android_home.time.sleep"):
+                    if error:
+                        with self.assertRaises(error):
+                            check_home_tap(device, "short", 1)
+                    else:
+                        check_home_tap(device, "short", 1)
+                device.tap_node.assert_called_once_with(node)
+                device.web_click.assert_not_called()
+                device.swipe.assert_not_called()
+
+    def test_transient_focus_is_not_proof_of_an_inert_field(self):
+        device = Mock(spec=Android)
+        normal = ElementTree.fromstring('<node focused="false" bounds="[10,400][180,440]"/>')
+        focused = ElementTree.fromstring('<node focused="true" bounds="[10,400][180,440]"/>')
+        device.matches.side_effect = [[normal], [focused], [normal], [normal], [normal]]
+        device.keyboard_shown.return_value = False
+        device.evaluate.return_value = True
+        with (patch("android_home.require_no_browser_prompt"), patch("android_home.time.sleep"),
+              self.assertRaises(Unavailable)):
+            check_home_tap(device, "short", 1)
+
+    def test_missing_menu_allows_tap_but_never_turns_into_pass(self):
+        for error in (MissingScrollMenu("menu"), Unavailable("unstable")):
+            with self.subTest(error=error), ExitStack() as stack:
+                device = Mock(spec=Android)
+                device.find.return_value = None
+                for name in ("return_home_to_top", "expect_home_omnibox_hidden", "check_hidden"):
+                    stack.enter_context(patch("android_home." + name))
+                stack.enter_context(patch("android_home.import_home_tiles", side_effect=[(0, 600), (1, 600)]))
+                stack.enter_context(patch("android_home.home_fling_gesture", side_effect=error))
+                stack.enter_context(patch("android_home.wait_home_fling_settled", return_value=1))
+                tap = stack.enter_context(patch("android_home.check_home_tap"))
+                with self.assertRaises(Unavailable) as result:
+                    short_home_scroll(device, {}, "bottom")
+                self.assertIs(result.exception, error)
+                if isinstance(error, MissingScrollMenu):
+                    tap.assert_called_once_with(device, "home-short", 1)
+                else:
+                    tap.assert_not_called()
+
+    def test_short_page_rejects_flat_or_long_fixtures(self):
+        for travel in (0, 301):
+            device = Mock(spec=Android)
+            with (patch("android_home.import_home_tiles", return_value=(travel, 600)),
+                  self.assertRaises(Unavailable)):
+                short_home_scroll(device, {}, "bottom")
+            device.tap_node.assert_not_called()
+
+    def test_fast_scroll_rejects_movement_during_geometry_check(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.evaluate.side_effect = [0, {"offset": 240}, 241]
+        with (patch("android_home.home_compositor_bounds", return_value=(0, 0, 200, 400)),
+              patch("android_home.wait_home_fling_settled", return_value=240),
+              patch("android_home.check_scrolled"),
+              self.assertRaisesRegex(Unavailable, "Смещение изменилось")):
+            home_fling_gesture(device, {}, "top", "fast", (("up", 50),), require_up=True)
+
+    def test_fast_scroll_checks_settled_state_without_recovery(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.evaluate.side_effect = [0, {"offset": 240}, 240]
+        with patch("android_home.home_compositor_bounds", return_value=(0, 0, 200, 400)), \
+                patch("android_home.wait_home_fling_settled", return_value=240), \
+                patch("android_home.check_scrolled") as check:
+            self.assertEqual(home_fling_gesture(device, {"control": True}, "bottom", "burst",
+                                                (("up", 50), ("up", 100)), require_up=True), 240)
+        check.assert_called_once_with(device, "burst", position="bottom", reference={"control": True})
+        device.shell.assert_called_once_with("sh", "-c",
+                                            "input swipe 100 320 100 80 50 && input swipe 100 320 100 80 100")
+
     def test_prepare_browser_retries_only_confirmed_system_dialog(self):
         device = Mock(spec=Android)
         device.run = Mock()
@@ -267,6 +480,55 @@ class KeyboardAndMenuTests(unittest.TestCase):
 
 
 class NavigationHandlerTests(unittest.TestCase):
+    def test_browser_role_setup_never_changes_a_manual_device(self):
+        device = Mock(spec=Android)
+        with patch.dict("os.environ", {}, clear=True):
+            prepare_disposable_browser_role(device, "prepare")
+        device.shell.assert_not_called()
+        device.observe.assert_not_called()
+
+    def test_disposable_role_is_verified_not_assumed_from_command_success(self):
+        for resolved, confirmed in ((APP, True), ("android", False)):
+            with self.subTest(resolved=resolved):
+                device = Mock(spec=Android)
+                device.shell.side_effect = ["", "priority=0\n" + resolved + "/Activity\n"]
+                with patch.dict("os.environ", {"ARGON_VISUAL_REDRIOD_CONTAINER": "test-guest"}):
+                    prepare_disposable_browser_role(device, "prepare")
+                device.shell.assert_has_calls([
+                    call("cmd", "role", "add-role-holder", "--user", "0", "android.app.role.BROWSER", APP),
+                    call("cmd", "package", "resolve-activity", "--user", "0", "--brief", "-a",
+                         "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
+                         "-d", "https://argon-role-probe.invalid/")])
+                device.observe.assert_called_once_with("prepare-browser-role",
+                                                      {"confirmed": confirmed, "resolved": resolved})
+
+    def test_disposable_role_failure_remains_explicit_and_does_not_prevent_preparation(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.case = "HOME-008"
+        device.run.flow.return_value = 0
+        device.shell.side_effect = Unavailable("role unavailable")
+        with patch.dict("os.environ", {"ARGON_VISUAL_REDRIOD_CONTAINER": "test-guest"}):
+            Android.prepare_browser(device, "prepare")
+        device.observe.assert_called_once_with("prepare-browser-role",
+                                               {"confirmed": False, "reason": "role unavailable"})
+        device.run.flow.assert_called_once_with("HOME-008", "prepare", "start-browser")
+
+    def test_handler_runtime_rejects_resolver_and_records_read_only_evidence(self):
+        url = f"https://{NAVIGATION_HOST}:443/"
+        device = Mock(spec=Android)
+        device.shell.side_effect = ["android/ResolverActivity", "approved", HANDLER_APP + "/Activity"]
+        self.assertIsNone(qualify_https_handler(device, url))
+        device.observe.assert_has_calls([
+            call("https-handler-resolution", {"url": url, "resolved": "android"}),
+            call("https-handler-unqualified", {"app_links": "approved",
+                                                "activities": HANDLER_APP + "/Activity"})])
+        self.assertEqual(device.shell.call_count, 3)
+        device.shell.reset_mock(side_effect=True)
+        device.shell.return_value = HANDLER_APP + "/Activity"
+        self.assertEqual(qualify_https_handler(device, url), url)
+        device.shell.assert_called_once()
+
     def test_https_resolver_requires_the_exact_fixture_package(self):
         device = Mock(spec=Android)
         device.shell.return_value = "priority=0\n" + HANDLER_APP + "/android.app.Activity\n"

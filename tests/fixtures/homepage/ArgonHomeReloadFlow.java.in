@@ -71,6 +71,26 @@ ARGON_TOOLBAR_LIFECYCLE_METHODS
                     check(delegate.hasCompletedFirstLayout() && phone.inputAlpha() == 0f,
                             "Initial home must hide the omnibox");
 
+                    // Exercise the real bridge on both ToolbarPhone paths. The
+                    // fixture does not simulate the Android animation clock.
+                    var edges = new java.util.ArrayList<Float>();
+                    delegate.setSearchBoxScrollListener(fraction -> {
+                        edges.add(fraction);
+                        phone.onScroll(fraction);
+                    });
+                    for (float y : new float[] {0.5f, 1f, 1800f, 0.5f, 0f}) {
+                        invoke(old, "updateBounds",
+                                new Class<?>[] {float.class, float.class, float.class, float.class, float.class},
+                                10f, 100f - y, 300f, 56f, Math.min(1f, y / 100f));
+                        if (y > 0) {
+                            android.graphics.Rect rect = new android.graphics.Rect();
+                            delegate.getSearchBoxBounds(rect, new android.graphics.Point());
+                            check(rect.top == 0, "Scrolled field must use toolbar-local coordinates");
+                        }
+                    }
+                    check(edges.equals(java.util.Arrays.asList(0f, 1f, 0f)),
+                            "Missing or duplicated snap on scroll reversal: " + edges);
+
                     // Home starts a navigation to the same home; JNI teardown follows commit.
                     ArgonHomeBridge.onNavigationStarted(tab, url);
                     if (finishBeforeDetach) ArgonHomeBridge.onNavigationFinished(tab, false);

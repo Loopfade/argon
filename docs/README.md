@@ -28,6 +28,7 @@ workflow, определения проверок — из [каталога](..
 - [Выход и очистка](features/exit.md)
 - [Переходы в приложения](features/external-navigation.md)
 - [Домашняя страница](features/homepage.md)
+- [Закрепление панели инструментов](features/toolbar-pinning.md)
 - [Закладки на главной](features/homepage-bookmarks.md)
 - [User-Agent](features/user-agent.md)
 

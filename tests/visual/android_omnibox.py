@@ -78,7 +78,7 @@ def control_bounds(a, tree, name):
     return bounds(nodes[-1])
 
 
-def sample_pill(a, label, reference, menu):
+def sample_pill(a, label, reference, menu, *, field_rect=None):
     # Imported lazily: android_theme also uses android_home.
     from android_theme import decode_frame, frame_png
 
@@ -89,7 +89,9 @@ def sample_pill(a, label, reference, menu):
         frame = decode_frame(a.adb("exec-out", "screencap"))
         if first is None:
             first = frame
-        rect = shifted_rect(reference, menu, frame[:2])
+        if tuple(frame[:2]) != tuple(reference["size"]):
+            raise Unavailable("Размер экрана изменился во время проверки плашки.")
+        rect = field_rect if field_rect is not None else shifted_rect(reference, menu, frame[:2])
         scores = pill_scores(frame, rect)
         samples.append({"elapsed": time.monotonic() - started, "rect": rect,
                         "scores": scores, "verdict": verdict(scores)})
@@ -184,7 +186,7 @@ def calibrate(a, label, position=None):
         a.capture(label + "-wrong-position")
         expect(False, "Положение панели на сайте не соответствует выбранному: " + position)
     reference = {"size": frame[:2], "menu": menu,
-                 "rect": (bar[0], toolbar[1], bar[2], toolbar[3]), "position": position}
+                 "rect": (bar[0], toolbar[1], bar[2], toolbar[3]), "field": bar, "position": position}
     if sample_pill(a, label, reference, menu) != "pill":
         raise Unavailable("Контрольный видимый omnibox не различим по пикселям; отсутствие плашки не доказано.")
     tree = a.tree()
@@ -195,7 +197,41 @@ def calibrate(a, label, position=None):
     return reference
 
 
-def check_scrolled(a, label, *, position, number=2):
+class MissingScrollMenu(Unavailable):
+    """The visible field can still be tapped, but pixel calibration lacks its anchor."""
+
+
+def full_scrolled_field(rect, toolbar, menu, reference, *, location=None):
+    """A clipped field can still be in the correct third of the screen."""
+    if not (toolbar and reference.get("field")):
+        raise Unavailable("Не подтверждена полная геометрия адресной строки.")
+    if not rect:
+        return False
+    l, t, r, b = rect
+    old = reference["field"]
+    # Even without a menu anchor a field protruding from the toolbar or
+    # reduced to half its calibrated height is not a complete address field.
+    if not (toolbar[0] <= l < r <= toolbar[2] and toolbar[1] <= t < b <= toolbar[3]
+            and b - t >= old[3] - old[1] - 2):
+        return False
+    if not menu and location:
+        # Expanded Home has no menu. Require the native container and the
+        # complete field at the same calibrated vertical position.
+        return (toolbar[0] <= location[0] <= l < r <= location[2] <= toolbar[2]
+                and toolbar[1] <= location[1] <= t < b <= location[3] <= toolbar[3]
+                and abs(t - old[1]) <= 2 and abs(b - old[3]) <= 2
+                and abs((b - t) - (old[3] - old[1])) <= 2
+                and r - l >= old[2] - old[0] - 2)
+    if not menu:
+        raise MissingScrollMenu("Нет кнопки меню для привязки и проверки пикселей панели.",
+                                reason="PRECONDITION")
+    old_menu = reference["menu"]
+    # Allow two physical pixels for rounding in the translated Android views.
+    return (abs((b - t) - (old[3] - old[1])) <= 2
+            and abs((t - menu[1]) - (old[1] - old_menu[1])) <= 2)
+
+
+def check_scrolled(a, label, *, position, number=2, reference=None):
     """An omnibox revealed by scrolling must respect the selected edge."""
     from android_theme import decode_frame, frame_png
 
@@ -216,6 +252,43 @@ def check_scrolled(a, label, *, position, number=2):
     expect(rect is not None, "Прокрутка Home не показала штатный адресный ввод.", number)
     expect(position_matches(rect, frame[:2], position),
            "При прокрутке Home адресный ввод не соответствует настройке " + position, number)
+    if reference is not None:
+        menu = control_bounds(a, tree, "menu_button")
+        toolbar = control_bounds(a, tree, "toolbar")
+        a.observe(label + "-full-geometry", {"field": rect, "toolbar": toolbar, "menu": menu,
+                                             "reference": reference})
+        if tuple(frame[:2]) != tuple(reference["size"]):
+            raise Unavailable("Изменился размер экрана после калибровки.")
+        location = None
+        if menu is None:
+            location = control_bounds(a, tree, "location_bar")
+            # Do not infer a product defect from a single transitional dump.
+            second = a.tree()
+            require_no_browser_prompt(a, second, label)
+            observed = {key: control_bounds(a, second, key)
+                        for key in ("url_bar", "toolbar", "menu_button", "location_bar")}
+            a.observe(label + "-without-menu", observed)
+            if (observed != {"url_bar": rect, "toolbar": toolbar, "menu_button": None,
+                             "location_bar": location}
+                    or a.evaluate(predicate) is not True):
+                raise Unavailable("Геометрия панели без меню не стабилизировалась.")
+        expect(full_scrolled_field(rect, toolbar, menu, reference, location=location),
+               "После прокрутки Home адресная строка обрезана или смещена относительно панели.", number)
+        result = sample_pill(a, label + "-settled", reference, menu,
+                             field_rect=(rect[0], toolbar[1], rect[2], toolbar[3]) if menu is None else None)
+        after = a.tree()
+        require_no_browser_prompt(a, after, label)
+        if (a.evaluate(predicate) is not True or control_bounds(a, after, "menu_button") != menu
+                or control_bounds(a, after, "toolbar") != toolbar):
+            raise Unavailable("Панель изменилась во время измерения после прокрутки.")
+        current = control_bounds(a, after, "url_bar")
+        if menu is None and (current != rect or control_bounds(a, after, "location_bar") != location):
+            raise Unavailable("После измерения изменилась геометрия раскрытой адресной строки.")
+        expect(full_scrolled_field(current, toolbar, menu, reference, location=location),
+               "После прокрутки Home адресная строка не удержала полную геометрию.", number)
+        if result == "ambiguous":
+            raise Unavailable("Полная видимая плашка после прокрутки не подтверждена по пикселям.")
+        expect(result == "pill", "После прокрутки Home нет видимой плашки адресной строки.", number)
 
 
 def check_hidden(a, reference, label, *, number=2, require_plus=False):

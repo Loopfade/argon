@@ -24,6 +24,7 @@ TOOLBAR_MANAGER = Path('chrome/android/java/src/org/chromium/chrome/browser/tool
 TOOLBAR_CONTAINER = Path('chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarControlContainer.java')
 TOOLBAR_PHONE = Path('chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarPhone.java')
 NEW_TAB_BUTTON = Path('chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/adaptive/OptionalNewTabButtonController.java')
+ADAPTIVE_BUTTON = NEW_TAB_BUTTON.with_name('AdaptiveToolbarButtonController.java')
 JAVA_CATALOG = Path('chrome/android/chrome_java_sources.gni')
 JNI_CATALOG = Path('chrome/android/BUILD.gn')
 JAVA_BRIDGE = Path('chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java')
@@ -35,7 +36,7 @@ SHORTCUT_RESOURCES = tuple(Path('chrome/android/java/res') / locale / 'argon_hom
                            for locale in ('values', 'values-ru'))
 INPUT_PATHS = (CONFIGS, GN, NATIVE_FACTORY, NATIVE_HANDLER, SESSION_BUILDER, SESSION_CONTROLLER,
                URL_RESOLVER_FACTORY, TABBED_ACTIVITY,
-               TOOLBAR_MANAGER, TOOLBAR_CONTAINER, TOOLBAR_PHONE, NEW_TAB_BUTTON, JAVA_CATALOG, JNI_CATALOG,
+               TOOLBAR_MANAGER, TOOLBAR_CONTAINER, TOOLBAR_PHONE, NEW_TAB_BUTTON, ADAPTIVE_BUTTON, JAVA_CATALOG, JNI_CATALOG,
                APP_MENU, ANDROID_RESOURCES)
 
 SHORTCUT_ACTION_BEFORE = '''        final Tab currentTab = getActivityTab();
@@ -131,6 +132,104 @@ PHONE_VISIBILITY_AFTER = PHONE_VISIBILITY_BEFORE + '''
                 && isLocationBarCurrentlyShown()
                 && mLocationBar.getPhoneCoordinator().getAlpha() > 0f;
     }'''
+
+PHONE_COLOR_SIGNATURE = '    private @ColorInt int getToolbarColorForVisualState(final @VisualState int visualState) {'
+PHONE_COLOR_DIGEST = '97305eb9023d201cb1244b8950be43e96ce48a057bbeee56ac9fb5d3f22c328c'
+PHONE_COLOR_BEFORE = '                int alpha = mInLayoutTransition ? 255 : Math.round(mUrlExpansionFraction * 255);'
+PHONE_COLOR_AFTER = '''                // ARGON: unlike a native NTP, WebUI occupies a separate surface below
+                // the controls. At rest the live buttons need their own themed background
+                // even while the compositor is still displaying the expanded toolbar.
+                if (!mInLayoutTransition && mUrlExpansionFraction == 0.f
+                        && isNativeLibraryReady() && !urlHasFocus() && !isInTabSwitcherMode()
+                        && isLocationBarShownInNtp()
+                        && isArgonHomeTextureTab(getToolbarDataProvider().getTab())) {
+                    return ColorUtils.setAlphaComponent(getToolbarDataProvider().getPrimaryColor(), 255);
+                }
+''' + PHONE_COLOR_BEFORE
+
+PHONE_SCROLL_SIGNATURE = '    private void onNtpScrollChanged(float scrollFraction) {'
+PHONE_SCROLL_DIGEST = 'be2a88572d7370c24a6b4f590793230055bb419eb3749cc3a684adfec2554164'
+PHONE_SCROLL_AFTER = PHONE_SCROLL_SIGNATURE + '''
+        // ARGON: the compositor can finish scrolling before the NTP animation ends.
+        if (scrollFraction == 0.f && mNtpSearchBoxScrollFraction > 0.f && isNativeLibraryReady()) {
+            Tab tab = getToolbarDataProvider().getTab();
+            if (tab != null && isArgonHomeTextureTab(tab) && isLocationBarShownInNtp()) {
+                int generation = ++mArgonHomeReturnGeneration;
+                postOnAnimation(() -> refreshArgonHomeTexture(tab, generation, 60, false));
+            }
+        }'''
+PHONE_REFRESH = '''
+    private int mArgonHomeReturnGeneration;
+
+    private static boolean isArgonHomeTextureTab(@Nullable Tab tab) {
+        if (tab == null || tab.isDestroyed() || tab.isNativePage() || tab.isIncognito()) return false;
+        var url = tab.getUrl();
+        return ("chrome".equals(url.getScheme()) || "chrome-native".equals(url.getScheme()))
+                && ("argon".equals(url.getHost()) || "newtab".equals(url.getHost()));
+    }
+
+    private void refreshArgonHomeTexture(
+            Tab tab, int generation, int remaining, boolean requested) {
+        if (generation != mArgonHomeReturnGeneration || mDestroyChecker.isDestroyed()
+                || !isAttachedToWindow() || !isNativeLibraryReady()
+                || getToolbarDataProvider().getTab() != tab || !isArgonHomeTextureTab(tab)
+                || mNtpSearchBoxScrollFraction != 0.f || urlHasFocus()
+                || !isLocationBarShownInNtp() || isInTabSwitcherMode()) {
+            return;
+        }
+        // Wait for the final live view. A transition may still capture an expanded
+        // frame even when the previous bitmap was already hidden.
+        if (mUrlFocusChangeInProgress || isLocationBarVisibleForCapture()
+                || isInLayout() || isLayoutRequested()) {
+            if (remaining > 0) {
+                postOnAnimation(() ->
+                        refreshArgonHomeTexture(tab, generation, remaining - 1, requested));
+            }
+            return;
+        }
+        for (android.view.ViewParent parent = getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof ToolbarControlContainer container) {
+                // A Java snapshot does not tell us which frame was presented. Invalidate
+                // only the equality cache, retaining the normal motion and fullscreen gates.
+                // Invalidate once: motion end can complete the capture between callbacks.
+                if (!requested) mPhoneCaptureStateToken = null;
+                if (mPhoneCaptureStateToken == null || mLocationBarVisibleInLastCapture) {
+                    var resource = container.getToolbarResourceAdapter();
+                    resource.invalidate(null);
+                    resource.onResourceRequested();
+                }
+                // setTextureCaptureMode(false) repopulates the token on capture completion.
+                if (mPhoneCaptureStateToken != null && !mLocationBarVisibleInLastCapture) {
+                    if (mLayoutUpdater != null) mLayoutUpdater.run();
+                } else if (remaining > 0) {
+                    postOnAnimation(() ->
+                            refreshArgonHomeTexture(tab, generation, remaining - 1, true));
+                }
+                return;
+            }
+        }
+    }
+'''
+
+ADAPTIVE_SIGNATURE = '    public @Nullable ButtonData get(@Nullable Tab tab) {'
+ADAPTIVE_DIGEST = 'd3912c606acde1de172d5ff3cd9af5188f6f71c1ba9570b616200141c33474a3'
+ADAPTIVE_BEFORE = '                receivedButtonData.canShow() && shouldButtonShowBasedOnScreenWidth());'
+ADAPTIVE_AFTER = '''                receivedButtonData.canShow()
+                        && (shouldButtonShowBasedOnScreenWidth()
+                                || isArgonHomeNewTabAction(tab, receivedButtonData)));'''
+ADAPTIVE_HELPER = '''
+    // Argon Home has no resting omnibox competing for this space.
+    private boolean isArgonHomeNewTabAction(@Nullable Tab tab, ButtonData data) {
+        if (tab == null || tab.isDestroyed() || tab.isIncognito() || tab.isNativePage()
+                || data.getButtonSpec().getButtonVariant() != AdaptiveToolbarButtonVariant.NEW_TAB
+                || org.chromium.ui.base.DeviceFormFactor.isNonMultiDisplayContextOnTablet(mContext)) {
+            return false;
+        }
+        var url = tab.getUrl();
+        return ("chrome".equals(url.getScheme()) || "chrome-native".equals(url.getScheme()))
+                && ("argon".equals(url.getHost()) || "newtab".equals(url.getHost()));
+    }
+'''
 
 PHONE_SHORTCUT_SIGNATURE = '    private boolean shouldShowOptionalButtonInToolbar(@Nullable ButtonData buttonData) {'
 PHONE_SHORTCUT_DIGEST = '8969502e39cf67a0277938d3a568225c92c22e39046bc4dceae29b6184310dbc'
@@ -416,7 +515,18 @@ def patch_phone_shortcut(text):
 
 
 def patch_phone_toolbar(text):
-    return patch_phone_shortcut(patch_phone_capture(text))
+    text = patch_phone_shortcut(patch_phone_capture(text))
+    text = reviewed_method(text, PHONE_COLOR_SIGNATURE, PHONE_COLOR_DIGEST,
+                           PHONE_COLOR_BEFORE, PHONE_COLOR_AFTER)
+    text = reviewed_method(text, PHONE_SCROLL_SIGNATURE, PHONE_SCROLL_DIGEST,
+                           PHONE_SCROLL_SIGNATURE, PHONE_SCROLL_AFTER)
+    return replace_once(text, PHONE_CAPTURE_FIELD_AFTER, PHONE_CAPTURE_FIELD_AFTER + PHONE_REFRESH)
+
+
+def patch_adaptive_button(text):
+    text = reviewed_method(text, ADAPTIVE_SIGNATURE, ADAPTIVE_DIGEST, ADAPTIVE_BEFORE, ADAPTIVE_AFTER)
+    anchor = '    private boolean shouldButtonShowBasedOnScreenWidth() {'
+    return replace_once(text, anchor, ADAPTIVE_HELPER + '\n' + anchor)
 
 
 def patch_new_tab_button(text):
@@ -642,6 +752,7 @@ def apply(src):
                   (TOOLBAR_CONTAINER, patch_toolbar_capture),
                   (TOOLBAR_PHONE, patch_phone_toolbar),
                   (NEW_TAB_BUTTON, patch_new_tab_button),
+                  (ADAPTIVE_BUTTON, patch_adaptive_button),
                   (JNI_CATALOG, patch_jni_catalog)]
     writes = {src / path: transform((src / path).read_text()) for path, transform in transforms}
     for source in (OVERLAY / UI).iterdir():

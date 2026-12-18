@@ -5,14 +5,16 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
     from toolbar_matrix import POSITIONS, aggregate, checked_observation, missing_variant
     from android_omnibox import position_matches
-    from android_extension_toolbar import COUNTS, DISPLAY_PROFILES, layout_errors
+    from android_adapter import Android, ExpectationFailed, Unavailable
+    from android_extension_toolbar import (COUNTS, DISPLAY_PROFILES, cleanup_extension_stress,
+                                           extension_toolbar_stress, input_check, layout_errors)
     from run_regression import Run, ANDROID_ADAPTERS
     from select_cases import select, ADAPTERS
 finally:
@@ -26,6 +28,91 @@ def observed(status="PASS", *, verified=True):
 
 
 class ToolbarMatrixTests(unittest.TestCase):
+    def test_extension_stress_cleanup_preserves_product_failure(self):
+        device = Mock(spec=Android)
+        device.run = Mock(toolbar_position="bottom")
+        primary = ExpectationFailed(1, "product")
+        with patch("android_extension_toolbar.snapshot_display", return_value={}), \
+                patch("android_extension_toolbar.decode_frame", return_value=(720, 1280, b"")), \
+                patch("android_extension_toolbar.configure_home_plus", side_effect=primary), \
+                patch("android_extension_toolbar.restore_stress_display",
+                      side_effect=Unavailable("restore")) as restore:
+            with self.assertRaises(ExpectationFailed) as result:
+                extension_toolbar_stress(device)
+        self.assertIs(result.exception, primary)
+        restore.assert_called_once_with(device, {}, (720, 1280))
+        device.adb.assert_called_once_with("exec-out", "screencap")
+        device.run.mark_isolation_error.assert_called_once()
+        device.observe.assert_called_once_with("extension-stress-cleanup-error",
+                                               {"reason": "display: Unavailable: restore",
+                                                "type": "Unavailable"})
+        self.assertEqual(device.shell.call_args_list, [
+            call("rm", "-rf", f"/sdcard/Download/argon-EXT-005-bottom-{n:02}")
+            for n in range(1, max(COUNTS)+1)])
+
+    def test_extension_cleanup_attempts_every_directory_and_retains_all_errors(self):
+        for display_error in (None, Unavailable("restore")):
+            with self.subTest(display_error=display_error):
+                device = Mock(spec=Android)
+                device.run = Mock(toolbar_position="top")
+                device.shell.side_effect = [Unavailable("first removal")] + [None] * (max(COUNTS)-2) + [
+                    Unavailable("last removal")]
+                with patch("android_extension_toolbar.restore_stress_display", side_effect=display_error) as restore:
+                    with self.assertRaises(Unavailable) as result:
+                        cleanup_extension_stress(device, {}, (720, 1280))
+                restore.assert_called_once_with(device, {}, (720, 1280))
+                self.assertEqual(result.exception.reason, "MISSING_RESULT")
+                self.assertIn("fixture-01: Unavailable: first removal", str(result.exception))
+                self.assertIn(f"fixture-{max(COUNTS):02}: Unavailable: last removal", str(result.exception))
+                if display_error is not None:
+                    self.assertIn("display: Unavailable: restore", str(result.exception))
+                    self.assertIs(result.exception.__cause__, display_error)
+                self.assertEqual(device.shell.call_args_list, [
+                    call("rm", "-rf", f"/sdcard/Download/argon-EXT-005-top-{n:02}")
+                    for n in range(1, max(COUNTS)+1)])
+
+    def test_extension_cleanup_success_is_not_an_error(self):
+        device = Mock(spec=Android)
+        device.run = Mock(toolbar_position="bottom")
+        with patch("android_extension_toolbar.restore_stress_display") as restore:
+            cleanup_extension_stress(device, {}, (720, 1280))
+        restore.assert_called_once_with(device, {}, (720, 1280))
+        self.assertEqual(device.shell.call_count, max(COUNTS))
+
+    def test_extension_input_does_not_open_ime_before_common_focus_helper(self):
+        device = Mock(spec=Android)
+        with patch("android_extension_toolbar.fill_native",
+                   side_effect=Unavailable("IME not hidden")) as fill:
+            with self.assertRaisesRegex(Unavailable, "IME not hidden"):
+                input_check(device, "http://127.0.0.1:8000/", "pins-3-input", [])
+        fill.assert_called_once_with(device, "url_bar",
+            "http://127.0.0.1:8000/?draft=abcdefghijklmnopqrstuvwxyz0123456789", "pins-3-input")
+        device.tap.assert_not_called()
+        device.key.assert_not_called()
+        device.observe.assert_called_once_with("pins-3-input-phase", {"phase": "fill-native"})
+
+    def test_extension_input_keeps_real_submission_and_passive_ime_check(self):
+        device = Mock(spec=Android)
+        device.evaluate.return_value = 10
+        field = {"text": "http://127.0.0.1:8000/?submitted=20"}
+        device.find.return_value = field
+        with patch("android_extension_toolbar.fill_native"), \
+                patch("android_extension_toolbar.geometry"), \
+                patch("android_extension_toolbar.sample_field",
+                      return_value={"ink_px": 10, "density": 1, "contrast": 4}), \
+                patch("android_extension_toolbar.time.monotonic_ns", return_value=20):
+            input_check(device, "http://127.0.0.1:8000/", "pins-1-input", [])
+        device.tap.assert_not_called()
+        device.replace_text.assert_called_once_with(field, field["text"])
+        device.key.assert_called_once_with("KEYCODE_ENTER")
+        self.assertIn("performance.timeOrigin !== 10", device.wait_web.call_args.args[0])
+        self.assertIn(field["text"], device.wait_web.call_args.args[0])
+        device.wait_keyboard_hidden.assert_called_once()
+        self.assertEqual(device.observe.call_args_list, [
+            call("pins-1-input-phase", {"phase": phase}) for phase in (
+                "fill-native", "focused-geometry", "sample-text",
+                "submit-address", "settle-ime", "complete")])
+
     def test_conflicting_failure_is_not_a_valid_observation(self):
         invalid = observed("FAIL")
         result = checked_observation(invalid, 1, 1)
@@ -132,6 +219,23 @@ class ToolbarMatrixTests(unittest.TestCase):
             self.assertFalse((run.dir / "HOME-009/bottom").exists())
             self.assertEqual(json.loads((run.dir / "time-budget.json").read_text()),
                              {"next_case": "HOME-009", "reason": "TIME_BUDGET"})
+
+    def test_extension_overflow_respects_pixel_boundaries_at_both_edges(self):
+        for density in (1, 1.5, 2.625, 3):
+            for focused, minimum in ((False, 48), (True, 96)):
+                width = round(minimum * density)
+                height = round(24 * density)
+                for y in (0, 900 - height):
+                    with self.subTest(density=density, focused=focused, y=y):
+                        rects = {"url_bar": (0, y, width, y + height),
+                                 "pin": (width, y, width + 48, y + height)}
+                        def errors(**changes):
+                            return layout_errors({**rects, **changes}, (600, 900),
+                                                 density, focused=focused)
+                        self.assertEqual(errors(), [])
+                        self.assertTrue(errors(url_bar=(0, y, width - 1, y + height)))
+                        self.assertTrue(errors(url_bar=(0, y, width, y + height - 1)))
+                        self.assertTrue(errors(pin=(width - 1, y, width + 47, y + height)))
 
     def test_geometry_rejects_wrong_edge_mid_screen_clipped_and_overlap(self):
         for position, rect in (("top", (5, 10, 100, 50)), ("bottom", (5, 410, 100, 450))):
