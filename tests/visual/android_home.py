@@ -6,8 +6,9 @@ import math
 import re
 import time
 
-from android_adapter import Unavailable, bounds, expect, require_no_browser_prompt
-from android_omnibox import calibrate, check_hidden, check_scrolled, select_position
+from android_adapter import (APP, Unavailable, bounds, expect, preserving_cleanup,
+                             require_no_browser_prompt)
+from android_omnibox import MissingScrollMenu, calibrate, check_hidden, check_scrolled, select_position
 from android_settings import switch
 from ua_fixture import Fixture
 
@@ -744,7 +745,8 @@ def return_home_to_top(a, label):
     """Establish the resting state after a test deliberately opened page controls."""
     a.wait_web(HOME_READY)
     offsets = []
-    for attempt in range(5):
+    max_swipes = 10
+    for attempt in range(max_swipes + 1):
         tree = a.tree()
         require_no_browser_prompt(a, tree, label)
         offset = a.evaluate("window.scrollY")
@@ -752,7 +754,8 @@ def return_home_to_top(a, label):
         a.observe(label + "-scroll-before", {"offsets": offsets})
         if valid_home_offset(offset) and offset == 0:
             return
-        if attempt == 4 or not valid_home_offset(offset):
+        if (attempt == max_swipes or not valid_home_offset(offset)
+                or len(offsets) >= 3 and offset >= offsets[-2] >= offsets[-3]):
             break
         left, top, right, bottom = home_compositor_bounds(a, label, tree)
         x = (left + right) // 2
@@ -850,6 +853,7 @@ def home_toolbar_matrix(a, url, pending):
                 left, top, right, bottom = home_compositor_bounds(a, label)
                 x = (left + right) // 2
                 upper, lower = top + (bottom - top) // 4, bottom - (bottom - top) // 4
+                travel = a.evaluate("document.scrollingElement.scrollHeight - document.scrollingElement.clientHeight")
                 offsets = [a.evaluate("window.scrollY")]
                 if not valid_home_offset(offsets[0]):
                     pending.append(label + ": исходное смещение страницы не подтверждено")
@@ -865,20 +869,391 @@ def home_toolbar_matrix(a, url, pending):
                     elif offset > 0:
                         # Scrolling may reveal the native field at the selected edge.
                         try:
-                            check_scrolled(a, gesture, position=position)
+                            check_scrolled(a, gesture, position=position, reference=reference)
                         except Unavailable as error:
                             pending.append(gesture + ": " + str(error))
                             a.observe(gesture + "-unqualified", {"reason": str(error)})
                     else:
                         record_home_toolbar(a, reference, gesture, pending, require_plus=True)
                 valid_offsets = [offset for offset in offsets if valid_home_offset(offset)]
-                a.observe(label + "-scroll", {"offsets": offsets,
+                if not valid_home_offset(travel) or (travel > 0 and len(set(valid_offsets)) < 2):
+                    pending.append(label + ": движение на прокручиваемой Home не подтверждено")
+                a.observe(label + "-scroll", {"offsets": offsets, "travel": travel,
                                                "moved": len(set(valid_offsets)) > 1})
                 if not valid_home_offset(offsets[-1]) or offsets[-1] != 0:
                     pending.append(label + ": возврат к исходному положению после прокрутки не подтверждён")
             except Unavailable as error:
                 pending.append(label + ": " + str(error))
                 a.observe(label + "-unqualified", {"reason": str(error)})
+
+
+HOME_FLING_TILES = 48
+HOME_FLING_DURATIONS = (50, 100, 150)
+
+
+def import_home_tiles(a, start, stop):
+    """Import real native bookmarks, not synthetic DOM height or scroll events."""
+    records = [{"name": f"Fling fixture {i:02d}", "url": f"https://example.org/argon-fling/{i}"}
+               for i in range(start, stop)]
+    path = fixture_file(a, f"home-tiles-{start}-{stop}.json", json.dumps(records).encode())
+    open_panel(a, "#data-settings")
+    a.file_input("#bookmarks-file", path)
+    a.wait_web("!!document.querySelector('#confirm-bookmarks:not(:disabled)')?.getClientRects().length")
+    a.web_click("#confirm-bookmarks")
+    a.wait_web("!document.querySelector('#confirm-bookmarks')")
+    if present(a, ".dialog-header [data-close]"):
+        close_dialog(a)
+    links = a.evaluate("""[...document.querySelectorAll('#shortcut-grid [data-browser-bookmark]')]
+        .map(node => node.getAttribute('href'))""")
+    metrics = a.evaluate("""({height: document.scrollingElement.scrollHeight,
+        viewport: document.scrollingElement.clientHeight})""")
+    if stop == HOME_FLING_TILES:
+        a.observe("home-fling-fixture", {"links": links, "metrics": metrics})
+    a.observe(f"home-tiles-{stop}", {"count": len(links) if isinstance(links, list) else None,
+                                    "metrics": metrics})
+    if (not isinstance(links, list) or not all(f"https://example.org/argon-fling/{i}" in links
+                                             for i in range(stop))
+            or not isinstance(metrics, dict) or not valid_home_offset(metrics.get("height"))
+            or not valid_home_offset(metrics.get("viewport")) or metrics["viewport"] <= 0
+            or metrics["height"] < metrics["viewport"]):
+        a.capture(f"home-tiles-{stop}-unqualified")
+        raise Unavailable("Не подтверждены плитки или размеры Home.", reason="PRECONDITION")
+    return metrics["height"] - metrics["viewport"], metrics["viewport"]
+
+
+def check_home_tap(a, label, offset):
+    """Tap the native field once, without a programmatic click or a recovery swipe."""
+    tree = a.tree()
+    require_no_browser_prompt(a, tree, label)
+    fields = a.matches(tree, resource="url_bar", kind="EditText")
+    if (len(fields) != 1 or not bounds(fields[0]) or fields[0].get("focused") != "false"
+            or a.keyboard_shown()):
+        raise Unavailable("Не подтверждено единственное поле без фокуса перед касанием.")
+    before = bounds(fields[0])
+    if a.evaluate(f"({HOME_READY}) && window.scrollY === {offset}") is not True:
+        raise Unavailable("Home сместилась до касания.")
+    a.observe(label + "-before-tap", {"offset": offset, "field": before,
+                                     "enabled": fields[0].get("enabled"),
+                                     "clickable": fields[0].get("clickable")})
+    a.tap_node(fields[0])
+    unchanged = True
+    for attempt in range(4):
+        tree = a.tree()
+        require_no_browser_prompt(a, tree, label)
+        fields = a.matches(tree, resource="url_bar", kind="EditText")
+        focused = len(fields) == 1 and fields[0].get("focused") == "true"
+        ime = a.keyboard_shown()
+        current = bounds(fields[0]) if len(fields) == 1 else None
+        unchanged &= (current == before and not ime and fields[0].get("focused") == "false")
+        a.observe(f"{label}-tap-{attempt}", {"current": current, "focused": focused, "ime": ime})
+        if focused and ime:
+            a.capture(label + "-focus")
+            return
+        time.sleep(.25)
+    a.capture(label + "-no-focus")
+    if not unchanged or a.evaluate(f"({HOME_READY}) && window.scrollY === {offset}") is not True:
+        raise Unavailable("После касания не подтверждены активная Home, поле или клавиатура.")
+    expect(False, "Видимая адресная строка на короткой Home не принимает касание.", 2)
+
+
+def short_home_scroll(a, reference, position):
+    # Add small batches until the first real overflow. No artificial DOM height.
+    start = 0
+    for stop in range(4, 25, 4):
+        travel, viewport = import_home_tiles(a, start, stop)
+        start = stop
+        if travel > 0:
+            break
+    if not 0 < travel <= viewport / 2:
+        raise Unavailable("Не получена короткая Home с ходом до половины экрана.")
+    label = "home-short"
+    return_home_to_top(a, label)
+    expect_home_omnibox_hidden(a, label)
+    check_hidden(a, reference, label + "-before", require_plus=True)
+    missing = None
+    try:
+        offset = home_fling_gesture(a, reference, position, label, (("up", 150),), require_up=True)
+    except MissingScrollMenu as error:
+        # Keep the missing evidence pending even if the physical tap succeeds.
+        missing = error
+        offset = wait_home_fling_settled(a, label + "-before-tap")
+        if offset <= 0:
+            raise Unavailable("До касания короткая Home вернулась в начало.")
+    check_home_tap(a, label, offset)
+    # Dismiss editing before returning to the top. The scrolled field may stay visible.
+    a.key("KEYCODE_BACK")
+    a.wait_keyboard_hidden()
+    field = a.find(resource="url_bar", kind="EditText", required=False)
+    if field is not None and field.get("focused") == "true":
+        a.key("KEYCODE_BACK")
+    return_home_to_top(a, label + "-return")
+    expect_home_omnibox_hidden(a, label + "-return")
+    check_hidden(a, reference, label + "-return", require_plus=True)
+    if missing is not None:
+        raise missing
+
+
+def stable_home_scroll(samples):
+    """Require four identical valid observations spanning at least 0.75 seconds."""
+    tail = samples[-4:]
+    if (len(tail) == 4 and tail[-1][0] - tail[0][0] >= .75
+            and all(valid_home_offset(offset) for _, offset in tail)
+            and all(offset == tail[0][1] for _, offset in tail)):
+        return tail[0][1]
+    return None
+
+
+def wait_home_fling_settled(a, label):
+    started = time.monotonic()
+    samples = []
+    offset = None
+    while time.monotonic() - started < 12:
+        value = a.evaluate(f"({HOME_READY}) ? window.scrollY : null")
+        samples.append((time.monotonic() - started, value))
+        offset = stable_home_scroll(samples)
+        if offset is not None:
+            break
+        time.sleep(.26)
+    a.observe(label + "-offsets", samples)
+    if offset is None:
+        a.capture(label + "-unsettled")
+        raise Unavailable("Не подтверждена остановка инерционной прокрутки Home.",
+                          reason="PRECONDITION")
+    return offset
+
+
+def home_fling_gesture(a, reference, position, label, gestures, *, require_up=False):
+    a.wait_web(HOME_READY)
+    before = a.evaluate("window.scrollY")
+    if not valid_home_offset(before):
+        raise Unavailable("Не подтверждено исходное смещение Home.", reason="PRECONDITION")
+    left, top, right, bottom = home_compositor_bounds(a, label)
+    x = (left + right) // 2
+    upper, lower = top + (bottom - top) // 5, bottom - (bottom - top) // 5
+    # One shell invocation: no UIAutomator/CDP waits between successive swipes.
+    commands = []
+    for direction, duration in gestures:
+        start, end = (lower, upper) if direction == "up" else (upper, lower)
+        commands.append(f"input swipe {x} {start} {x} {end} {duration}")
+    started = time.monotonic()
+    a.shell("sh", "-c", " && ".join(commands))
+    a.observe(label + "-gestures", {"before": before, "gestures": gestures,
+                                   "shell_seconds": time.monotonic() - started})
+    a.run.capture.snapshot(label + "-first")
+    offset = wait_home_fling_settled(a, label)
+    a.observe(label + "-movement", {"before": before, "after": offset})
+    if (require_up and offset <= before) or offset == before:
+        raise Unavailable("Жест не подтвердил фактическое движение Home.",
+                          reason="PRECONDITION")
+    # Capture WebUI state without scrolling or invoking its click handler.
+    a.observe(label + "-web", a.evaluate("""(() => {
+        const form = document.querySelector('#search-form');
+        if (!form) return null;
+        const rect = form.getBoundingClientRect();
+        return {top: rect.top, bottom: rect.bottom, opacity: getComputedStyle(form).opacity,
+                inert: form.inert, offset: scrollY, viewport: innerHeight};
+    })()"""))
+    # Check the final state before any recovery swipe or focus change.
+    if offset > 0:
+        check_scrolled(a, label, position=position, reference=reference)
+    else:
+        expect_home_omnibox_hidden(a, label)
+        check_hidden(a, reference, label + "-rest", require_plus=True)
+    after = a.evaluate(f"({HOME_READY}) ? window.scrollY : null")
+    if not valid_home_offset(after) or after != offset:
+        raise Unavailable("Смещение изменилось во время проверки панели.", reason="PRECONDITION")
+    return offset
+
+
+def home_fling_matrix(a, url, pending):
+    """Stress the light theme separately; preserve the existing three-theme matrix."""
+    from android_theme import theme_settings
+
+    position = a.run.toolbar_position
+    foreground_fixture(a, url)
+    select_position(a, position, select=False)
+    theme_settings(a, "light", select=True)
+    a.browser_toolbar()
+    foreground_fixture(a, url)
+    reference = calibrate(a, "home-fling-control", position)
+    open_home_tab(a, "plus")
+    theme(a, "light")
+    try:
+        short_home_scroll(a, reference, position)
+    except Unavailable as error:
+        pending.append("Короткая Home: " + str(error))
+        a.observe("home-short-unqualified", {"reason": str(error)})
+        foreground_fixture(a, url)
+        open_home_tab(a, "plus")
+    # Native import deduplicates the prefix already present on short Home.
+    travel, viewport = import_home_tiles(a, 0, HOME_FLING_TILES)
+    if travel < viewport:
+        a.capture("home-fling-fixture-unqualified")
+        raise Unavailable("Не подтверждён запас прокрутки длинной Home.", reason="PRECONDITION")
+    return_home_to_top(a, "home-fling-fixture")
+    for duration in (600, *HOME_FLING_DURATIONS):
+        label = f"home-fling-{duration}ms"
+        expect_home_omnibox_hidden(a, label + "-before")
+        check_hidden(a, reference, label + "-before", require_plus=True)
+        try:
+            home_fling_gesture(a, reference, position, label, (("up", duration),), require_up=True)
+        except Unavailable as error:
+            pending.append(label + ": " + str(error))
+            a.observe(label + "-unqualified", {"reason": str(error)})
+        return_home_to_top(a, label + "-return")
+        expect_home_omnibox_hidden(a, label + "-return")
+        check_hidden(a, reference, label + "-return", require_plus=True)
+    home_fling_gesture(a, reference, position, "home-fling-burst",
+                       (("up", 50), ("up", 100), ("up", 150)), require_up=True)
+    home_fling_gesture(a, reference, position, "home-fling-reverse",
+                       (("down", 50), ("up", 100), ("down", 150)))
+    return_home_to_top(a, "home-fling-final")
+    expect_home_omnibox_hidden(a, "home-fling-final")
+    check_hidden(a, reference, "home-fling-final", require_plus=True)
+
+
+def set_toolbar_pin(a, enabled=None):
+    """Read or change the native Appearance switch without resetting the profile."""
+    from android_settings import TOOLBAR_PIN_LABEL, checked_switch, switch_control
+
+    a.settings(r"Appearance|Внешний вид")
+    if enabled is not None:
+        checked_switch(a, TOOLBAR_PIN_LABEL, enabled)
+    _, control = switch_control(a, TOOLBAR_PIN_LABEL)
+    actual = control.get("checked") == "true"
+    a.browser_toolbar()
+    return actual
+
+
+def toolbar_controls_visible(a, tree, size):
+    """Disabled native controls still occupy screen space; empty bounds do not."""
+    width, height = size
+    for name in ("menu_button", "url_bar", "toolbar"):
+        for node in a.matches(tree, resource=name):
+            rect = bounds(node)
+            if rect is not None:
+                left, top, right, bottom = rect
+                if left < width and top < height and right > 0 and bottom > 0:
+                    return True
+    return False
+
+
+def restore_toolbar_pin(a, url):
+    foreground_fixture(a, url)
+    if set_toolbar_pin(a, False):
+        raise Unavailable("Не подтверждено отключение закрепления панели.")
+
+
+def exit_toolbar_fullscreen(a):
+    a.evaluate("document.fullscreenElement ? document.exitFullscreen() : Promise.resolve()")
+    a.wait_web("!document.fullscreenElement")
+
+
+def toolbar_pin_fullscreen(a, reference):
+    # CDP evaluate is dispatched with a user gesture by the existing adapter.
+    if a.evaluate("document.documentElement.requestFullscreen().then(()=>true,()=>false)") is not True:
+        raise Unavailable("Не подтверждён вход сайта в полноэкранный режим.")
+    with preserving_cleanup(a, "toolbar-pin-fullscreen", lambda: exit_toolbar_fullscreen(a)):
+        a.wait_web("!!document.fullscreenElement")
+        time.sleep(1.5)
+        tree = a.tree()
+        require_no_browser_prompt(a, tree, "toolbar-pin-fullscreen")
+        a.capture("toolbar-pin-fullscreen")
+        expect(not toolbar_controls_visible(a, tree, reference["size"]),
+               "Закрепление нарушило полноэкранный режим сайта.")
+
+
+def toolbar_pin_site(a, url, label, *, pinned=True):
+    """Verify a real site gesture and the resulting native control geometry."""
+    from android_omnibox import control_bounds
+
+    foreground_fixture(a, url)
+    reference = calibrate(a, label + "-before", a.run.toolbar_position)
+    before = a.evaluate("window.scrollY")
+    if not valid_home_offset(before) or before != 0:
+        raise Unavailable("Не подтверждён исходный скролл контрольного сайта.")
+    left, top, right, bottom = home_compositor_bounds(a, label)
+    x = (left + right) // 2
+    upper, lower = top + (bottom - top) // 5, bottom - (bottom - top) // 5
+    # Outlast Chromium's temporary minimum-visible duration before testing
+    # whether the user preference, rather than a transient token, holds it.
+    time.sleep(3.2)
+    a.shell("sh", "-c", f"input swipe {x} {lower} {x} {upper} 150 && "
+            f"input swipe {x} {lower} {x} {upper} 100")
+    time.sleep(1.5)
+    tree = a.tree()
+    require_no_browser_prompt(a, tree, label)
+    offset = a.evaluate("window.scrollY")
+    menu = control_bounds(a, tree, "menu_button")
+    bar = control_bounds(a, tree, "url_bar")
+    a.observe(label + "-movement", {"before": before, "after": offset, "menu": menu,
+                                    "bar": bar, "reference": reference})
+    a.capture(label + "-after")
+    if not valid_home_offset(offset) or offset <= before:
+        raise Unavailable("Прокрутка контрольного сайта не подтверждена.")
+    if pinned:
+        expect(menu == tuple(reference["menu"]) and bar == tuple(reference["field"]),
+               "Закреплённая панель сместилась или скрылась при прокрутке сайта.")
+    else:
+        # A disabled control still occupies screen space. Require a live page
+        # and no visible native controls, even if their bounds shifted slightly.
+        home_compositor_bounds(a, label, tree)
+        expect(not toolbar_controls_visible(a, tree, reference["size"]),
+               "После отключения закрепления панель не скрывается при прокрутке.")
+    return reference
+
+
+def check_pinned_home(a, before, reference):
+    from android_omnibox import control_bounds, full_scrolled_field
+
+    tree = a.tree()
+    require_no_browser_prompt(a, tree, "toolbar-pin-home-fling")
+    after = control_bounds(a, tree, "toolbar")
+    menu = control_bounds(a, tree, "menu_button")
+    field = control_bounds(a, tree, "url_bar")
+    location = control_bounds(a, tree, "location_bar")
+    a.observe("toolbar-pin-home-position", {"before": before, "after": after,
+              "menu": menu, "field": field, "location": location})
+    expect(after is not None and after == before,
+           "Закреплённая панель Home изменила положение.")
+    if menu is not None:
+        expect(menu == tuple(reference["menu"]), "Кнопка меню закреплённой панели сместилась.")
+    else:
+        # check_scrolled already sampled the expanded field during this gesture.
+        expect(full_scrolled_field(field, after, menu, reference, location=location),
+               "После прокрутки закреплённой Home не сохранилась раскрытая строка.")
+
+
+def toolbar_pin_matrix(a, url):
+    """New switch: default off, live update, persistence, fullscreen and Home."""
+    from android_omnibox import control_bounds
+
+    foreground_fixture(a, url)
+    expect(not set_toolbar_pin(a), "В новом профиле панель закреплена по умолчанию.")
+    with preserving_cleanup(a, "toolbar-pin-setting", lambda: restore_toolbar_pin(a, url)):
+        expect(set_toolbar_pin(a, True), "Не удалось включить закрепление.")
+        reference = toolbar_pin_site(a, url, "toolbar-pin-site")
+        toolbar_pin_fullscreen(a, reference)
+        a.shell("am", "force-stop", APP)
+        a.disconnect_devtools()
+        a.launch()
+        expect(set_toolbar_pin(a), "Настройка закрепления потеряна после перезапуска.")
+        reference = toolbar_pin_site(a, url, "toolbar-pin-restored")
+        open_home_tab(a, "plus")
+        theme(a, "light")
+        return_home_to_top(a, "toolbar-pin-home")
+        expect_home_omnibox_hidden(a, "toolbar-pin-home")
+        check_hidden(a, reference, "toolbar-pin-home", require_plus=True)
+        before = control_bounds(a, a.tree(), "toolbar")
+        if before is None:
+            raise Unavailable("Не подтверждены границы закреплённой панели Home до жеста.")
+        home_fling_gesture(a, reference, a.run.toolbar_position, "toolbar-pin-home-fling",
+                           (("up", 100),), require_up=True)
+        check_pinned_home(a, before, reference)
+        return_home_to_top(a, "toolbar-pin-home-return")
+        expect_home_omnibox_hidden(a, "toolbar-pin-home-return")
+        check_hidden(a, reference, "toolbar-pin-home-return", require_plus=True)
+    toolbar_pin_site(a, url, "toolbar-pin-disabled", pinned=False)
 
 
 def cancel_home_omnibox(a):
@@ -948,6 +1323,18 @@ def home_navigation(a):
         a.key("KEYCODE_BACK")
         record_home_toolbar(a, reference, "home-navigation-return", pending, require_plus=True)
         home_toolbar_matrix(a, url, pending)
+        try:
+            home_fling_matrix(a, url, pending)
+        except Unavailable as error:
+            pending.append("Быстрая прокрутка Home: " + str(error))
+            a.observe("home-fling-unqualified", {"reason": str(error)})
+        try:
+            toolbar_pin_matrix(a, url)
+        except Unavailable as error:
+            if a.run.isolation_error:
+                raise
+            pending.append("Закрепление панели: " + str(error))
+            a.observe("toolbar-pin-unqualified", {"reason": str(error)})
 
         a.step(3)
         foreground_fixture(a, url)
@@ -974,6 +1361,7 @@ def home_navigation(a):
         raise Unavailable("Не подтверждены все области панели: " + "; ".join(pending), reason="PRECONDITION")
     return ("Меню, обзор, кнопка + и Домой открыли Argon. В выбранной настройке панели и трёх "
             "ручных темах подтверждены скрытие omnibox, пиксели плашки и кнопки браузера. "
+            "Быстрая прокрутка длинной Home и переключение закрепления проверены в светлой теме. "
             "Домой использует заданный URL, инкогнито открывает штатный приватный экран.")
 
 

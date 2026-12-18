@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import base64
 import json
 import mimetypes
+import os
 from pathlib import Path
 import re
 import shlex
@@ -35,6 +36,32 @@ class ExpectationFailed(AssertionError):
 def expect(condition, message, number=1):
     if not condition:
         raise ExpectationFailed(number, message)
+
+
+@contextmanager
+def preserving_cleanup(a, label, cleanup):
+    """Keep the original observation; an unverified restoration stops the worker."""
+    primary = False
+    try:
+        yield
+    except BaseException:
+        primary = True
+        raise
+    finally:
+        try:
+            cleanup()
+        except Exception as error:
+            message = f"Не подтверждена очистка {label}: {type(error).__name__}: {error}"
+            # Set the isolation state before writing potentially fallible evidence.
+            a.run.mark_isolation_error(message)
+            try:
+                a.observe(label + "-cleanup-error", {"reason": str(error),
+                                                     "type": type(error).__name__})
+            except Exception as observation_error:
+                a.run.mark_isolation_error(
+                    f"Не удалось сохранить диагностику {label}: {type(observation_error).__name__}")
+            if not primary:
+                raise Unavailable(message, reason="MISSING_RESULT") from error
 
 
 PERMISSION_CONTROLLERS = frozenset({
@@ -73,6 +100,35 @@ def bounds(node):
     if len(values) != 4 or values[2] <= values[0] or values[3] <= values[1]:
         return None
     return values
+
+
+def prepare_disposable_browser_role(device, label):
+    """Establish the browser role before observing a case, only in the CI guest.
+
+    The role prompt is a platform precondition, not an Argon Home frame.
+    Never change the role on a connected/manual Android device. The guest
+    identifier is exported by run-on-arm64.sh after creating its own container.
+    """
+    if not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER"):
+        return
+    observation = {"confirmed": False}
+    try:
+        device.shell("cmd", "role", "add-role-holder", "--user", "0",
+                     "android.app.role.BROWSER", APP)
+        # Resolve an inert synthetic URL without opening it. Successful shell
+        # execution alone is not evidence that the desired role took effect.
+        answer = device.shell("cmd", "package", "resolve-activity", "--user", "0",
+                              "--brief", "-a", "android.intent.action.VIEW",
+                              "-c", "android.intent.category.BROWSABLE",
+                              "-d", "https://argon-role-probe.invalid/")
+        component = re.search(r"^([\w.]+)/\S+\s*$", answer, re.MULTILINE)
+        observation["resolved"] = component[1] if component else None
+        observation["confirmed"] = observation["resolved"] == APP
+    except Unavailable as error:
+        # Keep independent cases runnable with their existing guarded dialog
+        # recovery. A later covered frame is still not evidence of PASS.
+        observation["reason"] = str(error)
+    device.observe(label + "-browser-role", observation)
 
 
 class Android:
@@ -114,6 +170,7 @@ class Android:
             self.run.position_verified = True
 
     def prepare_browser(self, label):
+        prepare_disposable_browser_role(self, label)
         if self.run.flow(self.case, label, "start-browser") == 0:
             return
         # Only dismiss the exact system role dialog; retry preparation once.

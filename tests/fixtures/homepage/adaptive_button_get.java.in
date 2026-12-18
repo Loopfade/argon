@@ -1,0 +1,47 @@
+// Copyright 2021 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+    public @Nullable ButtonData get(@Nullable Tab tab) {
+        final ButtonData receivedButtonData =
+                mSingleProvider == null ? null : mSingleProvider.get(tab);
+        if (receivedButtonData == null) {
+            mOriginalButtonSpec = null;
+            return null;
+        }
+
+        if (!mIsSessionVariantRecorded
+                && receivedButtonData.canShow()
+                && receivedButtonData.isEnabled()
+                && !receivedButtonData.getButtonSpec().isDynamicAction()) {
+            mIsSessionVariantRecorded = true;
+            RecordHistogram.recordEnumeratedHistogram(
+                    "Android.AdaptiveToolbarButton.SessionVariant",
+                    receivedButtonData.getButtonSpec().getButtonVariant(),
+                    AdaptiveToolbarButtonVariant.MAX_VALUE + 1);
+        }
+
+        mButtonData.setCanShow(
+                receivedButtonData.canShow() && shouldButtonShowBasedOnScreenWidth());
+        mButtonData.setShouldShowTextBubble(mToolbarBehavior.shouldShowTextBubble());
+        mButtonData.setEnabled(receivedButtonData.isEnabled());
+        final ButtonSpec receivedButtonSpec = receivedButtonData.getButtonSpec();
+        // ButtonSpec is immutable, so we keep the previous value when noting changes.
+        if (!Objects.equals(receivedButtonSpec, mOriginalButtonSpec)) {
+            assert receivedButtonSpec.getOnLongClickListener() == null
+                    : "adaptive button variants are expected to not set a long click listener";
+            if (mMenuHandler == null) mMenuHandler = createMenuHandler();
+            mOriginalButtonSpec = receivedButtonSpec;
+            mButtonData.setButtonSpec(
+                    new ButtonSpec.Builder(receivedButtonSpec)
+                            .setOnClickListener(
+                                    wrapClickListener(
+                                            assumeNonNull(receivedButtonSpec.getOnClickListener()),
+                                            receivedButtonSpec.getButtonVariant()))
+                            // Use menu handler only with static actions.
+                            .setOnLongClickListener(
+                                    receivedButtonSpec.isDynamicAction() ? null : mMenuHandler)
+                            .build());
+        }
+        return mButtonData;
+    }

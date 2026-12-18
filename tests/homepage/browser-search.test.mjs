@@ -99,3 +99,13 @@ test('the injected transport exercises the production connector without exposing
   try{assert.equal(await connectBrowserSearch(()=>{},()=>{}),null);}
   finally{globalThis.location=previous;}
 });
+
+test('short scroll, overshoot and reversal report the final resting bounds', () => {
+  const f = fixture();
+  f.search.update(state());
+  for (const y of [0, .5, .5, 1, 1800, 100, .5, 0]) {
+    f.search.bounds({left: 12, top: 100 - y, width: 300, height: 56}, y);
+  }
+  assert.deepEqual(f.sent.map(([, values]) => [values[1], values[4]]),
+    [[100, 0], [99.5, .005], [99, .01], [-1700, 1], [0, 1], [99.5, .005], [100, 0]]);
+});

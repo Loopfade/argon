@@ -20,6 +20,9 @@
 `mcp__codex_apps__github_download_workflow_artifact`,
 `mcp__codex_apps__github_fetch_commit_workflow_runs`, `mcp__codex_apps__github_compare_commits`.
 Проверить фактические схемы инструментов; GET fetch не является POST dispatch.
+В коннекторе с именами `mcp__GitHub__*` вместо `mcp__codex_apps__github_*`
+используй доступные аналоги и поле `result` вместо `structuredContent`,
+если это подтверждено схемой. Примеры ниже используют прежние имена.
 Если штатный запуск недоступен, раздел 3 применим только при наличии
 разрешений на создание служебных веток и workflow, а также на выполнение Actions.
 При запрете операции,
@@ -81,17 +84,23 @@ source_sha и catalog_sha. Документационные изменения �
 
 ```bash
 gh workflow run build-test-branch.yml --repo Loopfade/argon --ref main \
-  -f pr_number="$PR" -f runner=ubuntu-24.04 -f auto_continue=true
+  -f pr_number="$PR" -f runner=ubuntu-24.04 -f auto_continue=true \
+  -f regression_mode=p0
 ```
 
-После появления параметра в main для явного выбора добавь `-f regression_mode=p0`
-(или другой профиль, включая none). До этого сверяй доступные inputs main;
-не передавай ещё не опубликованные параметры. Для ручной проверки уже
+В действующем workflow параметр `regression_mode` принимает `p0` (по умолчанию),
+`full`, `changed`, `targeted`, `failed` или `none`. Перед запуском сверяй inputs
+выбранной ревизии main; не передавай параметры, которых в ней нет. Для ручной проверки уже
 существующего APK не запускай новую сборку.
 
 Регрессия запускается через visual-regression.yml. Для актуального раннера
 и каталога PR выбирать его рабочую ветку; для исторического прогона
 штатным каталогом main — main. Зафиксировать точный catalog_sha.
+Автоматический запуск после сборки использует доверенный каталог и раннер main.
+Если PR меняет каталог, адаптеры или ожидания, такой запуск не заменяет проверку
+изменений текущим каталогом PR. Для этого использовать уже собранный совместимый
+APK и отдельный ручной запуск на рабочей ветке; проверить source_sha APK,
+catalog_sha и фактический run/attempt. Не переносить PASS между ревизиями.
 Пример переменных: PR=107, REF — выбранная ветка, BUILD — проверенный
 числовой ID Actions сборки, BASELINE — проверенный ID предыдущей сборки.
 
@@ -99,16 +108,16 @@ gh workflow run build-test-branch.yml --repo Loopfade/argon --ref main \
 # Весь каталог, включая P0/P1/P2
 gh workflow run visual-regression.yml --repo Loopfade/argon --ref "$REF" \
   -f pr_number="$PR" -f build_run_id="$BUILD" \
-  -f baseline_run_id="$BASELINE" -f mode=full
+  -f baseline_run_id="$BASELINE" -f mode=full -f scope=android
 
 # Только критические
 gh workflow run visual-regression.yml --repo Loopfade/argon --ref "$REF" \
-  -f pr_number="$PR" -f build_run_id="$BUILD" -f mode=p0
+  -f pr_number="$PR" -f build_run_id="$BUILD" -f mode=p0 -f scope=android
 
 # Конкретные сценарии (сверить активные ID в cases.json)
 gh workflow run visual-regression.yml --repo Loopfade/argon --ref "$REF" \
   -f pr_number="$PR" -f build_run_id="$BUILD" \
-  -f mode=targeted -f case_ids=SEARCH-004,DIALOG-001,CA-004
+  -f mode=targeted -f case_ids=SEARCH-004,DIALOG-001,CA-004 -f scope=android
 ```
 
 | mode | Дополнительные параметры | Что выбирается |
@@ -117,10 +126,14 @@ gh workflow run visual-regression.yml --repo Loopfade/argon --ref "$REF" \
 | p0 | baseline_run_id необязателен | P0 выбранной области |
 | targeted | case_ids через запятую | Указанные активные ID |
 | failed | previous_reports — необязательные ID опубликованных отчётов этого PR | FAIL, NOT_RUN, диагностические WARNING/ERROR |
+| resume | previous_reports в формате run_id/attempt | Продолжение прерванного полного прогона с исходным каталогом |
 | changed | baseline_run_id необязателен | Сравнение точных SHA; при неизвестных изменениях full выбранной области |
 
-В обновлённом workflow scope=android ограничивает APK-прогон Android;
-scope=all сохраняет ручную совместимость. При пустых baseline_run_id и
+В действующем workflow `scope=android` ограничивает APK-прогон Android;
+значение по умолчанию `scope=all` включает и браузерные кейсы. Для отдельной
+Android-проверки указывай `scope=android` явно. Для исторических ревизий
+предварительно проверь наличие параметра. Если совместимый baseline не найден,
+не указывай неподтверждённый ID и не объявляй проверку обновления пройденной. При пустых baseline_run_id и
 previous_reports используются автоматические алгоритмы из [конвейера](build-pipeline.md#автоматическая-регрессия-тестового-apk).
 Если подходящего опубликованного отчёта для failed нет, запуск прекращается;
 если нет достоверного baseline для changed, выбирается full. Для старого
@@ -168,6 +181,9 @@ workflow и Actions: отдельная уникальная ветка с push-
 не добавлять произвольные команды из недоверенных данных, не изменять
 main или исходную ветку PR ради запуска. Не использовать pull_request_target
 и не выполнять недоверенный код PR в служебном job с actions:write.
+До создания служебной ветки проверь наличие разрешённого способа отключить
+workflow и удалить ветку после завершения. Если очистка недоступна, зафиксируй
+блокер и согласуй штатный запуск с владельцем вместо накопления новых веток.
 
 Ниже шаблон одного запуска. Ветка и путь должны быть уникальными и точно
 совпадать с фильтрами push. Перед созданием проверить актуальные SHA/ID,
@@ -204,7 +220,7 @@ jobs:
           actual="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)"
           test "$actual" = "$EXPECTED_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD" --jq .conclusion)" = success
-          gh workflow run visual-regression.yml --repo "$GITHUB_REPOSITORY" --ref "$REF" -f pr_number="$PR" -f build_run_id="$BUILD" -f baseline_run_id="$BASELINE" -f mode=full
+          gh workflow run visual-regression.yml --repo "$GITHUB_REPOSITORY" --ref "$REF" -f pr_number="$PR" -f build_run_id="$BUILD" -f baseline_run_id="$BASELINE" -f mode=full -f scope=android
 ```
 
 Для исторического APK проверять выбранный catalog ref и его SHA вместо
@@ -367,8 +383,8 @@ AGENTS.md. Состояние запусков, SHA и доступность и
 
 ## Автоматическая регрессия после сборки
 
-После попадания автоматизации в main указывай `regression_mode` при
-dispatch build-test-branch.yml; по умолчанию p0, для одной сборки none.
+В действующем main указывай `regression_mode` при dispatch
+build-test-branch.yml; по умолчанию p0, для одной сборки none.
 Для проверок выбери профиль по [области изменения](../../AGENTS.md#выбор-проверок). При targeted передай case_ids.
 Baseline и previous_reports необязательны, алгоритм описан в
 [конвейере](build-pipeline.md#автоматическая-регрессия-тестового-apk).

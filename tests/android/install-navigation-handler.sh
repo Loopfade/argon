@@ -29,7 +29,10 @@ adb shell pm get-app-links --user 0 "$package"
 resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW \
     -c android.intent.category.BROWSABLE -d "https://$host/" | tr -d '\r')"
 printf '%s\n' "$resolved"
-grep -q "^$package/" <<<"$resolved"
+# Argon is not installed yet. A generic resolver at this stage is not proof
+# that the approved handler cannot be selected once the browser is installed.
+# Keep the raw resolution for diagnosis; NAV-001 still requires the exact
+# package for its real URL after profile preparation.
 started="$(adb shell am start -W -S -a android.intent.action.VIEW -d "https://$host/" \
     -n "$package/android.app.Activity" | tr -d '\r')"
 printf '%s\n' "$started"

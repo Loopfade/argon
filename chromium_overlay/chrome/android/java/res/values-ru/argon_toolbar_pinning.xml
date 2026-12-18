@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="argon_toolbar_always_visible">Панель инструментов всегда на экране</string>
+    <string name="argon_toolbar_always_visible_summary">Не скрывать панель инструментов при прокрутке страниц</string>
+</resources>

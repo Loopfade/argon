@@ -136,7 +136,9 @@ def check_failures(summary):
         omission = result.get("not_run_reason")
         if status == "FAIL":
             failures.append(f"{case_id} ({status})")
-        elif status == "NOT_RUN" and adapter and (not result or omission == "MISSING_RESULT"):
+        elif status == "NOT_RUN" and adapter and (
+                not result or omission == "MISSING_RESULT"
+                or (summary.get("mode") == "targeted" and omission != "MANUAL_REVIEW")):
             detail = f", {omission}" if omission else ""
             failures.append(f"{case_id} ({status}{detail})")
     return failures
@@ -276,7 +278,8 @@ def generate(root, output):
         f"PASS: {counts['PASS']} · FAIL: {counts['FAIL']} · NOT_RUN: {counts['NOT_RUN']} · MCP: не запускался", "",
         "Итог автоматизированного прогона: " + summary["outcome"], "",
         "Workflow завершается ошибкой при FAIL или отсутствии результата поддерживаемого исполнителя. "
-        "Неподдерживаемые, условные и незавершённые наблюдения сохраняют статус NOT_RUN; это не PASS.", "",
+        "В targeted для такого исполнителя ошибкой также считается NOT_RUN, кроме MANUAL_REVIEW. "
+        "Ручная проверка сохраняет статус NOT_RUN.", "",
     ]
     if selection.get("fallback_reason"):
         header.extend(["Причина изменения профиля changed: " + selection["fallback_reason"], ""])
