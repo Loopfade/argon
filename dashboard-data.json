@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-18T02:24:30Z",
+  "generated_at": "2026-12-18T02:45:53Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-18T02:06:50Z",
         "completed_at": null,
-        "duration_ms": 1060000,
-        "runner_ms": 2020000
+        "duration_ms": 2343000,
+        "runner_ms": 4586000
       },
       "jobs": [
         {
@@ -595,34 +595,34 @@
             },
             {
               "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 11,
               "started_at": "2026-12-18T02:24:32Z",
-              "completed_at": null
+              "completed_at": "2026-12-18T02:25:06Z"
             },
             {
               "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-              "status": "pending",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 12,
-              "started_at": null,
-              "completed_at": null
+              "started_at": "2026-12-18T02:25:06Z",
+              "completed_at": "2026-12-18T02:25:29Z"
             },
             {
               "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-              "status": "pending",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 13,
-              "started_at": null,
-              "completed_at": null
+              "started_at": "2026-12-18T02:25:29Z",
+              "completed_at": "2026-12-18T02:25:29Z"
             },
             {
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-              "status": "pending",
+              "status": "in_progress",
               "conclusion": null,
               "number": 14,
-              "started_at": null,
+              "started_at": "2026-12-18T02:25:29Z",
               "completed_at": null
             },
             {
@@ -872,34 +872,34 @@
                 },
                 {
                   "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 11,
                   "started_at": "2026-12-18T02:24:32Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-18T02:25:06Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 12,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:06Z",
+                  "completed_at": "2026-12-18T02:25:29Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 13,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:29Z",
+                  "completed_at": "2026-12-18T02:25:29Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 14,
-                  "started_at": null,
+                  "started_at": "2026-12-18T02:25:29Z",
                   "completed_at": null
                 },
                 {
@@ -1150,34 +1150,34 @@
             },
             {
               "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-              "status": "in_progress",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 11,
               "started_at": "2026-12-18T02:24:35Z",
-              "completed_at": null
+              "completed_at": "2026-12-18T02:24:58Z"
             },
             {
               "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-              "status": "pending",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 12,
-              "started_at": null,
-              "completed_at": null
+              "started_at": "2026-12-18T02:24:58Z",
+              "completed_at": "2026-12-18T02:25:30Z"
             },
             {
               "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-              "status": "pending",
-              "conclusion": null,
+              "status": "completed",
+              "conclusion": "success",
               "number": 13,
-              "started_at": null,
-              "completed_at": null
+              "started_at": "2026-12-18T02:25:30Z",
+              "completed_at": "2026-12-18T02:25:30Z"
             },
             {
               "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-              "status": "pending",
+              "status": "in_progress",
               "conclusion": null,
               "number": 14,
-              "started_at": null,
+              "started_at": "2026-12-18T02:25:30Z",
               "completed_at": null
             },
             {
@@ -1427,34 +1427,34 @@
                 },
                 {
                   "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 11,
                   "started_at": "2026-12-18T02:24:35Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-18T02:24:58Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 12,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:24:58Z",
+                  "completed_at": "2026-12-18T02:25:30Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 13,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:30Z",
+                  "completed_at": "2026-12-18T02:25:30Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 14,
-                  "started_at": null,
+                  "started_at": "2026-12-18T02:25:30Z",
                   "completed_at": null
                 },
                 {
@@ -1944,34 +1944,34 @@
                 },
                 {
                   "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 11,
                   "started_at": "2026-12-18T02:24:32Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-18T02:25:06Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 12,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:06Z",
+                  "completed_at": "2026-12-18T02:25:29Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 13,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:29Z",
+                  "completed_at": "2026-12-18T02:25:29Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 14,
-                  "started_at": null,
+                  "started_at": "2026-12-18T02:25:29Z",
                   "completed_at": null
                 },
                 {
@@ -2220,34 +2220,34 @@
                 },
                 {
                   "name": "\u0412\u043e\u0441\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c \u043a\u0435\u0448 \u043a\u043e\u043c\u043f\u0438\u043b\u044f\u0446\u0438\u0438",
-                  "status": "in_progress",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 11,
                   "started_at": "2026-12-18T02:24:35Z",
-                  "completed_at": null
+                  "completed_at": "2026-12-18T02:24:58Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0440\u0430\u0431\u043e\u0447\u0438\u0439 \u043a\u0435\u0448 \u0438 \u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043a\u0443",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 12,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:24:58Z",
+                  "completed_at": "2026-12-18T02:25:30Z"
                 },
                 {
                   "name": "\u0417\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043d\u0435\u043f\u0440\u0435\u0440\u044b\u0432\u043d\u0443\u044e \u0441\u0431\u043e\u0440\u043a\u0443 APK",
-                  "status": "pending",
-                  "conclusion": null,
+                  "status": "completed",
+                  "conclusion": "success",
                   "number": 13,
-                  "started_at": null,
-                  "completed_at": null
+                  "started_at": "2026-12-18T02:25:30Z",
+                  "completed_at": "2026-12-18T02:25:30Z"
                 },
                 {
                   "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u043f\u0435\u0440\u0432\u044b\u0439 \u0447\u0430\u0441",
-                  "status": "pending",
+                  "status": "in_progress",
                   "conclusion": null,
                   "number": 14,
-                  "started_at": null,
+                  "started_at": "2026-12-18T02:25:30Z",
                   "completed_at": null
                 },
                 {
@@ -146691,8 +146691,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-18T02:06:50Z",
     "completed_at": null,
-    "duration_ms": 1060000,
-    "runner_ms": 2020000
+    "duration_ms": 2343000,
+    "runner_ms": 4586000
   },
   "runs": [
     {
@@ -146712,8 +146712,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-18T02:06:50Z",
       "completed_at": null,
-      "duration_ms": 1060000,
-      "runner_ms": 2020000
+      "duration_ms": 2343000,
+      "runner_ms": 4586000
     },
     {
       "id": 50021569823,
@@ -147624,25 +147624,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-18T02:24:42Z",
+      "updated_at": "2026-12-18T02:45:32Z",
       "merged_at": null,
-      "head_sha": "a925b6b874a8fa967d165eaaa847976ea7e60283",
-      "merge_commit_sha": "64b2a6b29db8eb3d7d6574c709448767121f13b7",
+      "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
+      "merge_commit_sha": "3ab6cb853aeb9739cec8e5387cbe4b287a5c5d4e",
       "author": "Loopfade",
-      "additions": 26,
-      "deletions": 0,
-      "changed_files": 1,
-      "commits": 1,
+      "additions": 174,
+      "deletions": 29,
+      "changed_files": 10,
+      "commits": 2,
       "comparison": {
         "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-        "head_sha": "a925b6b874a8fa967d165eaaa847976ea7e60283",
+        "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a925b6b874a8fa967d165eaaa847976ea7e60283",
-        "commits": 18,
+        "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 215,
-        "additions": 13033,
+        "additions": 12937,
         "deletions": 9236,
         "files": [
           {
@@ -148664,7 +148664,7 @@
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 631,
+            "additions": 663,
             "deletions": 0
           },
           {
@@ -148699,7 +148699,7 @@
             "filename": "tests/test_visual_expanded.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 141,
+            "additions": 165,
             "deletions": 0
           },
           {
@@ -148783,7 +148783,7 @@
             "filename": "tests/test_visual_user_agent.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 170,
+            "additions": 189,
             "deletions": 0
           },
           {
@@ -148825,14 +148825,14 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 598,
+            "additions": 610,
             "deletions": 0
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "added",
-            "additions": 183,
+            "additions": 0,
             "deletions": 0
           },
           {
@@ -178655,12 +178655,12 @@
         }
       ]
     },
-    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...a925b6b874a8fa967d165eaaa847976ea7e60283": {
+    "bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c": {
       "base_sha": "bdc42e93542475ae829c85b22fb9df5e6c47aee1",
-      "head_sha": "a925b6b874a8fa967d165eaaa847976ea7e60283",
+      "head_sha": "cc88026f98eebe153e21b5959dc8e2bb5572159c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...a925b6b874a8fa967d165eaaa847976ea7e60283",
-      "commits": 18,
+      "html_url": "https://github.com/Loopfade/argon/compare/bdc42e93542475ae829c85b22fb9df5e6c47aee1...cc88026f98eebe153e21b5959dc8e2bb5572159c",
+      "commits": 19,
       "commit_shas": [
         "0a97af66630f569a3616861c33e601a21222a158",
         "4792f84e1b854d46250f96fcf79438b9fbaeee55",
@@ -178675,6 +178675,7 @@
         "ba3bf783197258b401012b344cd88b08548fe3f1",
         "bb64dfe8acd06967aeaaf2a71d05a5b23f7987ae",
         "c0d6a81b6b895a2ba25648722b52a37c3da9abcf",
+        "cc88026f98eebe153e21b5959dc8e2bb5572159c",
         "dc2d2ec56769b260313f4b64c3a22f0b70c0affc",
         "deee551abe9d0e662e1753b2f9f211cce8fbd9ef",
         "e1f4e49de8298ff994d9e10caa43d219b6c80c0a",
@@ -178684,7 +178685,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 215,
-      "additions": 13033,
+      "additions": 12937,
       "deletions": 9236,
       "files": [
         {
@@ -179706,7 +179707,7 @@
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 631,
+          "additions": 663,
           "deletions": 0
         },
         {
@@ -179741,7 +179742,7 @@
           "filename": "tests/test_visual_expanded.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 141,
+          "additions": 165,
           "deletions": 0
         },
         {
@@ -179825,7 +179826,7 @@
           "filename": "tests/test_visual_user_agent.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 170,
+          "additions": 189,
           "deletions": 0
         },
         {
@@ -179867,14 +179868,14 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 598,
+          "additions": 610,
           "deletions": 0
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "added",
-          "additions": 183,
+          "additions": 0,
           "deletions": 0
         },
         {
