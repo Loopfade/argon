@@ -1,15 +1,17 @@
 """Exit and cleanup scenarios using disposable Android browser data."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
+from pathlib import PurePosixPath
 import re
 from threading import Thread
 import time
+from uuid import uuid4
 
-from android_adapter import APP, Unavailable, bounds, expect
+from android_adapter import APP, Unavailable, bounds, expect, preserving_cleanup
 from android_home import (HOME_READY, background_panel, close_dialog, custom_background,
-                          fixture_file, native_add, native_new_tab, home_toolbar_reference,
+                          downloaded, fixture_file, native_add, native_new_tab, home_toolbar_reference,
                           record_home_toolbar, record_toolbar_position, open_panel, set_scale, theme,
                           wait_bookmark, wait_new_tab)
 from android_settings import TIME_RANGES, checked_switch, clear_period, quick_clear, settings_page
@@ -24,6 +26,8 @@ DATA = (
     r"Saved passwords|Passwords|Сохранённые пароли",
 )
 CONTROL_DATA = {"cookie": True, "storage": True}
+DOWNLOAD_BODY = b"Argon exit fixture\n" * 100
+DOWNLOAD_DIR = PurePosixPath("/sdcard/Download")
 FIXTURE_TITLE = "Argon adapter exit fixture"
 PRIVATE_TAB_LABEL = r".*incognito.*|.*инкогнито.*"
 HOME_TAB_URLS = {"chrome://argon/", "chrome://newtab/"}
@@ -64,13 +68,12 @@ class FixturePage(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if self.path == "/download":
-            body = b"Argon exit fixture\n" * 100
             self.send_response(200)
-            self.send_header("Content-Disposition", 'attachment; filename="argon-exit-fixture.txt"')
+            self.send_header("Content-Disposition", f'attachment; filename="{self.server.download_name}"')
             self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Content-Length", str(len(DOWNLOAD_BODY)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(DOWNLOAD_BODY)
             return
         body = b"""<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Argon adapter exit fixture</title><h1>Argon adapter exit fixture</h1>
@@ -86,9 +89,10 @@ class FixturePage(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def fixture(a):
+def fixture(a, *, download_name="argon-exit-fixture.txt"):
     with ThreadingHTTPServer(("127.0.0.1", 0), FixturePage) as server:
         server.cache_requests = count(1)
+        server.download_name = download_name
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -426,8 +430,33 @@ def set_short_manual_period(a):
     a.tap(r"Cancel|Отмена", resource="negative_button")
 
 
+def exit_download_matches(a, path):
+    files = a.shell("ls", "-1", str(DOWNLOAD_DIR)).splitlines()
+    return path.name in files and a.adb("exec-out", "cat", str(path)) == DOWNLOAD_BODY
+
+
+def check_preserved_exit_download(a, path, expectation):
+    try:
+        preserved = exit_download_matches(a, path)
+    except Unavailable as error:
+        a.observe("exit-download-after-exit", {"preserved": None, "reason": str(error)})
+        return False
+    a.observe("exit-download-after-exit", {"preserved": preserved})
+    expect(preserved, "Выход удалил или изменил скачанный контрольный файл.", expectation)
+    return True
+
+
 def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
-    with fixture(a) as url:
+    verify_download = len(selected) == len(DATA)
+    if verify_download:
+        path = DOWNLOAD_DIR / f"argon-exit-{uuid4().hex}.txt"
+        fixture_context = fixture(a, download_name=path.name)
+        cleanup = preserving_cleanup(a, "exit-fixture-download",
+                                     lambda: a.shell("rm", "-f", str(path)))
+    else:
+        fixture_context, cleanup = fixture(a), nullcontext()
+    download_ready = False
+    with fixture_context as url, cleanup:
         a.step(1)
         exit_settings(a, selected, close_tabs)
         a.step(2)
@@ -438,6 +467,13 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
         if history_before != {"current": url + "another", "previous": url}:
             raise Unavailable("Для контрольной вкладки не создан переход между двумя страницами.")
         initial_cache = seed_http_cache(a)
+        if verify_download:
+            try:
+                saved = downloaded(a, lambda: a.web_click("#download"), path.name)
+                download_ready = saved == str(path) and exit_download_matches(a, path)
+            except Unavailable as error:
+                a.observe("exit-download-setup-error", {"reason": str(error)})
+            a.observe("exit-download-before-exit", {"verified": download_ready})
         check_private_session(a, True)
         a.key("KEYCODE_HOME")
         a.launch()
@@ -471,6 +507,7 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
                    "Сохранность предыдущего адреса не соответствует настройке очистки истории.")
         a.step(4)
         data_expectation = 2 if close_tabs else 1
+        download_preserved = download_ready and check_preserved_exit_download(a, path, data_expectation)
         check_history(a, 0 not in selected, number=data_expectation)
         if restored:
             a.use_tab(restored[0]["id"])
@@ -498,10 +535,12 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
                               "При ручном периоде «Последний час» явный выход удалил свежие историю и cookie, "
                               "сохранил кэш. Для полной проверки нужны записи старше часа, тестовый пароль и разрешение сайта.",
                               reason="PRECONDITION", passed_expectations=(2,))
-        if len(selected) == len(DATA):
+        if verify_download:
+            file_status = (" Скачанный файл сохранён." if download_preserved
+                           else " Сохранность скачанного файла не подтверждена.")
             raise Unavailable("Проверены закрытие сеанса, оформление, очистка истории, cookie, localStorage и HTTP-кэша. "
                               "Нужны данные старше выбранного периода, фикстуры паролей, автозаполнения, разрешений, "
-                              "расширений, скачанного файла и проверка первых кадров.",
+                              "расширений и проверка первых кадров." + file_status,
                               reason="PRECONDITION", passed_expectations=(1,))
         if close_tabs:
             return "Обычные и приватные вкладки закрыты, отмены и недавно закрытого сеанса нет. История, cookie и оформление сохранены."

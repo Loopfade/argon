@@ -27,6 +27,31 @@ TAB_GRID = ElementTree.fromstring(f"""
 
 
 class ExitTests(unittest.TestCase):
+    def test_exit_download_needs_the_expected_file_and_complete_contents(self):
+        device = Mock(spec=Android)
+        path = android_exit.DOWNLOAD_DIR / "argon-exit-qualified.txt"
+        device.shell.return_value = path.name + "\n"
+        device.adb.side_effect = (android_exit.DOWNLOAD_BODY, b"partial")
+        self.assertTrue(android_exit.exit_download_matches(device, path))
+        self.assertFalse(android_exit.exit_download_matches(device, path))
+        device.adb.reset_mock()
+        device.shell.return_value = ""
+        self.assertFalse(android_exit.exit_download_matches(device, path))
+        device.adb.assert_not_called()
+
+    def test_exit_download_unavailable_observation_preserves_the_other_checks(self):
+        device = Mock(spec=Android)
+        path = android_exit.DOWNLOAD_DIR / "argon-exit-qualified.txt"
+        device.shell.side_effect = Unavailable("Не прочитан каталог загрузок.")
+        self.assertFalse(android_exit.check_preserved_exit_download(device, path, 2))
+        device.observe.assert_called_once_with("exit-download-after-exit",
+                                               {"preserved": None, "reason": "Не прочитан каталог загрузок."})
+        device.shell.side_effect = None
+        device.shell.return_value = ""
+        with self.assertRaises(ExpectationFailed) as error:
+            android_exit.check_preserved_exit_download(device, path, 2)
+        self.assertEqual(error.exception.number, 2)
+
     def test_active_home_restore_observes_tab_before_requesting_native_toolbar(self):
         device = Mock(spec=Android)
         device.tabs.return_value = [{"id": "0", "url": "chrome://newtab/"}]
