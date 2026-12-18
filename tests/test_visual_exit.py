@@ -30,9 +30,11 @@ class ExitTests(unittest.TestCase):
     def test_notification_fixture_records_an_explicit_browser_denial(self):
         deny = ElementTree.fromstring(f'<node package="{android_exit.APP}"/>')
         device = Mock(spec=Android)
-        device.find.return_value = deny
+        device.matches.side_effect = ([], [deny])
         device.evaluate.side_effect = ("default", 100.5, "denied")
-        with patch.object(android_exit, "tap_link") as tap:
+        with (patch.object(android_exit, "tap_link") as tap,
+              patch("android_exit.time.monotonic", side_effect=(0, 1.4)),
+              patch("android_exit.time.sleep")):
             android_exit.seed_exit_notification(device, FIXTURE_URL)
         tap.assert_called_once_with(device, "notification-permission")
         device.tap_node.assert_called_once_with(deny)
@@ -43,12 +45,27 @@ class ExitTests(unittest.TestCase):
 
     def test_notification_fixture_ignores_external_dialog_and_cancels_pending_request(self):
         device = Mock(spec=Android)
-        device.find.return_value = ElementTree.fromstring('<node package="other.app"/>')
+        device.matches.return_value = [ElementTree.fromstring('<node package="other.app"/>')]
         device.evaluate.side_effect = ("default", 100.5)
-        with patch.object(android_exit, "tap_link"), self.assertRaises(Unavailable):
+        with (patch.object(android_exit, "tap_link"), patch("android_exit.time.monotonic", side_effect=(0, 5)),
+              self.assertRaises(Unavailable)):
             android_exit.seed_exit_notification(device, FIXTURE_URL)
         device.tap_node.assert_not_called()
         device.cdp.assert_called_once_with("Page.reload")
+
+    def test_notification_reload_failure_keeps_the_primary_setup_error(self):
+        device = Mock(spec=Android)
+        device.run = Mock()
+        device.evaluate.side_effect = ("default", 100.5)
+        device.cdp.side_effect = Unavailable("Не завершилась перезагрузка")
+        primary = Unavailable("Не нажата ссылка")
+        with patch.object(android_exit, "tap_link", side_effect=primary), self.assertRaises(Unavailable) as error:
+            android_exit.seed_exit_notification(device, FIXTURE_URL)
+        self.assertIs(error.exception, primary)
+        device.run.mark_isolation_error.assert_called_once()
+        label, observation = device.observe.call_args.args
+        self.assertEqual(label, "exit-notification-reload-cleanup-error")
+        self.assertEqual(observation["reason"], "Не завершилась перезагрузка")
 
     def test_notification_state_requires_same_fixture_origin_and_expected_permission(self):
         device = Mock(spec=Android)

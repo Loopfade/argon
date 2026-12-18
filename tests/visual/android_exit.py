@@ -1,6 +1,6 @@
 """Exit and cleanup scenarios using disposable Android browser data."""
 
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
 import json
@@ -460,25 +460,35 @@ def exit_notification_permission(a, url):
     return permission
 
 
+def wait_exit_notification_deny(a, *, timeout=5):
+    deadline = time.monotonic() + timeout
+    while True:
+        nodes = a.matches(a.tree(), r"Block|Don[’']t allow|Запретить|Не разрешать", kind="Button")
+        buttons = [node for node in nodes if node.get("package") == APP and node.get("enabled", "true") == "true"]
+        if len(buttons) == 1:
+            return buttons[0]
+        if time.monotonic() >= deadline:
+            raise Unavailable("Не подтверждена штатная кнопка запрета уведомлений Argon.")
+        time.sleep(0.35)
+
+
 def seed_exit_notification(a, url):
     if exit_notification_permission(a, url) != "default":
         raise Unavailable("Запрос уведомлений на контрольном сайте изначально недоступен.")
     origin_time = a.evaluate("performance.timeOrigin")
     if type(origin_time) not in (int, float) or not 0 < origin_time < float("inf"):
         raise Unavailable("Не подтверждён исходный документ для запроса уведомлений.")
-    try:
-        tap_link(a, "notification-permission")
-        deny = a.find(r"Block|Don[’']t allow|Запретить|Не разрешать", kind="Button", required=False)
-        if deny is None or deny.get("package") != APP:
-            raise Unavailable("Не подтверждена штатная кнопка запрета уведомлений Argon.")
-        a.tap_node(deny)
-        a.wait_web("window.argonExitNotification === 'denied'")
-    finally:
-        # Dismiss any pending request. A new document also proves that an
-        # observed denial belongs to the site, not just the preceding page.
+
+    def restore_document():
+        # A new document establishes that the setting belongs to the site.
         a.cdp("Page.reload")
         a.wait_web(f"location.href === {json.dumps(url + 'another')} && document.readyState === 'complete' && "
                    f"performance.timeOrigin !== {json.dumps(origin_time)}")
+
+    with preserving_cleanup(a, "exit-notification-reload", restore_document):
+        tap_link(a, "notification-permission")
+        a.tap_node(wait_exit_notification_deny(a))
+        a.wait_web("window.argonExitNotification === 'denied'")
     if exit_notification_permission(a, url) != "denied":
         raise Unavailable("Запрет уведомлений контрольного сайта не сохранился.")
     a.observe("exit-notification-before-exit", {"permission": "denied"})
@@ -863,17 +873,26 @@ def wait_second_exit_window(a, original, before):
 def verify_exit_windows_closed(a, original, second):
     # Explicit Exit may replace the old PID. A replacement still violates the
     # no-autostart expectation, even before a window becomes visible.
-    until = time.monotonic() + 2
-    while True:
-        tasks = exit_window_tasks(a)
-        pid = a.process_id()
-        a.observe("exit-windows-after-exit", {"expected_closed_tasks": [original, second],
-                                             "tasks": tasks, "process_present": bool(pid)})
-        active = any(state["live"] or state["visible"] or state["visible_requested"] for state in tasks.values())
-        expect(not active and not pid, "После явного выхода окно Argon осталось активным или процесс запустился сам.")
-        if time.monotonic() >= until:
-            return
-        time.sleep(0.35)
+    started = time.monotonic()
+    samples = []
+    observation = {"expected_closed_tasks": [original, second], "samples": samples}
+    try:
+        while True:
+            tasks = exit_window_tasks(a)
+            pid = a.process_id()
+            elapsed = time.monotonic() - started
+            samples.append({"elapsed_seconds": elapsed, "tasks": tasks, "process_present": bool(pid)})
+            active = any(state["live"] or state["visible"] or state["visible_requested"] for state in tasks.values())
+            expect(not active and not pid, "После явного выхода окно Argon осталось активным или процесс запустился сам.")
+            if elapsed >= 2:
+                break
+            time.sleep(0.35)
+    except Exception:
+        # A diagnostic write failure cannot replace the original observation.
+        with suppress(OSError):
+            a.observe("exit-windows-after-exit", observation)
+        raise
+    a.observe("exit-windows-after-exit", observation)
 
 
 def exit_window_display(a):

@@ -62,6 +62,28 @@ class ExitWindowTests(unittest.TestCase):
                 with self.assertRaises(ExpectationFailed):
                     android_exit.verify_exit_windows_closed(device, 4, 7)
 
+    def test_exit_observation_retains_the_samples_before_an_autostart(self):
+        device = Mock(spec=Android)
+        device.process_id.side_effect = ("", "8421")
+        with (patch.object(android_exit, "exit_window_tasks", return_value={}),
+              patch("android_exit.time.monotonic", side_effect=(10, 10.1, 10.5)),
+              patch("android_exit.time.sleep"), self.assertRaises(ExpectationFailed)):
+            android_exit.verify_exit_windows_closed(device, 4, 7)
+        device.observe.assert_called_once()
+        label, observation = device.observe.call_args.args
+        self.assertEqual(label, "exit-windows-after-exit")
+        self.assertEqual(observation["expected_closed_tasks"], [4, 7])
+        self.assertEqual([sample["process_present"] for sample in observation["samples"]], [False, True])
+        self.assertEqual(observation["samples"][-1]["elapsed_seconds"], 0.5)
+
+    def test_exit_observation_write_failure_does_not_replace_an_autostart(self):
+        device = Mock(spec=Android)
+        device.process_id.return_value = "8421"
+        device.observe.side_effect = OSError("Итоговый файл недоступен")
+        with (patch.object(android_exit, "exit_window_tasks", return_value={}),
+              self.assertRaisesRegex(ExpectationFailed, "процесс запустился сам")):
+            android_exit.verify_exit_windows_closed(device, 4, 7)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -50,14 +50,16 @@ class UserAgentMeasurementTests(unittest.TestCase):
             "toolbar_tablet_layout": [toolbar], "compositor_view_holder": [compositor],
         }[kw["resource"]]
         active = bytes((250, 248, 255, 255))
+        tinted = bytes((248, 251, 254, 255))
         inactive = bytes((227, 226, 233, 255))
         for spans in ([(50, 80)], [(15, 35), (70, 90)]):
             with self.subTest(spans=spans):
                 pixels = bytearray(inactive * (width * height))
                 for y in (top - 10, top - 6, top + 1, top + 2, top + 3):
                     row_spans = spans if y < top else [(0, width)]
+                    rgb = tinted if y < top else active
                     for left, right in row_spans:
-                        pixels[(y * width + left) * 4:(y * width + right) * 4] = active * (right - left)
+                        pixels[(y * width + left) * 4:(y * width + right) * 4] = rgb * (right - left)
                 device.adb.return_value = struct.pack("<III", width, height, 1) + bytes(pixels)
                 device.long_press.reset_mock()
                 device.tap.return_value = len(spans) == 1
@@ -68,6 +70,19 @@ class UserAgentMeasurementTests(unittest.TestCase):
                 else:
                     self.assertIsNone(result)
                     device.long_press.assert_not_called()
+                    label, observation = device.observe.call_args.args
+                    self.assertEqual(label, "ua-duplicate-rendered-strip-unavailable")
+                    self.assertEqual([line["segments"] for line in observation["scanlines"]], [spans, spans])
+
+    def test_rendered_tab_records_missing_tablet_geometry(self):
+        device = Mock()
+        device.matches.return_value = []
+        self.assertIsNone(adapter.rendered_active_tab(device))
+        device.adb.assert_not_called()
+        label, observation = device.observe.call_args.args
+        self.assertEqual(label, "ua-duplicate-rendered-strip-unavailable")
+        self.assertEqual(observation["toolbar_count"], 0)
+        self.assertEqual(observation["compositor_count"], 0)
 
     def test_native_navigation_tracks_the_visible_home_target_even_if_it_is_not_listed_first(self):
         background_url = "https://example.com/background"

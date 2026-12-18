@@ -593,31 +593,41 @@ DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
 
 def rendered_active_tab(a):
     """Find a visible active tab when Chromium omits the strip's virtual nodes."""
+    def unavailable(reason, **observed):
+        a.observe("ua-duplicate-rendered-strip-unavailable", {"reason": reason, **observed})
+        return None
+
     tree = a.tree()
     toolbars = a.matches(tree, resource="toolbar_tablet_layout")
     compositors = a.matches(tree, resource="compositor_view_holder")
     if len(toolbars) != 1 or len(compositors) != 1:
-        return None
+        return unavailable("Не подтверждена единственная планшетная панель с композитором.",
+                           toolbar_count=len(toolbars), compositor_count=len(compositors))
     toolbar, compositor = bounds(toolbars[0]), bounds(compositors[0])
     if toolbar is None or compositor is None:
-        return None
+        return unavailable("Не подтверждены границы панели или композитора.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
     left, top, right, bottom = toolbar
-    if not 14 <= top - compositor[1] <= 100:
-        return None
+    if compositor[1] < 0 or not 14 <= top - compositor[1] <= 100:
+        return unavailable("Высота видимой полосы вкладок вне ожидаемых границ.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
     frame = decode_frame(a.adb("exec-out", "screencap"))
     width, height, pixels = frame
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
-        return None
+        return unavailable("Границы панели вышли за рамки снимка.",
+                           toolbar_bounds=toolbar, frame_size=(width, height))
     # The visible active tab and the top edge of its toolbar share a color.
     # Require one wide segment in both scanlines and use their overlap.
-    active_color = bytes(screen_color(frame, (left, top + 1, right, top + 4)))
+    active_color = screen_color(frame, (left, top + 1, right, top + 4))
     rows = (top - 10, top - 6)
-    segments = []
+    scanlines = []
     minimum_width = max(1, (right - left) // 9)
     maximum_width = (right - left) * 2 // 3
     for y in rows:
-        colors = (pixels[(y * width + x) * 4:(y * width + x) * 4 + 3] == active_color
-                  for x in range(left, right))
+        offset = (y * width + left) * 4
+        colors = (all(abs(pixels[pixel + channel] - expected) <= 3
+                      for channel, expected in enumerate(active_color))
+                  for pixel in range(offset, offset + (right - left) * 4, 4))
         spans = []
         cursor = left
         for matches, group in groupby(colors):
@@ -625,13 +635,15 @@ def rendered_active_tab(a):
             if matches and minimum_width <= length <= maximum_width:
                 spans.append((cursor, cursor + length))
             cursor += length
-        if len(spans) != 1:
-            return None
-        segments.append(spans[0])
-    start = max(span[0] for span in segments)
-    end = min(span[1] for span in segments)
+        scanlines.append({"y": y, "segments": spans})
+    if any(len(line["segments"]) != 1 for line in scanlines):
+        return unavailable("Не найден единственный широкий сегмент в каждой строке.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
+    (first_left, first_right), (second_left, second_right) = (line["segments"][0] for line in scanlines)
+    start, end = max(first_left, second_left), min(first_right, second_right)
     if end - start < minimum_width:
-        return None
+        return unavailable("Сегменты строк не подтверждают одну активную вкладку.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
     rect = f"[{start},{rows[0]}][{end},{rows[1] + 1}]"
     a.observe("ua-duplicate-rendered-strip", {"bounds": rect, "toolbar_top": top})
     return {"bounds": rect}
