@@ -1373,7 +1373,8 @@ def search_upgrade(a):
         for change in changes:
             key = change["key"]
             old, new = change["before"][language], change["after"][language]
-            search_result(a, new, new, enter=True, destination=DESTINATIONS[key],
+            destination = re.escape(new) if key == "toolbar_pinning" else DESTINATIONS[key]
+            search_result(a, new, new, enter=True, destination=destination,
                           evidence=f"upgrade-{phase}-{language}-{key}")
             if old and old != new:
                 search(a, old)

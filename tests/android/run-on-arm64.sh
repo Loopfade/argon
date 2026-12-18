@@ -20,9 +20,14 @@ export PATH="$ANDROID_HOME/platform-tools:$PATH"
 
 fixture="$(mktemp -d "${RUNNER_TEMP:-/tmp}/argon-https.XXXXXX")"
 container=''
+adb_relay_pid=''
+unset ARGON_VISUAL_OFFLINE_ETHERNET
 stop_android() {
     if [[ -n "${ANDROID_SERIAL:-}" ]]; then
         timeout 10s adb disconnect "$ANDROID_SERIAL" >/dev/null 2>&1 || true
+    fi
+    if [[ -n "$adb_relay_pid" ]]; then
+        sudo -n kill "$adb_relay_pid" >/dev/null 2>&1 || true
     fi
     if [[ -n "$container" ]]; then
         docker logs --tail 200 "$container" > "$reports/redroid.log" 2>&1 || true
@@ -56,7 +61,7 @@ fi
 
 ANDROID_SERIAL="$(docker port "$container" 5555/tcp)"
 export ANDROID_SERIAL
-# Read-only diagnostic access to the disposable test application's own NetLog.
+# Access to the disposable Android guest for regression fixtures.
 export ARGON_VISUAL_REDRIOD_CONTAINER="$container"
 deadline=$((SECONDS + 180))
 until [[ "$(timeout 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; do
@@ -67,6 +72,40 @@ until [[ "$(timeout 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d
     timeout 8s adb connect "$ANDROID_SERIAL" || true
     sleep 2
 done
+
+start_offline_adb_relay() {
+    local guest_pid port address
+    guest_pid="$(docker inspect --format '{{.State.Pid}}' "$container")" || return 1
+    [[ "$guest_pid" =~ ^[1-9][0-9]*$ ]] || return 1
+    sudo -n python3 tests/android/redroid_adb_relay.py "$guest_pid" \
+        > "$fixture/adb-relay.port" 2> "$reports/adb-relay.log" &
+    adb_relay_pid=$!
+    for _ in {1..30}; do
+        if [[ -s "$fixture/adb-relay.port" ]] &&
+            read -r port < "$fixture/adb-relay.port" && [[ "$port" =~ ^[1-9][0-9]*$ ]]; then
+            address="127.0.0.1:$port"
+            if timeout 8s adb connect "$address" >> "$reports/adb-relay.log" 2>&1 &&
+                [[ "$(timeout 10s adb -s "$address" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then
+                timeout 10s adb disconnect "$ANDROID_SERIAL" >> "$reports/adb-relay.log" 2>&1 || true
+                export ANDROID_SERIAL="$address"
+                export ARGON_VISUAL_OFFLINE_ETHERNET=1
+                return 0
+            fi
+            timeout 8s adb disconnect "$address" >> "$reports/adb-relay.log" 2>&1 || true
+            return 1
+        fi
+        sudo -n kill -0 "$adb_relay_pid" 2>/dev/null || return 1
+        sleep .2
+    done
+    return 1
+}
+
+# Leave all other workers on the ordinary Docker ADB port.
+if python3 -c \
+    'import json,sys; sys.exit("HOME-008" not in json.load(open(sys.argv[1]))["case_ids"])' \
+    "$ARGON_UI_DIR/selection.json" && ! start_offline_adb_relay; then
+    printf '%s\n' 'ADB через loopback не подтверждён. Ethernet остаётся включён.' >&2
+fi
 
 guest_arch="$(timeout 10s adb shell uname -m | tr -d '\r')"
 guest_abi="$(timeout 10s adb shell getprop ro.product.cpu.abi | tr -d '\r')"

@@ -6,6 +6,7 @@ from xml.etree import ElementTree
 
 
 RESOURCE_ROOT = "chromium_overlay/titanium/chromium_src/chrome/android/java/res"
+CHROME_RESOURCE_ROOT = "chromium_overlay/chrome/android/java/res"
 TITLES = {
     "pwa": ("argon_pwa_appearance.xml", "argon_pwa_settings"),
     "navigation": ("argon_external_navigation_strings.xml", "argon_external_title"),
@@ -14,6 +15,7 @@ TITLES = {
     "ca": ("argon_certificate_domains_strings.xml", "argon_certificates_title"),
     "exit": ("argon_exit_strings.xml", "argon_exit_settings_title"),
     "about": ("argon_about_strings.xml", "argon_about_title"),
+    "toolbar_pinning": ("argon_toolbar_pinning.xml", "argon_toolbar_always_visible"),
 }
 LOCALES = {"en-US": "values", "ru-RU": "values-ru"}
 REGISTRATION = re.compile(r"SearchIndexProvider|addEntryForKey|app:keywords|"
@@ -37,9 +39,10 @@ def resolve_search_upgrade(api, before, after, files):
     by_path = {row["filename"]: row for row in files}
     changes = []
     for key, (filename, name) in TITLES.items():
+        root = CHROME_RESOURCE_ROOT if key == "toolbar_pinning" else RESOURCE_ROOT
         old, new = {}, {}
         for language, folder in LOCALES.items():
-            path = f"{RESOURCE_ROOT}/{folder}/{filename}"
+            path = f"{root}/{folder}/{filename}"
             row = by_path.get(path)
             if row:
                 status = row.get("status")
@@ -48,7 +51,7 @@ def resolve_search_upgrade(api, before, after, files):
         if old != new:
             for language, folder in LOCALES.items():
                 if language not in old:
-                    path = f"{RESOURCE_ROOT}/{folder}/{filename}"
+                    path = f"{root}/{folder}/{filename}"
                     old[language] = new[language] = title_at(api, after, path, name)
             changes.append({"key": key, "before": old, "after": new})
 

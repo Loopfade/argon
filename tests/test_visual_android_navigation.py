@@ -139,11 +139,32 @@ class KeyboardAndMenuTests(unittest.TestCase):
         device.wait_web.side_effect = Unavailable("Navigator stayed online")
         device.evaluate.return_value = True
         capture = Mock()
-        self.assertIn("продолжил сообщать о сети", offline_home_tab(device, capture))
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertIn("продолжил сообщать о сети", offline_home_tab(device, capture))
         capture.assert_not_called()
         device.wait_web.assert_called_once_with("navigator.onLine === false", timeout=10)
         device.observe.assert_called_once_with("home-offline-default-network",
                                                {"navigator_online": True, "transports": "ETHERNET"})
+        self.assertEqual(device.shell.call_args_list[-1], call("cmd", "connectivity", "airplane-mode", "disable"))
+
+    def test_home_offline_restores_ethernet_if_opening_the_tab_fails(self):
+        device = Mock(spec=Android)
+        device.shell.side_effect = ("0", "", "")
+        device.evaluate.return_value = True
+        device.wait_web.side_effect = (Unavailable("still online"), True)
+        env = {"ARGON_VISUAL_REDRIOD_CONTAINER": "test-guest", "ARGON_VISUAL_OFFLINE_ETHERNET": "1"}
+        with (patch.dict("os.environ", env, clear=True),
+              patch("android_home.home_default_network", return_value="ETHERNET"),
+              patch("android_home.home_ethernet") as link,
+              patch("android_home.open_home_tab") as open_tab):
+            def open_failed(*_):
+                self.assertEqual(link.call_args_list, [call("test-guest", "down")])
+                self.assertEqual(device.wait_web.call_count, 2)
+                raise Unavailable("missing tab")
+            open_tab.side_effect = open_failed
+            with self.assertRaisesRegex(Unavailable, "missing tab"):
+                offline_home_tab(device, Mock())
+        self.assertEqual(link.call_args_list, [call("test-guest", "down"), call("test-guest", "up")])
         self.assertEqual(device.shell.call_args_list[-1], call("cmd", "connectivity", "airplane-mode", "disable"))
 
     def test_menu_does_not_use_hardware_menu_fallback(self):
@@ -547,7 +568,9 @@ class NavigationHandlerTests(unittest.TestCase):
         device.run.flow.assert_called_once_with("HOME-008", "prepare", "start-browser")
 
     def test_handler_runtime_rejects_resolver_and_records_read_only_evidence(self):
-        url = f"https://{NAVIGATION_HOST}:443/"
+        url = f"https://{NAVIGATION_HOST}:40883/?case=external-handler"
+        app_link = ("--user", "0", "--brief", "--query-flags", "0x10000", "-a",
+                    "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", url)
         device = Mock(spec=Android)
         device.shell.side_effect = ["android/ResolverActivity", "approved", HANDLER_APP + "/Activity"]
         self.assertIsNone(qualify_https_handler(device, url))
@@ -555,11 +578,15 @@ class NavigationHandlerTests(unittest.TestCase):
             call("https-handler-resolution", {"url": url, "resolved": "android"}),
             call("https-handler-unqualified", {"app_links": "approved",
                                                 "activities": HANDLER_APP + "/Activity"})])
-        self.assertEqual(device.shell.call_count, 3)
+        self.assertEqual(device.shell.call_args_list, [
+            call("cmd", "package", "resolve-activity", *app_link),
+            call("pm", "get-app-links", "--user", "0", HANDLER_APP),
+            call("cmd", "package", "query-activities", *app_link),
+        ])
         device.shell.reset_mock(side_effect=True)
         device.shell.return_value = HANDLER_APP + "/Activity"
         self.assertEqual(qualify_https_handler(device, url), url)
-        device.shell.assert_called_once()
+        device.shell.assert_called_once_with("cmd", "package", "resolve-activity", *app_link)
 
     def test_https_resolver_requires_the_exact_fixture_package(self):
         device = Mock(spec=Android)
