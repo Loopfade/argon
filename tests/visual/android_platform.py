@@ -1,6 +1,7 @@
 """Adapters for APK behavior across Android, network and WebContents."""
 
 from contextlib import contextmanager
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -10,13 +11,14 @@ import time
 from threading import Event
 from urllib.parse import urlencode, urlsplit
 
-from android_adapter import APP, ROOT, Unavailable, expect
+from android_adapter import APP, ROOT, Unavailable, bounds, expect
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
 from android_media import check_deadline, media_state, moves, open_media, sample_background, wait_state
 from android_navigation import nav_modes
 from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
                               search_result, settings_page, start_search, switch, switch_control)
+from android_theme import decode_frame, screen_color
 from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
 
 
@@ -589,9 +591,60 @@ def tablet_tabs(a):
 DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
 
 
-def native_duplicate_tab(a, strip):
+def rendered_active_tab(a):
+    """Find a visible active tab when Chromium omits the strip's virtual nodes."""
+    tree = a.tree()
+    toolbars = a.matches(tree, resource="toolbar_tablet_layout")
+    compositors = a.matches(tree, resource="compositor_view_holder")
+    if len(toolbars) != 1 or len(compositors) != 1:
+        return None
+    toolbar, compositor = bounds(toolbars[0]), bounds(compositors[0])
+    if toolbar is None or compositor is None:
+        return None
+    left, top, right, bottom = toolbar
+    if not 14 <= top - compositor[1] <= 100:
+        return None
+    frame = decode_frame(a.adb("exec-out", "screencap"))
+    width, height, pixels = frame
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+        return None
+    # The visible active tab and the top edge of its toolbar share a color.
+    # Require one wide segment in both scanlines and use their overlap.
+    active_color = bytes(screen_color(frame, (left, top + 1, right, top + 4)))
+    rows = (top - 10, top - 6)
+    segments = []
+    minimum_width = max(1, (right - left) // 9)
+    maximum_width = (right - left) * 2 // 3
+    for y in rows:
+        colors = (pixels[(y * width + x) * 4:(y * width + x) * 4 + 3] == active_color
+                  for x in range(left, right))
+        spans = []
+        cursor = left
+        for matches, group in groupby(colors):
+            length = sum(1 for _ in group)
+            if matches and minimum_width <= length <= maximum_width:
+                spans.append((cursor, cursor + length))
+            cursor += length
+        if len(spans) != 1:
+            return None
+        segments.append(spans[0])
+    start = max(span[0] for span in segments)
+    end = min(span[1] for span in segments)
+    if end - start < minimum_width:
+        return None
+    rect = f"[{start},{rows[0]}][{end},{rows[1] + 1}]"
+    a.observe("ua-duplicate-rendered-strip", {"bounds": rect, "toolbar_top": top})
+    return {"bounds": rect}
+
+
+def native_duplicate_tab(a, strip, *, allow_rendered=False):
     """Use only the actual Chromium duplicate action, never a new-tab substitute."""
     a.browser_toolbar()
+    if strip is None and allow_rendered:
+        try:
+            strip = rendered_active_tab(a)
+        except Unavailable as error:
+            a.observe("ua-duplicate-rendered-strip-unavailable", {"reason": str(error)})
     if strip is not None:
         a.long_press(strip)
         if a.tap(DUPLICATE_TAB, required=False):
@@ -695,7 +748,7 @@ def user_agent_tab(a):
         strip = tab_control(pinned_title, required=False)
         offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
         previous = {tab["id"] for tab in a.tabs()}
-        action = native_duplicate_tab(a, strip)
+        action = native_duplicate_tab(a, strip, allow_rendered=True)
         a.observe("native-duplicate-action", {"action": action, "target": original})
         if action:
             clone = wait_new_tab(a, previous)

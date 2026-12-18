@@ -27,6 +27,40 @@ TAB_GRID = ElementTree.fromstring(f"""
 
 
 class ExitTests(unittest.TestCase):
+    def test_notification_fixture_records_an_explicit_browser_denial(self):
+        deny = ElementTree.fromstring(f'<node package="{android_exit.APP}"/>')
+        device = Mock(spec=Android)
+        device.find.return_value = deny
+        device.evaluate.side_effect = ("default", 100.5, "denied")
+        with patch.object(android_exit, "tap_link") as tap:
+            android_exit.seed_exit_notification(device, FIXTURE_URL)
+        tap.assert_called_once_with(device, "notification-permission")
+        device.tap_node.assert_called_once_with(deny)
+        self.assertEqual(device.wait_web.call_args_list[0], call("window.argonExitNotification === 'denied'"))
+        self.assertIn("performance.timeOrigin !== 100.5", device.wait_web.call_args.args[0])
+        device.cdp.assert_called_once_with("Page.reload")
+        device.observe.assert_called_once_with("exit-notification-before-exit", {"permission": "denied"})
+
+    def test_notification_fixture_ignores_external_dialog_and_cancels_pending_request(self):
+        device = Mock(spec=Android)
+        device.find.return_value = ElementTree.fromstring('<node package="other.app"/>')
+        device.evaluate.side_effect = ("default", 100.5)
+        with patch.object(android_exit, "tap_link"), self.assertRaises(Unavailable):
+            android_exit.seed_exit_notification(device, FIXTURE_URL)
+        device.tap_node.assert_not_called()
+        device.cdp.assert_called_once_with("Page.reload")
+
+    def test_notification_state_requires_same_fixture_origin_and_expected_permission(self):
+        device = Mock(spec=Android)
+        device.evaluate.return_value = "denied"
+        self.assertTrue(android_exit.check_exit_notification(device, FIXTURE_URL, "denied", "observed", 2))
+        self.assertIn(f'location.origin === "{FIXTURE_URL.rstrip("/")}"', device.evaluate.call_args.args[0])
+        with self.assertRaises(ExpectationFailed) as result:
+            android_exit.check_exit_notification(device, FIXTURE_URL, "default", "observed", 2)
+        self.assertEqual(result.exception.number, 2)
+        device.evaluate.return_value = False
+        self.assertFalse(android_exit.check_exit_notification(device, FIXTURE_URL, "default", "observed", 2))
+
     def test_exit_download_needs_the_expected_file_and_complete_contents(self):
         device = Mock(spec=Android)
         path = android_exit.DOWNLOAD_DIR / "argon-exit-qualified.txt"

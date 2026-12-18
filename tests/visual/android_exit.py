@@ -3,6 +3,7 @@
 from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
+import json
 from pathlib import PurePosixPath
 import re
 from threading import Thread
@@ -14,6 +15,8 @@ from android_home import (HOME_READY, background_panel, close_dialog, custom_bac
                           downloaded, fixture_file, native_add, native_new_tab, home_toolbar_reference,
                           record_home_toolbar, record_toolbar_position, open_panel, set_scale, theme,
                           wait_bookmark, wait_new_tab)
+from android_navigation import tap_link
+from android_platform import tablet_tabs
 from android_settings import TIME_RANGES, checked_switch, clear_period, quick_clear, settings_page
 
 
@@ -79,6 +82,7 @@ class FixturePage(BaseHTTPRequestHandler):
         <title>Argon adapter exit fixture</title><h1>Argon adapter exit fixture</h1>
         <a id="visit" href="/another">Another fixture page</a>
         <a id="download" href="/download">Download test file</a>
+        <a id="notification-permission" href="#notifications" onclick="event.preventDefault(); window.argonExitNotification = null; Notification.requestPermission().then(value => window.argonExitNotification = value)">Request test notifications</a>
         <button id="data" onclick="document.cookie='argon_adapter=present; Max-Age=3600; Path=/';localStorage.setItem('argon_adapter','present')">Create test data</button>"""
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -446,6 +450,51 @@ def check_preserved_exit_download(a, path, expectation):
     return True
 
 
+def exit_notification_permission(a, url):
+    origin = json.dumps(url.rstrip("/"))
+    permission = a.evaluate(
+        f"location.origin === {origin} && document.visibilityState === 'visible' && "
+        "window.isSecureContext && typeof Notification !== 'undefined' && Notification.permission")
+    if permission not in ("default", "denied", "granted"):
+        raise Unavailable("Не подтверждено разрешение уведомлений видимой контрольной страницы.")
+    return permission
+
+
+def seed_exit_notification(a, url):
+    if exit_notification_permission(a, url) != "default":
+        raise Unavailable("Запрос уведомлений на контрольном сайте изначально недоступен.")
+    origin_time = a.evaluate("performance.timeOrigin")
+    if type(origin_time) not in (int, float) or not 0 < origin_time < float("inf"):
+        raise Unavailable("Не подтверждён исходный документ для запроса уведомлений.")
+    try:
+        tap_link(a, "notification-permission")
+        deny = a.find(r"Block|Don[’']t allow|Запретить|Не разрешать", kind="Button", required=False)
+        if deny is None or deny.get("package") != APP:
+            raise Unavailable("Не подтверждена штатная кнопка запрета уведомлений Argon.")
+        a.tap_node(deny)
+        a.wait_web("window.argonExitNotification === 'denied'")
+    finally:
+        # Dismiss any pending request. A new document also proves that an
+        # observed denial belongs to the site, not just the preceding page.
+        a.cdp("Page.reload")
+        a.wait_web(f"location.href === {json.dumps(url + 'another')} && document.readyState === 'complete' && "
+                   f"performance.timeOrigin !== {json.dumps(origin_time)}")
+    if exit_notification_permission(a, url) != "denied":
+        raise Unavailable("Запрет уведомлений контрольного сайта не сохранился.")
+    a.observe("exit-notification-before-exit", {"permission": "denied"})
+
+
+def check_exit_notification(a, url, expected, label, number):
+    try:
+        permission = exit_notification_permission(a, url)
+    except Unavailable as error:
+        a.observe(label, {"permission": None, "reason": str(error)})
+        return False
+    a.observe(label, {"permission": permission})
+    expect(permission == expected, "Разрешение уведомлений не соответствует выбранной очистке.", number)
+    return True
+
+
 def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
     verify_download = len(selected) == len(DATA)
     if verify_download:
@@ -456,6 +505,7 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
     else:
         fixture_context, cleanup = fixture(a), nullcontext()
     download_ready = False
+    notification_ready = False
     with fixture_context as url, cleanup:
         a.step(1)
         exit_settings(a, selected, close_tabs)
@@ -467,6 +517,12 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
         if history_before != {"current": url + "another", "previous": url}:
             raise Unavailable("Для контрольной вкладки не создан переход между двумя страницами.")
         initial_cache = seed_http_cache(a)
+        if verify_cleanup_age or verify_download:
+            try:
+                seed_exit_notification(a, url)
+                notification_ready = True
+            except Unavailable as error:
+                a.observe("exit-notification-setup-error", {"reason": str(error)})
         if verify_download:
             try:
                 saved = downloaded(a, lambda: a.web_click("#download"), path.name)
@@ -480,6 +536,9 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
         before = site_data(a)
         a.observe("site-data-before-exit", before)
         expect(before == CONTROL_DATA, "Сворачивание удалило контрольные данные.")
+        if notification_ready:
+            check_exit_notification(a, url, "denied", "exit-notification-after-background",
+                                    2 if close_tabs else 1)
         check_history(a, True, before_exit=True)
         a.step(3)
         explicit_exit(a)
@@ -525,22 +584,28 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
         a.observe("cache-after-exit", final_cache)
         expect((final_cache != initial_cache) == (2 in selected),
                "Сохранность контрольного ответа HTTP не соответствует настройке очистки кэша.", data_expectation)
+        notification_verified = notification_ready and check_exit_notification(
+            a, url, "default" if verify_download else "denied", "exit-notification-after-exit", data_expectation)
         if close_tabs:
             check_recent_tabs(a)
         native_new_tab(a)
         preserved_home(a, background)
         if verify_cleanup_age:
             a.finish_step()
+            status = (" Запрет уведомлений сохранён." if notification_verified
+                      else " Сохранность запрета уведомлений не подтверждена.")
             raise Unavailable("Восстановление обычной сессии, закрытие приватной и сохранность оформления подтверждены. "
                               "При ручном периоде «Последний час» явный выход удалил свежие историю и cookie, "
-                              "сохранил кэш. Для полной проверки нужны записи старше часа, тестовый пароль и разрешение сайта.",
+                              "сохранил кэш. Для полной проверки нужны записи старше часа и тестовый пароль." + status,
                               reason="PRECONDITION", passed_expectations=(2,))
         if verify_download:
             file_status = (" Скачанный файл сохранён." if download_preserved
                            else " Сохранность скачанного файла не подтверждена.")
+            permission_status = (" Запрет уведомлений очищен." if notification_verified
+                                 else " Очистка запрета уведомлений не подтверждена.")
             raise Unavailable("Проверены закрытие сеанса, оформление, очистка истории, cookie, localStorage и HTTP-кэша. "
-                              "Нужны данные старше выбранного периода, фикстуры паролей, автозаполнения, разрешений, "
-                              "расширений и проверка первых кадров." + file_status,
+                              "Нужны данные старше выбранного периода, фикстуры паролей, автозаполнения, "
+                              "расширений и проверка первых кадров." + file_status + permission_status,
                               reason="PRECONDITION", passed_expectations=(1,))
         if close_tabs:
             return "Обычные и приватные вкладки закрыты, отмены и недавно закрытого сеанса нет. История, cookie и оформление сохранены."
@@ -736,24 +801,159 @@ def exit_interrupted(a):
                           reason="PRECONDITION")
 
 
+def exit_window_tasks(a):
+    """Read native tabbed tasks and their attached ActivityRecords on Android 15."""
+    activity_dump = a.shell("dumpsys", "activity", "-a", "activities")
+    task_pattern = re.compile(
+        r"^\s*(?:\*\s*)?Task\{\S+ #(\d+) [^\n]*?\bvisible=(true|false) "
+        r"visibleRequested=(true|false) mode=([^\s}]+)",
+        re.MULTILINE,
+    )
+    tasks = {
+        int(task): {"visible": visible == "true", "visible_requested": requested == "true", "mode": mode}
+        for task, visible, requested, mode in task_pattern.findall(activity_dump)
+    }
+    if not tasks:
+        raise Unavailable("Android не сообщил идентификаторы и видимость активных задач.", reason="PRECONDITION")
+    history = re.split(r"^\s*(?:\*\s*)?Hist\s+#\d+:\s*", activity_dump, flags=re.MULTILINE)
+    activity_pattern = re.compile(
+        rf"ActivityRecord\{{\S+ u\d+ {re.escape(APP)}/(?:[\w.]*\.)?ChromeTabbedActivity2? t(\d+)\}}"
+    )
+    browser_tasks = {}
+    for record in history[1:]:
+        header, _, details = record.partition("\n")
+        activity = activity_pattern.fullmatch(header.strip())
+        if activity is None:
+            continue
+        task = int(activity[1])
+        if task not in tasks:
+            raise Unavailable("Не подтверждена видимость штатной задачи Argon.", reason="PRECONDITION")
+        state = re.search(r"^\s*state=([A-Z_]+)\b[^\n]*\bfinishing=false\b", details, re.MULTILINE)
+        lifecycle = state[1] if state is not None else None
+        attached = bool(re.search(r"^\s*app=ProcessRecord\{", details, re.MULTILINE))
+        live = attached and lifecycle in {"RESUMED", "PAUSING", "PAUSED", "STOPPING", "STOPPED"}
+        # A task can contain several activity records. Prefer a resumed
+        # record, then a live background record, over detached history.
+        current = browser_tasks.get(task)
+        if current is None or (live and not current["live"]) or (live and lifecycle == "RESUMED"):
+            browser_tasks[task] = {**tasks[task], "state": lifecycle, "live": live}
+    return browser_tasks
+
+
+def exit_window_foreground(state):
+    return state["live"] and state["state"] == "RESUMED" and state["visible"] and state["visible_requested"]
+
+
+def wait_second_exit_window(a, original, before):
+    deadline = time.monotonic() + 12
+    while True:
+        tasks = exit_window_tasks(a)
+        candidates = [task for task in tasks.keys() - before.keys() if exit_window_foreground(tasks[task])]
+        if tasks.get(original, {}).get("live") and len(candidates) == 1:
+            a.observe("exit-windows-opened", tasks)
+            return candidates[0]
+        if time.monotonic() >= deadline:
+            a.observe("exit-windows-unqualified", tasks)
+            a.capture("exit-windows-unqualified")
+            raise Unavailable("Android не подтвердил два живых штатных окна и видимость второго окна Argon.",
+                              reason="PRECONDITION")
+        time.sleep(0.35)
+
+
+def verify_exit_windows_closed(a, original, second):
+    # Explicit Exit may replace the old PID. A replacement still violates the
+    # no-autostart expectation, even before a window becomes visible.
+    until = time.monotonic() + 2
+    while True:
+        tasks = exit_window_tasks(a)
+        pid = a.process_id()
+        a.observe("exit-windows-after-exit", {"expected_closed_tasks": [original, second],
+                                             "tasks": tasks, "process_present": bool(pid)})
+        active = any(state["live"] or state["visible"] or state["visible_requested"] for state in tasks.values())
+        expect(not active and not pid, "После явного выхода окно Argon осталось активным или процесс запустился сам.")
+        if time.monotonic() >= until:
+            return
+        time.sleep(0.35)
+
+
+def exit_window_display(a):
+    return {name: a.shell("wm", name).strip() for name in ("size", "density")}
+
+
+def verify_exit_window_display_restored(a, before):
+    after = exit_window_display(a)
+    a.observe("exit-windows-display-restoration", {"before": before, "after": after})
+    if after != before:
+        raise Unavailable("Не восстановлены размер и плотность экрана после проверки окон.")
+
+
 def exit_windows(a):
-    with fixture(a) as url:
+    path = DOWNLOAD_DIR / f"argon-exit-windows-{uuid4().hex}.txt"
+    with fixture(a, download_name=path.name) as url, preserving_cleanup(
+        a, "exit-windows-fixture-download", lambda: a.shell("rm", "-f", str(path)),
+    ):
         a.step(1)
         exit_settings(a, set(), False)
         background = seed_state(a, url)
-        a.open_menu()
-        if not a.tap(r"New window|Новое окно", scroll=True, required=False):
-            raise Unavailable("На Android-воркере не доступно второе окно браузера.", reason="PRECONDITION")
-        a.navigate(url)
-        a.wait_web("document.title === 'Argon adapter exit fixture'")
-        a.web_click("#download")
-        a.capture("multiple-windows")
-        a.step(2)
-        explicit_exit(a)
+        display = exit_window_display(a)
+        with preserving_cleanup(a, "exit-windows-display",
+                                lambda: verify_exit_window_display_restored(a, display)), tablet_tabs(a):
+            before = exit_window_tasks(a)
+            foreground = [task for task, state in before.items() if exit_window_foreground(state)]
+            a.observe("exit-windows-before-open", {"tasks": before, "display": exit_window_display(a)})
+            if len(foreground) != 1:
+                raise Unavailable("До открытия второго окна требуется одно видимое и активное окно Argon.",
+                                  reason="PRECONDITION")
+            original = foreground[0]
+            tabs_before = {tab["id"] for tab in a.tabs()}
+            a.open_menu()
+            menu_item = a.find(r"New window|Новое окно", scroll=True, required=False)
+            if menu_item is None or menu_item.get("enabled") != "true":
+                a.capture("exit-new-window-menu-unavailable")
+                raise Unavailable("В штатном меню Argon на планшетном профиле недоступно «Новое окно».",
+                                  reason="PRECONDITION")
+            a.tap_node(menu_item)
+            second = wait_second_exit_window(a, original, before)
+            tab = wait_new_tab(a, tabs_before)
+            if a.navigate(url):
+                raise Unavailable("Во втором окне не открылась контрольная страница.")
+            a.wait_web(f"location.href === '{url}' && document.title === '{FIXTURE_TITLE}' && "
+                       "document.readyState === 'complete' && document.visibilityState === 'visible'")
+            download_complete = False
+            try:
+                saved = downloaded(a, lambda: a.web_click("#download"), path.name)
+                download_complete = saved == str(path) and exit_download_matches(a, path)
+            except Unavailable as error:
+                a.observe("exit-windows-download-unqualified", {"reason": str(error)})
+            tasks = exit_window_tasks(a)
+            a.observe("exit-windows-before-exit", {"tasks": tasks, "target": tab,
+                                                  "download_complete": download_complete})
+            if (not tasks.get(original, {}).get("live") or second not in tasks
+                    or not exit_window_foreground(tasks[second])):
+                raise Unavailable("Перед выходом не подтверждены два исходных окна и активное второе окно.",
+                                  reason="PRECONDITION")
+            a.capture("multiple-windows")
+            a.step(2)
+            explicit_exit(a)
+            verify_exit_windows_closed(a, original, second)
         a.step(3)
         after_launch(a)
+        pending = []
+        position = getattr(a.run, "toolbar_position", None)
+        if position is not None:
+            record_toolbar_position(a, position, pending)
+        file_preserved = download_complete and check_preserved_exit_download(a, path, 1)
+        a.use_tab(None)
+        a.home()
         preserved_home(a, background)
-        raise Unavailable("Выход при нескольких окнах выполнен. Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры.",
+        native_new_tab(a)
+        expect_restored_home(a)
+        remaining = "Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры."
+        if not file_preserved:
+            remaining += " Не подтверждена сохранность скачанного файла после запуска."
+        if pending:
+            remaining += " " + "; ".join(pending)
+        raise Unavailable("После выхода из двух окон подтверждены закрытие и доступность Home после запуска. " + remaining,
                           reason="PRECONDITION")
 
 

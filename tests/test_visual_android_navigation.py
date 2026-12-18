@@ -20,7 +20,7 @@ try:
                               expect_home_omnibox_hidden, return_home_to_top,
                               stable_home_scroll, home_fling_gesture, toolbar_pin_site,
                               check_home_tap, short_home_scroll, toolbar_pin_fullscreen,
-                              restore_toolbar_pin, offline_home_tab)
+                              restore_toolbar_pin, offline_home_tab, restore_home_ethernet)
     from android_site import SITE_B, native_site
     from android_navigation import HANDLER_APP, qualify_https_handler, resolved_package
     from https_fixture import FIRST_HOST, SECOND_HOST, CHILD_HOST, NAVIGATION_HOST, HOSTS
@@ -166,6 +166,16 @@ class KeyboardAndMenuTests(unittest.TestCase):
                 offline_home_tab(device, Mock())
         self.assertEqual(link.call_args_list, [call("test-guest", "down"), call("test-guest", "up")])
         self.assertEqual(device.shell.call_args_list[-1], call("cmd", "connectivity", "airplane-mode", "disable"))
+
+    def test_home_offline_retries_transient_route_observation_failure(self):
+        device = Mock(spec=Android)
+        with (patch("android_home.home_ethernet") as link,
+              patch("android_home.home_default_network",
+                    side_effect=(Unavailable("dumpsys timeout"), None, "ETHERNET")) as network,
+              patch("android_home.time.sleep")):
+            restore_home_ethernet(device, "test-guest")
+        link.assert_called_once_with("test-guest", "up")
+        self.assertEqual(network.call_args_list, [call(device)] * 3)
 
     def test_menu_does_not_use_hardware_menu_fallback(self):
         device = Mock(spec=Android)

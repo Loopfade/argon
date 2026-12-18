@@ -3,11 +3,13 @@
 from itertools import chain, repeat
 from pathlib import Path
 import re
+import struct
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 from urllib.request import Request, urlopen
+from xml.etree import ElementTree
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/visual"))
@@ -38,6 +40,34 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.tap.assert_called_once_with(adapter.DUPLICATE_TAB, scroll=True, required=False)
         device.dismiss_menu.assert_called_once_with()
         device.key.assert_not_called()
+
+    def test_native_duplicate_uses_rendered_tab_only_if_its_shape_is_unique(self):
+        device = Mock()
+        width, height, top = 120, 100, 44
+        toolbar = ElementTree.Element("node", bounds=f"[0,{top}][{width},64]")
+        compositor = ElementTree.Element("node", bounds=f"[0,10][{width},{height}]")
+        device.matches.side_effect = lambda _, **kw: {
+            "toolbar_tablet_layout": [toolbar], "compositor_view_holder": [compositor],
+        }[kw["resource"]]
+        active = bytes((250, 248, 255, 255))
+        inactive = bytes((227, 226, 233, 255))
+        for spans in ([(50, 80)], [(15, 35), (70, 90)]):
+            with self.subTest(spans=spans):
+                pixels = bytearray(inactive * (width * height))
+                for y in (top - 10, top - 6, top + 1, top + 2, top + 3):
+                    row_spans = spans if y < top else [(0, width)]
+                    for left, right in row_spans:
+                        pixels[(y * width + left) * 4:(y * width + right) * 4] = active * (right - left)
+                device.adb.return_value = struct.pack("<III", width, height, 1) + bytes(pixels)
+                device.long_press.reset_mock()
+                device.tap.return_value = len(spans) == 1
+                result = adapter.native_duplicate_tab(device, None, allow_rendered=True)
+                if len(spans) == 1:
+                    self.assertEqual(result, "tab-strip")
+                    device.long_press.assert_called_once_with({"bounds": "[50,34][80,39]"})
+                else:
+                    self.assertIsNone(result)
+                    device.long_press.assert_not_called()
 
     def test_native_navigation_tracks_the_visible_home_target_even_if_it_is_not_listed_first(self):
         background_url = "https://example.com/background"

@@ -606,11 +606,16 @@ def home_ethernet(container, state):
 def restore_home_ethernet(a, container):
     home_ethernet(container, "up")
     deadline = time.monotonic() + 15
+    last_error = None
     while time.monotonic() < deadline:
-        if home_default_network(a) == "ETHERNET":
-            return
+        try:
+            if home_default_network(a) == "ETHERNET":
+                return
+        except Unavailable as error:
+            last_error = error
         time.sleep(0.5)
-    raise Unavailable("Android не восстановил Ethernet как сеть по умолчанию.", reason="PRECONDITION")
+    raise Unavailable("Android не восстановил Ethernet как сеть по умолчанию.",
+                      reason="PRECONDITION") from last_error
 
 
 def offline_home_tab(a, observe):
