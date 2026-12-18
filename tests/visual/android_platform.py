@@ -178,12 +178,16 @@ def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foregr
         raise
 
 
-def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False):
+def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False, timeout=10):
     previous_target = a.target
-    until = time.monotonic() + 10
+    until = time.monotonic() + timeout
+    tab_ids, observed = [], {}
     while time.monotonic() < until:
         visible = []
-        for tab in a.tabs():
+        tabs = a.tabs()
+        tab_ids = [tab["id"] for tab in tabs]
+        observed = {}
+        for tab in tabs:
             if (target is not None and tab["id"] != target) or (url is not None and tab["url"] != url):
                 continue
             a.use_tab(tab["id"])
@@ -191,8 +195,10 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
                 state = a.evaluate("""({url:location.href, time_origin:performance.timeOrigin,
                     ready:document.readyState === 'complete', interactive:document.readyState === 'interactive',
                     visible:document.visibilityState === 'visible'})""")
-            except Unavailable:
+            except Unavailable as error:
+                observed[tab["id"]] = {"error": str(error)}
                 continue
+            observed[tab["id"]] = state
             if (state and (state["ready"] or (allow_interactive and state.get("interactive")))
                     and state["visible"] and (url is None or state["url"] == url)):
                 visible.append((tab["id"], state))
@@ -202,6 +208,8 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
             return state
         time.sleep(0.25)
     a.use_tab(previous_target)
+    a.observe("foreground-document-timeout", {"target": target, "requested_url": url,
+              "timeout_seconds": timeout, "tab_ids": tab_ids, "documents": observed})
     raise Unavailable("DevTools не подтвердил готовый документ в нужной видимой вкладке.")
 
 
@@ -1046,7 +1054,7 @@ def youtube(a):
     allowed = r"Allow in background|Разрешить в фоне"
     subdomains = r"Include subdomains|Включая поддомены"
     host = "youtube.com"
-    url = "https://m.youtube.com/watch?v=aqz-KE-bpKQ"
+    url = "https://m.youtube.com/watch?v=xW6iEugZy_E"
 
     def enabled(label):
         return switch_control(a, label)[1].get("checked") == "true"
@@ -1069,6 +1077,7 @@ def youtube(a):
         expect(enabled(enable), "Общий переключатель фонового воспроизведения не включён.")
         a.browser_toolbar()
         a.step(2)
+        a.observe("youtube-video-selected", {"url": url})
         verify_https(a, url)
         state = start_media(a)
         final = a.evaluate("location.href")

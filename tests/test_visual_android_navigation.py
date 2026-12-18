@@ -20,7 +20,7 @@ try:
                               expect_home_omnibox_hidden, return_home_to_top,
                               stable_home_scroll, home_fling_gesture, toolbar_pin_site,
                               check_home_tap, short_home_scroll, toolbar_pin_fullscreen,
-                              restore_toolbar_pin)
+                              restore_toolbar_pin, offline_home_tab)
     from android_site import SITE_B, native_site
     from android_navigation import HANDLER_APP, qualify_https_handler, resolved_package
     from https_fixture import FIRST_HOST, SECOND_HOST, CHILD_HOST, NAVIGATION_HOST, HOSTS
@@ -103,16 +103,48 @@ class KeyboardAndMenuTests(unittest.TestCase):
         screen[2].set("bounds", "[0,160][720,1168]")
         device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
         device.evaluate.return_value = True
-        self.assertTrue(Android.reveal_clipped_home_toolbar(device, screen))
+        self.assertTrue(Android.reveal_home_toolbar(device, screen))
         device.shell.assert_called_once_with("input", "swipe", 360, 412, 360, 916, 380)
         device.key.assert_not_called()
         device.shell.reset_mock()
         device.evaluate.return_value = False
-        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+        self.assertFalse(Android.reveal_home_toolbar(device, screen))
         device.shell.assert_not_called()
-        screen[1].set("bounds", "[144,48][688,160]")
-        self.assertFalse(Android.reveal_clipped_home_toolbar(device, screen))
+
+    def test_scrolled_home_toolbar_reveal_accepts_a_full_height_address_bar(self):
+        device = Mock(spec=Android)
+        screen = self.native_tree("toolbar", "url_bar", "compositor_view_holder")
+        screen[0].set("bounds", "[0,1072][720,1184]")
+        screen[1].set("bounds", "[144,1072][688,1184]")
+        screen[2].set("bounds", "[0,48][720,1184]")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.evaluate.return_value = True
+        self.assertTrue(Android.reveal_home_toolbar(device, screen))
+        condition = device.evaluate.call_args.args[0]
+        for expected in ("chrome://argon/", "visibilityState === 'visible'", "!document.querySelector('.dialog')",
+                         "window.scrollY > 0"):
+            self.assertIn(expected, condition)
+        device.shell.assert_called_once_with("input", "swipe", 360, 332, 360, 900, 380)
+        device.key.assert_not_called()
+        device.evaluate.return_value = False
+        device.shell.reset_mock()
+        self.assertFalse(Android.reveal_home_toolbar(device, screen))
         device.shell.assert_not_called()
+
+    def test_airplane_mode_records_the_remaining_default_transport(self):
+        device = Mock(spec=Android)
+        device.shell.side_effect = ("0", "", "  Active default network: 102\n"
+                                    " NetworkAgentInfo{network{101} Transports: WIFI Capabilities: INTERNET}\n"
+                                    " NetworkAgentInfo{network{102} Transports: ETHERNET Capabilities: INTERNET}\n", "")
+        device.wait_web.side_effect = Unavailable("Navigator stayed online")
+        device.evaluate.return_value = True
+        capture = Mock()
+        self.assertIn("продолжил сообщать о сети", offline_home_tab(device, capture))
+        capture.assert_not_called()
+        device.wait_web.assert_called_once_with("navigator.onLine === false", timeout=10)
+        device.observe.assert_called_once_with("home-offline-default-network",
+                                               {"navigator_online": True, "transports": "ETHERNET"})
+        self.assertEqual(device.shell.call_args_list[-1], call("cmd", "connectivity", "airplane-mode", "disable"))
 
     def test_menu_does_not_use_hardware_menu_fallback(self):
         device = Mock(spec=Android)

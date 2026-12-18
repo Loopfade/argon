@@ -92,6 +92,25 @@ class UserAgentMeasurementTests(unittest.TestCase):
             adapter.reload_ua_document(device, url)
         device.open_menu.assert_not_called()
         device.use_tab.assert_called_with("background")
+        device.observe.assert_called_once_with("foreground-document-timeout", {
+            "target": "background", "requested_url": url, "timeout_seconds": 10,
+            "tab_ids": ["foreground", "background"], "documents": {"background": device.evaluate.return_value},
+        })
+
+    def test_slow_interactive_document_still_has_to_belong_to_the_requested_tab(self):
+        url = "https://example.com/fixture"
+        device = Mock(target="control")
+        device.tabs.return_value = [{"id": "other", "url": url}, {"id": "control", "url": url}]
+        loading = {"url": url, "ready": False, "interactive": False, "visible": True}
+        interactive = {**loading, "interactive": True}
+        device.evaluate.side_effect = [loading, interactive]
+        clock = Mock()
+        clock.monotonic.side_effect = (0, 1, 11)
+        with patch.object(adapter, "time", clock):
+            self.assertEqual(adapter.foreground_ua_document(
+                device, target="control", allow_interactive=True, timeout=25), interactive)
+        self.assertTrue(all(call.args == ("control",) for call in device.use_tab.call_args_list))
+        device.observe.assert_not_called()
 
     def test_reload_uses_icon_outside_menu_list(self):
         from xml.etree import ElementTree

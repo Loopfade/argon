@@ -51,7 +51,7 @@ class CertificateTests(unittest.TestCase):
                         certificates, "direct_https_probe", return_value=independent) as probe:
                     with self.assertRaisesRegex(Unavailable, "Page.navigate") as error:
                         certificates.chrome_navigation(device, certificates.MINISTRY_CHECK_RU, "observation")
-                foreground.assert_called_once_with(device, target=None, allow_interactive=True)
+                foreground.assert_called_once_with(device, target=None, allow_interactive=True, timeout=10)
                 self.assertIsNone(error.exception.reason)
                 self.assertEqual(probe.call_args.args[0], certificates.MINISTRY_CHECK_RU)
                 device.capture.assert_called_once_with("observation")

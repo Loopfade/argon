@@ -583,10 +583,23 @@ def offline_home_tab(a, observe):
         if mode == "0":
             a.shell("cmd", "connectivity", "airplane-mode", "enable")
         try:
-            a.wait_web("navigator.onLine === false", timeout=6)
+            a.wait_web("navigator.onLine === false", timeout=10)
         except Unavailable:
             if a.evaluate("navigator.onLine") is not True:
                 raise
+            try:
+                report = a.shell("dumpsys", "connectivity")
+                default = re.search(r"^[ \t]*Active default network:[ \t]*(\d+)[ \t]*$", report, re.MULTILINE)
+                transports = None
+                if default:
+                    network = re.search(rf"^.*NetworkAgentInfo.*\bnetwork\{{{default[1]}\}}.*$",
+                                        report, re.MULTILINE)
+                    if network:
+                        matched = re.search(r"\bTransports:\s*([A-Z_|&]+)", network[0])
+                        transports = matched[1] if matched else None
+                a.observe("home-offline-default-network", {"navigator_online": True, "transports": transports})
+            except Unavailable as error:
+                a.observe("home-offline-default-network", {"navigator_online": True, "error": str(error)})
             return "После включения авиарежима Android продолжил сообщать о сети."
         requested = open_home_tab(a, "plus")
         expect(a.evaluate("navigator.onLine === false"), "Во время проверки новой вкладки сеть возобновилась.", 3)
