@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-19T15:21:52Z",
+  "generated_at": "2026-12-19T18:31:13Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -140246,25 +140246,25 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-19T14:44:35Z",
+      "updated_at": "2026-12-19T18:30:48Z",
       "merged_at": null,
-      "head_sha": "d559838a118edb1b8e5d4286aec942a72adc2f2a",
-      "merge_commit_sha": "e1c5211b4871010b3a6d3207e66c1341156e1f85",
+      "head_sha": "1eea42c9f572ff02029e01a1d136d75dc0f07573",
+      "merge_commit_sha": "b0b5c6e6391e489c262b30761a99aa0d0fc9b732",
       "author": "Loopfade",
-      "additions": 1954,
+      "additions": 2027,
       "deletions": 112,
       "changed_files": 25,
-      "commits": 9,
+      "commits": 10,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "d559838a118edb1b8e5d4286aec942a72adc2f2a",
+        "head_sha": "1eea42c9f572ff02029e01a1d136d75dc0f07573",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...d559838a118edb1b8e5d4286aec942a72adc2f2a",
-        "commits": 9,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...1eea42c9f572ff02029e01a1d136d75dc0f07573",
+        "commits": 10,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 25,
-        "additions": 1954,
+        "additions": 2027,
         "deletions": 112,
         "files": [
           {
@@ -140320,14 +140320,14 @@
             "filename": "tests/test_visual_exit_profile.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 101,
+            "additions": 114,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_exit_windows.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 200,
+            "additions": 228,
             "deletions": 0
           },
           {
@@ -140355,7 +140355,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 86,
+            "additions": 89,
             "deletions": 1
           },
           {
@@ -140376,14 +140376,14 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 670,
+            "additions": 694,
             "deletions": 46
           },
           {
             "filename": "tests/visual/android_exit_profile.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 157,
+            "additions": 162,
             "deletions": 0
           },
           {
@@ -156068,13 +156068,14 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...d559838a118edb1b8e5d4286aec942a72adc2f2a": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...1eea42c9f572ff02029e01a1d136d75dc0f07573": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "d559838a118edb1b8e5d4286aec942a72adc2f2a",
+      "head_sha": "1eea42c9f572ff02029e01a1d136d75dc0f07573",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...d559838a118edb1b8e5d4286aec942a72adc2f2a",
-      "commits": 9,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...1eea42c9f572ff02029e01a1d136d75dc0f07573",
+      "commits": 10,
       "commit_shas": [
+        "1eea42c9f572ff02029e01a1d136d75dc0f07573",
         "27007eabef08dc6d7b2cfe320e961cdf93d90c85",
         "3d4e8a7a113139907d0d17e9eb230494a69bd0e8",
         "515e3dfd5787416580cb769e8e3792542c4b40f2",
@@ -156088,7 +156089,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 25,
-      "additions": 1954,
+      "additions": 2027,
       "deletions": 112,
       "files": [
         {
@@ -156144,14 +156145,14 @@
           "filename": "tests/test_visual_exit_profile.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 101,
+          "additions": 114,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_exit_windows.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 200,
+          "additions": 228,
           "deletions": 0
         },
         {
@@ -156179,7 +156180,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 86,
+          "additions": 89,
           "deletions": 1
         },
         {
@@ -156200,14 +156201,14 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 670,
+          "additions": 694,
           "deletions": 46
         },
         {
           "filename": "tests/visual/android_exit_profile.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 157,
+          "additions": 162,
           "deletions": 0
         },
         {
