@@ -142,12 +142,12 @@ def verify_visible_document(a, snapshot, target, label):
         raise Unavailable("Видимый документ изменился после подтверждения TLS-ответа.")
 
 
-def chrome_navigation(a, url, label, *, target=None):
+def chrome_navigation(a, url, label, *, target=None, ready_timeout=10):
     a.browser_toolbar()
     # The first CDP page is not necessarily the active native tab after
     # closing settings or restoring the session. Bind before starting a new
     # navigation so certificate evidence cannot come from a background page.
-    foreground_ua_document(a, target=target, allow_interactive=True)
+    foreground_ua_document(a, target=target, allow_interactive=True, timeout=ready_timeout)
     actual_target = a.target
     navigation = a.cdp("navigateWithRedirects", {"url": url, "captureVisibleDocument": True})
     raw_certs = navigation.pop("certificates", [])
@@ -257,7 +257,8 @@ def live_certificate(a, url, suffix):
     for enabled in (True, False):
         desktop(a, enabled)
         label = "desktop" if enabled else "mobile-return"
-        result = chrome_navigation(a, url, label, target=target)
+        # Switching the site mode can reload the same external document.
+        result = chrome_navigation(a, url, label, target=target, ready_timeout=25)
         require_ministry_connection(a, result, url)
         expect(("Android" not in result["ua"]) == enabled, f"User-Agent не подтвердил режим {label}.", 2)
         connection_panel(a, "connection-" + label)

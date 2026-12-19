@@ -1,4 +1,5 @@
 """Qualify the expanded regression catalog and its local fixture oracles."""
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import re
@@ -12,8 +13,8 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_expanded import CASES, invalid_backup_payloads, activate_theme_tab, click_destination
-    from android_adapter import Unavailable
+    from android_expanded import CASES, invalid_backup_payloads, activate_theme_tab, click_destination, startup_home
+    from android_adapter import ExpectationFailed, Unavailable
     from android_settings import domain_label_pattern, domain_action_pattern
     from https_fixture import HTTPS_CASES
     from publish_dashboard import catalog_index
@@ -29,6 +30,29 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ExpandedTests(unittest.TestCase):
+    def test_startup_home_requires_the_same_bookmark_after_exit(self):
+        url = "http://127.0.0.1:12345/?restore=control"
+        original = {"id": "42", "url": url}
+        for restored in (original, {"id": "43", "url": url}, {"id": "42", "url": url + "-other"}):
+            with self.subTest(restored=restored):
+                device = Mock(folder=Path("/fixture"))
+                device.navigate.return_value = None
+                device.reverse.return_value = nullcontext()
+                device.evaluate.return_value = "amoled"
+                with patch.multiple("android_expanded",
+                                    Fixture=Mock(return_value=nullcontext(12345)),
+                                    exit_settings=Mock(), ready_site=Mock(), home_toolbar_reference=Mock(),
+                                    native_new_tab=Mock(), theme=Mock(), native_add=Mock(return_value=original),
+                                    wait_bookmark=Mock(side_effect=[original, restored]),
+                                    assert_restored=Mock(), explicit_exit=Mock(), ready_home=Mock(),
+                                    record_home_toolbar=Mock()):
+                    if restored == original:
+                        startup_home(device)
+                    else:
+                        with self.assertRaisesRegex(ExpectationFailed, "идентификатор или адрес"):
+                            startup_home(device)
+                device.observe.assert_any_call("startup-bookmark-after-exit", restored)
+
     def test_renderer_link_requires_original_generation_and_hit_test(self):
         device = Mock()
         url = "https://argon-visual.example.com:12345/redirect-307"

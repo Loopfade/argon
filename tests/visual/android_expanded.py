@@ -55,6 +55,7 @@ def assert_restored(a, expected, label):
 
 def startup_home(a):
     pending = []
+    title = "Startup retained bookmark"
     a.step(1)
     exit_settings(a, set(), False)
     a.use_tab(None)
@@ -67,16 +68,24 @@ def startup_home(a):
         native_new_tab(a)
         a.wait_web(HOME_READY)
         theme(a, "amoled")
-        native_add(a, "Startup retained bookmark", url)
+        a.observe("startup-bookmark-request", {"title": title, "url": url})
+        added = native_add(a, title, url)
         a.web_click("#edit-done")
         a.wait_web(HOME_READY)
+        before = wait_bookmark(a, title)
+        a.observe("startup-bookmark-before-exit", before)
+        expect(before["id"] == added["id"] and before["url"] == url,
+               "Сохранённая закладка до выхода не соответствует контрольной странице.")
         assert_restored(a, [url, HOME_URL], "before-exit")
         explicit_exit(a, keyboard=True)
         a.launch()
         ready_home(a, "restored-active-home")
         record_home_toolbar(a, reference, "restored-active-home-toolbar", pending, number=1)
         assert_restored(a, [url, HOME_URL], "after-exit")
-        wait_bookmark(a, "Startup retained bookmark")
+        restored = wait_bookmark(a, title)
+        a.observe("startup-bookmark-after-exit", restored)
+        expect((restored["id"], restored["url"]) == (before["id"], before["url"]),
+               "После перезапуска изменились идентификатор или адрес сохранённой закладки.")
         expect(a.evaluate("document.documentElement.dataset.theme") == "amoled",
                "Восстановленная главная потеряла выбранную тему.")
     if pending:

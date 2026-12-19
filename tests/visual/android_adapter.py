@@ -333,21 +333,21 @@ class Android:
             raise Unavailable(f"Не подтверждено закрытие нативного окна {resource}.")
         return True
 
-    def reveal_clipped_home_toolbar(self, screen):
-        # A long WebUI dialog can leave browser controls translated offscreen.
-        # Only attempt a real downward gesture on the ready foreground Home,
-        # when geometry confirms that its native address bar is clipped.
+    def reveal_home_toolbar(self, screen):
+        # A scrolled Home can hide the menu even when Android reports the
+        # address bar's full bounds. Only swipe a ready, visible Home.
         toolbar = self.matches(screen, resource="toolbar")
         bar = self.matches(screen, resource="url_bar")
         compositor = self.matches(screen, resource="compositor_view_holder")
         if not (toolbar and bar and compositor):
             return False
         t, b, c = (bounds(nodes[-1]) for nodes in (toolbar, bar, compositor))
-        if (b[3] - b[1]) * 4 >= t[3] - t[1]:
-            return False
+        clipped = (b[3] - b[1]) * 4 < t[3] - t[1]
+        scroll_condition = "true" if clipped else "window.scrollY > 0"
         try:
             visible = self.evaluate("location.href === 'chrome://argon/' && document.readyState === 'complete' && "
-                                    "document.visibilityState === 'visible' && !document.querySelector('.dialog')")
+                                    "document.visibilityState === 'visible' && !document.querySelector('.dialog') && "
+                                    + scroll_condition)
         except Unavailable:
             return False
         if visible is not True:
@@ -382,7 +382,7 @@ class Android:
                 # Never unwind the history of a live browser document. A
                 # resumed NTP can expose its toolbar later than its compositor.
                 if attempt in (2, 8):
-                    self.reveal_clipped_home_toolbar(screen)
+                    self.reveal_home_toolbar(screen)
                 elif attempt == 5:
                     self.launch()
                 time.sleep(.5)
@@ -395,7 +395,7 @@ class Android:
             elif attempt in (0, 3, 6, 9):
                 self.launch()
         self.capture("native-toolbar-unavailable")
-        raise Unavailable("Штатная панель Argon Test не появилась после закрытия настроек.")
+        raise Unavailable("Не появилась штатная панель Argon Test. См. native-toolbar-unavailable.")
 
     def open_menu(self, *, dismiss_keyboard=True):
         if self.matches(self.tree(), resource="app_menu_list"):

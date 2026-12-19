@@ -1,4 +1,5 @@
 """Regression selection must not infer the source of a historical APK from main."""
+from base64 import b64encode
 from contextlib import redirect_stdout
 import importlib.util
 from io import StringIO
@@ -24,6 +25,7 @@ try:
     from android_platform import youtube_player_state
     from regression_report import check_failures, generate, publish, evidence_index, EVIDENCE_GROUPS
     from run_regression import Run
+    from settings_search_index import resolve_search_upgrade
 finally:
     sys.path.pop(0)
 
@@ -41,6 +43,28 @@ class RegressionSelectionTests(unittest.TestCase):
             mod.valid_source(self.source, self.run, "a/b", 43)
         with self.assertRaises(ValueError):
             mod.valid_source({**self.source, "run_id": 99}, self.run, "a/b", 42)
+
+    def test_search_upgrade_maps_new_inline_toolbar_preference_in_both_locales(self):
+        root = "chromium_overlay/chrome/android/java/res"
+        localized = {"values": "Toolbar always on screen",
+                     "values-ru": "Панель инструментов всегда на экране"}
+        files = [{"filename": f"{root}/{folder}/argon_toolbar_pinning.xml", "status": "added"}
+                 for folder in localized]
+        files.append({"filename": "scripts/apply_toolbar_pinning.py",
+                      "patch": '+        android:title="@string/argon_toolbar_always_visible"'})
+
+        def contents(endpoint):
+            folder = endpoint.split("/")[-2]
+            self.assertTrue(endpoint.endswith("?ref=candidate"))
+            xml = ('<resources><string name="argon_toolbar_always_visible">'
+                   + localized[folder] + "</string></resources>").encode()
+            return {"encoding": "base64", "size": len(xml), "content": b64encode(xml).decode()}
+
+        self.assertEqual(resolve_search_upgrade(contents, "baseline", "candidate", files), {
+            "changes": [{"key": "toolbar_pinning", "before": {"en-US": None, "ru-RU": None},
+                         "after": {"en-US": localized["values"], "ru-RU": localized["values-ru"]}}],
+            "unmapped": [],
+        })
 
     def test_select_final_only_or_signed(self):
         final = {"name": mod.FINAL, "id": 1}

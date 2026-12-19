@@ -1,9 +1,12 @@
 """Cases that use the production Argon home page inside the APK."""
 
 import base64
+from contextlib import ExitStack
 import json
 import math
+import os
 import re
+import subprocess
 import time
 
 from android_adapter import (APP, Unavailable, bounds, expect, preserving_cleanup,
@@ -575,27 +578,87 @@ def open_home_tab(a, action):
     return requested
 
 
+def home_default_network(a):
+    report = a.shell("dumpsys", "connectivity", timeout=5)
+    default = re.search(r"^[ \t]*Active default network:[ \t]*(\d+)[ \t]*$", report, re.MULTILINE)
+    if not default:
+        return None
+    network = re.search(rf"^.*NetworkAgentInfo.*\bnetwork\{{{default[1]}\}}.*$", report, re.MULTILINE)
+    if not network:
+        return None
+    transports = re.search(r"\bTransports:\s*([A-Z_|&]+)", network[0])
+    return transports[1] if transports else None
+
+
+def home_ethernet(container, state):
+    try:
+        subprocess.run(["docker", "exec", container, "/system/bin/ip", "link", "set", "dev", "eth0", state],
+                       check=True, capture_output=True, timeout=10)
+        link = subprocess.run(["docker", "exec", container, "/system/bin/ip", "link", "show", "dev", "eth0"],
+                              check=True, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise Unavailable("Не удалось переключить Ethernet одноразового reDroid.", reason="PRECONDITION") from error
+    flags = re.search(r"<([^>]+)>", link.stdout)
+    if not flags or ("UP" in flags[1].split(",")) != (state == "up"):
+        raise Unavailable("Не подтверждено состояние Ethernet одноразового reDroid.", reason="PRECONDITION")
+
+
+def restore_home_ethernet(a, container):
+    home_ethernet(container, "up")
+    deadline = time.monotonic() + 15
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            if home_default_network(a) == "ETHERNET":
+                return
+        except Unavailable as error:
+            last_error = error
+        time.sleep(0.5)
+    raise Unavailable("Android не восстановил Ethernet как сеть по умолчанию.",
+                      reason="PRECONDITION") from last_error
+
+
 def offline_home_tab(a, observe):
     mode = a.shell("settings", "get", "global", "airplane_mode_on").strip()
     if mode not in {"0", "1"}:
         return "Android не показал состояние авиарежима."
-    try:
+    with ExitStack() as restore:
         if mode == "0":
+            restore.enter_context(preserving_cleanup(a, "home-airplane-mode",
+                lambda: a.shell("cmd", "connectivity", "airplane-mode", "disable")))
             a.shell("cmd", "connectivity", "airplane-mode", "enable")
         try:
-            a.wait_web("navigator.onLine === false", timeout=6)
+            a.wait_web("navigator.onLine === false", timeout=10)
         except Unavailable:
             if a.evaluate("navigator.onLine") is not True:
                 raise
-            return "После включения авиарежима Android продолжил сообщать о сети."
+            try:
+                transport = home_default_network(a)
+            except Unavailable as error:
+                transport = None
+                a.observe("home-offline-default-network", {"navigator_online": True, "error": str(error)})
+            else:
+                a.observe("home-offline-default-network", {"navigator_online": True, "transports": transport})
+            container = os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER")
+            relay = os.environ.get("ARGON_VISUAL_OFFLINE_ETHERNET") == "1"
+            if transport != "ETHERNET" or not container or not relay:
+                return "После включения авиарежима Android продолжил сообщать о сети."
+            restore.enter_context(preserving_cleanup(a, "home-offline-ethernet",
+                                                     lambda: restore_home_ethernet(a, container)))
+            home_ethernet(container, "down")
+            try:
+                a.wait_web("navigator.onLine === false", timeout=10)
+            except Unavailable:
+                if a.evaluate("navigator.onLine") is not True:
+                    raise
+                a.observe("home-offline-ethernet", {"navigator_online": True})
+                return "Android продолжил сообщать о сети после отключения Ethernet reDroid."
+            a.observe("home-offline-ethernet", {"navigator_online": False})
         requested = open_home_tab(a, "plus")
         expect(a.evaluate("navigator.onLine === false"), "Во время проверки новой вкладки сеть возобновилась.", 3)
         observe("cold-new-tab-offline", "dark", requested)
         a.wait_web("document.body.classList.contains('has-background')")
         return None
-    finally:
-        if mode == "0":
-            a.shell("cmd", "connectivity", "airplane-mode", "disable")
 
 
 def set_cold_home_night_mode(a, mode):

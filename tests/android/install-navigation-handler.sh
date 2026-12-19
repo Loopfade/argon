@@ -26,7 +26,8 @@ adb shell pm set-app-links-allowed --user 0 --package "$package" true
 # fixture previously showed "approved" but user 0 still had Disabled.
 adb shell pm set-app-links-user-selection --user 0 --package "$package" true "$host"
 adb shell pm get-app-links --user 0 "$package"
-resolved="$(adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW \
+resolved="$(adb shell cmd package resolve-activity --user 0 --brief --query-flags 0x10000 \
+    -a android.intent.action.VIEW \
     -c android.intent.category.BROWSABLE -d "https://$host/" | tr -d '\r')"
 printf '%s\n' "$resolved"
 # Argon is not installed yet. A generic resolver at this stage is not proof

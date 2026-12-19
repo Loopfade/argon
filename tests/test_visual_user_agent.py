@@ -3,11 +3,13 @@
 from itertools import chain, repeat
 from pathlib import Path
 import re
+import struct
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 from urllib.request import Request, urlopen
+from xml.etree import ElementTree
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/visual"))
@@ -38,6 +40,67 @@ class UserAgentMeasurementTests(unittest.TestCase):
         device.tap.assert_called_once_with(adapter.DUPLICATE_TAB, scroll=True, required=False)
         device.dismiss_menu.assert_called_once_with()
         device.key.assert_not_called()
+
+    def test_native_duplicate_uses_rendered_tab_only_if_its_shape_is_unique(self):
+        device = Mock()
+        width, height, top = 120, 100, 44
+        toolbar = ElementTree.Element("node", bounds=f"[0,{top}][{width},64]")
+        compositor = ElementTree.Element("node", bounds=f"[0,10][{width},{height}]")
+        device.matches.side_effect = lambda _, **kw: {
+            "toolbar_tablet_layout": [toolbar], "compositor_view_holder": [compositor],
+        }[kw["resource"]]
+        active = bytes((250, 248, 255, 255))
+        tinted = bytes((248, 251, 254, 255))
+        inactive = bytes((227, 226, 233, 255))
+        for spans in ([(50, 80)], [(15, 35), (70, 90)]):
+            with self.subTest(spans=spans):
+                pixels = bytearray(inactive * (width * height))
+                for y in (top - 10, top - 6, top + 1, top + 2, top + 3):
+                    row_spans = spans if y < top else [(0, width)]
+                    rgb = tinted if y < top else active
+                    for left, right in row_spans:
+                        pixels[(y * width + left) * 4:(y * width + right) * 4] = rgb * (right - left)
+                device.adb.return_value = struct.pack("<III", width, height, 1) + bytes(pixels)
+                device.long_press.reset_mock()
+                device.tap.return_value = len(spans) == 1
+                result = adapter.native_duplicate_tab(device, None, allow_rendered=True)
+                if len(spans) == 1:
+                    self.assertEqual(result, "tab-strip")
+                    device.long_press.assert_called_once_with({"bounds": "[50,34][80,39]"})
+                else:
+                    self.assertIsNone(result)
+                    device.long_press.assert_not_called()
+                    label, observation = device.observe.call_args.args
+                    self.assertEqual(label, "ua-duplicate-rendered-strip-after-menu-unavailable")
+                    self.assertEqual([line["segments"] for line in observation["scanlines"]], [spans, spans])
+
+    def test_native_duplicate_rechecks_the_strip_after_dismissing_the_menu(self):
+        device = Mock()
+        hit = {"bounds": "[592,67][863,72]"}
+        device.tap.side_effect = (False, True)
+        confirm = Mock(side_effect=lambda: device.dismiss_menu.assert_called_once_with())
+
+        def find_strip(_, *, label):
+            if label.endswith("-after-menu"):
+                confirm.assert_called_once_with()
+                return hit
+            return None
+
+        with patch.object(adapter, "rendered_active_tab", side_effect=find_strip):
+            self.assertEqual(adapter.native_duplicate_tab(device, None, allow_rendered=True,
+                                                          confirm_foreground=confirm), "tab-strip")
+        device.long_press.assert_called_once_with(hit)
+        device.capture.assert_not_called()
+
+    def test_rendered_tab_records_missing_tablet_geometry(self):
+        device = Mock()
+        device.matches.return_value = []
+        self.assertIsNone(adapter.rendered_active_tab(device))
+        device.adb.assert_not_called()
+        label, observation = device.observe.call_args.args
+        self.assertEqual(label, "ua-duplicate-rendered-strip-unavailable")
+        self.assertEqual(observation["toolbar_count"], 0)
+        self.assertEqual(observation["compositor_count"], 0)
 
     def test_native_navigation_tracks_the_visible_home_target_even_if_it_is_not_listed_first(self):
         background_url = "https://example.com/background"
@@ -92,6 +155,25 @@ class UserAgentMeasurementTests(unittest.TestCase):
             adapter.reload_ua_document(device, url)
         device.open_menu.assert_not_called()
         device.use_tab.assert_called_with("background")
+        device.observe.assert_called_once_with("foreground-document-timeout", {
+            "target": "background", "requested_url": url, "timeout_seconds": 10,
+            "tab_ids": ["foreground", "background"], "documents": {"background": device.evaluate.return_value},
+        })
+
+    def test_slow_interactive_document_still_has_to_belong_to_the_requested_tab(self):
+        url = "https://example.com/fixture"
+        device = Mock(target="control")
+        device.tabs.return_value = [{"id": "other", "url": url}, {"id": "control", "url": url}]
+        loading = {"url": url, "ready": False, "interactive": False, "visible": True}
+        interactive = {**loading, "interactive": True}
+        device.evaluate.side_effect = [loading, interactive]
+        clock = Mock()
+        clock.monotonic.side_effect = (0, 1, 11)
+        with patch.object(adapter, "time", clock):
+            self.assertEqual(adapter.foreground_ua_document(
+                device, target="control", allow_interactive=True, timeout=25), interactive)
+        self.assertTrue(all(call.args == ("control",) for call in device.use_tab.call_args_list))
+        device.observe.assert_not_called()
 
     def test_reload_uses_icon_outside_menu_list(self):
         from xml.etree import ElementTree

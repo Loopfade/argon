@@ -1,6 +1,7 @@
 """Adapters for APK behavior across Android, network and WebContents."""
 
 from contextlib import contextmanager
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -10,13 +11,14 @@ import time
 from threading import Event
 from urllib.parse import urlencode, urlsplit
 
-from android_adapter import APP, ROOT, Unavailable, expect
+from android_adapter import APP, ROOT, Unavailable, bounds, expect
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
 from android_media import check_deadline, media_state, moves, open_media, sample_background, wait_state
 from android_navigation import nav_modes
 from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
                               search_result, settings_page, start_search, switch, switch_control)
+from android_theme import decode_frame, screen_color
 from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
 
 
@@ -178,12 +180,16 @@ def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foregr
         raise
 
 
-def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False):
+def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False, timeout=10):
     previous_target = a.target
-    until = time.monotonic() + 10
+    until = time.monotonic() + timeout
+    tab_ids, observed = [], {}
     while time.monotonic() < until:
         visible = []
-        for tab in a.tabs():
+        tabs = a.tabs()
+        tab_ids = [tab["id"] for tab in tabs]
+        observed = {}
+        for tab in tabs:
             if (target is not None and tab["id"] != target) or (url is not None and tab["url"] != url):
                 continue
             a.use_tab(tab["id"])
@@ -191,8 +197,10 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
                 state = a.evaluate("""({url:location.href, time_origin:performance.timeOrigin,
                     ready:document.readyState === 'complete', interactive:document.readyState === 'interactive',
                     visible:document.visibilityState === 'visible'})""")
-            except Unavailable:
+            except Unavailable as error:
+                observed[tab["id"]] = {"error": str(error)}
                 continue
+            observed[tab["id"]] = state
             if (state and (state["ready"] or (allow_interactive and state.get("interactive")))
                     and state["visible"] and (url is None or state["url"] == url)):
                 visible.append((tab["id"], state))
@@ -202,6 +210,8 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
             return state
         time.sleep(0.25)
     a.use_tab(previous_target)
+    a.observe("foreground-document-timeout", {"target": target, "requested_url": url,
+              "timeout_seconds": timeout, "tab_ids": tab_ids, "documents": observed})
     raise Unavailable("DevTools не подтвердил готовый документ в нужной видимой вкладке.")
 
 
@@ -581,20 +591,99 @@ def tablet_tabs(a):
 DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
 
 
-def native_duplicate_tab(a, strip):
+def rendered_active_tab(a, *, label="ua-duplicate-rendered-strip"):
+    """Find a visible active tab when Chromium omits the strip's virtual nodes."""
+    def unavailable(reason, **observed):
+        a.observe(label + "-unavailable", {"reason": reason, **observed})
+        return None
+
+    tree = a.tree()
+    toolbars = a.matches(tree, resource="toolbar_tablet_layout")
+    compositors = a.matches(tree, resource="compositor_view_holder")
+    if len(toolbars) != 1 or len(compositors) != 1:
+        return unavailable("Не подтверждена единственная планшетная панель с композитором.",
+                           toolbar_count=len(toolbars), compositor_count=len(compositors))
+    toolbar, compositor = bounds(toolbars[0]), bounds(compositors[0])
+    if toolbar is None or compositor is None:
+        return unavailable("Не подтверждены границы панели или композитора.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
+    left, top, right, bottom = toolbar
+    if compositor[1] < 0 or not 14 <= top - compositor[1] <= 100:
+        return unavailable("Высота видимой полосы вкладок вне ожидаемых границ.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
+    frame = decode_frame(a.adb("exec-out", "screencap"))
+    width, height, pixels = frame
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+        return unavailable("Границы панели вышли за рамки снимка.",
+                           toolbar_bounds=toolbar, frame_size=(width, height))
+    # The visible active tab and the top edge of its toolbar share a color.
+    # Require one wide segment in both scanlines and use their overlap.
+    active_color = screen_color(frame, (left, top + 1, right, top + 4))
+    rows = (top - 10, top - 6)
+    scanlines = []
+    minimum_width = max(1, (right - left) // 9)
+    maximum_width = (right - left) * 2 // 3
+    for y in rows:
+        offset = (y * width + left) * 4
+        colors = (all(abs(pixels[pixel + channel] - expected) <= 3
+                      for channel, expected in enumerate(active_color))
+                  for pixel in range(offset, offset + (right - left) * 4, 4))
+        spans = []
+        cursor = left
+        for matches, group in groupby(colors):
+            length = sum(1 for _ in group)
+            if matches and minimum_width <= length <= maximum_width:
+                spans.append((cursor, cursor + length))
+            cursor += length
+        scanlines.append({"y": y, "segments": spans})
+    if any(len(line["segments"]) != 1 for line in scanlines):
+        return unavailable("Не найден единственный широкий сегмент в каждой строке.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
+    (first_left, first_right), (second_left, second_right) = (line["segments"][0] for line in scanlines)
+    start, end = max(first_left, second_left), min(first_right, second_right)
+    if end - start < minimum_width:
+        return unavailable("Сегменты строк не подтверждают одну активную вкладку.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
+    rect = f"[{start},{rows[0]}][{end},{rows[1] + 1}]"
+    a.observe(label, {"bounds": rect, "toolbar_top": top})
+    return {"bounds": rect}
+
+
+def native_duplicate_tab(a, strip, *, allow_rendered=False, confirm_foreground=None):
     """Use only the actual Chromium duplicate action, never a new-tab substitute."""
-    a.browser_toolbar()
-    if strip is not None:
-        a.long_press(strip)
+    def rendered(label):
+        try:
+            return rendered_active_tab(a, label=label)
+        except Unavailable as error:
+            a.observe(label + "-unavailable", {"reason": str(error)})
+            return None
+
+    def duplicate_from_strip(node):
+        a.long_press(node)
         if a.tap(DUPLICATE_TAB, required=False):
-            return "tab-strip"
+            return True
         a.capture("ua-duplicate-strip-action-unavailable")
         a.dismiss_native_popup("context_menu_list_view")
         a.dismiss_menu()
+        return False
+
+    a.browser_toolbar()
+    if strip is None and allow_rendered:
+        strip = rendered("ua-duplicate-rendered-strip")
+    if strip is not None and duplicate_from_strip(strip):
+        return "tab-strip"
     a.open_menu(dismiss_keyboard=False)
     if a.tap(DUPLICATE_TAB, scroll=True, required=False):
         return "app-menu"
     a.dismiss_menu()
+    # The archived post-dismiss frame exposes the strip even when its first
+    # measurement, immediately after returning from settings, did not.
+    if strip is None and allow_rendered:
+        if confirm_foreground is not None:
+            confirm_foreground()
+        recovered = rendered("ua-duplicate-rendered-strip-after-menu")
+        if recovered is not None and duplicate_from_strip(recovered):
+            return "tab-strip"
     a.capture("ua-duplicate-action-unavailable")
     return None
 
@@ -687,7 +776,9 @@ def user_agent_tab(a):
         strip = tab_control(pinned_title, required=False)
         offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
         previous = {tab["id"] for tab in a.tabs()}
-        action = native_duplicate_tab(a, strip)
+        action = native_duplicate_tab(
+            a, strip, allow_rendered=True,
+            confirm_foreground=lambda: foreground_ua_document(a, url=pinned_url, target=original))
         a.observe("native-duplicate-action", {"action": action, "target": original})
         if action:
             clone = wait_new_tab(a, previous)
@@ -1046,7 +1137,7 @@ def youtube(a):
     allowed = r"Allow in background|Разрешить в фоне"
     subdomains = r"Include subdomains|Включая поддомены"
     host = "youtube.com"
-    url = "https://m.youtube.com/watch?v=aqz-KE-bpKQ"
+    url = "https://m.youtube.com/watch?v=xW6iEugZy_E"
 
     def enabled(label):
         return switch_control(a, label)[1].get("checked") == "true"
@@ -1069,6 +1160,7 @@ def youtube(a):
         expect(enabled(enable), "Общий переключатель фонового воспроизведения не включён.")
         a.browser_toolbar()
         a.step(2)
+        a.observe("youtube-video-selected", {"url": url})
         verify_https(a, url)
         state = start_media(a)
         final = a.evaluate("location.href")
@@ -1364,7 +1456,8 @@ def search_upgrade(a):
         for change in changes:
             key = change["key"]
             old, new = change["before"][language], change["after"][language]
-            search_result(a, new, new, enter=True, destination=DESTINATIONS[key],
+            destination = re.escape(new) if key == "toolbar_pinning" else DESTINATIONS[key]
+            search_result(a, new, new, enter=True, destination=destination,
                           evidence=f"upgrade-{phase}-{language}-{key}")
             if old and old != new:
                 search(a, old)
