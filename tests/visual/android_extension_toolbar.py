@@ -154,7 +154,7 @@ def pin_state(a):
     return unpin is not None
 
 
-def set_pin(a, name, wanted, *, change=True):
+def set_pin(a, name, wanted, *, change=True, expectation=1):
     open_context(a, name)
     actual = pin_state(a)
     if change and actual != wanted:
@@ -164,7 +164,7 @@ def set_pin(a, name, wanted, *, change=True):
         actual = pin_state(a)
     a.key("KEYCODE_BACK")
     close_menu(a)
-    expect(actual == wanted, "Состояние закрепления не соответствует ожидаемому: " + name, 1)
+    expect(actual == wanted, "Состояние закрепления не соответствует ожидаемому: " + name, expectation)
 
 
 def choose_fixture_folder(a, directory):
@@ -212,9 +212,12 @@ def choose_fixture_folder(a, directory):
 
 
 def install_fixture(a, number):
-    name = f"Argon pin fixture {number:02}"
-    marker = f"Argon popup {number:02}"
-    directory = f"argon-EXT-005-{a.run.toolbar_position}-{number:02}"
+    return install_action_fixture(a, name=f"Argon pin fixture {number:02}",
+                                  marker=f"Argon popup {number:02}",
+                                  directory=f"argon-EXT-005-{a.run.toolbar_position}-{number:02}")
+
+
+def install_action_fixture(a, *, name, marker, directory):
     remote = "/sdcard/Download/" + directory
     local = a.folder / directory
     local.mkdir(parents=True, exist_ok=True)

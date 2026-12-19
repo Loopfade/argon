@@ -1,6 +1,6 @@
 """Exit and cleanup scenarios using disposable Android browser data."""
 
-from contextlib import contextmanager, nullcontext, suppress
+from contextlib import ExitStack, contextmanager, nullcontext, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import count
 import json
@@ -10,14 +10,19 @@ from threading import Thread
 import time
 from uuid import uuid4
 
-from android_adapter import APP, Unavailable, bounds, expect, preserving_cleanup
+from android_adapter import APP, ExpectationFailed, Unavailable, bounds, expect, preserving_cleanup
+from android_extension_toolbar import install_action_fixture, set_pin
+from android_fixture import secure_fixture
 from android_home import (HOME_READY, background_panel, close_dialog, custom_background,
                           downloaded, fixture_file, native_add, native_new_tab, home_toolbar_reference,
                           record_home_toolbar, record_toolbar_position, open_panel, set_scale, theme,
-                          wait_bookmark, wait_new_tab)
+                          wait_bookmark, wait_foreground_document, wait_new_tab)
 from android_navigation import tap_link
+from android_media import browser_media_session_states, media_state, moves, open_media
 from android_platform import tablet_tabs
-from android_settings import TIME_RANGES, checked_switch, clear_period, quick_clear, settings_page
+from android_settings import (TIME_RANGES, add_media, checked_switch, clear_period, quick_clear,
+                              settings_page, switch, switch_control)
+from https_fixture import FIRST_HOST
 
 
 DATA = (
@@ -35,6 +40,12 @@ FIXTURE_TITLE = "Argon adapter exit fixture"
 PRIVATE_TAB_LABEL = r".*incognito.*|.*инкогнито.*"
 HOME_TAB_URLS = {"chrome://argon/", "chrome://newtab/"}
 LAUNCHER_PACKAGE = "com.android.launcher3"
+EXIT_MANUAL_PERIOD = "last_fifteen_minutes"
+EXIT_MANUAL_PERIOD_SECONDS = 15 * 60
+EXIT_FIXTURE_AGE_SECONDS = EXIT_MANUAL_PERIOD_SECONDS + 10
+EXIT_EXTENSION_NAME = "Argon exit retention fixture"
+EXIT_MEDIA_ENABLED = r"Enable feature|Включить функцию"
+EXIT_MEDIA_ALLOWED = r"Allow in background|Разрешить в фоне"
 
 BACKGROUND_SIGNATURE = r"""(async () => {
     const layer = document.querySelector('#home-background');
@@ -418,20 +429,37 @@ def check_recent_tabs(a):
     a.key("KEYCODE_BACK")
 
 
-def set_short_manual_period(a):
+def set_short_manual_period(a, *, select=False):
     quick_clear(a)
-    spinner = a.find(resource="quick_delete_spinner")
-    if not a.matches(spinner, TIME_RANGES["last_hour"]):
-        a.tap(resource="quick_delete_spinner_row")
-        a.tap(TIME_RANGES["last_hour"])
-    a.tap(r"Cancel|Отмена", resource="negative_button")
-    quick_clear(a)
-    spinner = a.find(resource="quick_delete_spinner")
-    choices = a.matches(spinner, TIME_RANGES["last_hour"])
-    expect(bool(choices), "Перед явным выходом не сохранён короткий период ручной очистки.")
-    a.observe("manual-period-before-explicit-exit", choices[0].get("text") or choices[0].get("content-desc"))
-    a.capture("manual-period-before-explicit-exit")
-    a.tap(r"Cancel|Отмена", resource="negative_button")
+    with preserving_cleanup(a, "exit-manual-period-dialog",
+                            lambda: a.tap(r"Cancel|Отмена", resource="negative_button")):
+        spinner = a.find(resource="quick_delete_spinner")
+        period = TIME_RANGES[EXIT_MANUAL_PERIOD]
+        if select and not a.matches(spinner, period):
+            a.tap(resource="quick_delete_spinner_row")
+            if not a.tap(period, required=False):
+                a.key("KEYCODE_BACK")
+                raise Unavailable("У ручной очистки нет 15-минутного периода.", reason="PRECONDITION")
+            spinner = a.find(resource="quick_delete_spinner")
+        choices = a.matches(spinner, period)
+        if not choices:
+            raise Unavailable("Не подтверждён сохранённый 15-минутный период ручной очистки.",
+                              reason="PRECONDITION")
+        if not select:
+            a.observe("manual-period-before-explicit-exit", choices[0].get("text") or choices[0].get("content-desc"))
+            a.capture("manual-period-before-explicit-exit")
+
+
+def verify_exit_fixture_age(a, started, page_origin, device_started):
+    page = a.evaluate("({origin: performance.timeOrigin, now: Date.now()})")
+    age = time.monotonic() - started
+    if (age < EXIT_FIXTURE_AGE_SECONDS or not isinstance(page, dict)
+            or page.get("origin") != page_origin or not isinstance(page.get("now"), (int, float))
+            or page["now"] - device_started <= EXIT_MANUAL_PERIOD_SECONDS * 1000):
+        raise Unavailable("Не подтверждён возраст контрольных данных перед явным выходом.",
+                          reason="PRECONDITION")
+    a.observe("aged-exit-fixture", {"age_seconds": round(age, 1),
+                                  "device_age_seconds": (page["now"] - device_started) / 1000})
 
 
 def exit_download_matches(a, path):
@@ -529,24 +557,77 @@ def check_exit_notification(a, url, expected, label, number):
     return True
 
 
+def seed_exit_extension(a, url, directory):
+    item = install_action_fixture(a, name=EXIT_EXTENSION_NAME, marker="Argon exit popup",
+                                  directory=directory)
+    if a.navigate(url):
+        raise Unavailable("Не открыт сайт для закрепления контрольного расширения.")
+    a.wait_web("document.visibilityState === 'visible' && document.readyState === 'complete'")
+    set_pin(a, EXIT_EXTENSION_NAME, True, expectation=2)
+    a.observe("exit-extension-before-exit", {"id": item["id"], "pinned": True})
+    return item
+
+
+def check_exit_extension(a, item):
+    # Read the profile loaded by the real extensions manager after cold restart.
+    # An empty list is observable, unlike a missing or unresponsive manager.
+    original = a.evaluate("location.href")
+    if not isinstance(original, str) or a.navigate("chrome://extensions/"):
+        raise Unavailable("Не открыт менеджер для проверки расширения после выхода.")
+    a.wait_web("location.href === 'chrome://extensions/' && document.readyState === 'complete' && "
+               "typeof chrome.developerPrivate?.getExtensionsInfo === 'function'")
+    entries = a.evaluate("new Promise(resolve => chrome.developerPrivate.getExtensionsInfo("
+                         "{includeDisabled: true, includeTerminated: true}, entries => "
+                         "resolve(chrome.runtime.lastError ? null : entries.map(({id,state}) => ({id,state})))))")
+    if not isinstance(entries, list):
+        raise Unavailable("Менеджер расширений не сообщил состояние профиля после выхода.")
+    state = next((entry["state"] for entry in entries if entry["id"] == item["id"]), None)
+    a.observe("exit-extension-after-exit", {"id": item["id"], "state": state})
+    expect(state == "ENABLED", "Выход удалил или отключил контрольное расширение.", 2)
+    if a.navigate(original):
+        raise Unavailable("Не удалось вернуться к контрольному сайту после проверки расширения.")
+    a.wait_web("document.visibilityState === 'visible' && document.readyState === 'complete'")
+    set_pin(a, EXIT_EXTENSION_NAME, True, change=False, expectation=2)
+    a.capture("exit-extension-pin-preserved")
+
+
 def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
     verify_download = len(selected) == len(DATA)
+    verify_cleanup_age = verify_cleanup_age or verify_download
     if verify_download:
         path = DOWNLOAD_DIR / f"argon-exit-{uuid4().hex}.txt"
+        extension_directory = f"argon-exit-extension-{uuid4().hex}"
         fixture_context = fixture(a, download_name=path.name)
         cleanup = preserving_cleanup(a, "exit-fixture-download",
                                      lambda: a.shell("rm", "-f", str(path)))
+        extension_cleanup = preserving_cleanup(a, "exit-fixture-extension",
+                                               lambda: a.shell("rm", "-rf", str(DOWNLOAD_DIR / extension_directory)))
     else:
-        fixture_context, cleanup = fixture(a), nullcontext()
+        fixture_context, cleanup, extension_cleanup = fixture(a), nullcontext(), nullcontext()
     download_ready = False
     notification_ready = False
-    with fixture_context as url, cleanup:
+    extension_item = None
+    age_qualified = False
+    age_started = None
+    age_verified = False
+    with fixture_context as url, cleanup, extension_cleanup:
         a.step(1)
         exit_settings(a, selected, close_tabs)
         a.step(2)
+        if verify_download:
+            try:
+                extension_item = seed_exit_extension(a, url, extension_directory)
+            except (Unavailable, ExpectationFailed) as error:
+                a.observe("exit-extension-setup-error", {"reason": str(error)})
+                a.browser_toolbar()
+                a.use_tab(None)
         background = seed_state(a, url)
         if verify_cleanup_age:
-            set_short_manual_period(a)
+            try:
+                set_short_manual_period(a, select=True)
+                age_qualified = True
+            except Unavailable as error:
+                a.observe("exit-fixture-age-setup-error", {"reason": str(error)})
         history_before = tab_navigation(a)
         if history_before != {"current": url + "another", "previous": url}:
             raise Unavailable("Для контрольной вкладки не создан переход между двумя страницами.")
@@ -565,7 +646,25 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
                 a.observe("exit-download-setup-error", {"reason": str(error)})
             a.observe("exit-download-before-exit", {"verified": download_ready})
         check_private_session(a, True)
+        if age_qualified:
+            try:
+                page = a.evaluate("({origin: performance.timeOrigin, now: Date.now()})")
+                if not isinstance(page, dict) or not all(isinstance(page.get(key), (int, float))
+                                                         for key in ("origin", "now")):
+                    raise Unavailable("Не получено время синтетической вкладки.", reason="PRECONDITION")
+                age_started = time.monotonic()
+            except Unavailable as error:
+                a.observe("exit-fixture-age-setup-error", {"reason": str(error)})
         a.key("KEYCODE_HOME")
+        if age_started is not None:
+            # Keep the original document while real time passes. Recreating the
+            # page or changing the guest clock would invalidate the age check.
+            remaining = EXIT_FIXTURE_AGE_SECONDS - (time.monotonic() - age_started)
+            if remaining > 0:
+                print(f"Ожидание возраста контрольных данных выхода: {remaining:.0f} с", flush=True)
+                time.sleep(remaining)
+                a.key("KEYCODE_WAKEUP")
+                a.shell("wm", "dismiss-keyguard")
         a.launch()
         before = site_data(a)
         a.observe("site-data-before-exit", before)
@@ -574,6 +673,13 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
             check_exit_notification(a, url, "denied", "exit-notification-after-background",
                                     2 if close_tabs else 1)
         check_history(a, True, before_exit=True)
+        if age_started is not None:
+            try:
+                verify_exit_fixture_age(a, age_started, page["origin"], page["now"])
+                set_short_manual_period(a)
+                age_verified = True
+            except Unavailable as error:
+                a.observe("exit-fixture-age-unqualified", {"reason": str(error)})
         a.step(3)
         explicit_exit(a)
         tabs = after_launch(a)
@@ -620,26 +726,38 @@ def exit_matrix(a, selected, close_tabs, *, verify_cleanup_age=False):
                "Сохранность контрольного ответа HTTP не соответствует настройке очистки кэша.", data_expectation)
         notification_verified = notification_ready and check_exit_notification(
             a, url, "default" if verify_download else "denied", "exit-notification-after-exit", data_expectation)
+        extension_verified = False
+        if extension_item is not None:
+            try:
+                check_exit_extension(a, extension_item)
+                extension_verified = True
+            except Unavailable as error:
+                a.observe("exit-extension-after-exit-error", {"reason": str(error)})
+                a.browser_toolbar()
         if close_tabs:
             check_recent_tabs(a)
         native_new_tab(a)
         preserved_home(a, background)
-        if verify_cleanup_age:
+        age_status = (" История и cookie старше 15-минутного ручного периода удалены."
+                      if age_verified else " Очистка данных старше ручного периода не подтверждена.")
+        if verify_cleanup_age and not verify_download:
             a.finish_step()
             status = (" Запрет уведомлений сохранён." if notification_verified
                       else " Сохранность запрета уведомлений не подтверждена.")
             raise Unavailable("Восстановление обычной сессии, закрытие приватной и сохранность оформления подтверждены. "
-                              "При ручном периоде «Последний час» явный выход удалил свежие историю и cookie, "
-                              "сохранил кэш. Для полной проверки нужны записи старше часа и тестовый пароль." + status,
+                              "Явный выход удалил контрольные историю и cookie и сохранил кэш."
+                              + age_status + " Для полной проверки нужен тестовый пароль." + status,
                               reason="PRECONDITION", passed_expectations=(2,))
         if verify_download:
             file_status = (" Скачанный файл сохранён." if download_preserved
                            else " Сохранность скачанного файла не подтверждена.")
             permission_status = (" Запрет уведомлений очищен." if notification_verified
                                  else " Очистка запрета уведомлений не подтверждена.")
-            raise Unavailable("Проверены закрытие сеанса, оформление, очистка истории, cookie, localStorage и HTTP-кэша. "
-                              "Нужны данные старше выбранного периода, фикстуры паролей, автозаполнения, "
-                              "расширений и проверка первых кадров." + file_status + permission_status,
+            extension_status = (" Расширение и закрепление сохранены." if extension_verified
+                                else " Сохранность расширения и закрепления не подтверждена.")
+            raise Unavailable("Проверены закрытие сеанса, оформление, очистка истории, cookie, localStorage и HTTP-кэша."
+                              + age_status + " Нужны фикстуры паролей, автозаполнения и проверка первых кадров."
+                              + file_status + permission_status + extension_status,
                               reason="PRECONDITION", passed_expectations=(1,))
         if close_tabs:
             return "Обычные и приватные вкладки закрыты, отмены и недавно закрытого сеанса нет. История, cookie и оформление сохранены."
@@ -952,13 +1070,60 @@ def verify_exit_window_display_restored(a, before):
         raise Unavailable("Не восстановлены размер и плотность экрана после проверки окон.")
 
 
+def start_exit_background_audio(a, port, target):
+    a.use_tab(target)
+    open_media(a, port, FIRST_HOST)
+    foreground = native_new_tab(a)
+    try:
+        a.use_tab(target)
+        a.wait_web("document.visibilityState === 'hidden'")
+        before = media_state(a)
+        time.sleep(2)
+        after = media_state(a)
+        sessions = browser_media_session_states(a.shell("dumpsys", "media_session"))
+        a.observe("exit-windows-media-before-exit", {"before": before, "after": after, "sessions": sessions})
+        if not before or not after or after["paused"] or not moves(before, after) or 3 not in sessions:
+            raise Unavailable("Не подтверждено активное фоновое аудио перед выходом.", reason="PRECONDITION")
+    finally:
+        a.use_tab(foreground)
+
+
+def verify_exit_audio_stopped(a):
+    sessions = browser_media_session_states(a.shell("dumpsys", "media_session"))
+    a.observe("exit-windows-media-after-exit", {"sessions": sessions})
+    expect(3 not in sessions, "После выхода системная медиасессия Argon продолжила воспроизведение.")
+
+
+def verify_exit_media_rule(a):
+    settings_page(a, "media")
+    enabled = switch_control(a, EXIT_MEDIA_ENABLED)[1].get("checked")
+    rule = a.find(re.escape(FIRST_HOST), scroll=True, required=False)
+    expect(enabled == "true" and rule is not None, "Выход изменил настройки фонового воспроизведения.")
+    a.tap_node(rule)
+    allowed = switch_control(a, EXIT_MEDIA_ALLOWED)[1].get("checked")
+    a.observe("exit-windows-media-rule-after-launch", {"enabled": enabled, "allowed": allowed})
+    expect(allowed == "true", "Выход снял разрешение фонового аудио контрольного сайта.")
+    a.browser_toolbar()
+
+
 def exit_windows(a):
     path = DOWNLOAD_DIR / f"argon-exit-windows-{uuid4().hex}.txt"
     with fixture(a, download_name=path.name) as url, preserving_cleanup(
         a, "exit-windows-fixture-download", lambda: a.shell("rm", "-f", str(path)),
-    ):
+    ), ExitStack() as media:
         a.step(1)
         exit_settings(a, set(), False)
+        media_port = None
+        try:
+            port, _ = media.enter_context(secure_fixture(a, "exit-windows-media"))
+            settings_page(a, "media")
+            switch(a, EXIT_MEDIA_ENABLED, True)
+            add_media(a, FIRST_HOST)
+            a.browser_toolbar()
+            media_port = port
+        except Unavailable as error:
+            a.observe("exit-windows-media-setup-error", {"reason": str(error)})
+            a.browser_toolbar()
         background = seed_state(a, url)
         original, _ = wait_original_exit_window(a, "exit-original-window-before-resize")
         display = exit_window_display(a)
@@ -986,9 +1151,18 @@ def exit_windows(a):
                 download_complete = saved == str(path) and exit_download_matches(a, path)
             except Unavailable as error:
                 a.observe("exit-windows-download-unqualified", {"reason": str(error)})
+            audio_active = False
+            if media_port is not None:
+                try:
+                    start_exit_background_audio(a, media_port, tab)
+                    audio_active = True
+                except Unavailable as error:
+                    a.observe("exit-windows-audio-unqualified", {"reason": str(error)})
+                    a.browser_toolbar()
             tasks = exit_window_tasks(a)
             a.observe("exit-windows-before-exit", {"tasks": tasks, "target": tab,
-                                                  "download_complete": download_complete})
+                                                  "download_complete": download_complete,
+                                                  "background_audio_active": audio_active})
             if (not tasks.get(original, {}).get("live") or second not in tasks
                     or not exit_window_foreground(tasks[second])):
                 raise Unavailable("Перед выходом не подтверждены два исходных окна и активное второе окно.",
@@ -997,6 +1171,8 @@ def exit_windows(a):
             a.step(2)
             explicit_exit(a)
             verify_exit_windows_closed(a, original, second)
+            if audio_active:
+                verify_exit_audio_stopped(a)
         a.step(3)
         after_launch(a)
         pending = []
@@ -1004,12 +1180,22 @@ def exit_windows(a):
         if position is not None:
             record_toolbar_position(a, position, pending)
         file_preserved = download_complete and check_preserved_exit_download(a, path, 1)
+        check_private_session(a, False)
+        if media_port is not None:
+            verify_exit_media_rule(a)
         a.use_tab(None)
         a.home()
+        # A second restored tab can also advertise the Home URL. Observe the
+        # visible document rather than requiring a unique URL across the session.
+        wait_foreground_document(a, "chrome://argon/", HOME_READY, label="exit-windows-restored-home")
         preserved_home(a, background)
         native_new_tab(a)
         expect_restored_home(a)
-        remaining = "Для активной загрузки и фонового аудио нужны управляемые длительные фикстуры."
+        remaining = "Для проверки приостановки активной загрузки нужна отдельная длительная фикстура."
+        if audio_active:
+            remaining += " Активное фоновое аудио остановлено, правило сохранено."
+        else:
+            remaining += " Не подтверждена остановка заранее запущенного фонового аудио."
         if not file_preserved:
             remaining += " Не подтверждена сохранность скачанного файла после запуска."
         if pending:

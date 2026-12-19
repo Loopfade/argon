@@ -158,18 +158,21 @@ class ExitTests(unittest.TestCase):
         device.launch.assert_called_once_with()
         device.browser_toolbar.assert_not_called()
 
-    def run_preserved_tab_case(self, clear_history, previous, current=FIXTURE_URL + "another"):
+    def run_preserved_tab_case(self, clear_history, previous, current=FIXTURE_URL + "another",
+                               *, age_available=True):
         device = Mock(spec=Android)
+        device.evaluate.return_value = {"origin": 1000, "now": 2000}
         stored = {"cookie": not clear_history, "storage": not clear_history}
         before = {"current": FIXTURE_URL + "another", "previous": FIXTURE_URL}
         after = {"current": current, "previous": previous}
         tabs = [{"id": "4", "url": before["current"]}, {"id": "0", "url": "chrome://argon/"}]
-        with patch.multiple(
+        with patch("android_exit.time.sleep"), patch.multiple(
             android_exit,
             fixture=Mock(return_value=nullcontext(FIXTURE_URL)),
             exit_settings=Mock(),
             seed_state=Mock(),
-            set_short_manual_period=Mock(),
+            set_short_manual_period=Mock(side_effect=None if age_available else Unavailable("Период недоступен.")),
+            verify_exit_fixture_age=Mock(),
             tab_navigation=Mock(side_effect=[before, after]),
             seed_http_cache=Mock(return_value="cache-response-1"),
             check_private_session=Mock(return_value=[android_exit.FIXTURE_TITLE, "Argon — New tab"]),
@@ -191,6 +194,46 @@ class ExitTests(unittest.TestCase):
             self.run_preserved_tab_case(clear_history=True, previous=None)
         self.assertEqual(result.exception.reason, "PRECONDITION")
         self.assertEqual(result.exception.passed_expectations, (2,))
+
+    def test_selective_cleanup_still_checks_younger_data_if_the_period_is_unavailable(self):
+        with self.assertRaisesRegex(Unavailable, "Очистка данных старше ручного периода не подтверждена"):
+            self.run_preserved_tab_case(clear_history=True, previous=None, age_available=False)
+        with self.assertRaisesRegex(ExpectationFailed, "предыдущего адреса"):
+            self.run_preserved_tab_case(clear_history=True, previous=FIXTURE_URL, age_available=False)
+
+    def test_age_requires_original_document_and_sufficient_time_on_both_clocks(self):
+        device = Mock(spec=Android)
+        age = android_exit.EXIT_FIXTURE_AGE_SECONDS
+        older = 2000 + age * 1000
+        device.evaluate.return_value = {"origin": 1000, "now": older}
+        with patch("android_exit.time.monotonic", return_value=10 + age):
+            android_exit.verify_exit_fixture_age(device, 10, 1000, 2000)
+        device.observe.assert_called_once_with("aged-exit-fixture",
+                                               {"age_seconds": age, "device_age_seconds": age})
+        for elapsed, origin, now in ((1, 1000, older), (age, 1001, older), (age, 1000, 3000)):
+            with (self.subTest(elapsed=elapsed, origin=origin, now=now),
+                  patch("android_exit.time.monotonic", return_value=10 + elapsed),
+                  self.assertRaises(Unavailable) as error):
+                device.evaluate.return_value = {"origin": origin, "now": now}
+                android_exit.verify_exit_fixture_age(device, 10, 1000, 2000)
+            self.assertEqual(error.exception.reason, "PRECONDITION")
+
+    def test_full_cleanup_checks_the_original_extension_and_requires_its_pin(self):
+        device = Mock(spec=Android)
+        device.evaluate.side_effect = [FIXTURE_URL, [{"id": "test-id", "state": "ENABLED"}]]
+        device.navigate.return_value = None
+        with patch.object(android_exit, "set_pin") as pin:
+            android_exit.check_exit_extension(device, {"id": "test-id"})
+        self.assertEqual(device.navigate.call_args_list, [call("chrome://extensions/"), call(FIXTURE_URL)])
+        pin.assert_called_once_with(device, android_exit.EXIT_EXTENSION_NAME, True, change=False, expectation=2)
+
+    def test_full_cleanup_fails_when_the_original_extension_is_missing(self):
+        device = Mock(spec=Android)
+        device.navigate.return_value = None
+        device.evaluate.side_effect = [FIXTURE_URL, [{"id": "other-id", "state": "ENABLED"}]]
+        with self.assertRaises(ExpectationFailed) as result:
+            android_exit.check_exit_extension(device, {"id": "test-id"})
+        self.assertEqual(result.exception.number, 2)
 
     def test_without_history_cleanup_both_navigation_entries_are_required(self):
         self.run_preserved_tab_case(clear_history=False, previous=FIXTURE_URL)

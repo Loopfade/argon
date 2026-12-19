@@ -3,7 +3,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +28,34 @@ def task_dump(task, state, *, visible=True, attached=True, activity="ChromeTabbe
 
 
 class ExitWindowTests(unittest.TestCase):
+    def test_background_audio_requires_advancing_hidden_target_and_android_playback(self):
+        device = Mock(spec=Android)
+        playing = f"package={APP}\nstate=PlaybackState {{state=3, position=2000}}"
+        device.shell.return_value = playing
+        states = ({"time": 0.5, "paused": False}, {"time": 2, "paused": False})
+        with (patch.object(android_exit, "open_media") as start,
+              patch.object(android_exit, "native_new_tab", return_value="front"),
+              patch.object(android_exit, "media_state", side_effect=states),
+              patch("android_exit.time.sleep")):
+            android_exit.start_exit_background_audio(device, 443, "audio")
+        start.assert_called_once_with(device, 443, android_exit.FIRST_HOST)
+        self.assertEqual(device.use_tab.call_args_list, [call("audio"), call("audio"), call("front")])
+        device.wait_web.assert_called_once_with("document.visibilityState === 'hidden'")
+        self.assertEqual(device.observe.call_args.args[1]["sessions"], [3])
+        with self.assertRaises(ExpectationFailed):
+            android_exit.verify_exit_audio_stopped(device)
+
+    def test_unqualified_audio_restores_the_explicit_exit_target(self):
+        device = Mock(spec=Android)
+        states = ({"time": 0.5, "paused": False}, {"time": 0.5, "paused": True})
+        device.shell.return_value = ""
+        with (patch.object(android_exit, "open_media"),
+              patch.object(android_exit, "native_new_tab", return_value="front"),
+              patch.object(android_exit, "media_state", side_effect=states),
+              patch("android_exit.time.sleep"), self.assertRaises(Unavailable)):
+            android_exit.start_exit_background_audio(device, 443, "audio")
+        device.use_tab.assert_called_with("front")
+
     def test_resize_waits_for_regular_launcher_alias_to_resume(self):
         device = Mock(spec=Android)
         main = "com.google.android.apps.chrome.Main"
