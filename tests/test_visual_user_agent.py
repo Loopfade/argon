@@ -71,8 +71,26 @@ class UserAgentMeasurementTests(unittest.TestCase):
                     self.assertIsNone(result)
                     device.long_press.assert_not_called()
                     label, observation = device.observe.call_args.args
-                    self.assertEqual(label, "ua-duplicate-rendered-strip-unavailable")
+                    self.assertEqual(label, "ua-duplicate-rendered-strip-after-menu-unavailable")
                     self.assertEqual([line["segments"] for line in observation["scanlines"]], [spans, spans])
+
+    def test_native_duplicate_rechecks_the_strip_after_dismissing_the_menu(self):
+        device = Mock()
+        hit = {"bounds": "[592,67][863,72]"}
+        device.tap.side_effect = (False, True)
+        confirm = Mock(side_effect=lambda: device.dismiss_menu.assert_called_once_with())
+
+        def find_strip(_, *, label):
+            if label.endswith("-after-menu"):
+                confirm.assert_called_once_with()
+                return hit
+            return None
+
+        with patch.object(adapter, "rendered_active_tab", side_effect=find_strip):
+            self.assertEqual(adapter.native_duplicate_tab(device, None, allow_rendered=True,
+                                                          confirm_foreground=confirm), "tab-strip")
+        device.long_press.assert_called_once_with(hit)
+        device.capture.assert_not_called()
 
     def test_rendered_tab_records_missing_tablet_geometry(self):
         device = Mock()

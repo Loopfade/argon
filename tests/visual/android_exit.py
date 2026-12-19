@@ -460,14 +460,38 @@ def exit_notification_permission(a, url):
     return permission
 
 
-def wait_exit_notification_deny(a, *, timeout=5):
+def wait_exit_notification_deny(a, url, *, timeout=8):
+    deny = r"Block|Don[’']t allow|Запретить|Не разрешать"
+    origin = re.escape(url.rstrip("/"))
+
+    def owned(nodes):
+        return [node for node in nodes if node.get("package") == APP and node.get("enabled", "true") == "true"]
+
     deadline = time.monotonic() + timeout
+    opened_menu = False
     while True:
-        nodes = a.matches(a.tree(), r"Block|Don[’']t allow|Запретить|Не разрешать", kind="Button")
-        buttons = [node for node in nodes if node.get("package") == APP and node.get("enabled", "true") == "true"]
+        tree = a.tree()
+        if opened_menu:
+            buttons = [item for menu in owned(a.matches(tree, resource="menu_list"))
+                       for item in owned(a.matches(menu, deny))]
+        else:
+            buttons = owned(a.matches(tree, deny, kind="Button"))
         if len(buttons) == 1:
             return buttons[0]
+        if not opened_menu:
+            # M159 shows a notifications banner with a secondary menu.
+            # Open it only when the banner identifies this fixture origin.
+            gears = []
+            for banner in owned(a.matches(tree, resource="message_banner")):
+                title = owned(a.matches(banner, r"Get notifications\?|.*уведомлени.*", resource="message_title"))
+                description = owned(a.matches(banner, rf".*{origin}/?", resource="message_description"))
+                if title and description:
+                    gears.extend(owned(a.matches(banner, resource="message_secondary_button")))
+            if len(gears) == 1:
+                a.tap_node(gears[0])
+                opened_menu = True
         if time.monotonic() >= deadline:
+            a.capture("exit-notification-prompt-unresolved")
             raise Unavailable("Не подтверждена штатная кнопка запрета уведомлений Argon.")
         time.sleep(0.35)
 
@@ -487,7 +511,7 @@ def seed_exit_notification(a, url):
 
     with preserving_cleanup(a, "exit-notification-reload", restore_document):
         tap_link(a, "notification-permission")
-        a.tap_node(wait_exit_notification_deny(a))
+        a.tap_node(wait_exit_notification_deny(a, url))
         a.wait_web("window.argonExitNotification === 'denied'")
     if exit_notification_permission(a, url) != "denied":
         raise Unavailable("Запрет уведомлений контрольного сайта не сохранился.")
@@ -826,8 +850,11 @@ def exit_window_tasks(a):
     if not tasks:
         raise Unavailable("Android не сообщил идентификаторы и видимость активных задач.", reason="PRECONDITION")
     history = re.split(r"^\s*(?:\*\s*)?Hist\s+#\d+:\s*", activity_dump, flags=re.MULTILINE)
+    # Android retains the Main launcher alias in ActivityRecord, even when
+    # the instance is ChromeTabbedActivity. Ignore dispatcher and settings.
+    tabbed_activity = r"((?:[\w.]*\.)?ChromeTabbedActivity2?|com\.google\.android\.apps\.chrome\.Main)"
     activity_pattern = re.compile(
-        rf"ActivityRecord\{{\S+ u\d+ {re.escape(APP)}/(?:[\w.]*\.)?ChromeTabbedActivity2? t(\d+)\}}"
+        rf"ActivityRecord\{{\S+ u\d+ {re.escape(APP)}/{tabbed_activity} t(\d+)\}}"
     )
     browser_tasks = {}
     for record in history[1:]:
@@ -835,7 +862,8 @@ def exit_window_tasks(a):
         activity = activity_pattern.fullmatch(header.strip())
         if activity is None:
             continue
-        task = int(activity[1])
+        component, task_id = activity.groups()
+        task = int(task_id)
         if task not in tasks:
             raise Unavailable("Не подтверждена видимость штатной задачи Argon.", reason="PRECONDITION")
         state = re.search(r"^\s*state=([A-Z_]+)\b[^\n]*\bfinishing=false\b", details, re.MULTILINE)
@@ -846,12 +874,30 @@ def exit_window_tasks(a):
         # record, then a live background record, over detached history.
         current = browser_tasks.get(task)
         if current is None or (live and not current["live"]) or (live and lifecycle == "RESUMED"):
-            browser_tasks[task] = {**tasks[task], "state": lifecycle, "live": live}
+            browser_tasks[task] = {**tasks[task], "activity": component, "state": lifecycle, "live": live}
     return browser_tasks
 
 
 def exit_window_foreground(state):
     return state["live"] and state["state"] == "RESUMED" and state["visible"] and state["visible_requested"]
+
+
+def wait_original_exit_window(a, label, *, expected=None):
+    deadline = time.monotonic() + 12
+    samples = []
+    while True:
+        tasks = exit_window_tasks(a)
+        foreground = [task for task, state in tasks.items() if exit_window_foreground(state)]
+        samples.append(tasks)
+        if len(foreground) == 1 and (expected is None or foreground[0] == expected):
+            a.observe(label, {"task": foreground[0], "samples": samples})
+            return foreground[0], tasks
+        if time.monotonic() >= deadline:
+            a.observe(label, {"expected": expected, "samples": samples})
+            a.capture(label + "-unqualified")
+            raise Unavailable("Не подтверждено исходное видимое и активное окно Argon.",
+                              reason="PRECONDITION")
+        time.sleep(0.35)
 
 
 def wait_second_exit_window(a, original, before):
@@ -914,16 +960,12 @@ def exit_windows(a):
         a.step(1)
         exit_settings(a, set(), False)
         background = seed_state(a, url)
+        original, _ = wait_original_exit_window(a, "exit-original-window-before-resize")
         display = exit_window_display(a)
         with preserving_cleanup(a, "exit-windows-display",
                                 lambda: verify_exit_window_display_restored(a, display)), tablet_tabs(a):
-            before = exit_window_tasks(a)
-            foreground = [task for task, state in before.items() if exit_window_foreground(state)]
+            _, before = wait_original_exit_window(a, "exit-original-window-after-resize", expected=original)
             a.observe("exit-windows-before-open", {"tasks": before, "display": exit_window_display(a)})
-            if len(foreground) != 1:
-                raise Unavailable("До открытия второго окна требуется одно видимое и активное окно Argon.",
-                                  reason="PRECONDITION")
-            original = foreground[0]
             tabs_before = {tab["id"] for tab in a.tabs()}
             a.open_menu()
             menu_item = a.find(r"New window|Новое окно", scroll=True, required=False)

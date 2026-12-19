@@ -591,10 +591,10 @@ def tablet_tabs(a):
 DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
 
 
-def rendered_active_tab(a):
+def rendered_active_tab(a, *, label="ua-duplicate-rendered-strip"):
     """Find a visible active tab when Chromium omits the strip's virtual nodes."""
     def unavailable(reason, **observed):
-        a.observe("ua-duplicate-rendered-strip-unavailable", {"reason": reason, **observed})
+        a.observe(label + "-unavailable", {"reason": reason, **observed})
         return None
 
     tree = a.tree()
@@ -645,29 +645,45 @@ def rendered_active_tab(a):
         return unavailable("Сегменты строк не подтверждают одну активную вкладку.",
                            toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
     rect = f"[{start},{rows[0]}][{end},{rows[1] + 1}]"
-    a.observe("ua-duplicate-rendered-strip", {"bounds": rect, "toolbar_top": top})
+    a.observe(label, {"bounds": rect, "toolbar_top": top})
     return {"bounds": rect}
 
 
-def native_duplicate_tab(a, strip, *, allow_rendered=False):
+def native_duplicate_tab(a, strip, *, allow_rendered=False, confirm_foreground=None):
     """Use only the actual Chromium duplicate action, never a new-tab substitute."""
-    a.browser_toolbar()
-    if strip is None and allow_rendered:
+    def rendered(label):
         try:
-            strip = rendered_active_tab(a)
+            return rendered_active_tab(a, label=label)
         except Unavailable as error:
-            a.observe("ua-duplicate-rendered-strip-unavailable", {"reason": str(error)})
-    if strip is not None:
-        a.long_press(strip)
+            a.observe(label + "-unavailable", {"reason": str(error)})
+            return None
+
+    def duplicate_from_strip(node):
+        a.long_press(node)
         if a.tap(DUPLICATE_TAB, required=False):
-            return "tab-strip"
+            return True
         a.capture("ua-duplicate-strip-action-unavailable")
         a.dismiss_native_popup("context_menu_list_view")
         a.dismiss_menu()
+        return False
+
+    a.browser_toolbar()
+    if strip is None and allow_rendered:
+        strip = rendered("ua-duplicate-rendered-strip")
+    if strip is not None and duplicate_from_strip(strip):
+        return "tab-strip"
     a.open_menu(dismiss_keyboard=False)
     if a.tap(DUPLICATE_TAB, scroll=True, required=False):
         return "app-menu"
     a.dismiss_menu()
+    # The archived post-dismiss frame exposes the strip even when its first
+    # measurement, immediately after returning from settings, did not.
+    if strip is None and allow_rendered:
+        if confirm_foreground is not None:
+            confirm_foreground()
+        recovered = rendered("ua-duplicate-rendered-strip-after-menu")
+        if recovered is not None and duplicate_from_strip(recovered):
+            return "tab-strip"
     a.capture("ua-duplicate-action-unavailable")
     return None
 
@@ -760,7 +776,9 @@ def user_agent_tab(a):
         strip = tab_control(pinned_title, required=False)
         offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
         previous = {tab["id"] for tab in a.tabs()}
-        action = native_duplicate_tab(a, strip, allow_rendered=True)
+        action = native_duplicate_tab(
+            a, strip, allow_rendered=True,
+            confirm_foreground=lambda: foreground_ua_document(a, url=pinned_url, target=original))
         a.observe("native-duplicate-action", {"action": action, "target": original})
         if action:
             clone = wait_new_tab(a, previous)

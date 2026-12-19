@@ -18,15 +18,45 @@ finally:
 def task_dump(task, state, *, visible=True, attached=True, activity="ChromeTabbedActivity"):
     flag = "true" if visible else "false"
     process = f"ProcessRecord{{aca3 7632:{APP}/u0a87}}" if attached else "null"
+    component = activity if "." in activity else f"org.chromium.chrome.browser.{activity}"
     return f"""
   * Task{{ed289 #{task} type=standard U=0 visible={flag} visibleRequested={flag} mode=fullscreen}}
-    * Hist  #0: ActivityRecord{{ed298 u0 {APP}/org.chromium.chrome.browser.{activity} t{task}}}
+    * Hist  #0: ActivityRecord{{ed298 u0 {APP}/{component} t{task}}}
       app={process}
       state={state} delayedResume=false finishing=false
 """
 
 
 class ExitWindowTests(unittest.TestCase):
+    def test_resize_waits_for_regular_launcher_alias_to_resume(self):
+        device = Mock(spec=Android)
+        main = "com.google.android.apps.chrome.Main"
+        private = task_dump(18, "STOPPED", visible=False)
+        device.shell.side_effect = (
+            task_dump(17, "STOPPED", visible=False, activity=main) + private,
+            task_dump(17, "RESUMED", activity=main) + private,
+        )
+        with (patch("android_exit.time.monotonic", side_effect=[0, 0.1]),
+              patch("android_exit.time.sleep")):
+            original, tasks = android_exit.wait_original_exit_window(device, "after-resize", expected=17)
+        self.assertEqual(original, 17)
+        self.assertEqual(tasks[17]["activity"], main)
+        self.assertFalse(tasks[18]["visible"])
+        self.assertEqual(len(device.observe.call_args.args[1]["samples"]), 2)
+        device.launch.assert_not_called()
+
+    def test_resize_does_not_substitute_a_different_foreground_task(self):
+        device = Mock(spec=Android)
+        device.shell.return_value = (
+            task_dump(17, "STOPPED", visible=False, activity="com.google.android.apps.chrome.Main")
+            + task_dump(18, "RESUMED")
+        )
+        with (patch("android_exit.time.monotonic", side_effect=[0, 13]),
+              self.assertRaises(Unavailable) as error):
+            android_exit.wait_original_exit_window(device, "after-resize", expected=17)
+        self.assertEqual(error.exception.reason, "PRECONDITION")
+        device.capture.assert_called_once_with("after-resize-unqualified")
+
     def test_activity_dump_accepts_live_background_and_ignores_settings_tasks(self):
         device = Mock(spec=Android)
         device.shell.return_value = (task_dump(4, "STOPPED", visible=False) + task_dump(7, "RESUMED")
@@ -57,7 +87,8 @@ class ExitWindowTests(unittest.TestCase):
         for original_attached, process_present in ((True, False), (False, True)):
             with self.subTest(original_attached=original_attached, process_present=process_present):
                 device = Mock(spec=Android)
-                device.shell.return_value = task_dump(4, "STOPPED", visible=False, attached=original_attached)
+                device.shell.return_value = task_dump(4, "STOPPED", visible=False, attached=original_attached,
+                                                      activity="com.google.android.apps.chrome.Main")
                 device.process_id.return_value = "8421" if process_present else ""
                 with self.assertRaises(ExpectationFailed):
                     android_exit.verify_exit_windows_closed(device, 4, 7)

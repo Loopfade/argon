@@ -27,10 +27,58 @@ TAB_GRID = ElementTree.fromstring(f"""
 
 
 class ExitTests(unittest.TestCase):
+    def notification_surface(self, origin):
+        prefix = android_exit.APP + ":id/"
+        return ElementTree.fromstring(f"""
+            <hierarchy>
+                <node package="{android_exit.APP}" resource-id="{prefix}message_banner" bounds="[1,1][80,20]">
+                    <node package="{android_exit.APP}" resource-id="{prefix}message_title"
+                          text="Get notifications?" bounds="[2,2][30,10]"/>
+                    <node package="{android_exit.APP}" resource-id="{prefix}message_description"
+                          text="From {origin}" bounds="[2,11][30,19]"/>
+                    <node package="{android_exit.APP}" resource-id="{prefix}message_secondary_button"
+                          bounds="[35,2][49,19]"/>
+                    <node package="{android_exit.APP}" resource-id="{prefix}message_primary_button"
+                          text="Allow" bounds="[51,2][78,19]"/>
+                </node>
+            </hierarchy>
+        """)
+
+    def test_notification_fixture_denies_from_the_verified_banners_secondary_menu(self):
+        banner = self.notification_surface(FIXTURE_URL.rstrip("/"))
+        menu = ElementTree.fromstring(f"""
+            <hierarchy>
+                <node package="{android_exit.APP}" resource-id="{android_exit.APP}:id/menu_list"
+                      bounds="[3,21][81,46]">
+                    <node package="{android_exit.APP}" class="android.widget.TextView"
+                          text="Don't allow" bounds="[4,23][80,31]"/>
+                    <node package="{android_exit.APP}" class="android.widget.TextView"
+                          text="Manage" bounds="[4,33][80,44]"/>
+                </node>
+            </hierarchy>
+        """)
+        device = Mock(spec=Android)
+        device.tree.side_effect = (banner, menu)
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.evaluate.side_effect = ("default", 100.5, "denied")
+        with (patch.object(android_exit, "tap_link"), patch("android_exit.time.sleep")):
+            android_exit.seed_exit_notification(device, FIXTURE_URL)
+        self.assertEqual(device.tap_node.call_args_list, [call(banner[0][2]), call(menu[0][0])])
+        device.observe.assert_called_once_with("exit-notification-before-exit", {"permission": "denied"})
+
+    def test_notification_fixture_does_not_open_a_banner_for_another_origin(self):
+        device = Mock(spec=Android)
+        device.tree.return_value = self.notification_surface("http://127.0.0.1:44936")
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        with self.assertRaises(Unavailable):
+            android_exit.wait_exit_notification_deny(device, FIXTURE_URL, timeout=0)
+        device.tap_node.assert_not_called()
+        device.capture.assert_called_once_with("exit-notification-prompt-unresolved")
+
     def test_notification_fixture_records_an_explicit_browser_denial(self):
         deny = ElementTree.fromstring(f'<node package="{android_exit.APP}"/>')
         device = Mock(spec=Android)
-        device.matches.side_effect = ([], [deny])
+        device.matches.side_effect = ([], [], [deny])
         device.evaluate.side_effect = ("default", 100.5, "denied")
         with (patch.object(android_exit, "tap_link") as tap,
               patch("android_exit.time.monotonic", side_effect=(0, 1.4)),
@@ -47,7 +95,7 @@ class ExitTests(unittest.TestCase):
         device = Mock(spec=Android)
         device.matches.return_value = [ElementTree.fromstring('<node package="other.app"/>')]
         device.evaluate.side_effect = ("default", 100.5)
-        with (patch.object(android_exit, "tap_link"), patch("android_exit.time.monotonic", side_effect=(0, 5)),
+        with (patch.object(android_exit, "tap_link"), patch("android_exit.time.monotonic", side_effect=(0, 8)),
               self.assertRaises(Unavailable)):
             android_exit.seed_exit_notification(device, FIXTURE_URL)
         device.tap_node.assert_not_called()
