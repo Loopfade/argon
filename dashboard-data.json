@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-19T23:13:30Z",
+  "generated_at": "2026-12-20T03:29:02Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -135063,27 +135063,41 @@
       "state": "open",
       "draft": true,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-19T19:21:25Z",
+      "updated_at": "2026-12-20T03:29:01Z",
       "merged_at": null,
-      "head_sha": "f1d80b743076c7626988f80e405bb3044d2f0b7a",
-      "merge_commit_sha": "9338fdb2993efb3e8a72c0eee74599bf56361ce2",
+      "head_sha": "df73b8cebf070ce547bd3c4679ed3159de8997bb",
+      "merge_commit_sha": "176dd6755d593b5b55fb36403fd171c6c9e03690",
       "author": "Loopfade",
-      "additions": 2764,
-      "deletions": 150,
-      "changed_files": 37,
-      "commits": 12,
+      "additions": 3170,
+      "deletions": 163,
+      "changed_files": 42,
+      "commits": 13,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "f1d80b743076c7626988f80e405bb3044d2f0b7a",
+        "head_sha": "df73b8cebf070ce547bd3c4679ed3159de8997bb",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...f1d80b743076c7626988f80e405bb3044d2f0b7a",
-        "commits": 12,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...df73b8cebf070ce547bd3c4679ed3159de8997bb",
+        "commits": 13,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 37,
-        "additions": 2764,
-        "deletions": 150,
+        "changed_files": 42,
+        "additions": 3170,
+        "deletions": 163,
         "files": [
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 14,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/features/exit.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 0
+          },
           {
             "filename": "docs/operations/github-mcp-operations.md",
             "previous_filename": null,
@@ -135109,14 +135123,21 @@
             "filename": "tests/android/run-on-arm64.sh",
             "previous_filename": null,
             "status": "modified",
-            "additions": 46,
-            "deletions": 1
+            "additions": 47,
+            "deletions": 2
           },
           {
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
             "status": "modified",
             "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_exit_downloads.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
             "deletions": 0
           },
           {
@@ -135151,14 +135172,14 @@
             "filename": "tests/test_visual_exit_profile.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 132,
+            "additions": 158,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_exit_windows.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 245,
+            "additions": 276,
             "deletions": 0
           },
           {
@@ -135179,21 +135200,21 @@
             "filename": "tests/test_visual_first_frames.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 67,
+            "additions": 80,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_pwa_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 88,
+            "additions": 127,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_pwa_readiness.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 50,
+            "additions": 62,
             "deletions": 0
           },
           {
@@ -135214,7 +135235,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 125,
+            "additions": 132,
             "deletions": 5
           },
           {
@@ -135223,6 +135244,13 @@
             "status": "modified",
             "additions": 14,
             "deletions": 9
+          },
+          {
+            "filename": "tests/visual/android_cases.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 0
           },
           {
             "filename": "tests/visual/android_certificates.py",
@@ -135235,21 +135263,21 @@
             "filename": "tests/visual/android_evidence.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 56,
+            "additions": 57,
             "deletions": 0
           },
           {
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 713,
+            "additions": 744,
             "deletions": 48
           },
           {
             "filename": "tests/visual/android_exit_profile.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 186,
+            "additions": 213,
             "deletions": 0
           },
           {
@@ -135291,8 +135319,8 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 175,
-            "deletions": 26
+            "additions": 222,
+            "deletions": 36
           },
           {
             "filename": "tests/visual/https_fixture.py",
@@ -135319,7 +135347,7 @@
             "filename": "tests/visual/pwa_readiness.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 81,
+            "additions": 92,
             "deletions": 0
           },
           {
@@ -135335,6 +135363,13 @@
             "status": "modified",
             "additions": 5,
             "deletions": 2
+          },
+          {
+            "filename": "tests/visual/startup_frames.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 111,
+            "deletions": 0
           },
           {
             "filename": "tests/visual/ua_fixture.py",
@@ -150565,12 +150600,12 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...f1d80b743076c7626988f80e405bb3044d2f0b7a": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...df73b8cebf070ce547bd3c4679ed3159de8997bb": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "f1d80b743076c7626988f80e405bb3044d2f0b7a",
+      "head_sha": "df73b8cebf070ce547bd3c4679ed3159de8997bb",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...f1d80b743076c7626988f80e405bb3044d2f0b7a",
-      "commits": 12,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...df73b8cebf070ce547bd3c4679ed3159de8997bb",
+      "commits": 13,
       "commit_shas": [
         "1eea42c9f572ff02029e01a1d136d75dc0f07573",
         "27007eabef08dc6d7b2cfe320e961cdf93d90c85",
@@ -150580,6 +150615,7 @@
         "cc88026f98eebe153e21b5959dc8e2bb5572159c",
         "d2822c08add6e2a448050834c5f7303bc4f432b0",
         "d559838a118edb1b8e5d4286aec942a72adc2f2a",
+        "df73b8cebf070ce547bd3c4679ed3159de8997bb",
         "f1d80b743076c7626988f80e405bb3044d2f0b7a",
         "f543f732b59965fea3539531bdfe9d0556329f56",
         "fde1d385265bb48e000d4592bd960426ec992eb0",
@@ -150587,10 +150623,24 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 37,
-      "additions": 2764,
-      "deletions": 150,
+      "changed_files": 42,
+      "additions": 3170,
+      "deletions": 163,
       "files": [
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 14,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/features/exit.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 0
+        },
         {
           "filename": "docs/operations/github-mcp-operations.md",
           "previous_filename": null,
@@ -150616,14 +150666,21 @@
           "filename": "tests/android/run-on-arm64.sh",
           "previous_filename": null,
           "status": "modified",
-          "additions": 46,
-          "deletions": 1
+          "additions": 47,
+          "deletions": 2
         },
         {
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
           "status": "modified",
           "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_exit_downloads.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
           "deletions": 0
         },
         {
@@ -150658,14 +150715,14 @@
           "filename": "tests/test_visual_exit_profile.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 132,
+          "additions": 158,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_exit_windows.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 245,
+          "additions": 276,
           "deletions": 0
         },
         {
@@ -150686,21 +150743,21 @@
           "filename": "tests/test_visual_first_frames.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 67,
+          "additions": 80,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_pwa_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 88,
+          "additions": 127,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_pwa_readiness.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 50,
+          "additions": 62,
           "deletions": 0
         },
         {
@@ -150721,7 +150778,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 125,
+          "additions": 132,
           "deletions": 5
         },
         {
@@ -150730,6 +150787,13 @@
           "status": "modified",
           "additions": 14,
           "deletions": 9
+        },
+        {
+          "filename": "tests/visual/android_cases.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 0
         },
         {
           "filename": "tests/visual/android_certificates.py",
@@ -150742,21 +150806,21 @@
           "filename": "tests/visual/android_evidence.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 56,
+          "additions": 57,
           "deletions": 0
         },
         {
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 713,
+          "additions": 744,
           "deletions": 48
         },
         {
           "filename": "tests/visual/android_exit_profile.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 186,
+          "additions": 213,
           "deletions": 0
         },
         {
@@ -150798,8 +150862,8 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 175,
-          "deletions": 26
+          "additions": 222,
+          "deletions": 36
         },
         {
           "filename": "tests/visual/https_fixture.py",
@@ -150826,7 +150890,7 @@
           "filename": "tests/visual/pwa_readiness.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 81,
+          "additions": 92,
           "deletions": 0
         },
         {
@@ -150842,6 +150906,13 @@
           "status": "modified",
           "additions": 5,
           "deletions": 2
+        },
+        {
+          "filename": "tests/visual/startup_frames.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 111,
+          "deletions": 0
         },
         {
           "filename": "tests/visual/ua_fixture.py",
