@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-20T04:15:21Z",
+  "generated_at": "2026-12-20T04:22:44Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-20T03:37:42Z",
         "completed_at": null,
-        "duration_ms": 2259000,
-        "runner_ms": 3684000
+        "duration_ms": 2702000,
+        "runner_ms": 4570000
       },
       "jobs": [
         {
@@ -137017,8 +137017,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-20T03:37:42Z",
     "completed_at": null,
-    "duration_ms": 2259000,
-    "runner_ms": 3684000
+    "duration_ms": 2702000,
+    "runner_ms": 4570000
   },
   "runs": [
     {
@@ -137038,8 +137038,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-20T03:37:42Z",
       "completed_at": null,
-      "duration_ms": 2259000,
-      "runner_ms": 3684000
+      "duration_ms": 2702000,
+      "runner_ms": 4570000
     },
     {
       "id": 50206714643,
@@ -137910,26 +137910,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-20T04:14:55Z",
+      "updated_at": "2026-12-20T04:21:47Z",
       "merged_at": null,
-      "head_sha": "0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
-      "merge_commit_sha": "ea11a88e6c651761cdbc65e4a47c7442b3baa1c3",
+      "head_sha": "376528c3428aeb99db52f3e432b08a7ed396b27a",
+      "merge_commit_sha": "25bfe5b78bbafe59047220823fb8b6ebf05315b6",
       "author": "Loopfade",
-      "additions": 3311,
-      "deletions": 171,
-      "changed_files": 46,
-      "commits": 15,
+      "additions": 3383,
+      "deletions": 174,
+      "changed_files": 48,
+      "commits": 16,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
+        "head_sha": "376528c3428aeb99db52f3e432b08a7ed396b27a",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
-        "commits": 15,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...376528c3428aeb99db52f3e432b08a7ed396b27a",
+        "commits": 16,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 46,
-        "additions": 3311,
-        "deletions": 171,
+        "changed_files": 48,
+        "additions": 3383,
+        "deletions": 174,
         "files": [
           {
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
@@ -138093,6 +138093,13 @@
             "deletions": 1
           },
           {
+            "filename": "tests/test_visual_toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 34,
+            "deletions": 2
+          },
+          {
             "filename": "tests/test_visual_user_agent.py",
             "previous_filename": null,
             "status": "modified",
@@ -138159,7 +138166,7 @@
             "filename": "tests/visual/android_extension_toolbar.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 8,
+            "additions": 45,
             "deletions": 5
           },
           {
@@ -138196,6 +138203,13 @@
             "status": "modified",
             "additions": 222,
             "deletions": 36
+          },
+          {
+            "filename": "tests/visual/cases.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
           },
           {
             "filename": "tests/visual/https_fixture.py",
@@ -153808,16 +153822,17 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0ea95c4cecdb531c4df231e2c9094d4da1cb6149": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...376528c3428aeb99db52f3e432b08a7ed396b27a": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
+      "head_sha": "376528c3428aeb99db52f3e432b08a7ed396b27a",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
-      "commits": 15,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...376528c3428aeb99db52f3e432b08a7ed396b27a",
+      "commits": 16,
       "commit_shas": [
         "0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
         "1eea42c9f572ff02029e01a1d136d75dc0f07573",
         "27007eabef08dc6d7b2cfe320e961cdf93d90c85",
+        "376528c3428aeb99db52f3e432b08a7ed396b27a",
         "3d4e8a7a113139907d0d17e9eb230494a69bd0e8",
         "515e3dfd5787416580cb769e8e3792542c4b40f2",
         "a831a0ae1b621669bed7926feae278d3a9720b27",
@@ -153833,9 +153848,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 46,
-      "additions": 3311,
-      "deletions": 171,
+      "changed_files": 48,
+      "additions": 3383,
+      "deletions": 174,
       "files": [
         {
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
@@ -153999,6 +154014,13 @@
           "deletions": 1
         },
         {
+          "filename": "tests/test_visual_toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 34,
+          "deletions": 2
+        },
+        {
           "filename": "tests/test_visual_user_agent.py",
           "previous_filename": null,
           "status": "modified",
@@ -154065,7 +154087,7 @@
           "filename": "tests/visual/android_extension_toolbar.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 8,
+          "additions": 45,
           "deletions": 5
         },
         {
@@ -154102,6 +154124,13 @@
           "status": "modified",
           "additions": 222,
           "deletions": 36
+        },
+        {
+          "filename": "tests/visual/cases.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
         },
         {
           "filename": "tests/visual/https_fixture.py",
