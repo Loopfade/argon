@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-20T21:02:09Z",
+  "generated_at": "2026-12-21T03:20:52Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -130342,25 +130342,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-20T20:34:04Z",
+      "updated_at": "2026-12-21T03:20:41Z",
       "merged_at": null,
-      "head_sha": "6fdfcdac3c874f1a11b95269748871e30ae317ac",
-      "merge_commit_sha": "e543e2d51d3e383d2fddfa580c9a601937400561",
+      "head_sha": "0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
+      "merge_commit_sha": "b1d8e998858762262f5762416fe653885a46e674",
       "author": "Loopfade",
-      "additions": 4941,
+      "additions": 5087,
       "deletions": 224,
       "changed_files": 51,
-      "commits": 34,
+      "commits": 35,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "6fdfcdac3c874f1a11b95269748871e30ae317ac",
+        "head_sha": "0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...6fdfcdac3c874f1a11b95269748871e30ae317ac",
-        "commits": 34,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
+        "commits": 35,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 51,
-        "additions": 4941,
+        "additions": 5087,
         "deletions": 224,
         "files": [
           {
@@ -130493,14 +130493,14 @@
             "filename": "tests/test_visual_external_dependencies.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 150,
+            "additions": 245,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_first_frames.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 154,
+            "additions": 180,
             "deletions": 0
           },
           {
@@ -130549,7 +130549,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 190,
+            "additions": 195,
             "deletions": 15
           },
           {
@@ -130654,7 +130654,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 452,
+            "additions": 466,
             "deletions": 41
           },
           {
@@ -130710,7 +130710,7 @@
             "filename": "tests/visual/startup_frames.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 195,
+            "additions": 201,
             "deletions": 0
           },
           {
@@ -145832,13 +145832,14 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...6fdfcdac3c874f1a11b95269748871e30ae317ac": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0a7ef34c58eabef417fe07d4fa65dba1788d70ab": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "6fdfcdac3c874f1a11b95269748871e30ae317ac",
+      "head_sha": "0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...6fdfcdac3c874f1a11b95269748871e30ae317ac",
-      "commits": 34,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
+      "commits": 35,
       "commit_shas": [
+        "0a7ef34c58eabef417fe07d4fa65dba1788d70ab",
         "0ada8034ce8d3b576122e2f8c9a4030f9a54b89d",
         "0ea95c4cecdb531c4df231e2c9094d4da1cb6149",
         "1eea42c9f572ff02029e01a1d136d75dc0f07573",
@@ -145877,7 +145878,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 51,
-      "additions": 4941,
+      "additions": 5087,
       "deletions": 224,
       "files": [
         {
@@ -146010,14 +146011,14 @@
           "filename": "tests/test_visual_external_dependencies.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 150,
+          "additions": 245,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_first_frames.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 154,
+          "additions": 180,
           "deletions": 0
         },
         {
@@ -146066,7 +146067,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 190,
+          "additions": 195,
           "deletions": 15
         },
         {
@@ -146171,7 +146172,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 452,
+          "additions": 466,
           "deletions": 41
         },
         {
@@ -146227,7 +146228,7 @@
           "filename": "tests/visual/startup_frames.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 195,
+          "additions": 201,
           "deletions": 0
         },
         {
