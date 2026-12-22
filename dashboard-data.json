@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T05:13:36Z",
+  "generated_at": "2026-12-22T05:15:56Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -118546,33 +118546,33 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-22T05:12:53Z",
+      "updated_at": "2026-12-22T05:15:21Z",
       "merged_at": null,
-      "head_sha": "58d545bea5cc72a26ce9d9f65f37203208c403b3",
-      "merge_commit_sha": "f1330c9de14d47eafd96abb6796bac1f7becd959",
+      "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
+      "merge_commit_sha": "428942d49c977f5be14463d84fc6c6efc089be7f",
       "author": "Loopfade",
-      "additions": 5866,
-      "deletions": 241,
-      "changed_files": 57,
-      "commits": 3,
+      "additions": 5929,
+      "deletions": 261,
+      "changed_files": 61,
+      "commits": 4,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "58d545bea5cc72a26ce9d9f65f37203208c403b3",
+        "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...58d545bea5cc72a26ce9d9f65f37203208c403b3",
-        "commits": 3,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
+        "commits": 4,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 57,
-        "additions": 5866,
-        "deletions": 241,
+        "changed_files": 61,
+        "additions": 5929,
+        "deletions": 261,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 32,
-            "deletions": 0
+            "additions": 33,
+            "deletions": 1
           },
           {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -118680,6 +118680,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_regression_workers.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 2
+          },
+          {
             "filename": "tests/test_visual_android_navigation.py",
             "previous_filename": null,
             "status": "modified",
@@ -118736,6 +118743,13 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_visual_logs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "tests/test_visual_omnibox.py",
             "previous_filename": null,
             "status": "modified",
@@ -118788,8 +118802,15 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 211,
-            "deletions": 15
+            "additions": 231,
+            "deletions": 18
+          },
+          {
+            "filename": "tests/visual/analyze_logs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
           },
           {
             "filename": "tests/visual/android_adapter.py",
@@ -118921,8 +118942,8 @@
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "modified",
-            "additions": 9,
-            "deletions": 7
+            "additions": 19,
+            "deletions": 16
           },
           {
             "filename": "tests/visual/pwa_fixture.py",
@@ -118937,6 +118958,13 @@
             "status": "added",
             "additions": 92,
             "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_workers.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 3
           },
           {
             "filename": "tests/visual/run_regression.py",
@@ -131935,29 +131963,30 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...58d545bea5cc72a26ce9d9f65f37203208c403b3": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "58d545bea5cc72a26ce9d9f65f37203208c403b3",
+      "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...58d545bea5cc72a26ce9d9f65f37203208c403b3",
-      "commits": 3,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
+      "commits": 4,
       "commit_shas": [
         "58d545bea5cc72a26ce9d9f65f37203208c403b3",
         "5f268a28e493c3b0776295766e4f53596992c77c",
-        "74a2c3a998bec790f3fe27fb5005dff3ca7bd037"
+        "74a2c3a998bec790f3fe27fb5005dff3ca7bd037",
+        "fa53a4423a0117a1d75151e63b16c6b2a8b6057c"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 57,
-      "additions": 5866,
-      "deletions": 241,
+      "changed_files": 61,
+      "additions": 5929,
+      "deletions": 261,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 32,
-          "deletions": 0
+          "additions": 33,
+          "deletions": 1
         },
         {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -132065,6 +132094,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_regression_workers.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 2
+        },
+        {
           "filename": "tests/test_visual_android_navigation.py",
           "previous_filename": null,
           "status": "modified",
@@ -132121,6 +132157,13 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_visual_logs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "tests/test_visual_omnibox.py",
           "previous_filename": null,
           "status": "modified",
@@ -132173,8 +132216,15 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 211,
-          "deletions": 15
+          "additions": 231,
+          "deletions": 18
+        },
+        {
+          "filename": "tests/visual/analyze_logs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
         },
         {
           "filename": "tests/visual/android_adapter.py",
@@ -132306,8 +132356,8 @@
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "modified",
-          "additions": 9,
-          "deletions": 7
+          "additions": 19,
+          "deletions": 16
         },
         {
           "filename": "tests/visual/pwa_fixture.py",
@@ -132322,6 +132372,13 @@
           "status": "added",
           "additions": 92,
           "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_workers.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 3
         },
         {
           "filename": "tests/visual/run_regression.py",
