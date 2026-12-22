@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T13:15:07Z",
+  "generated_at": "2026-12-22T14:13:08Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -121756,26 +121756,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-22T13:14:17Z",
+      "updated_at": "2026-12-22T14:12:54Z",
       "merged_at": null,
-      "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
-      "merge_commit_sha": "707fd4b4cd5fd819054642b19489ba2577019e61",
+      "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
+      "merge_commit_sha": "2978b9d81f8d6123dbb2fc128576f188c33817bd",
       "author": "Loopfade",
-      "additions": 7057,
-      "deletions": 278,
-      "changed_files": 95,
-      "commits": 9,
+      "additions": 7222,
+      "deletions": 297,
+      "changed_files": 99,
+      "commits": 10,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
+        "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897",
-        "commits": 9,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015",
+        "commits": 10,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 95,
-        "additions": 7057,
-        "deletions": 278,
+        "changed_files": 99,
+        "additions": 7222,
+        "deletions": 297,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -121830,8 +121830,8 @@
             "filename": "docs/features/exit.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 10,
-            "deletions": 0
+            "additions": 14,
+            "deletions": 4
           },
           {
             "filename": "docs/features/homepage.md",
@@ -122026,7 +122026,7 @@
             "filename": "foss/patch.sh",
             "previous_filename": null,
             "status": "added",
-            "additions": 23,
+            "additions": 76,
             "deletions": 0
           },
           {
@@ -122035,6 +122035,13 @@
             "status": "modified",
             "additions": 1,
             "deletions": 1
+          },
+          {
+            "filename": "patches/argon-pwa-permissions.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 11
           },
           {
             "filename": "scripts/apply_phone_extension_toolbar.py",
@@ -122047,7 +122054,7 @@
             "filename": "scripts/prepare_foss.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 103,
+            "additions": 123,
             "deletions": 0
           },
           {
@@ -122079,11 +122086,32 @@
             "deletions": 0
           },
           {
+            "filename": "tests/fixtures/browsing_data_period.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
             "previous_filename": null,
             "status": "modified",
             "additions": 91,
             "deletions": 5
+          },
+          {
+            "filename": "tests/fixtures/settings/containment_methods.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
           },
           {
             "filename": "tests/test_exit_downloads.py",
@@ -122096,7 +122124,7 @@
             "filename": "tests/test_foss_build.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 48,
+            "additions": 124,
             "deletions": 0
           },
           {
@@ -122243,8 +122271,8 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 231,
-            "deletions": 18
+            "additions": 232,
+            "deletions": 19
           },
           {
             "filename": "tests/visual/analyze_logs.py",
@@ -135874,18 +135902,19 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
+      "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897",
-      "commits": 9,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015",
+      "commits": 10,
       "commit_shas": [
         "376e689d45f6032eb0ffbe4b6b5513ca6fa3169d",
         "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
         "7d24144231a68b39c7322a50f5b1e5034d6eb897",
         "7d531a8cb1adc3b14570ca80d7e8c410babff0cb",
         "80227487742531071a51ac7f8d0cb836bd46179e",
+        "957198b9eaf0b374115e8cbd871e56eaadb62015",
         "a9ffd338914622df09d3f391ab036e026b5d1c4c",
         "ccf28ab460997dbe24c0fa7a6de274977a0b0d60",
         "d1ffbb18f33c0d1670dc3a2b3e417089354aca9b",
@@ -135893,9 +135922,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 95,
-      "additions": 7057,
-      "deletions": 278,
+      "changed_files": 99,
+      "additions": 7222,
+      "deletions": 297,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -135950,8 +135979,8 @@
           "filename": "docs/features/exit.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 10,
-          "deletions": 0
+          "additions": 14,
+          "deletions": 4
         },
         {
           "filename": "docs/features/homepage.md",
@@ -136146,7 +136175,7 @@
           "filename": "foss/patch.sh",
           "previous_filename": null,
           "status": "added",
-          "additions": 23,
+          "additions": 76,
           "deletions": 0
         },
         {
@@ -136155,6 +136184,13 @@
           "status": "modified",
           "additions": 1,
           "deletions": 1
+        },
+        {
+          "filename": "patches/argon-pwa-permissions.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 11
         },
         {
           "filename": "scripts/apply_phone_extension_toolbar.py",
@@ -136167,7 +136203,7 @@
           "filename": "scripts/prepare_foss.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 103,
+          "additions": 123,
           "deletions": 0
         },
         {
@@ -136199,11 +136235,32 @@
           "deletions": 0
         },
         {
+          "filename": "tests/fixtures/browsing_data_period.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
           "previous_filename": null,
           "status": "modified",
           "additions": 91,
           "deletions": 5
+        },
+        {
+          "filename": "tests/fixtures/settings/containment_methods.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
         },
         {
           "filename": "tests/test_exit_downloads.py",
@@ -136216,7 +136273,7 @@
           "filename": "tests/test_foss_build.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 48,
+          "additions": 124,
           "deletions": 0
         },
         {
@@ -136363,8 +136420,8 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 231,
-          "deletions": 18
+          "additions": 232,
+          "deletions": 19
         },
         {
           "filename": "tests/visual/analyze_logs.py",
