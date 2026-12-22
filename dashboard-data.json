@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T12:52:57Z",
+  "generated_at": "2026-12-22T13:15:07Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -121756,26 +121756,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-22T12:52:52Z",
+      "updated_at": "2026-12-22T13:14:17Z",
       "merged_at": null,
-      "head_sha": "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
-      "merge_commit_sha": "9addc258250c828bb6c59397bfab266184588231",
+      "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
+      "merge_commit_sha": "707fd4b4cd5fd819054642b19489ba2577019e61",
       "author": "Loopfade",
-      "additions": 6076,
-      "deletions": 269,
-      "changed_files": 62,
-      "commits": 1,
+      "additions": 7057,
+      "deletions": 278,
+      "changed_files": 95,
+      "commits": 9,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
+        "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897",
+        "commits": 9,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 62,
-        "additions": 6076,
-        "deletions": 269,
+        "changed_files": 95,
+        "additions": 7057,
+        "deletions": 278,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -121790,6 +121790,27 @@
             "status": "modified",
             "additions": 4,
             "deletions": 2
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 0
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 6
+          },
+          {
+            "filename": "build.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 1
           },
           {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -121827,11 +121848,207 @@
             "deletions": 0
           },
           {
+            "filename": "foss/BUILD.gn",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 33,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/gms/iid/InstanceID.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateInfo.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 24,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManager.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManagerFactory.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateOptions.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/InstallState.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/InstallStateUpdatedListener.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/ActivityResult.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/AppUpdateType.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/InstallStatus.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/UpdateAvailability.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitcompat/SplitCompat.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManager.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 37,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManagerFactory.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallRequest.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 25,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallSessionState.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 22,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallStateUpdatedListener.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/model/SplitInstallSessionStatus.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 13,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/FirebaseApp.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/FirebaseOptions.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/installations/FirebaseInstallations.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 21,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/messaging/FirebaseMessagingService.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 22,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/messaging/RemoteMessage.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/gen_stubs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 311,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/patch.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "scripts/apply_phone_extension_toolbar.py",
             "previous_filename": null,
             "status": "modified",
             "additions": 13,
             "deletions": 2
+          },
+          {
+            "filename": "scripts/prepare_foss.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 103,
+            "deletions": 0
           },
           {
             "filename": "tests/android/install-navigation-handler.sh",
@@ -121873,6 +122090,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 55,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_foss_build.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 48,
             "deletions": 0
           },
           {
@@ -122209,6 +122433,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 20,
+            "deletions": 1
+          },
+          {
+            "filename": "vanadium",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
             "deletions": 1
           }
         ]
@@ -135643,20 +135874,28 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...622aeee9e54d1fb22cb6702042d88b3a3704f6c8": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
+      "head_sha": "7d24144231a68b39c7322a50f5b1e5034d6eb897",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...7d24144231a68b39c7322a50f5b1e5034d6eb897",
+      "commits": 9,
       "commit_shas": [
-        "622aeee9e54d1fb22cb6702042d88b3a3704f6c8"
+        "376e689d45f6032eb0ffbe4b6b5513ca6fa3169d",
+        "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
+        "7d24144231a68b39c7322a50f5b1e5034d6eb897",
+        "7d531a8cb1adc3b14570ca80d7e8c410babff0cb",
+        "80227487742531071a51ac7f8d0cb836bd46179e",
+        "a9ffd338914622df09d3f391ab036e026b5d1c4c",
+        "ccf28ab460997dbe24c0fa7a6de274977a0b0d60",
+        "d1ffbb18f33c0d1670dc3a2b3e417089354aca9b",
+        "f568918e11e8265748d9c8f172c0d3dc74ef86f5"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 62,
-      "additions": 6076,
-      "deletions": 269,
+      "changed_files": 95,
+      "additions": 7057,
+      "deletions": 278,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -135671,6 +135910,27 @@
           "status": "modified",
           "additions": 4,
           "deletions": 2
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 0
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 6
+        },
+        {
+          "filename": "build.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 1
         },
         {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -135708,11 +135968,207 @@
           "deletions": 0
         },
         {
+          "filename": "foss/BUILD.gn",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 33,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/gms/iid/InstanceID.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateInfo.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 24,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManager.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManagerFactory.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateOptions.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/InstallState.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/InstallStateUpdatedListener.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/ActivityResult.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/AppUpdateType.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/InstallStatus.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/UpdateAvailability.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitcompat/SplitCompat.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManager.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 37,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManagerFactory.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallRequest.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 25,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallSessionState.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallStateUpdatedListener.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/model/SplitInstallSessionStatus.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 13,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/FirebaseApp.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/FirebaseOptions.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/installations/FirebaseInstallations.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 21,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/messaging/FirebaseMessagingService.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/messaging/RemoteMessage.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/gen_stubs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 311,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/patch.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "scripts/apply_phone_extension_toolbar.py",
           "previous_filename": null,
           "status": "modified",
           "additions": 13,
           "deletions": 2
+        },
+        {
+          "filename": "scripts/prepare_foss.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 103,
+          "deletions": 0
         },
         {
           "filename": "tests/android/install-navigation-handler.sh",
@@ -135754,6 +136210,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 55,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_foss_build.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 48,
           "deletions": 0
         },
         {
@@ -136090,6 +136553,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 20,
+          "deletions": 1
+        },
+        {
+          "filename": "vanadium",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
           "deletions": 1
         }
       ]
