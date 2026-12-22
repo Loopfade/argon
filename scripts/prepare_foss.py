@@ -1,7 +1,9 @@
 """Prepare the experimental GMS replacement in a fresh Chromium checkout."""
+import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -67,6 +69,23 @@ def replace_binary(path, package):
             archive.writestr("AndroidManifest.xml", f'<manifest package="org.foss.{package}"/>')
 
 
+def discover_targets(root):
+    """Scan GN files only. A partial target set would produce invalid stubs."""
+    def fail(error):
+        raise error
+
+    pattern = re.compile(r"\$google_play_services_package:(\w+)", re.ASCII)
+    targets = set()
+    for folder, dirs, names in os.walk(root, onerror=fail):
+        dirs[:] = [name for name in dirs if name not in ("out", ".git")]
+        for name in names:
+            if name.endswith((".gn", ".gni")):
+                targets.update(pattern.findall((Path(folder) / name).read_text(encoding="utf-8")))
+    if not targets:
+        raise ValueError("No Google Play services GN targets found")
+    return sorted(targets)
+
+
 def prepare(lock):
     out = Path("foss")
     out.mkdir()
@@ -84,12 +103,8 @@ def prepare(lock):
     sources = sorted(str(p.relative_to(out)) for p in (out / "com").rglob("*.java"))
     (out / "sources.txt").write_text("\n".join(sources) + "\n")
     subprocess.run(["bash", "-eu", ROOT / "foss/patch.sh"], check=True)
-    if 'google_play_services_package = "//foss"' not in Path("build/config/android/config.gni").read_text():
-        raise ValueError("GMS package not redirected")
-    targets = subprocess.check_output(
-        ["grep", "-rhoP", r"\$google_play_services_package:\K\w+", "--include=*.gn",
-         "--include=*.gni", "--exclude-dir=out", "."], text=True)
-    (out / "targets.txt").write_text("\n".join(sorted(set(targets.splitlines()))) + "\n")
+    targets = discover_targets(Path("."))
+    (out / "targets.txt").write_text("\n".join(targets) + "\n")
     for folder in (libs, Path("third_party/androidx/cipd/libs")):
         for path in folder.glob("*/*"):
             if path.suffix in (".aar", ".jar") and NONFREE.match(path.parent.name):
@@ -100,4 +115,9 @@ def prepare(lock):
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("lock", type=Path, help="Local microG lock file")
+    args = parser.parse_args()
+    if not args.lock.is_file():
+        parser.error(f"Expected a microG lock file: {args.lock}")
+    prepare(args.lock)

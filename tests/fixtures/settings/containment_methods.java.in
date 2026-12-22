@@ -1,7 +1,7 @@
 // Copyright 2025 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in ../user_agent/LICENSE.chromium.
-// Extracted from Chromium dddaafb376caed960222ec039fe068737c3bb2db.
+// Extracted from Chromium 320e043c27115e490236803d38a3bac84239eff5.
 
     public ArrayList<ContainerStyle> generatePreferenceStyles(
             ArrayList<Preference> visiblePreferences) {
