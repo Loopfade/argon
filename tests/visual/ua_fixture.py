@@ -73,7 +73,8 @@ class UntrustedCertificateServer(ThreadingHTTPServer):
 
 
 class Fixture:
-    def __init__(self, path, *, tls_dir=None, page=PAGE, before_get=None, expect_certificate_rejection=False, redirects=None):
+    def __init__(self, path, *, tls_dir=None, page=PAGE, before_get=None,
+                 expect_certificate_rejection=False, redirects=None, resources=None):
         self.path = Path(path)
         self.lock = Lock()
         self.page = page
@@ -145,6 +146,8 @@ class Fixture:
                 if redirects is not None and self.path in redirects:
                     status, destination = redirects[self.path]
                     self.send(b"", "text/plain", status=status, headers=(("Location", destination),))
+                elif resources and route in resources:
+                    self.send(*resources[route])
                 elif document_id:
                     self.document(document_id, parse_qs(endpoint.query).get("title", [""])[0])
                 elif route == "/media":
@@ -155,6 +158,22 @@ class Fixture:
                     self.send(b"ok", "text/plain")
 
             def do_POST(self):
+                route = urlsplit(self.path).path
+                if resources and route in resources:
+                    try:
+                        size = int(self.headers.get("Content-Length", "0"))
+                    except ValueError:
+                        self.send_error(400)
+                        return
+                    if not 0 <= size <= 8192:
+                        self.send_error(400)
+                        return
+                    if size:
+                        # Discard synthetic credentials without recording them in traffic logs.
+                        self.rfile.read(size)
+                    self.event()
+                    self.send(*resources[route])
+                    return
                 if self.path == "/form":
                     size = int(self.headers.get("Content-Length", "0"))
                     if not 0 < size <= 8192:

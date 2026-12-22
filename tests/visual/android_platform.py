@@ -1,6 +1,7 @@
 """Adapters for APK behavior across Android, network and WebContents."""
 
 from contextlib import contextmanager
+from itertools import groupby
 import json
 import os
 from pathlib import Path
@@ -8,16 +9,18 @@ import re
 import subprocess
 import time
 from threading import Event
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
-from android_adapter import APP, ROOT, Unavailable, expect
+from android_adapter import APP, ROOT, Unavailable, bounds, expect
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
-from android_media import check_deadline, media_state, moves, open_media, sample_background, wait_state
+from android_media import MEDIA_ELEMENT, check_deadline, media_state, moves, open_media, sample_background, wait_state
 from android_navigation import nav_modes
 from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
                               search_result, settings_page, start_search, switch, switch_control)
+from android_theme import decode_frame, screen_color
 from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
+from pwa_fixture import pwa_site
 
 
 def document(a, url):
@@ -178,12 +181,16 @@ def wait_for_ua_navigation(a, url, previous, title="Argon UA fixture", *, foregr
         raise
 
 
-def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False):
+def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False, timeout=10):
     previous_target = a.target
-    until = time.monotonic() + 10
+    until = time.monotonic() + timeout
+    tab_ids, observed = [], {}
     while time.monotonic() < until:
         visible = []
-        for tab in a.tabs():
+        tabs = a.tabs()
+        tab_ids = [tab["id"] for tab in tabs]
+        observed = {}
+        for tab in tabs:
             if (target is not None and tab["id"] != target) or (url is not None and tab["url"] != url):
                 continue
             a.use_tab(tab["id"])
@@ -191,8 +198,10 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
                 state = a.evaluate("""({url:location.href, time_origin:performance.timeOrigin,
                     ready:document.readyState === 'complete', interactive:document.readyState === 'interactive',
                     visible:document.visibilityState === 'visible'})""")
-            except Unavailable:
+            except Unavailable as error:
+                observed[tab["id"]] = {"error": str(error)}
                 continue
+            observed[tab["id"]] = state
             if (state and (state["ready"] or (allow_interactive and state.get("interactive")))
                     and state["visible"] and (url is None or state["url"] == url)):
                 visible.append((tab["id"], state))
@@ -202,6 +211,8 @@ def foreground_ua_document(a, *, url=None, target=None, allow_interactive=False)
             return state
         time.sleep(0.25)
     a.use_tab(previous_target)
+    a.observe("foreground-document-timeout", {"target": target, "requested_url": url,
+              "timeout_seconds": timeout, "tab_ids": tab_ids, "documents": observed})
     raise Unavailable("DevTools не подтвердил готовый документ в нужной видимой вкладке.")
 
 
@@ -581,20 +592,101 @@ def tablet_tabs(a):
 DUPLICATE_TAB = r"Duplicate(?: tab)?|Дублировать(?: вкладку)?"
 
 
-def native_duplicate_tab(a, strip):
+def rendered_active_tab(a, *, label="ua-duplicate-rendered-strip"):
+    """Find a visible active tab when Chromium omits the strip's virtual nodes."""
+    def unavailable(reason, **observed):
+        a.observe(label + "-unavailable", {"reason": reason, **observed})
+        return None
+
+    tree = a.tree()
+    toolbars = a.matches(tree, resource="toolbar_tablet_layout")
+    compositors = a.matches(tree, resource="compositor_view_holder")
+    if len(toolbars) != 1 or len(compositors) != 1:
+        return unavailable("Не подтверждена единственная планшетная панель с композитором.",
+                           toolbar_count=len(toolbars), compositor_count=len(compositors))
+    toolbar, compositor = bounds(toolbars[0]), bounds(compositors[0])
+    if toolbar is None or compositor is None:
+        return unavailable("Не подтверждены границы панели или композитора.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
+    left, top, right, bottom = toolbar
+    if compositor[1] < 0 or not 14 <= top - compositor[1] <= 100:
+        return unavailable("Высота видимой полосы вкладок вне ожидаемых границ.",
+                           toolbar_bounds=toolbar, compositor_bounds=compositor)
+    frame = decode_frame(a.adb("exec-out", "screencap"))
+    width, height, pixels = frame
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+        return unavailable("Границы панели вышли за рамки снимка.",
+                           toolbar_bounds=toolbar, frame_size=(width, height))
+    if top + 4 > bottom:
+        return unavailable("Недостаточно строк панели для измерения цвета.", toolbar_bounds=toolbar)
+    # The visible active tab and the top edge of its toolbar share a color.
+    # Require one wide segment in both scanlines and use their overlap.
+    active_color = screen_color(frame, (left, top + 1, right, top + 4))
+    rows = (top - 10, top - 6)
+    scanlines = []
+    minimum_width = max(1, (right - left) // 9)
+    maximum_width = (right - left) * 2 // 3
+    for y in rows:
+        offset = (y * width + left) * 4
+        colors = (all(abs(pixels[pixel + channel] - expected) <= 3
+                      for channel, expected in enumerate(active_color))
+                  for pixel in range(offset, offset + (right - left) * 4, 4))
+        spans = []
+        cursor = left
+        for matches, group in groupby(colors):
+            length = sum(1 for _ in group)
+            if matches and minimum_width <= length <= maximum_width:
+                spans.append((cursor, cursor + length))
+            cursor += length
+        scanlines.append({"y": y, "segments": spans})
+    if any(len(line["segments"]) != 1 for line in scanlines):
+        return unavailable("Не найден единственный широкий сегмент в каждой строке.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
+    (first_left, first_right), (second_left, second_right) = (line["segments"][0] for line in scanlines)
+    start, end = max(first_left, second_left), min(first_right, second_right)
+    if end - start < minimum_width:
+        return unavailable("Сегменты строк не подтверждают одну активную вкладку.",
+                           toolbar_top=top, active_rgb=active_color, scanlines=scanlines)
+    rect = f"[{start},{rows[0]}][{end},{rows[1] + 1}]"
+    a.observe(label, {"bounds": rect, "toolbar_top": top})
+    return {"bounds": rect}
+
+
+def native_duplicate_tab(a, strip, *, allow_rendered=False, confirm_foreground=None):
     """Use only the actual Chromium duplicate action, never a new-tab substitute."""
-    a.browser_toolbar()
-    if strip is not None:
-        a.long_press(strip)
+    def rendered(label):
+        try:
+            return rendered_active_tab(a, label=label)
+        except Unavailable as error:
+            a.observe(label + "-unavailable", {"reason": str(error)})
+            return None
+
+    def duplicate_from_strip(node):
+        a.long_press(node)
         if a.tap(DUPLICATE_TAB, required=False):
-            return "tab-strip"
+            return True
         a.capture("ua-duplicate-strip-action-unavailable")
         a.dismiss_native_popup("context_menu_list_view")
         a.dismiss_menu()
+        return False
+
+    a.browser_toolbar()
+    if strip is None and allow_rendered:
+        strip = rendered("ua-duplicate-rendered-strip")
+    if strip is not None and duplicate_from_strip(strip):
+        return "tab-strip"
     a.open_menu(dismiss_keyboard=False)
     if a.tap(DUPLICATE_TAB, scroll=True, required=False):
         return "app-menu"
     a.dismiss_menu()
+    # The archived post-dismiss frame exposes the strip even when its first
+    # measurement, immediately after returning from settings, did not.
+    if strip is None and allow_rendered:
+        if confirm_foreground is not None:
+            confirm_foreground()
+        recovered = rendered("ua-duplicate-rendered-strip-after-menu")
+        if recovered is not None and duplicate_from_strip(recovered):
+            return "tab-strip"
     a.capture("ua-duplicate-action-unavailable")
     return None
 
@@ -687,7 +779,9 @@ def user_agent_tab(a):
         strip = tab_control(pinned_title, required=False)
         offsets = tuple(len(rows) for rows in ua_traffic(traffic, pinned_url))
         previous = {tab["id"] for tab in a.tabs()}
-        action = native_duplicate_tab(a, strip)
+        action = native_duplicate_tab(
+            a, strip, allow_rendered=True,
+            confirm_foreground=lambda: foreground_ua_document(a, url=pinned_url, target=original))
         a.observe("native-duplicate-action", {"action": action, "target": original})
         if action:
             clone = wait_new_tab(a, previous)
@@ -929,9 +1023,40 @@ def user_agent_history(a):
 
 def video_state(a):
     return a.evaluate("""(() => {
-        const media = document.querySelector('video,audio');
-        return media ? {time:media.currentTime,duration:media.duration,paused:media.paused,muted:media.muted} : null;
+        const media = """ + MEDIA_ELEMENT + """;
+        return media ? {time:media.currentTime,duration:media.duration,paused:media.paused,muted:media.muted,volume:media.volume} : null;
     })()""")
+
+
+def youtube_watch_url(url, video_id):
+    endpoint = urlsplit(url)
+    return (endpoint.scheme == "https"
+            and endpoint.netloc.lower() in {"youtube.com", "m.youtube.com", "www.youtube.com"}
+            and endpoint.path == "/watch" and parse_qs(endpoint.query).get("v") == [video_id])
+
+
+def open_youtube_watch(a, url, video_id):
+    error = a.navigate(url)
+    if error:
+        a.observe("youtube-navigation-error", {"error": error})
+        raise Unavailable("Не удалось открыть YouTube по HTTPS: " + error, reason="DEPENDENCY",
+                          passed_expectations=(1,))
+    # A mobile link may legitimately redirect to the desktop watch page.
+    try:
+        page = a.wait_web(f"""document.readyState !== 'loading' && document.visibilityState === 'visible' &&
+            location.protocol === 'https:' && ['youtube.com','m.youtube.com','www.youtube.com'].includes(location.host) &&
+            location.pathname === '/watch' && new URL(location.href).searchParams.get('v') === {json.dumps(video_id)} &&
+            ({{url: location.href, secure: isSecureContext}})""", timeout=25)
+    except Unavailable as error:
+        a.capture("youtube-watch-unavailable")
+        raise Unavailable("Не дождались страницы выбранного ролика YouTube.", reason="DEPENDENCY",
+                          passed_expectations=(1,)) from error
+    host = urlsplit(page["url"]).hostname
+    valid = page["secure"] and youtube_watch_url(page["url"], video_id)
+    a.observe("youtube-watch-navigation", {"host": host, "selected_video": valid})
+    if not valid:
+        raise Unavailable("Не подтверждён переход к выбранному ролику YouTube по HTTPS.",
+                          reason="DEPENDENCY", passed_expectations=(1,))
 
 
 def youtube_player_state(a):
@@ -946,8 +1071,9 @@ def youtube_player_state(a):
             /this helps protect our community|это помогает защитить наше сообщество/iu.test(pageText);
         const signInRequired = /^(?:(?:m|www)\.)?youtube\.com$/i.test(location.hostname) &&
             (prompt.test(player?.innerText ?? '') || pageGate);
-        return {signInRequired, video: video && {time: video.currentTime, duration: video.duration,
-            muted: video.muted, paused: video.paused, readyState: video.readyState, error: video.error?.code ?? null}};
+        const adPlaying = !!document.querySelector('#movie_player')?.classList?.contains('ad-showing');
+        return {signInRequired, adPlaying, video: video && {time: video.currentTime, duration: video.duration,
+            muted: video.muted, volume: video.volume, paused: video.paused, readyState: video.readyState, error: video.error?.code ?? null}};
     })()""")
 
 
@@ -962,13 +1088,18 @@ def start_media(a):
             raise Unavailable("YouTube требует вход для воспроизведения в этом окружении.",
                               reason="DEPENDENCY", passed_expectations=(1,))
         state = observed["video"]
-        if state and not state["paused"] and not state["muted"] and state["time"] > 0 and (state["duration"] or 0) >= 480:
+        if (state and not observed["adPlaying"] and not state["paused"] and not state["muted"]
+                and state["volume"] > 0 and state["time"] > 0 and (state["duration"] or 0) >= 480):
             return state
         if time.monotonic() >= deadline:
             a.observe("youtube-playback-unavailable", observed)
             a.capture("youtube-foreground-not-playing")
-            raise Unavailable("YouTube не подтвердил воспроизведение подходящего видео на переднем плане.",
-                              passed_expectations=(1,))
+            reason = "YouTube не подтвердил воспроизведение подходящего видео на переднем плане."
+            if observed["adPlaying"]:
+                reason = "За время ожидания YouTube не завершил показ рекламы."
+            elif state and state["error"]:
+                reason = f"Плеер YouTube сообщил ошибку MediaError {state['error']}."
+            raise Unavailable(reason, reason="DEPENDENCY", passed_expectations=(1,))
         if state and state["paused"] and not requested_play:
             a.evaluate("""(() => {
                 document.querySelector('video')?.play().catch(() => {});
@@ -1041,12 +1172,202 @@ def media_fixture_pages(a):
     return "Разрешённый HTTPS-сайт продолжил воспроизведение, второй остановился. Отключение остановило активный сеанс, включение его не возобновило."
 
 
+
+PUBLIC_MEDIA_HOST = "wikimedia.org"
+PUBLIC_MEDIA_URL = "https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm"
+
+
+def public_video_state(a, clicked_controls=()):
+    """Observe the selected Commons page, including its lazy player controls."""
+    return a.evaluate("""((clicked) => {
+        const video = """ + MEDIA_ELEMENT + """;
+        // Commons can initialize Video.js only after its own overlay was
+        // clicked. Treat nested/aliased Commons controls as one stage.
+        const selectors = [
+            ['.mw-tmh-play-button', '.mw-tmh-play-button, .mw-tmh-play'],
+            ['.vjs-big-play-button', '.vjs-big-play-button'],
+            ['.vjs-play-control.vjs-paused', '.vjs-play-control.vjs-paused'],
+        ];
+        const controls = selectors.flatMap(([kind, selector]) =>
+            [...document.querySelectorAll(selector)].map(el => ({el, kind})));
+        // Some versions expose a native video poster, others a play button.
+        // Never tap a loaded, running video merely because it is buffering.
+        if (video && !video.currentSrc && video.readyState === 0) {
+            controls.push({el: video, kind: 'video-poster'});
+        }
+        let play = null;
+        for (const {el: control, kind} of controls) {
+            if (clicked.includes(kind)) continue;
+            const rect = control.getBoundingClientRect();
+            const x = rect.x + rect.width / 2;
+            const y = rect.y + rect.height / 2;
+            const hit = document.elementFromPoint(x, y);
+            if (rect.width && rect.height && hit && control.contains(hit) &&
+                    getComputedStyle(control).visibility === 'visible') {
+                play = {x, y, kind};
+                break;
+            }
+        }
+        return {url: location.href, secure: isSecureContext,
+            visible: document.visibilityState === 'visible', play,
+            video: video && {time:video.currentTime, duration:video.duration,
+                paused:video.paused, muted:video.muted, volume:video.volume,
+                readyState:video.readyState, networkState:video.networkState,
+                error:video.error?.code ?? null, sourceSelected:!!video.currentSrc}};
+    })(""" + json.dumps(sorted(clicked_controls)) + ")")
+
+
+def selected_public_video(page):
+    return bool(page and page["secure"] and page["visible"]
+                and urlsplit(page["url"]).scheme == "https"
+                and urlsplit(page["url"]).netloc == urlsplit(PUBLIC_MEDIA_URL).netloc
+                and unquote(urlsplit(page["url"]).path) == urlsplit(PUBLIC_MEDIA_URL).path)
+
+
+def start_public_video(a):
+    """Activate the actual Wikimedia player, never confuse a poster with playback."""
+    deadline = time.monotonic() + 55
+    clicked_controls = set()
+    requested_native = False
+    while True:
+        try:
+            page = public_video_state(a, tuple(sorted(clicked_controls)))
+        except Unavailable:
+            # The previous renderer can disappear while Commons is loading.
+            page = None
+        valid = selected_public_video(page)
+        state = page["video"] if valid else None
+        if (state and state["readyState"] >= 2 and state["sourceSelected"]
+                and not state["error"] and not state["paused"] and not state["muted"]
+                and state["volume"] > 0 and state["time"] > 0
+                and (state["duration"] or 0) >= 480):
+            return state
+        if time.monotonic() >= deadline:
+            a.observe("public-media-unavailable", {"url": PUBLIC_MEDIA_URL, "page": page,
+                       "clicked_controls": sorted(clicked_controls), "native_requested": requested_native})
+            a.capture("public-media-foreground-not-playing")
+            raise Unavailable("Открытое видео не подтвердило воспроизведение длительностью >= 8 минут на переднем плане.",
+                              reason="DEPENDENCY", passed_expectations=(1,))
+        play = page["play"] if valid else None
+        control_kind = (play or {}).get("kind", "overlay")
+        if (play and control_kind not in clicked_controls and len(clicked_controls) < 3
+                and (not state or state["paused"] or not state["sourceSelected"])):
+            # File pages expose a poster/play overlay that initializes the real
+            # player. The placeholder can report paused=false, duration=NaN.
+            # Dispatch an actual input gesture at the hit-tested control, not
+            # a programmatic video.play() to the uninitialized element.
+            point = {"x": play["x"], "y": play["y"]}
+            a.cdp("clickAt", point)
+            a.observe("public-media-play-control", {**point, "kind": control_kind})
+            clicked_controls.add(control_kind)
+        elif (state and state["sourceSelected"] and state["paused"] and not requested_native
+              and (not play or control_kind in clicked_controls or len(clicked_controls) >= 3)):
+            # Also handle a loaded video with native controls, including
+            # restarting after expiry of the background budget.
+            a.evaluate("""(() => {
+                const video = """ + MEDIA_ELEMENT + """;
+                if (video) { video.muted = false; video.volume = 1; video.play().catch(() => {}); }
+                return true;
+            })()""")
+            requested_native = True
+        time.sleep(0.5)
+
+
+def public_video_background(a):
+    """MEDIA-003 using an open HTTPS HTML5 video (>= 8 min) without login or DRM."""
+    enable = r"Enable feature|Включить функцию"
+    allowed = r"Allow in background|Разрешить в фоне"
+    subdomains = r"Include subdomains|Включая поддомены"
+    host = PUBLIC_MEDIA_HOST
+    url = PUBLIC_MEDIA_URL
+
+    def enabled(label):
+        return switch_control(a, label)[1].get("checked") == "true"
+
+    def check_rule(allow):
+        a.tap(re.escape(host), scroll=True)
+        expect(enabled(allowed) == allow and enabled(subdomains)
+               and a.find(resource="seekbar_value", scroll=True).get("text") == "3",
+               "Правило медиасайта не сохранило разрешение, поддомены и три минуты.")
+        a.capture("public-media-saved-rule" if allow else "public-media-disabled-rule")
+        a.key("KEYCODE_BACK")
+
+    a.step(1)
+    settings_page(a, "media")
+    original = enabled(enable)
+    switch(a, enable, True)
+    add_media(a, host, minutes=3)
+    try:
+        check_rule(True)
+        expect(enabled(enable), "Общий переключатель фонового воспроизведения не включён.")
+        a.browser_toolbar()
+        a.step(2)
+        a.observe("public-media-selected", {"url": url, "host": host})
+        error = a.navigate(url)
+        if error:
+            raise Unavailable("Не удалось открыть открытый видеосайт по HTTPS: " + error,
+                              reason="DEPENDENCY", passed_expectations=(1,))
+        state = start_public_video(a)
+        time.sleep(2)
+        expect(moves(state, video_state(a)), "Позиция видео не изменяется на переднем плане.", 2)
+        a.observe("public-media-foreground", {"url": a.evaluate("location.href"), **state})
+        a.capture("public-media-foreground")
+        for step, label, seconds, screen_off in ((3, "public-media-background", 17, False),
+                                                  (4, "public-media-screen-off", 22, True)):
+            a.step(step)
+            sample = background_sample(a, label=label, seconds=seconds, screen_off=screen_off)
+            expect(not sample["during"]["paused"] and not sample["after"]["paused"]
+                   and moves(sample["before"], sample["during"], minimum=5),
+                   "Видео не продолжило воспроизводиться после сворачивания или выключения экрана.", 3)
+
+        a.step(5)
+        check_deadline(a, minutes=3, expectation=4, reload=False)
+        a.step(6)
+        paused = video_state(a)
+        time.sleep(2)
+        expect(video_state(a)["paused"] and not moves(paused, video_state(a)),
+               "Возврат на вкладку сам запустил приостановленное видео.", 5)
+        start_public_video(a)
+        new_budget = background_sample(a, label="public-media-new-budget")
+        expect(moves(new_budget["before"], new_budget["during"], minimum=5),
+               "После возврата и ручного запуска новый фоновый сеанс не начался.", 5)
+
+        settings_page(a, "media")
+        a.tap(re.escape(host), scroll=True)
+        switch(a, allowed, False)
+        a.tap(r"Save|Сохранить", scroll=True)
+        check_rule(False)
+        a.browser_toolbar()
+        start_public_video(a)
+        denied = background_sample(a, label="public-media-site-disabled")
+        expect(denied["during"]["paused"], "Видео продолжило играть при выключенном разрешении сайта.", 6)
+
+        settings_page(a, "media")
+        a.tap(re.escape(host), scroll=True)
+        switch(a, allowed, True)
+        a.tap(r"Save|Сохранить", scroll=True)
+        switch(a, enable, False)
+        check_rule(True)
+        a.browser_toolbar()
+        start_public_video(a)
+        disabled = background_sample(a, label="public-media-master-disabled")
+        expect(disabled["during"]["paused"], "Видео продолжило играть при выключенной общей функции.", 6)
+        a.step(7)
+    finally:
+        settings_page(a, "media")
+        remove_media(a, host)
+        switch(a, enable, original)
+        a.capture("public-media-rule-removed")
+    return "Подтверждены правило wikimedia.org, фон и выключенный экран, остановка по лимиту 3 мин и оба запрета на открытом видео без авторизации."
+
+
 def youtube(a):
     enable = r"Enable feature|Включить функцию"
     allowed = r"Allow in background|Разрешить в фоне"
     subdomains = r"Include subdomains|Включая поддомены"
     host = "youtube.com"
-    url = "https://m.youtube.com/watch?v=aqz-KE-bpKQ"
+    video_id = "xW6iEugZy_E"
+    url = f"https://m.youtube.com/watch?v={video_id}"
 
     def enabled(label):
         return switch_control(a, label)[1].get("checked") == "true"
@@ -1069,11 +1390,13 @@ def youtube(a):
         expect(enabled(enable), "Общий переключатель фонового воспроизведения не включён.")
         a.browser_toolbar()
         a.step(2)
-        verify_https(a, url)
+        a.observe("youtube-video-selected", {"url": url})
+        open_youtube_watch(a, url, video_id)
         state = start_media(a)
         final = a.evaluate("location.href")
-        expect(urlsplit(final).hostname in {"youtube.com", "m.youtube.com", "www.youtube.com"},
-               "Итоговый адрес видео не покрыт правилом YouTube.", 2)
+        if not youtube_watch_url(final, video_id):
+            raise Unavailable("YouTube сменил адрес выбранного видео.", reason="DEPENDENCY",
+                              passed_expectations=(1,))
         time.sleep(2)
         expect(moves(state, video_state(a)), "Позиция видео не изменяется на переднем плане.", 2)
         a.observe("youtube-foreground", {"url": final, **state})
@@ -1155,18 +1478,22 @@ def launch_webapk(a, package, url):
     a.observe("launch-" + package, start)
     if "Error:" in start:
         raise Unavailable(f"Android не запустил отдельное окно {package}.")
-    origin = urlsplit(url).hostname
+    origin = urlsplit(url)
+    port = origin.port if origin.port is not None else 443
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         for tab in a.tabs():
-            if urlsplit(tab["url"]).hostname != origin:
+            current = urlsplit(tab["url"])
+            if current.scheme != "https" or current.hostname != origin.hostname:
+                continue
+            if (current.port if current.port is not None else 443) != port:
                 continue
             a.use_tab(tab["id"])
             if a.evaluate("""document.visibilityState === 'visible' && document.readyState === 'complete' && isSecureContext &&
                              ['standalone', 'fullscreen', 'minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches)"""):
                 return tab["id"]
         time.sleep(0.35)
-    raise Unavailable(f"Не обнаружено отдельное HTTPS-окно WebAPK для {origin}.")
+    raise Unavailable(f"Не обнаружено отдельное HTTPS-окно WebAPK для {origin.hostname}.")
 
 
 def pwa_choices(a):
@@ -1231,19 +1558,94 @@ def pwa_choices(a):
 
 PWA_PERMISSIONS = {"camera": r"Camera|Камера", "microphone": r"Microphone|Микрофон",
                    "geolocation": r"Location|Местоположение"}
+PWA_PROMPT_TIMEOUT = 14
+PWA_PERMISSION_RESULT_TIMEOUT = 15
+PWA_LOCATION_TIMEOUT = 20
+PWA_LOCATION_RESULT_TIMEOUT = PWA_LOCATION_TIMEOUT + 5
 
 
-def pwa_permission_requests(a, *, allow_prompt=False):
+def pwa_permission_control(a, tree, site, permission):
+    """Only approve persistent site permission or the foreground Android grant."""
+    labels = {"camera": "camera|камер", "microphone": "microphone|микрофон",
+              "geolocation": "location|местополож|геолокац"}
+    host = re.escape(urlsplit(site).netloc)
+    prompt = rf".*(?<![\w.:-])(?:https://)?{host}(?![\w.:-]).*(?:{labels[permission]}).*"
+    matches = [node for node in a.matches(tree, prompt, resource="text") if node.get("package") == APP]
+    candidates = []
+    if len(matches) == 1:
+        for group in a.matches(tree, resource="button_group"):
+            if group.get("package") == APP:
+                candidates.extend(button for button in a.matches(
+                    group, r"Allow while visiting the site|Allow|Разрешить при посещении сайта|Разрешить",
+                    kind="Button") if button.get("package") == APP)
+    system = {"com.android.permissioncontroller", "com.google.android.permissioncontroller"}
+    grant_type = {"camera": "camera|take pictures|камер|фото",
+                  "microphone": "microphone|record audio|микрофон|записыв.*звук",
+                  "geolocation": "location|местополож|геолокац"}
+    messages = [node for node in a.matches(tree, resource="permission_message")
+                if node.get("package") in system]
+    if len(messages) == 1:
+        question = messages[0].get("text", "")
+        if (re.search(r"(?i)\b(?:Argon Test|Titanium)\b", question)
+                and re.search(grant_type[permission], question, re.I)):
+            candidates.extend(button for button in a.matches(
+                tree, resource="permission_allow_foreground_only_button", kind="Button")
+                if button.get("package") == messages[0].get("package"))
+    active = [node for node in candidates if node.get("clickable") == node.get("enabled") == "true"]
+    return active[0] if len(active) == 1 else None
+
+
+def pwa_permission_snapshot(a, source):
+    """Report browser grants separately from hardware/request availability."""
+    endpoint = json.dumps(source)
+    if not a.evaluate(f"isSecureContext && location.origin === new URL({endpoint}).origin"):
+        raise Unavailable("Не подтверждён HTTPS-источник диагностики разрешений PWA.")
+    return a.evaluate("""(async () => {
+        const grants = {};
+        for (const name of ['camera', 'microphone', 'geolocation']) {
+            try { grants[name] = (await navigator.permissions.query({name})).state; }
+            catch (error) { grants[name] = error.name; }
+        }
+        let devices = null;
+        try {
+            const listed = await navigator.mediaDevices.enumerateDevices();
+            devices = {camera:listed.filter(device => device.kind === 'videoinput').length,
+                       microphone:listed.filter(device => device.kind === 'audioinput').length};
+        } catch (error) { devices = {error:error.name}; }
+        return {grants, devices};
+    })()""")
+
+
+def refresh_pwa_location(a, phase):
+    """Refresh only the synthetic providers created in the disposable worker."""
+    if phase not in {"before", "after"} or os.environ.get("ARGON_VISUAL_SYNTHETIC_LOCATION") != "1":
+        return
+    results = {}
+    for provider in ("gps", "network"):
+        try:
+            a.shell("cmd", "location", "providers", "set-test-provider-location",
+                    provider, "--location", "0.0,0.0", timeout=5)
+            results[provider] = "submitted"
+        except Unavailable:
+            results[provider] = "unavailable"
+    a.observe(f"pwa-{phase}-location-refresh", results)
+
+
+def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
     outcomes = {}
     for permission in PWA_PERMISSIONS:
         name = json.dumps(permission)
+        origin = f"isSecureContext && location.origin === new URL({json.dumps(source)}).origin"
+        if not a.evaluate(origin):
+            raise Unavailable("Не подтверждён HTTPS-источник запроса разрешения PWA.")
         a.evaluate(f"""(() => {{
             const name = {name};
             window.argonPermissionResult = null;
             const finish = result => {{ window.argonPermissionResult = result; }};
             if (name === 'geolocation') {{
                 navigator.geolocation.getCurrentPosition(() => finish('allowed'),
-                    error => finish(error.code === 1 ? 'denied' : 'error-' + error.code), {{timeout: 12000}});
+                    error => finish(error.code === 1 ? 'denied' : 'error-' + error.code),
+                    {{timeout: {PWA_LOCATION_TIMEOUT * 1000}}});
             }} else {{
                 navigator.mediaDevices.getUserMedia({{[name === 'camera' ? 'video' : 'audio']: true}}).then(
                     stream => {{ stream.getTracks().forEach(track => track.stop()); finish('allowed'); }},
@@ -1251,23 +1653,57 @@ def pwa_permission_requests(a, *, allow_prompt=False):
             }}
             return true;
         }})()""")
+        if permission == "geolocation":
+            refresh_pwa_location(a, phase)
         if allow_prompt:
-            deadline = time.monotonic() + 14
-            while time.monotonic() < deadline and a.evaluate("!window.argonPermissionResult"):
-                permission_control = a.matches(a.tree(), r"Allow while using the app|While using the app|Allow|"
-                                               r"Разрешить при использовании приложения|"
-                                               r"При использовании приложения|Разрешить")
-                if permission_control:
-                    a.tap_node(permission_control[-1])
+            deadline = time.monotonic() + PWA_PROMPT_TIMEOUT
+            pending = f"({origin}) && window.argonPermissionResult === null"
+            while time.monotonic() < deadline and a.evaluate(pending):
+                button = pwa_permission_control(a, a.tree(), source, permission)
+                if button is not None:
+                    # A native tree dump and CDP call may both be slow. Never
+                    # click a prompt after expiry or after the request completed.
+                    if (time.monotonic() >= deadline or not a.evaluate(pending)
+                            or time.monotonic() >= deadline):
+                        break
+                    a.tap_node(button)
+                    if permission == "geolocation":
+                        refresh_pwa_location(a, phase)
                 time.sleep(0.35)
-        outcomes[permission] = a.wait_web("window.argonPermissionResult", timeout=15)
+        # Acquiring a position can take the full JS timeout after the grant;
+        # the Web API timeout excludes the time spent obtaining permission.
+        result_timeout = (PWA_LOCATION_RESULT_TIMEOUT if permission == "geolocation"
+                          else PWA_PERMISSION_RESULT_TIMEOUT)
+        try:
+            outcomes[permission] = a.wait_web(f"({origin}) && window.argonPermissionResult", timeout=result_timeout)
+        except Unavailable as error:
+            a.capture(f"pwa-{phase}-{permission}-unresolved")
+            raise Unavailable(f"Не получен ответ на запрос {permission} ({phase}).",
+                              reason="DEPENDENCY" if allow_prompt else "PRECONDITION") from error
+        a.observe(f"pwa-{phase}-progress", outcomes.copy())
     return outcomes
 
 
+def require_ordinary_permissions(outcomes):
+    """Actual ordinary-tab requests must succeed; a grant alone is not enough."""
+    missing = ", ".join(f"{name}={outcomes.get(name, 'missing')}" for name in PWA_PERMISSIONS
+                        if outcomes.get(name) != "allowed")
+    if missing:
+        raise Unavailable("Эмулятор не подтвердил разрешение и запрос в обычной вкладке: " + missing + ".",
+                          reason="DEPENDENCY")
+
+
 def pwa_permissions(a):
+    configured = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
+    if configured:
+        return check_pwa_permissions(a, configured)
+    with pwa_site(a) as source:
+        return check_pwa_permissions(a, source, local=True)
+
+
+def check_pwa_permissions(a, source, *, local=False):
     from android_theme import sample_rendered
 
-    source = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
     endpoint = urlsplit(source)
     if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username or endpoint.password:
         raise Unavailable("Для PWA-005 не настроен устанавливаемый тестовый HTTPS-сайт с контролируемым светлым фоном.",
@@ -1281,6 +1717,9 @@ def pwa_permissions(a):
         a.tap(r"Light|Светлая")
         a.browser_toolbar()
         verify_https(a, source)
+        if local:
+            a.wait_web(f"location.href === {json.dumps(source)} && window.argonPwaReady === true && "
+                       "!!navigator.serviceWorker.controller")
         manifest = a.evaluate("""(async () => {
             const link = document.querySelector('link[rel=manifest]');
             if (!link) return null;
@@ -1292,11 +1731,10 @@ def pwa_permissions(a):
         normal_color = sample_rendered(a, "pwa-ordinary-color", {"site": None})["site"]
         if min(normal_color) < 225:
             raise Unavailable("Светлый контрольный фон PWA не подтверждён в обычной вкладке.", reason="PRECONDITION")
-        allowed = pwa_permission_requests(a, allow_prompt=True)
+        allowed = pwa_permission_requests(a, source, "before", allow_prompt=True)
         a.observe("permission-control-before", allowed)
-        if any(value != "allowed" for value in allowed.values()):
-            raise Unavailable("Эмулятор не подтвердил разрешение и запрос камеры, микрофона и геолокации в обычной вкладке.",
-                              reason="DEPENDENCY")
+        a.observe("permission-browser-before", pwa_permission_snapshot(a, source))
+        require_ordinary_permissions(allowed)
 
         settings_page(a, "pwa")
         pwa_setting(a, PWA_THEME, dark)
@@ -1316,7 +1754,7 @@ def pwa_permissions(a):
         pwa_color = sample_rendered(a, "pwa-amoled-color", {"site": None})["site"]
         a.observe("pwa-theme-colors", {"ordinary": normal_color, "webapp": pwa_color})
         expect(pwa_color == (0, 0, 0), "Автозатемнение PWA в AMOLED не отрисовало чёрный фон.")
-        denied = pwa_permission_requests(a)
+        denied = pwa_permission_requests(a, source, "webapk")
         a.observe("pwa-permission-results", denied)
         expect(all(value == "denied" for value in denied.values()), "Не все отдельные запреты сработали в PWA.")
         a.capture("pwa-amoled-and-blocks")
@@ -1326,8 +1764,9 @@ def pwa_permissions(a):
         a.browser_toolbar()
         native_new_tab(a)
         verify_https(a, source)
-        after = pwa_permission_requests(a)
+        after = pwa_permission_requests(a, source, "after")
         a.observe("permission-control-after", after)
+        a.observe("permission-browser-after", pwa_permission_snapshot(a, source))
         expect(after == allowed, "Запреты PWA изменили разрешения того же сайта в обычной вкладке.")
         a.capture("ordinary-tab-permissions-preserved")
     finally:
@@ -1364,7 +1803,8 @@ def search_upgrade(a):
         for change in changes:
             key = change["key"]
             old, new = change["before"][language], change["after"][language]
-            search_result(a, new, new, enter=True, destination=DESTINATIONS[key],
+            destination = re.escape(new) if key == "toolbar_pinning" else DESTINATIONS[key]
+            search_result(a, new, new, enter=True, destination=destination,
                           evidence=f"upgrade-{phase}-{language}-{key}")
             if old and old != new:
                 search(a, old)
@@ -1415,6 +1855,7 @@ def search_upgrade(a):
 CASES = {
     "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-003": chrome_ua_viewport, "UA-004": user_agent_history,
     "NAV-001": nav_modes,
-    "MEDIA-001": media_fixture_pages, "MEDIA-003": youtube,
+    "MEDIA-001": media_fixture_pages, "MEDIA-003": public_video_background,
     "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "SEARCH-003": search_upgrade,
 }
+

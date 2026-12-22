@@ -26,7 +26,7 @@ final class HomeStartupFlow {
                 row.contains("event=" + event) && row.contains("reason=" + reason));
     }
     static void idle() {
-        check(Handler.tasks.isEmpty(), "startup timeout leaked");
+        check(Handler.tasks.isEmpty() && Handler.redraws.isEmpty(), "startup timeout leaked");
         check(COMPOSITOR.pendingSwaps() == 0, "unexpected compositor callback");
     }
     public static void main(String[] args) {
@@ -107,12 +107,98 @@ final class HomeStartupFlow {
         before = callbacks;
         wait(noSwap);
         ArgonHomeStartup.onFirstFrameReady(noSwap.contents);
+        Runnable stale = COMPOSITOR.takeSwap();
+        Handler.halfway();
+        check(COMPOSITOR.pendingSwaps() == 1, "lost swap was not requested again");
+        Runnable staleRetry = COMPOSITOR.takeSwap();
         Handler.expire();
-        check(callbacks == before + 1 && noSwap.reloads == 0 && noSwap.observers.isEmpty(),
-                "compositor timeout did not release the cover without reloading a ready page");
-        check(logged("release", "timeout-compositor-frame"), "compositor timeout was not logged");
+        check(callbacks == before && noSwap.reloads == 1 && logged("reload", "missing-swap"),
+                "missing compositor frame exposed a blank page");
+        stale.run();
+        ArgonHomeStartup.onFirstFrameReady(noSwap.contents);
+        staleRetry.run();
+        check(callbacks == before, "old swap released the reloaded document");
         COMPOSITOR.swap();
-        check(callbacks == before + 1, "late compositor swap invoked the startup callback twice");
+        check(callbacks == before + 1 && noSwap.observers.isEmpty(), "recovery failed");
+        idle();
+
+        Tab redraw = new Tab();
+        before = callbacks;
+        wait(redraw);
+        ArgonHomeStartup.onFirstFrameReady(redraw.contents);
+        COMPOSITOR.takeSwap();
+        Handler.halfway();
+        COMPOSITOR.swap();
+        check(callbacks == before + 1 && redraw.reloads == 0, "redraw did not avoid reload");
+        idle();
+
+        for (int mode = 0; mode < 3; mode++) {
+            Tab stalled = new Tab();
+            before = callbacks;
+            wait(stalled);
+            ArgonHomeStartup.onFirstFrameReady(stalled.contents);
+            stalled.hidden = mode == 1;
+            stalled.loading = mode == 2;
+            Handler.halfway();
+            Handler.expire();
+            if (mode == 0) {
+                ArgonHomeStartup.onFirstFrameReady(stalled.contents);
+                Handler.expire();
+            }
+            COMPOSITOR.swap();
+            check(callbacks == before + 1 && stalled.reloads == (mode == 0 ? 1 : 0),
+                    "unbounded recovery or unsafe reload");
+            idle();
+        }
+
+        Tab changed = new Tab();
+        before = callbacks;
+        wait(changed);
+        ArgonHomeStartup.onFirstFrameReady(changed.contents);
+        Handler.halfway();
+        ArgonHomeStartup.reset(changed.contents);
+        ArgonHomeStartup.onFirstFrameReady(changed.contents);
+        Handler.expire();
+        COMPOSITOR.swap();
+        check(callbacks == before + 1 && changed.reloads == 0,
+                "old timeout reloaded a different document");
+        idle();
+
+        Tab sharedSwap = new Tab();
+        before = callbacks;
+        wait(sharedSwap);
+        wait(sharedSwap);
+        ArgonHomeStartup.onFirstFrameReady(sharedSwap.contents);
+        Handler.halfway();
+        Handler.expire();
+        check(sharedSwap.reloads == 1 && callbacks == before, "duplicate swap recovery");
+        presentReadyFrame(sharedSwap);
+        check(callbacks == before + 2, "shared recovery left a waiter behind");
+        idle();
+
+        Tab detached = new Tab();
+        before = callbacks;
+        CompositorViewHolder[] holder = {COMPOSITOR};
+        ArgonHomeStartup.waitForFirstFrame(detached, () -> holder[0], () -> callbacks++);
+        ArgonHomeStartup.onFirstFrameReady(detached.contents);
+        Handler.halfway();
+        holder[0] = null;
+        Handler.expire();
+        COMPOSITOR.swap();
+        check(callbacks == before + 1 && detached.reloads == 0, "detached compositor reloaded Home");
+        idle();
+
+        Tab hiddenAtRedraw = new Tab();
+        before = callbacks;
+        wait(hiddenAtRedraw);
+        ArgonHomeStartup.onFirstFrameReady(hiddenAtRedraw.contents);
+        hiddenAtRedraw.hidden = true;
+        Handler.halfway();
+        check(COMPOSITOR.pendingSwaps() == 1, "redraw while hidden");
+        hiddenAtRedraw.hidden = false;
+        Handler.expire();
+        COMPOSITOR.swap();
+        check(callbacks == before + 1 && hiddenAtRedraw.reloads == 0, "return caused spurious reload");
         idle();
 
         Tab noCompositor = new Tab();

@@ -193,6 +193,61 @@ def run_download_guard(download_vector_alias=None):
 
 
 class ExitDownloadTests(unittest.TestCase):
+    def test_explicit_termination_cancels_only_download_auto_resume_jobs(self):
+        source = (ROOT / "chromium_overlay/titanium/chromium_src/chrome/android/java/src"
+                  / "org/chromium/chrome/browser/exit/ArgonExitCoordinator.java").read_text()
+        self.assertEqual(source.count("ApplicationLifetime.terminate(false);"), 1)
+        self.assertEqual(source.count("terminateAfterExit();"), 2)
+        finish = source.split("public void finished(boolean recovery)", 1)[1].split(
+            "public void failed(", 1)[0]
+        self.assertIn("} else {\n                    terminateAfterExit();", finish)
+        self.assertIn("stopDownloadService();\n                terminateAfterExit();", source)
+    @unittest.skipUnless(shutil.which("java"), "requires JDK")
+    def test_scheduler_failure_does_not_skip_other_jobs_or_termination(self):
+        source = next((ROOT / "chromium_overlay").rglob("ArgonExitCoordinator.java")).read_text()
+        start = source.index("private static void terminateAfterExit()")
+        helper = source[start:source.index("\n    }", start) + 6]
+        harness = """
+class ExitJobs {
+    static int failure, lookups, exits;
+    static String attempts;
+    static class ContextUtils { static Object getApplicationContext() { return new Object(); } }
+    static class TaskIds {
+        static final int DOWNLOAD_AUTO_RESUMPTION_JOB_ID = 1;
+        static final int DOWNLOAD_AUTO_RESUMPTION_UNMETERED_JOB_ID = 2;
+        static final int DOWNLOAD_AUTO_RESUMPTION_ANY_NETWORK_JOB_ID = 3;
+    }
+    static class Log { static void w(String tag, String format, int id) {} }
+    static class BackgroundTaskSchedulerFactory {
+        static BackgroundTaskSchedulerFactory getScheduler() {
+            if (++lookups == 1 && failure == -1) throw new IllegalStateException();
+            return new BackgroundTaskSchedulerFactory();
+        }
+        void cancel(Object context, int id) {
+            assert exits == 0;
+            attempts += id;
+            if (id == failure) throw new IllegalStateException();
+        }
+    }
+    static class ApplicationLifetime {
+        static void terminate(boolean restart) { assert !restart; exits++; }
+    }
+    """ + helper + """
+    public static void main(String[] args) {
+        for (failure = -1; failure <= 3; failure++) {
+            attempts = "";
+            lookups = exits = 0;
+            terminateAfterExit();
+            assert exits == 1 && attempts.equals(failure == -1 ? "23" : "123");
+        }
+    }
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "ExitJobs.java"
+            path.write_text(harness)
+            subprocess.run(["java", "-ea", str(path)], check=True)
+
     @unittest.skipUnless(shutil.which("g++"), "C++ compiler required")
     def test_late_history_resume_and_manager_destruction(self):
         self.assertIn("PASS: production download guard", run_download_guard())

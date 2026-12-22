@@ -13,10 +13,11 @@ import time
 import traceback
 from xml.etree import ElementTree
 
+from pwa_readiness import prepare_install
 from android_adapter import Android, ExpectationFailed, Unavailable
 from android_omnibox import select_position
 from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
-from android_evidence import AndroidEvidence
+from android_evidence import AndroidEvidence, recorded_transitions
 from android_cases import CASES as ANDROID_ADAPTERS, run_adapter
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -187,14 +188,11 @@ class Run:
                 numbers = ", ".join(map(str, sorted(missing)))
                 status = "NOT_RUN"
                 actual = f"Не подтверждены шаги {numbers}. {actual}"
-        if not self.isolation_error and not_run_reason == "MANUAL_REVIEW" and case in {"HOME-008", "THEME-001", "EXIT-005"}:
+        if not self.isolation_error and not_run_reason == "MANUAL_REVIEW" and case in {"HOME-008", "THEME-001", "EXIT-004", "EXIT-005"}:
             evidence = self.dir / case / "evidence"
-            manifest = evidence / "capture.json"
-            captures = json.loads(manifest.read_text()) if manifest.is_file() else []
-            if not any(item["kind"] == "video" and item["status"] == "SAVED"
-                       and (evidence / item["file"]).is_file() for item in captures):
-                not_run_reason = None
-                actual = "Видео первых кадров не сохранилось. Результат перехода черновой."
+            if not recorded_transitions(evidence):
+                not_run_reason = "MISSING_RESULT"
+                actual = "Не подтверждена запись всех переходов для проверки первых кадров. " + actual
         row = self.qualify_isolation(case,
             {"status": status, "actual": actual, "steps": completed_steps,
              "failed_expectation": failed_expectation, "passed_expectations": list(passed_expectations),
@@ -325,6 +323,7 @@ class Run:
         launch = shlex.join(["am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", url, "-p", APP])
         if execute(["adb", "shell", launch], self.dir / case / f"{label}-open.log", timeout=40):
             raise Unavailable(f"Не удалось открыть {url} для установки PWA.")
+        prepare_install(self, case, label, url)
         if self.flow(case, label, "install-pwa"):
             raise Unavailable(f"Maestro не завершил установку PWA для {url}.")
         if any((self.dir / case / label).rglob("pwa-shortcut-fallback.png")):

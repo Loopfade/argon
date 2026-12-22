@@ -154,7 +154,7 @@ def pin_state(a):
     return unpin is not None
 
 
-def set_pin(a, name, wanted, *, change=True):
+def set_pin(a, name, wanted, *, change=True, expectation=1):
     open_context(a, name)
     actual = pin_state(a)
     if change and actual != wanted:
@@ -164,7 +164,7 @@ def set_pin(a, name, wanted, *, change=True):
         actual = pin_state(a)
     a.key("KEYCODE_BACK")
     close_menu(a)
-    expect(actual == wanted, "Состояние закрепления не соответствует ожидаемому: " + name, 1)
+    expect(actual == wanted, "Состояние закрепления не соответствует ожидаемому: " + name, expectation)
 
 
 def choose_fixture_folder(a, directory):
@@ -212,9 +212,12 @@ def choose_fixture_folder(a, directory):
 
 
 def install_fixture(a, number):
-    name = f"Argon pin fixture {number:02}"
-    marker = f"Argon popup {number:02}"
-    directory = f"argon-EXT-005-{a.run.toolbar_position}-{number:02}"
+    return install_action_fixture(a, name=f"Argon pin fixture {number:02}",
+                                  marker=f"Argon popup {number:02}",
+                                  directory=f"argon-EXT-005-{a.run.toolbar_position}-{number:02}")
+
+
+def install_action_fixture(a, *, name, marker, directory):
     remote = "/sdcard/Download/" + directory
     local = a.folder / directory
     local.mkdir(parents=True, exist_ok=True)
@@ -308,6 +311,38 @@ def geometry(a, label, names, *, focused=False, allow_menu_action=False, screen=
                 raise Unavailable("Не подтверждён узкий портретный профиль для проверки меню.")
             check_new_tab_menu(a, label)
     return (rects["url_bar"][2] - rects["url_bar"][0])/dp, set(visible)
+
+
+def home_extension_geometry(a, label, names, *, minimum_visible=0, screen=None):
+    tree = a.tree()
+    frame = decode_frame(a.adb("exec-out", "screencap"))
+    require_stress_size(a, label, screen, frame[:2])
+    rects = {}
+    controls = ("menu_button", "tab_switcher_button", "optional_toolbar_button")
+    for resource in (*controls, "extensions_menu_button", "home_button"):
+        nodes = a.matches(tree, resource=resource)
+        if not nodes:
+            if resource in controls:
+                expect(False, "На Home недоступен элемент панели " + resource, 2)
+            continue
+        rects[resource] = bounds(nodes[-1])
+    visible = set()
+    for node in tree.iter("node"):
+        name = node.get("content-desc", "")
+        if name in names and node.get("package") == APP and bounds(node):
+            rects[name] = bounds(node)
+            visible.add(name)
+    dp = density(a)
+    a.observe(label + "-home-extensions", {"screen": frame[:2], "density": dp,
+                                           "rects": rects, "visible": sorted(visible),
+                                           "minimum_visible": minimum_visible})
+    errors = layout_errors(rects, frame[:2], dp, focused=False)
+    expect(not errors, label + ": " + "; ".join(errors), 2)
+    expect(position_matches(rects["menu_button"], frame[:2], a.run.toolbar_position),
+           "Панель Home переместилась вопреки настройке.", 2)
+    expect(len(visible) >= minimum_visible,
+           f"{label}: на Home видно {len(visible)} закреплённых расширений (ожидалось не меньше {minimum_visible}).", 2)
+    return visible
 
 
 def input_check(a, url, label, names, *, screen=None):
@@ -588,6 +623,8 @@ def extension_toolbar_stress(a):
                     a.tap(resource="home_button")
                     a.wait_web(HOME_READY)
                     record_home_toolbar(a, reference, f"pins-{number}-home", pending, number=2, require_plus=True)
+                    home_extension_geometry(a, f"pins-{number}-home", names,
+                                            minimum_visible=max(len(visible), 1))
                     foreground_fixture(a, url)
             a.step(2)
             names = [x["name"] for x in items]
@@ -609,6 +646,9 @@ def extension_toolbar_stress(a):
                         a.tap(resource="home_button")
                         a.wait_web(HOME_READY)
                         record_home_toolbar(a, reference, label + "-home", pending, number=2, require_plus=True)
+                        home_extension_geometry(a, label + "-home", names,
+                                                minimum_visible=max(len(visible), 1) if profile[0] >= 360 else 0,
+                                                screen=screen)
                 except Unavailable as error:
                     if a.run.isolation_error:
                         raise

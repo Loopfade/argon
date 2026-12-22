@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 from android_adapter import ROOT, Unavailable, expect
+from android_fixture import requests
 from android_home import native_new_tab, restart
 from android_platform import desktop, foreground_ua_document
 from android_settings import add_ca, remove_ca, settings_page, zone, switch_control, domain_label_pattern
@@ -142,12 +143,12 @@ def verify_visible_document(a, snapshot, target, label):
         raise Unavailable("Видимый документ изменился после подтверждения TLS-ответа.")
 
 
-def chrome_navigation(a, url, label, *, target=None):
+def chrome_navigation(a, url, label, *, target=None, ready_timeout=10):
     a.browser_toolbar()
     # The first CDP page is not necessarily the active native tab after
     # closing settings or restoring the session. Bind before starting a new
     # navigation so certificate evidence cannot come from a background page.
-    foreground_ua_document(a, target=target, allow_interactive=True)
+    foreground_ua_document(a, target=target, allow_interactive=True, timeout=ready_timeout)
     actual_target = a.target
     navigation = a.cdp("navigateWithRedirects", {"url": url, "captureVisibleDocument": True})
     raw_certs = navigation.pop("certificates", [])
@@ -257,7 +258,8 @@ def live_certificate(a, url, suffix):
     for enabled in (True, False):
         desktop(a, enabled)
         label = "desktop" if enabled else "mobile-return"
-        result = chrome_navigation(a, url, label, target=target)
+        # Switching the site mode can reload the same external document.
+        result = chrome_navigation(a, url, label, target=target, ready_timeout=25)
         require_ministry_connection(a, result, url)
         expect(("Android" not in result["ua"]) == enabled, f"User-Agent не подтвердил режим {label}.", 2)
         connection_panel(a, "connection-" + label)
@@ -490,35 +492,173 @@ def ca_sites(a):
     return "На единственном контрольном сайте подтверждены разрешение зоны .ru, отказ без правила, изоляция других зон и чужого правила, точечное разрешение, отзыв и восстановление доверия."
 
 
+def check_local_refusal(a, url, label, traffic):
+    endpoint = urlsplit(url)
+    result = fresh_certificate_navigation(a, url, label)
+    expect(not requests(traffic, host=endpoint.netloc, path=endpoint.path),
+           "Локальный сервер получил GET через недоверенное TLS-соединение.", 1)
+    if result.get("errorText") not in (None, "net::ERR_CERT_AUTHORITY_INVALID"):
+        raise Unavailable("Не подтверждён отказ недоверенному локальному УЦ.")
+    if (result.get("lastRequestUrl") != url or result.get("redirects")):
+        raise Unavailable("Отказ не привязан к исходному локальному адресу без перенаправлений.")
+    authority_warning(a, result, label, 1)
+    a.observe(label + "-refusal", {"url": url, "error": result["errorText"],
+                                  "warning_visible": True, "http_get_received": False})
+
+
+def build_local_negative_certs(certs):
+    """Create disposable local negative TLS profiles without touching any external CA."""
+    key_args = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes"]
+    profiles = {}
+
+    def run_openssl(*args):
+        subprocess.run(["openssl", *args], capture_output=True, timeout=10, check=True)
+
+    # 1. Self-signed valid cert for 127.0.0.1 (untrusted authority)
+    self_dir = certs / "self-signed"
+    self_dir.mkdir()
+    run_openssl("req", "-x509", *key_args, "-days", "1", "-subj", "/CN=127.0.0.1",
+                "-addext", "subjectAltName=IP:127.0.0.1",
+                "-keyout", str(self_dir / "server.key"), "-out", str(self_dir / "server.pem"))
+    profiles["self-signed"] = (self_dir, ("net::ERR_CERT_AUTHORITY_INVALID",))
+
+    # 2. Disposable local CA for expired, wrong-host and incomplete-chain cases
+    ca_dir = certs / "local-ca"
+    ca_dir.mkdir()
+    ca_key = ca_dir / "ca.key"
+    ca_pem = ca_dir / "ca.pem"
+    run_openssl("req", "-x509", *key_args, "-days", "7", "-subj", "/CN=Argon Local Negative CA",
+                "-addext", "basicConstraints=critical,CA:TRUE",
+                "-keyout", str(ca_key), "-out", str(ca_pem))
+
+    # 2a. Expired leaf (valid window ended yesterday)
+    exp_dir = certs / "expired"
+    exp_dir.mkdir()
+    exp_csr = exp_dir / "server.csr"
+    exp_ext = exp_dir / "ext.cnf"
+    exp_ext.write_text("subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n")
+    run_openssl("req", "-new", *key_args, "-subj", "/CN=127.0.0.1",
+                "-keyout", str(exp_dir / "server.key"), "-out", str(exp_csr))
+    (ca_dir / "index.txt").write_text("")
+    (ca_dir / "serial").write_text("1000\n")
+    ca_cnf = ca_dir / "ca.cnf"
+    ca_cnf.write_text(
+        "[ca]\ndefault_ca = local_ca\n"
+        "[local_ca]\n"
+        f"dir = {ca_dir}\n"
+        f"database = {ca_dir / 'index.txt'}\n"
+        f"new_certs_dir = {ca_dir}\n"
+        f"certificate = {ca_pem}\n"
+        f"serial = {ca_dir / 'serial'}\n"
+        f"private_key = {ca_key}\n"
+        "default_md = sha256\n"
+        "policy = policy_any\n"
+        "[policy_any]\n"
+        "commonName = supplied\n"
+    )
+    run_openssl("ca", "-batch", "-config", str(ca_cnf), "-startdate", "20200101000000Z",
+                "-enddate", "20200102000000Z", "-extfile", str(exp_ext),
+                "-in", str(exp_csr), "-out", str(exp_dir / "server.pem"))
+    profiles["expired"] = (exp_dir, ("net::ERR_CERT_AUTHORITY_INVALID", "net::ERR_CERT_DATE_INVALID"))
+
+    # 2b. Wrong SAN/CN leaf
+    name_dir = certs / "wrong-host"
+    name_dir.mkdir()
+    name_csr = name_dir / "server.csr"
+    name_ext = name_dir / "ext.cnf"
+    name_ext.write_text("subjectAltName=DNS:wrong.invalid\nbasicConstraints=CA:FALSE\n")
+    run_openssl("req", "-new", *key_args, "-subj", "/CN=wrong.invalid",
+                "-keyout", str(name_dir / "server.key"), "-out", str(name_csr))
+    run_openssl("x509", "-req", "-in", str(name_csr), "-CA", str(ca_pem), "-CAkey", str(ca_key),
+                "-CAcreateserial", "-extfile", str(name_ext), "-days", "1",
+                "-out", str(name_dir / "server.pem"))
+    profiles["wrong-host"] = (name_dir, ("net::ERR_CERT_AUTHORITY_INVALID", "net::ERR_CERT_COMMON_NAME_INVALID"))
+
+    # 2c. Incomplete chain (signed by intermediate CA, only leaf served)
+    int_dir = certs / "intermediate"
+    int_dir.mkdir()
+    int_csr = int_dir / "int.csr"
+    int_ext = int_dir / "int.cnf"
+    int_ext.write_text("basicConstraints=critical,CA:TRUE,pathlen:0\n")
+    run_openssl("req", "-new", *key_args, "-subj", "/CN=Argon Local Intermediate CA",
+                "-keyout", str(int_dir / "int.key"), "-out", str(int_csr))
+    run_openssl("x509", "-req", "-in", str(int_csr), "-CA", str(ca_pem), "-CAkey", str(ca_key),
+                "-CAcreateserial", "-extfile", str(int_ext), "-days", "2",
+                "-out", str(int_dir / "int.pem"))
+    inc_dir = certs / "incomplete-chain"
+    inc_dir.mkdir()
+    inc_csr = inc_dir / "server.csr"
+    inc_ext = inc_dir / "ext.cnf"
+    inc_ext.write_text("subjectAltName=IP:127.0.0.1\nbasicConstraints=CA:FALSE\n")
+    run_openssl("req", "-new", *key_args, "-subj", "/CN=127.0.0.1",
+                "-keyout", str(inc_dir / "server.key"), "-out", str(inc_csr))
+    run_openssl("x509", "-req", "-in", str(inc_csr), "-CA", str(int_dir / "int.pem"),
+                "-CAkey", str(int_dir / "int.key"), "-CAcreateserial",
+                "-extfile", str(inc_ext), "-days", "1",
+                "-out", str(inc_dir / "server.pem"))
+    profiles["incomplete-chain"] = (inc_dir, ("net::ERR_CERT_AUTHORITY_INVALID",))
+    return profiles
+
+
+def check_local_refusal_errors(a, url, label, traffic, allowed_errors):
+    endpoint = urlsplit(url)
+    result = fresh_certificate_navigation(a, url, label)
+    expect(not requests(traffic, host=endpoint.netloc, path=endpoint.path),
+           "Локальный сервер получил GET через недоверенное TLS-соединение.", 1)
+    if result.get("errorText") not in allowed_errors:
+        raise Unavailable(f"Не подтверждён ожидаемый отказ TLS для {label}: {result.get('errorText')}.")
+    if result.get("lastRequestUrl") != url or result.get("redirects"):
+        raise Unavailable("Отказ не привязан к исходному локальному адресу без перенаправлений.")
+    a.observe(label + "-refusal", {"url": url, "error": result["errorText"], "http_get_received": False})
+
+
 def ca_negative_local(a):
-    # No other external website is used by certificate cases. A disposable
-    # local self-signed server supplies an independent negative control.
+    # Release APK runs the expanded local negative TLS matrix on Android.
+    # The pinned Ministry PKI negative matrix is verified by C++ tests:
+    # tests/scoped_ca_test.cc and tests/domain_policy/argon_ca_policy_unittest.cc.
     a.step(1)
     configure_zones(a, set(ZONES))
     restart(a)
     a.step(2)
+    traffic = a.folder / "untrusted-traffic.jsonl"
+    checked = []
     with TemporaryDirectory() as folder:
-        certs = Path(folder)
-        subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
-                        "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1",
-                        "-keyout", str(certs / "server.key"), "-out", str(certs / "server.pem")],
-                       capture_output=True, timeout=8, check=True)
-        with Fixture(a.folder / "untrusted-traffic.jsonl", tls_dir=certs,
-                     expect_certificate_rejection=True) as port, a.reverse(port):
-            url = f"https://127.0.0.1:{port}/"
-            a.step(3)
-            for enabled in (True, False):
-                configure_zones(a, set(ZONES) if enabled else set())
-                restart(a)
-                label = "untrusted-local-" + ("zones-on" if enabled else "zones-off")
-                result = fresh_certificate_navigation(a, url, label)
-                if result.get("errorText") not in (None, "net::ERR_CERT_AUTHORITY_INVALID"):
-                    raise Unavailable("Не подтверждён отказ недоверенному локальному УЦ.")
-                authority_warning(a, result, label, 1)
+        profiles = build_local_negative_certs(Path(folder))
+        a.step(3)
+        for enabled in (True, False):
+            configure_zones(a, set(ZONES) if enabled else set())
+            restart(a)
+            state = "zones-on" if enabled else "zones-off"
+            for name, (tls_dir, allowed_errors) in profiles.items():
+                label = f"untrusted-local-{name}-{state}"
+                with Fixture(traffic, tls_dir=tls_dir,
+                             expect_certificate_rejection=True) as port, a.reverse(port):
+                    if name == "self-signed":
+                        check_local_refusal(a, f"https://127.0.0.1:{port}/{label}", label, traffic)
+                    else:
+                        check_local_refusal_errors(a, f"https://127.0.0.1:{port}/{label}",
+                                                   label, traffic, allowed_errors)
+                checked.append(label)
+    a.observe("ca-005-scope", {
+        "local_matrix": checked,
+        "pinned_pki_tests": ["tests/scoped_ca_test.cc", "tests/domain_policy/argon_ca_policy_unittest.cc"],
+    })
     a.finish_step()
-    raise Unavailable("Локальная недоверенная цепочка отклонена при обоих состояниях зон. "
-                      "Остальная отрицательная матрица требует управляемой закреплённой PKI Минцифры.",
-                      reason="PRECONDITION", passed_expectations=(1,))
+    try:
+        evidence = json.loads(os.environ.get("ARGON_CA_CPP_EVIDENCE", "{}"))
+        source = Path(os.environ["ARGON_VISUAL_SOURCE"])
+        sha = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"],
+                                      text=True, timeout=5).strip()
+        verified = (evidence["source_sha"] == sha and type(evidence["run_id"]) is int
+                    and evidence["run_id"] > 0 and type(evidence["attempt"]) is int
+                    and evidence["attempt"] > 0)
+    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
+        verified = False
+    if not verified:
+        raise Unavailable("Локальная матрица TLS выполнена; нет подтверждения обеих C++ проверок точного SHA.",
+                          reason="PRECONDITION", passed_expectations=(1,))
+    a.observe("ca-005-cpp-evidence", evidence)
+    return "Восемь локальных отказов TLS и обе обязательные C++ проверки точного SHA подтверждены."
 
 
 def expired_certificate(a):

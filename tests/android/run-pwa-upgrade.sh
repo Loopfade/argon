@@ -114,6 +114,9 @@ install_pwa() {
     before="$(webapk_packages)"
     stage "install-$label" "Android установил один демонстрационный WebAPK"
     adb shell am start -W -a android.intent.action.VIEW -d "$url" -p "$app_id"
+    if [[ -n "${ARGON_VISUAL_REPORT_ID:-}" ]]; then
+        python3 "$flow_source/../../visual/pwa_readiness.py" "$reports" "$label" "$url"
+    fi
     run_flow "install-$label" install-pwa
     if [[ -n "$(find "$reports/install-$label" -type f -name pwa-shortcut-fallback.png -print -quit)" ]]; then
         printf '%s\n' "$url" > "$shortcut_fallback"

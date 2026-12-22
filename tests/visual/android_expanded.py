@@ -55,6 +55,7 @@ def assert_restored(a, expected, label):
 
 def startup_home(a):
     pending = []
+    title = "Startup retained bookmark"
     a.step(1)
     exit_settings(a, set(), False)
     a.use_tab(None)
@@ -67,16 +68,24 @@ def startup_home(a):
         native_new_tab(a)
         a.wait_web(HOME_READY)
         theme(a, "amoled")
-        native_add(a, "Startup retained bookmark", url)
+        a.observe("startup-bookmark-request", {"title": title, "url": url})
+        added = native_add(a, title, url)
         a.web_click("#edit-done")
         a.wait_web(HOME_READY)
+        before = wait_bookmark(a, title)
+        a.observe("startup-bookmark-before-exit", before)
+        expect(before["id"] == added["id"] and before["url"] == url,
+               "Сохранённая закладка до выхода не соответствует контрольной странице.")
         assert_restored(a, [url, HOME_URL], "before-exit")
         explicit_exit(a, keyboard=True)
         a.launch()
         ready_home(a, "restored-active-home")
         record_home_toolbar(a, reference, "restored-active-home-toolbar", pending, number=1)
         assert_restored(a, [url, HOME_URL], "after-exit")
-        wait_bookmark(a, "Startup retained bookmark")
+        restored = wait_bookmark(a, title)
+        a.observe("startup-bookmark-after-exit", restored)
+        expect((restored["id"], restored["url"]) == (before["id"], before["url"]),
+               "После перезапуска изменились идентификатор или адрес сохранённой закладки.")
         expect(a.evaluate("document.documentElement.dataset.theme") == "amoled",
                "Восстановленная главная потеряла выбранную тему.")
     if pending:
@@ -146,6 +155,102 @@ def startup_cycles(a):
     if pending:
         raise Unavailable("; ".join(pending), reason="PRECONDITION")
     return "Три независимых цикла ввода адреса, Home, явного выхода и восстановления завершены с теми же данными и проверкой панели."
+
+
+def verify_home_events(events):
+    expect(sum(event == "reload" for event, _ in events) <= 1,
+           "Повторная автоматическая перезагрузка Home.", 1)
+    waiting = 0
+    released = False
+    for event, reason in events:
+        if event == "wait" and reason == "first-frame":
+            waiting += 1
+        elif event == "release":
+            if not waiting or reason != "frame-ready":
+                raise Unavailable("Не подтверждён кадр активной Home.", reason="MISSING_RESULT")
+            waiting -= 1
+            released = True
+        elif event == "reload" and (not waiting or reason not in {"missing-swap", "missing-first-frame"}):
+            raise Unavailable("Не подтверждена причина восстановления Home.", reason="MISSING_RESULT")
+    if waiting or not released:
+        raise Unavailable("Неполный журнал ожидания Home.", reason="MISSING_RESULT")
+
+
+def restored_home_screen(a):
+    from startup_frames import ANALYSIS_ERRORS, decode, restored_content
+
+    def snapshot(label):
+        a.run.capture.snapshot(label)
+        captured = time.monotonic()
+        try:
+            frame, = decode(a.folder / "evidence" / (label + ".png"))
+            return frame, captured
+        except ANALYSIS_ERRORS as error:
+            raise Unavailable("Не прочитан снимок " + label, reason="MISSING_RESULT") from error
+
+    a.step(1)
+    exit_settings(a, set(), False)
+    a.use_tab(None)
+    a.home()
+    a.wait_web(HOME_READY)
+    theme(a, "amoled")
+    ready = HOME_READY + " && document.documentElement.dataset.theme === 'amoled'"
+    a.wait_web(ready)
+    reference, _ = snapshot("restored-amoled")
+    if restored_content(reference, reference) != "matched":
+        raise Unavailable("Нет различимого содержимого Home до выхода.", reason="PRECONDITION")
+
+    a.step(2)
+    explicit_exit(a, keyboard=True)
+    if a.process_id():
+        raise Unavailable("Не подтверждён холодный запуск.", reason="PRECONDITION")
+    a.run.capture.mark_transition("restored-amoled", time.time_ns())
+    start = time.monotonic()
+    a.launch()
+    pid = a.process_id()
+    if not re.fullmatch(r"[1-9][0-9]*", pid):
+        raise Unavailable("Нет единственного PID Argon.", reason="PRECONDITION")
+    samples = []
+    for delay in (7, 9):
+        time.sleep(max(0, delay - (time.monotonic() - start)))
+        frame, captured = snapshot(f"restored-screen-{delay}")
+        elapsed = captured - start
+        samples.append({"elapsed": elapsed, "result": restored_content(frame, reference)})
+        a.observe("home-screen-samples", samples)
+    activities = a.shell("dumpsys", "activity", "activities")
+    if a.process_id() != pid or not any("ResumedActivity:" in line and APP + "/" in line
+                                        for line in activities.splitlines()):
+        raise Unavailable("Не подтверждено активное окно Argon.", reason="PRECONDITION")
+    expect(not all(item["result"] == "blank" for item in samples),
+           "После запуска область Home осталась одноцветной на обоих снимках.", 1)
+    if any(item["result"] != "matched" or item["elapsed"] > delay + 1
+           for item, delay in zip(samples, (7, 9))):
+        raise Unavailable("Снимки Home не подтверждают своевременное восстановление.", reason="MISSING_RESULT")
+    wait_foreground_document(a, HOME_URL, ready, label="restored-visible")
+    logs = a.shell("logcat", "-d", "--pid=" + pid, "-s", "cr_ArgonHomeStartup:I")
+    events = re.findall(r"event=([a-zA-Z-]+) reason=([a-zA-Z-]+)", logs)
+    a.observe("home-startup-events", events)
+    verify_home_events(events)
+
+    a.step(3)
+    point = a.wait_web("""(() => {
+        const input = document.querySelector('#search-input');
+        if (!input) return false;
+        const r = input.getBoundingClientRect();
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        return input.contains(document.elementFromPoint(x, y)) && {x, y};
+    })()""")
+    a.cdp("clickAt", point)
+    for _ in range(5):
+        field = a.find(resource="url_bar", kind="EditText", required=False)
+        if field is not None and field.get("focused") == "true":
+            break
+        time.sleep(.25)
+    expect(field is not None and field.get("focused") == "true",
+           "После нажатия поиска адресная строка не получила фокус.", 2)
+    a.capture("restored-search-focus")
+    raise Unavailable("Требуется сверить видео восстановления Home.",
+                      reason="MANUAL_REVIEW", passed_expectations=(2,))
 
 
 def consecutive_tabs(a):
@@ -603,7 +708,7 @@ def extension_ntp(a):
 
 CASES = {
     "HOME-010": startup_home, "HOME-011": startup_site, "HOME-012": startup_cycles,
-    "HOME-014": consecutive_tabs, "HOME-015": form_factor, "HOME-018": search_encoding,
+    "HOME-013": restored_home_screen, "HOME-014": consecutive_tabs, "HOME-015": form_factor, "HOME-018": search_encoding,
     "UA-007": ua_redirects, "UA-008": ua_renderer_link, "CA-006": ca_idn, "CA-009": ca_unrelated_issuer,
     "THEME-002": theme_settled, "THEME-004": theme_independence, "BM-007": rejected_backup,
     "MEDIA-004": media_two_tabs, "EXT-004": extension_ntp,

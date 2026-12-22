@@ -207,7 +207,7 @@ jobs:
       actions: read
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Получить инструменты текущего workflow
@@ -259,6 +259,40 @@ jobs:
           path: _regression_source
           persist-credentials: false
         continue-on-error: true
+
+      - name: Подтвердить обязательные C++ проверки точного SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          sha = os.environ["SOURCE_SHA"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def pages(path, key):
+              data = json.loads(subprocess.check_output(
+                  ["gh", "api", "--paginate", "--slurp", path], text=True, timeout=60))
+              return [item for page in data for item in page[key]]
+          try:
+              runs = pages(f"repos/{repo}/actions/workflows/validate.yml/runs?head_sha={sha}&status=success&per_page=100", "workflow_runs")
+              for run in runs:
+                  if run["head_sha"] != sha or run["event"] not in ("push", "workflow_dispatch") or run["conclusion"] != "success":
+                      continue
+                  jobs = pages(f"repos/{repo}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100", "jobs")
+                  steps = {step["name"] for job in jobs if job["conclusion"] == "success"
+                           for step in job.get("steps", []) if step["conclusion"] == "success"}
+                  if "Проверить рабочие ограничения DNS и IP" in steps and steps.intersection({
+                      "Подготовить исходники и проверить доменную политику в BuildKit",
+                      "Собрать и выполнить тесты доменной политики Chromium"}):
+                      evidence = json.dumps({"source_sha": sha, "run_id": run["id"], "attempt": run["run_attempt"]})
+                      with open(os.environ["GITHUB_ENV"], "a") as out:
+                          out.write("ARGON_CA_CPP_EVIDENCE=" + evidence + "\n")
+                      break
+              else:
+                  print("::warning::Нет успешных обязательных C++ проверок точного SHA; CA-005 останется NOT_RUN.")
+          except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+              print(f"::warning::Не удалось подтвердить C++ проверки: {error}")
+          PY
 
       - name: Настроить Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

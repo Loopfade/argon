@@ -19,7 +19,7 @@ RULES = [(name, re.compile(pattern, re.I)) for name, pattern in [
 ]]
 
 
-WORKER_BOUNDARY = re.compile(r"<<< ARGON WORKER worker-[1-4] >>>")
+WORKER_BOUNDARY = re.compile(r"<<< ARGON WORKER worker-[1-8] >>>")
 
 
 class ScanState:
