@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T14:13:08Z",
+  "generated_at": "2026-12-22T14:41:13Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -10,6 +10,1522 @@
     "partial": false
   },
   "builds": [
+    {
+      "kind": "test",
+      "run": {
+        "id": 51085031140,
+        "run_number": 52,
+        "event": "workflow_dispatch",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_branch": "main",
+        "path": ".github/workflows/build-test-branch.yml",
+        "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116110 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211652 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f full",
+        "head_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
+        "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140",
+        "created_at": "2026-12-22T14:40:09Z",
+        "updated_at": "2026-12-22T14:40:44Z",
+        "run_started_at": "2026-12-22T14:40:09Z",
+        "run_attempt": 1,
+        "first_started_at": "2026-12-22T14:40:09Z",
+        "completed_at": null,
+        "duration_ms": 64000,
+        "runner_ms": 57000
+      },
+      "jobs": [
+        {
+          "id": 157739885650,
+          "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+          "status": "completed",
+          "conclusion": "success",
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157739885650",
+          "started_at": "2026-12-22T14:40:14Z",
+          "completed_at": "2026-12-22T14:40:41Z",
+          "run_attempt": 1,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-22T14:40:15Z",
+              "completed_at": "2026-12-22T14:40:16Z"
+            },
+            {
+              "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-22T14:40:16Z",
+              "completed_at": "2026-12-22T14:40:17Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-22T14:40:17Z",
+              "completed_at": "2026-12-22T14:40:21Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-12-22T14:40:21Z",
+              "completed_at": "2026-12-22T14:40:24Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-12-22T14:40:24Z",
+              "completed_at": "2026-12-22T14:40:26Z"
+            },
+            {
+              "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-12-22T14:40:26Z",
+              "completed_at": "2026-12-22T14:40:26Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-12-22T14:40:26Z",
+              "completed_at": "2026-12-22T14:40:27Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-12-22T14:40:27Z",
+              "completed_at": "2026-12-22T14:40:35Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 9,
+              "started_at": "2026-12-22T14:40:35Z",
+              "completed_at": "2026-12-22T14:40:38Z"
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 17,
+              "started_at": "2026-12-22T14:40:38Z",
+              "completed_at": "2026-12-22T14:40:38Z"
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 18,
+              "started_at": "2026-12-22T14:40:38Z",
+              "completed_at": "2026-12-22T14:40:38Z"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 19,
+              "started_at": "2026-12-22T14:40:38Z",
+              "completed_at": "2026-12-22T14:40:38Z"
+            }
+          ],
+          "duration_ms": 27000,
+          "attempts": [
+            {
+              "id": 157739885650,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "completed",
+              "conclusion": "success",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157739885650",
+              "started_at": "2026-12-22T14:40:14Z",
+              "completed_at": "2026-12-22T14:40:41Z",
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-22T14:40:15Z",
+                  "completed_at": "2026-12-22T14:40:16Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-22T14:40:16Z",
+                  "completed_at": "2026-12-22T14:40:17Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-22T14:40:17Z",
+                  "completed_at": "2026-12-22T14:40:21Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-22T14:40:21Z",
+                  "completed_at": "2026-12-22T14:40:24Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-22T14:40:24Z",
+                  "completed_at": "2026-12-22T14:40:26Z"
+                },
+                {
+                  "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-22T14:40:26Z",
+                  "completed_at": "2026-12-22T14:40:26Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-22T14:40:26Z",
+                  "completed_at": "2026-12-22T14:40:27Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-22T14:40:27Z",
+                  "completed_at": "2026-12-22T14:40:35Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-22T14:40:35Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 17,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 18,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 19,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": 157740282237,
+          "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR / \u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c Chromium \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 OCI",
+          "status": "in_progress",
+          "conclusion": null,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157740282237",
+          "started_at": "2026-12-22T14:40:43Z",
+          "completed_at": null,
+          "run_attempt": 1,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-22T14:40:44Z",
+              "completed_at": "2026-12-22T14:40:45Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-22T14:40:45Z",
+              "completed_at": "2026-12-22T14:40:45Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-22T14:40:45Z",
+              "completed_at": "2026-12-22T14:40:52Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435 \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-12-22T14:40:52Z",
+              "completed_at": "2026-12-22T14:40:52Z"
+            },
+            {
+              "name": "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0442\u0435\u0433 \u043e\u0431\u0440\u0430\u0437\u0430",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-12-22T14:40:52Z",
+              "completed_at": "2026-12-22T14:40:52Z"
+            },
+            {
+              "name": "\u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-12-22T14:40:52Z",
+              "completed_at": "2026-12-22T14:40:53Z"
+            },
+            {
+              "name": "\u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-12-22T14:40:53Z",
+              "completed_at": "2026-12-22T14:40:59Z"
+            },
+            {
+              "name": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u0441 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0449\u0438\u043c\u0438 \u0432\u0445\u043e\u0434\u043d\u044b\u043c\u0438 \u0434\u0430\u043d\u043d\u044b\u043c\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 8,
+              "started_at": "2026-12-22T14:40:59Z",
+              "completed_at": "2026-12-22T14:41:01Z"
+            },
+            {
+              "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 9,
+              "started_at": "2026-12-22T14:41:01Z",
+              "completed_at": null
+            },
+            {
+              "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+              "status": "pending",
+              "conclusion": null,
+              "number": 10,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u043d\u0435\u0438\u0437\u043c\u0435\u043d\u044f\u0435\u043c\u044b\u0439 digest \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043e\u0431\u0440\u0430\u0437\u0430",
+              "status": "pending",
+              "conclusion": null,
+              "number": 11,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "\u041e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u043e\u0431\u0440\u0430\u0437",
+              "status": "pending",
+              "conclusion": null,
+              "number": 12,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "\u041e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u0441\u0432\u043e\u0434\u043a\u0443",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+              "status": "pending",
+              "conclusion": null,
+              "number": 24,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+              "status": "pending",
+              "conclusion": null,
+              "number": 25,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+              "status": "pending",
+              "conclusion": null,
+              "number": 26,
+              "started_at": null,
+              "completed_at": null
+            }
+          ],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 157740282237,
+              "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR / \u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c Chromium \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 OCI",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157740282237",
+              "started_at": "2026-12-22T14:40:43Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-22T14:40:44Z",
+                  "completed_at": "2026-12-22T14:40:45Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-22T14:40:45Z",
+                  "completed_at": "2026-12-22T14:40:45Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-22T14:40:45Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435 \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0442\u0435\u0433 \u043e\u0431\u0440\u0430\u0437\u0430",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:53Z"
+                },
+                {
+                  "name": "\u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-22T14:40:53Z",
+                  "completed_at": "2026-12-22T14:40:59Z"
+                },
+                {
+                  "name": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u0441 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0449\u0438\u043c\u0438 \u0432\u0445\u043e\u0434\u043d\u044b\u043c\u0438 \u0434\u0430\u043d\u043d\u044b\u043c\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-22T14:40:59Z",
+                  "completed_at": "2026-12-22T14:41:01Z"
+                },
+                {
+                  "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 9,
+                  "started_at": "2026-12-22T14:41:01Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 10,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u043d\u0435\u0438\u0437\u043c\u0435\u043d\u044f\u0435\u043c\u044b\u0439 digest \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043e\u0431\u0440\u0430\u0437\u0430",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 11,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u043e\u0431\u0440\u0430\u0437",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u0441\u0432\u043e\u0434\u043a\u0443",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 24,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 25,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 26,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "run_started_at": "2026-12-22T14:40:09Z",
+          "conclusion": null,
+          "jobs": [
+            {
+              "id": 157739885650,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "completed",
+              "conclusion": "success",
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157739885650",
+              "started_at": "2026-12-22T14:40:14Z",
+              "completed_at": "2026-12-22T14:40:41Z",
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-22T14:40:15Z",
+                  "completed_at": "2026-12-22T14:40:16Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-22T14:40:16Z",
+                  "completed_at": "2026-12-22T14:40:17Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-22T14:40:17Z",
+                  "completed_at": "2026-12-22T14:40:21Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-22T14:40:21Z",
+                  "completed_at": "2026-12-22T14:40:24Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-22T14:40:24Z",
+                  "completed_at": "2026-12-22T14:40:26Z"
+                },
+                {
+                  "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-22T14:40:26Z",
+                  "completed_at": "2026-12-22T14:40:26Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-22T14:40:26Z",
+                  "completed_at": "2026-12-22T14:40:27Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-22T14:40:27Z",
+                  "completed_at": "2026-12-22T14:40:35Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 9,
+                  "started_at": "2026-12-22T14:40:35Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 17,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 18,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                },
+                {
+                  "name": "Complete job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 19,
+                  "started_at": "2026-12-22T14:40:38Z",
+                  "completed_at": "2026-12-22T14:40:38Z"
+                }
+              ]
+            },
+            {
+              "id": 157740282237,
+              "name": "\u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u043e\u0431\u0449\u0438\u0439 Docker-\u043e\u0431\u0440\u0430\u0437 \u0438\u0437 \u043a\u043e\u043c\u043c\u0438\u0442\u0430 PR / \u041f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u0438\u0442\u044c Chromium \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 OCI",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140/job/157740282237",
+              "started_at": "2026-12-22T14:40:43Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-22T14:40:44Z",
+                  "completed_at": "2026-12-22T14:40:45Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-22T14:40:45Z",
+                  "completed_at": "2026-12-22T14:40:45Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-22T14:40:45Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0435 \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0442\u0435\u0433 \u043e\u0431\u0440\u0430\u0437\u0430",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:52Z"
+                },
+                {
+                  "name": "\u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-22T14:40:52Z",
+                  "completed_at": "2026-12-22T14:40:53Z"
+                },
+                {
+                  "name": "\u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-22T14:40:53Z",
+                  "completed_at": "2026-12-22T14:40:59Z"
+                },
+                {
+                  "name": "\u0418\u0441\u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u0441 \u0441\u043e\u0432\u043f\u0430\u0434\u0430\u044e\u0449\u0438\u043c\u0438 \u0432\u0445\u043e\u0434\u043d\u044b\u043c\u0438 \u0434\u0430\u043d\u043d\u044b\u043c\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 8,
+                  "started_at": "2026-12-22T14:40:59Z",
+                  "completed_at": "2026-12-22T14:41:01Z"
+                },
+                {
+                  "name": "\u041e\u0441\u0432\u043e\u0431\u043e\u0434\u0438\u0442\u044c \u043c\u0435\u0441\u0442\u043e \u043d\u0430 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u043c \u0438\u0441\u043f\u043e\u043b\u043d\u0438\u0442\u0435\u043b\u0435",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 9,
+                  "started_at": "2026-12-22T14:41:01Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "\u0421\u043e\u0431\u0440\u0430\u0442\u044c \u0438 \u043e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u043e\u0431\u0440\u0430\u0437 \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0445 \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u043e\u0432",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 10,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u043f\u0440\u0435\u0434\u0435\u043b\u0438\u0442\u044c \u043d\u0435\u0438\u0437\u043c\u0435\u043d\u044f\u0435\u043c\u044b\u0439 digest \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0433\u043e \u043e\u0431\u0440\u0430\u0437\u0430",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 11,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0443\u0441\u043f\u0435\u0448\u043d\u043e \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u043e\u0431\u0440\u0430\u0437",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 12,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041e\u043f\u0443\u0431\u043b\u0438\u043a\u043e\u0432\u0430\u0442\u044c \u0441\u0432\u043e\u0434\u043a\u0443",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 13,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041d\u0430\u0441\u0442\u0440\u043e\u0438\u0442\u044c Docker Buildx",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 24,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u0412\u043e\u0439\u0442\u0438 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440 \u043a\u043e\u043d\u0442\u0435\u0439\u043d\u0435\u0440\u043e\u0432 GitHub",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 25,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u0438\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 26,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 17558925325,
+          "name": "argon-regression-request",
+          "size_in_bytes": 312,
+          "expired": false,
+          "created_at": "2026-12-22T14:40:27Z",
+          "expires_at": "2027-01-21T14:40:26Z"
+        },
+        {
+          "id": 17557309670,
+          "name": "argon-test-source",
+          "size_in_bytes": 327,
+          "expired": false,
+          "created_at": "2026-12-22T14:40:26Z",
+          "expires_at": "2027-01-21T14:40:24Z"
+        }
+      ],
+      "source_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
+      "pr_number": 110,
+      "source_verified": true,
+      "release": null,
+      "pr_count": null,
+      "included_prs": [],
+      "comparison": {
+        "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
+        "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015",
+        "commits": 10,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 99,
+        "additions": 7222,
+        "deletions": 297,
+        "files": [
+          {
+            "filename": ".github/workflows/visual-regression.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 35,
+            "deletions": 1
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 2
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 0
+          },
+          {
+            "filename": "build-lock.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 6
+          },
+          {
+            "filename": "build.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 2
+          },
+          {
+            "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/features/exit.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 14,
+            "deletions": 4
+          },
+          {
+            "filename": "docs/features/homepage.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/operations/github-mcp-operations.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/BUILD.gn",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 33,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/gms/iid/InstanceID.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateInfo.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 24,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManager.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManagerFactory.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/appupdate/AppUpdateOptions.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/InstallState.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/InstallStateUpdatedListener.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/ActivityResult.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/AppUpdateType.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/InstallStatus.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/install/model/UpdateAvailability.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 10,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitcompat/SplitCompat.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManager.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 37,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManagerFactory.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallRequest.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 25,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallSessionState.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 22,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallStateUpdatedListener.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 5,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/android/play/core/splitinstall/model/SplitInstallSessionStatus.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 13,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/FirebaseApp.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 30,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/FirebaseOptions.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/installations/FirebaseInstallations.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 21,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/messaging/FirebaseMessagingService.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 22,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/com/google/firebase/messaging/RemoteMessage.java",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 15,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/gen_stubs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 311,
+            "deletions": 0
+          },
+          {
+            "filename": "foss/patch.sh",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 76,
+            "deletions": 0
+          },
+          {
+            "filename": "patch.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "patches/argon-pwa-permissions.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 11
+          },
+          {
+            "filename": "scripts/apply_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 2
+          },
+          {
+            "filename": "scripts/prepare_foss.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 123,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/install-navigation-handler.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/android/redroid_adb_relay.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 54,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/android/run-on-arm64.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 87,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/android/run-pwa-upgrade.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/browsing_data_period.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 91,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/fixtures/settings/containment_methods.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_exit_downloads.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 55,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_foss_build.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 124,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage_startup.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_phone_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 46,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/test_redroid_adb_relay.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 46,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_workers.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_visual_android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 77,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/test_visual_certificates.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_visual_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 552,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/test_visual_exit_profile.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 290,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_exit_windows.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 278,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 26,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_visual_external_dependencies.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 253,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_first_frames.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 291,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_logs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_visual_omnibox.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_pwa_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 302,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_pwa_readiness.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 62,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_regression.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 35,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_visual_toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 34,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_visual_user_agent.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 91,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/DIAGNOSTICS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 232,
+            "deletions": 19
+          },
+          {
+            "filename": "tests/visual/analyze_logs.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/android_adapter.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 14,
+            "deletions": 9
+          },
+          {
+            "filename": "tests/visual/android_cases.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 14,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/android_cdp.mjs",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cdp_input.mjs",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_certificates.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 165,
+            "deletions": 25
+          },
+          {
+            "filename": "tests/visual/android_evidence.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 57,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1157,
+            "deletions": 49
+          },
+          {
+            "filename": "tests/visual/android_exit_profile.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 303,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 108,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/visual/android_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 45,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/android_home.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 75,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/visual/android_media.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_omnibox.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 29,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/visual/android_platform.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 487,
+            "deletions": 46
+          },
+          {
+            "filename": "tests/visual/cases.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 15
+          },
+          {
+            "filename": "tests/visual/https_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/plan.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 19,
+            "deletions": 16
+          },
+          {
+            "filename": "tests/visual/pwa_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 43,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/pwa_readiness.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 92,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/regression_workers.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/run_regression.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/visual/settings_search_index.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/startup_frames.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 251,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/ua_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 1
+          },
+          {
+            "filename": "vanadium",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          }
+        ]
+      },
+      "baseline_tag": "v159.0.8154.58-1"
+    },
     {
       "kind": "test",
       "run": {
@@ -120947,26 +122463,46 @@
     ]
   },
   "latest": {
-    "id": 51000489019,
-    "run_number": 51,
+    "id": 51085031140,
+    "run_number": 52,
     "event": "workflow_dispatch",
-    "status": "completed",
-    "conclusion": "success",
+    "status": "in_progress",
+    "conclusion": null,
     "head_branch": "main",
     "path": ".github/workflows/build-test-branch.yml",
-    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116110 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211651 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f p0",
+    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116110 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211652 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f full",
     "head_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-    "html_url": "https://github.com/Loopfade/argon/actions/runs/51000489019",
-    "created_at": "2026-12-22T07:28:34Z",
-    "updated_at": "2026-12-22T09:19:50Z",
-    "run_started_at": "2026-12-22T07:28:34Z",
+    "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140",
+    "created_at": "2026-12-22T14:40:09Z",
+    "updated_at": "2026-12-22T14:40:44Z",
+    "run_started_at": "2026-12-22T14:40:09Z",
     "run_attempt": 1,
-    "first_started_at": "2026-12-22T07:28:34Z",
-    "completed_at": "2026-12-22T09:19:50Z",
-    "duration_ms": 6676000,
-    "runner_ms": 10258000
+    "first_started_at": "2026-12-22T14:40:09Z",
+    "completed_at": null,
+    "duration_ms": 64000,
+    "runner_ms": 57000
   },
   "runs": [
+    {
+      "id": 51085031140,
+      "run_number": 52,
+      "event": "workflow_dispatch",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_branch": "main",
+      "path": ".github/workflows/build-test-branch.yml",
+      "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116110 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211652 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f full",
+      "head_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
+      "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140",
+      "created_at": "2026-12-22T14:40:09Z",
+      "updated_at": "2026-12-22T14:40:44Z",
+      "run_started_at": "2026-12-22T14:40:09Z",
+      "run_attempt": 1,
+      "first_started_at": "2026-12-22T14:40:09Z",
+      "completed_at": null,
+      "duration_ms": 64000,
+      "runner_ms": 57000
+    },
     {
       "id": 51000489019,
       "run_number": 51,
@@ -122474,6 +124010,14 @@
       },
       "test_runs": [
         {
+          "id": 51085031140,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/51085031140",
+          "status": "in_progress",
+          "conclusion": null,
+          "source_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
+          "current": true
+        },
+        {
           "id": 51000489019,
           "html_url": "https://github.com/Loopfade/argon/actions/runs/51000489019",
           "status": "completed",
@@ -122755,10 +124299,10 @@
     {
       "date": "2026-12-22",
       "release": 0,
-      "test": 1,
+      "test": 2,
       "legacy": 0,
       "failed": 0,
-      "builds": 1
+      "builds": 2
     }
   ],
   "comparison_cache": {
@@ -127046,6 +128590,725 @@
       "additions": null,
       "deletions": null,
       "files": []
+    },
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015": {
+      "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
+      "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015",
+      "commits": 10,
+      "commit_shas": [
+        "376e689d45f6032eb0ffbe4b6b5513ca6fa3169d",
+        "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
+        "7d24144231a68b39c7322a50f5b1e5034d6eb897",
+        "7d531a8cb1adc3b14570ca80d7e8c410babff0cb",
+        "80227487742531071a51ac7f8d0cb836bd46179e",
+        "957198b9eaf0b374115e8cbd871e56eaadb62015",
+        "a9ffd338914622df09d3f391ab036e026b5d1c4c",
+        "ccf28ab460997dbe24c0fa7a6de274977a0b0d60",
+        "d1ffbb18f33c0d1670dc3a2b3e417089354aca9b",
+        "f568918e11e8265748d9c8f172c0d3dc74ef86f5"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 99,
+      "additions": 7222,
+      "deletions": 297,
+      "files": [
+        {
+          "filename": ".github/workflows/visual-regression.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 35,
+          "deletions": 1
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 0
+        },
+        {
+          "filename": "build-lock.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 6
+        },
+        {
+          "filename": "build.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 2
+        },
+        {
+          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/features/exit.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 14,
+          "deletions": 4
+        },
+        {
+          "filename": "docs/features/homepage.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/operations/github-mcp-operations.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/BUILD.gn",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 33,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/gms/iid/InstanceID.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateInfo.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 24,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManager.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManagerFactory.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateOptions.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/InstallState.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/InstallStateUpdatedListener.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/ActivityResult.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/AppUpdateType.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/InstallStatus.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/install/model/UpdateAvailability.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 10,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitcompat/SplitCompat.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManager.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 37,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManagerFactory.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallRequest.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 25,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallSessionState.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallStateUpdatedListener.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 5,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/android/play/core/splitinstall/model/SplitInstallSessionStatus.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 13,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/FirebaseApp.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 30,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/FirebaseOptions.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/installations/FirebaseInstallations.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 21,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/messaging/FirebaseMessagingService.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/com/google/firebase/messaging/RemoteMessage.java",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 15,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/gen_stubs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 311,
+          "deletions": 0
+        },
+        {
+          "filename": "foss/patch.sh",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 76,
+          "deletions": 0
+        },
+        {
+          "filename": "patch.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "patches/argon-pwa-permissions.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 11
+        },
+        {
+          "filename": "scripts/apply_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 2
+        },
+        {
+          "filename": "scripts/prepare_foss.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 123,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/install-navigation-handler.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/android/redroid_adb_relay.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 54,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/android/run-on-arm64.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 87,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/android/run-pwa-upgrade.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/browsing_data_period.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 91,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/fixtures/settings/containment_methods.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/fixtures/user_agent/tab_creator.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_exit_downloads.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 55,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_foss_build.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 124,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage_startup.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_phone_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 46,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/test_redroid_adb_relay.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 46,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_workers.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_visual_android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 77,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/test_visual_certificates.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_visual_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 552,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/test_visual_exit_profile.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 290,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_exit_windows.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 278,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 26,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_visual_external_dependencies.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 253,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_first_frames.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 291,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_logs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_visual_omnibox.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_pwa_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 302,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_pwa_readiness.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 62,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_regression.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 35,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_visual_toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 34,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_visual_user_agent.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 91,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/DIAGNOSTICS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 232,
+          "deletions": 19
+        },
+        {
+          "filename": "tests/visual/analyze_logs.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/android_adapter.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 14,
+          "deletions": 9
+        },
+        {
+          "filename": "tests/visual/android_cases.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 14,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/android_cdp.mjs",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cdp_input.mjs",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_certificates.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 165,
+          "deletions": 25
+        },
+        {
+          "filename": "tests/visual/android_evidence.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 57,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1157,
+          "deletions": 49
+        },
+        {
+          "filename": "tests/visual/android_exit_profile.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 303,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 108,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/visual/android_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 45,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/android_home.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 75,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/visual/android_media.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_omnibox.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 29,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/visual/android_platform.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 487,
+          "deletions": 46
+        },
+        {
+          "filename": "tests/visual/cases.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 15
+        },
+        {
+          "filename": "tests/visual/https_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/plan.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 19,
+          "deletions": 16
+        },
+        {
+          "filename": "tests/visual/pwa_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 43,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/pwa_readiness.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 92,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/regression_workers.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/run_regression.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/visual/settings_search_index.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/startup_frames.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 251,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/ua_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 1
+        },
+        {
+          "filename": "vanadium",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        }
+      ]
     },
     "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...19b69e8883f8dbb0fba5227bbfc13f5403a02f50": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
@@ -135892,725 +138155,6 @@
           "status": "added",
           "additions": 128,
           "deletions": 0
-        },
-        {
-          "filename": "vanadium",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        }
-      ]
-    },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015": {
-      "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "957198b9eaf0b374115e8cbd871e56eaadb62015",
-      "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...957198b9eaf0b374115e8cbd871e56eaadb62015",
-      "commits": 10,
-      "commit_shas": [
-        "376e689d45f6032eb0ffbe4b6b5513ca6fa3169d",
-        "622aeee9e54d1fb22cb6702042d88b3a3704f6c8",
-        "7d24144231a68b39c7322a50f5b1e5034d6eb897",
-        "7d531a8cb1adc3b14570ca80d7e8c410babff0cb",
-        "80227487742531071a51ac7f8d0cb836bd46179e",
-        "957198b9eaf0b374115e8cbd871e56eaadb62015",
-        "a9ffd338914622df09d3f391ab036e026b5d1c4c",
-        "ccf28ab460997dbe24c0fa7a6de274977a0b0d60",
-        "d1ffbb18f33c0d1670dc3a2b3e417089354aca9b",
-        "f568918e11e8265748d9c8f172c0d3dc74ef86f5"
-      ],
-      "commits_complete": true,
-      "files_complete": true,
-      "changed_files": 99,
-      "additions": 7222,
-      "deletions": 297,
-      "files": [
-        {
-          "filename": ".github/workflows/visual-regression.yml",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 35,
-          "deletions": 1
-        },
-        {
-          "filename": "AGENTS.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 4,
-          "deletions": 2
-        },
-        {
-          "filename": "VALIDATION.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 24,
-          "deletions": 0
-        },
-        {
-          "filename": "build-lock.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 6,
-          "deletions": 6
-        },
-        {
-          "filename": "build.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 15,
-          "deletions": 1
-        },
-        {
-          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 24,
-          "deletions": 2
-        },
-        {
-          "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 24,
-          "deletions": 2
-        },
-        {
-          "filename": "docs/features/exit.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 14,
-          "deletions": 4
-        },
-        {
-          "filename": "docs/features/homepage.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 7,
-          "deletions": 2
-        },
-        {
-          "filename": "docs/operations/github-mcp-operations.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 8,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/BUILD.gn",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 33,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/gms/iid/InstanceID.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 39,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateInfo.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 24,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManager.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 30,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateManagerFactory.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 11,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/appupdate/AppUpdateOptions.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 9,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/InstallState.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 15,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/InstallStateUpdatedListener.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 5,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/model/ActivityResult.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 9,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/model/AppUpdateType.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 9,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/model/InstallStatus.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 16,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/install/model/UpdateAvailability.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 10,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitcompat/SplitCompat.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 15,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManager.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 37,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallManagerFactory.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 11,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallRequest.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 25,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallSessionState.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 22,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/SplitInstallStateUpdatedListener.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 5,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/android/play/core/splitinstall/model/SplitInstallSessionStatus.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 13,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/firebase/FirebaseApp.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 30,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/firebase/FirebaseOptions.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 23,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/firebase/installations/FirebaseInstallations.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 21,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/firebase/messaging/FirebaseMessagingService.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 22,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/com/google/firebase/messaging/RemoteMessage.java",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 15,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/gen_stubs.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 311,
-          "deletions": 0
-        },
-        {
-          "filename": "foss/patch.sh",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 76,
-          "deletions": 0
-        },
-        {
-          "filename": "patch.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "patches/argon-pwa-permissions.patch",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 8,
-          "deletions": 11
-        },
-        {
-          "filename": "scripts/apply_phone_extension_toolbar.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 13,
-          "deletions": 2
-        },
-        {
-          "filename": "scripts/prepare_foss.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 123,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/android/install-navigation-handler.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 2,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/android/redroid_adb_relay.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 54,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/android/run-on-arm64.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 87,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/android/run-pwa-upgrade.sh",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 3,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/fixtures/browsing_data_period.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 91,
-          "deletions": 5
-        },
-        {
-          "filename": "tests/fixtures/settings/containment_methods.java.in",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/fixtures/user_agent/tab_creator.java.in",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_exit_downloads.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 55,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_foss_build.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 124,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_homepage_startup.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 7,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_phone_extension_toolbar.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 46,
-          "deletions": 4
-        },
-        {
-          "filename": "tests/test_redroid_adb_relay.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 46,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_regression_workers.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 23,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/test_visual_android_navigation.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 77,
-          "deletions": 8
-        },
-        {
-          "filename": "tests/test_visual_certificates.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_visual_exit.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 552,
-          "deletions": 4
-        },
-        {
-          "filename": "tests/test_visual_exit_profile.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 290,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_exit_windows.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 278,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_expanded.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 26,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/test_visual_external_dependencies.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 253,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_first_frames.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 291,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_logs.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_visual_omnibox.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 23,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_pwa_fixture.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 302,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_pwa_readiness.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 62,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/test_visual_regression.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 35,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/test_visual_toolbar_matrix.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 34,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/test_visual_user_agent.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 91,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/DIAGNOSTICS.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 11,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/README.md",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 232,
-          "deletions": 19
-        },
-        {
-          "filename": "tests/visual/analyze_logs.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/visual/android_adapter.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 14,
-          "deletions": 9
-        },
-        {
-          "filename": "tests/visual/android_cases.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 14,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/visual/android_cdp.mjs",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 4,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/android_cdp_input.mjs",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 9,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/android_certificates.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 165,
-          "deletions": 25
-        },
-        {
-          "filename": "tests/visual/android_evidence.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 57,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/android_exit.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1157,
-          "deletions": 49
-        },
-        {
-          "filename": "tests/visual/android_exit_profile.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 303,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/android_expanded.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 108,
-          "deletions": 3
-        },
-        {
-          "filename": "tests/visual/android_extension_toolbar.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 45,
-          "deletions": 5
-        },
-        {
-          "filename": "tests/visual/android_fixture.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 3,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/visual/android_home.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 75,
-          "deletions": 6
-        },
-        {
-          "filename": "tests/visual/android_media.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 15,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/visual/android_navigation.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 6,
-          "deletions": 5
-        },
-        {
-          "filename": "tests/visual/android_omnibox.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 29,
-          "deletions": 4
-        },
-        {
-          "filename": "tests/visual/android_platform.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 487,
-          "deletions": 46
-        },
-        {
-          "filename": "tests/visual/cases.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 37,
-          "deletions": 15
-        },
-        {
-          "filename": "tests/visual/https_fixture.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
-        },
-        {
-          "filename": "tests/visual/plan.json",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 19,
-          "deletions": 16
-        },
-        {
-          "filename": "tests/visual/pwa_fixture.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 43,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/pwa_readiness.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 92,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/regression_workers.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 12,
-          "deletions": 5
-        },
-        {
-          "filename": "tests/visual/run_regression.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 7,
-          "deletions": 8
-        },
-        {
-          "filename": "tests/visual/settings_search_index.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 5,
-          "deletions": 2
-        },
-        {
-          "filename": "tests/visual/startup_frames.py",
-          "previous_filename": null,
-          "status": "added",
-          "additions": 251,
-          "deletions": 0
-        },
-        {
-          "filename": "tests/visual/ua_fixture.py",
-          "previous_filename": null,
-          "status": "modified",
-          "additions": 20,
-          "deletions": 1
         },
         {
           "filename": "vanadium",
