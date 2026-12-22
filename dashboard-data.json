@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T05:15:56Z",
+  "generated_at": "2026-12-22T05:38:09Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -118546,33 +118546,40 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-18T02:15:36Z",
-      "updated_at": "2026-12-22T05:15:21Z",
+      "updated_at": "2026-12-22T05:37:51Z",
       "merged_at": null,
-      "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
-      "merge_commit_sha": "428942d49c977f5be14463d84fc6c6efc089be7f",
+      "head_sha": "19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
+      "merge_commit_sha": "518889bb99e729e970e3e45d8248fca4befb638c",
       "author": "Loopfade",
-      "additions": 5929,
-      "deletions": 261,
-      "changed_files": 61,
-      "commits": 4,
+      "additions": 6076,
+      "deletions": 269,
+      "changed_files": 62,
+      "commits": 5,
       "comparison": {
         "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-        "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
+        "head_sha": "19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
-        "commits": 4,
+        "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
+        "commits": 5,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 61,
-        "additions": 5929,
-        "deletions": 261,
+        "changed_files": 62,
+        "additions": 6076,
+        "deletions": 269,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 33,
+            "additions": 35,
             "deletions": 1
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 2
           },
           {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -118585,22 +118592,22 @@
             "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
             "previous_filename": null,
             "status": "modified",
-            "additions": 14,
+            "additions": 24,
             "deletions": 2
           },
           {
             "filename": "docs/features/exit.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 7,
+            "additions": 10,
             "deletions": 0
           },
           {
             "filename": "docs/features/homepage.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 6,
-            "deletions": 1
+            "additions": 7,
+            "deletions": 2
           },
           {
             "filename": "docs/operations/github-mcp-operations.md",
@@ -118648,14 +118655,14 @@
             "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
             "previous_filename": null,
             "status": "modified",
-            "additions": 66,
+            "additions": 91,
             "deletions": 5
           },
           {
             "filename": "tests/test_exit_downloads.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 20,
+            "additions": 55,
             "deletions": 0
           },
           {
@@ -118669,8 +118676,8 @@
             "filename": "tests/test_phone_extension_toolbar.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 15,
-            "deletions": 1
+            "additions": 46,
+            "deletions": 4
           },
           {
             "filename": "tests/test_redroid_adb_relay.py",
@@ -118739,7 +118746,7 @@
             "filename": "tests/test_visual_first_frames.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 280,
+            "additions": 291,
             "deletions": 0
           },
           {
@@ -118872,7 +118879,7 @@
             "filename": "tests/visual/android_expanded.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 91,
+            "additions": 108,
             "deletions": 3
           },
           {
@@ -118963,8 +118970,8 @@
             "filename": "tests/visual/regression_workers.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 7,
-            "deletions": 3
+            "additions": 12,
+            "deletions": 5
           },
           {
             "filename": "tests/visual/run_regression.py",
@@ -118984,7 +118991,7 @@
             "filename": "tests/visual/startup_frames.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 248,
+            "additions": 251,
             "deletions": 0
           },
           {
@@ -131963,13 +131970,14 @@
         }
       ]
     },
-    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c": {
+    "6c8f9f6b815782929f2cd618cf92e17c23fdfff2...19b69e8883f8dbb0fba5227bbfc13f5403a02f50": {
       "base_sha": "6c8f9f6b815782929f2cd618cf92e17c23fdfff2",
-      "head_sha": "fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
+      "head_sha": "19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...fa53a4423a0117a1d75151e63b16c6b2a8b6057c",
-      "commits": 4,
+      "html_url": "https://github.com/Loopfade/argon/compare/6c8f9f6b815782929f2cd618cf92e17c23fdfff2...19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
+      "commits": 5,
       "commit_shas": [
+        "19b69e8883f8dbb0fba5227bbfc13f5403a02f50",
         "58d545bea5cc72a26ce9d9f65f37203208c403b3",
         "5f268a28e493c3b0776295766e4f53596992c77c",
         "74a2c3a998bec790f3fe27fb5005dff3ca7bd037",
@@ -131977,16 +131985,23 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 61,
-      "additions": 5929,
-      "deletions": 261,
+      "changed_files": 62,
+      "additions": 6076,
+      "deletions": 269,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 33,
+          "additions": 35,
           "deletions": 1
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
         },
         {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -131999,22 +132014,22 @@
           "filename": "chromium_overlay/titanium/chromium_src/chrome/android/java/src/org/chromium/chrome/browser/exit/ArgonExitCoordinator.java",
           "previous_filename": null,
           "status": "modified",
-          "additions": 14,
+          "additions": 24,
           "deletions": 2
         },
         {
           "filename": "docs/features/exit.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 7,
+          "additions": 10,
           "deletions": 0
         },
         {
           "filename": "docs/features/homepage.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 6,
-          "deletions": 1
+          "additions": 7,
+          "deletions": 2
         },
         {
           "filename": "docs/operations/github-mcp-operations.md",
@@ -132062,14 +132077,14 @@
           "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
           "previous_filename": null,
           "status": "modified",
-          "additions": 66,
+          "additions": 91,
           "deletions": 5
         },
         {
           "filename": "tests/test_exit_downloads.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 20,
+          "additions": 55,
           "deletions": 0
         },
         {
@@ -132083,8 +132098,8 @@
           "filename": "tests/test_phone_extension_toolbar.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 15,
-          "deletions": 1
+          "additions": 46,
+          "deletions": 4
         },
         {
           "filename": "tests/test_redroid_adb_relay.py",
@@ -132153,7 +132168,7 @@
           "filename": "tests/test_visual_first_frames.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 280,
+          "additions": 291,
           "deletions": 0
         },
         {
@@ -132286,7 +132301,7 @@
           "filename": "tests/visual/android_expanded.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 91,
+          "additions": 108,
           "deletions": 3
         },
         {
@@ -132377,8 +132392,8 @@
           "filename": "tests/visual/regression_workers.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 7,
-          "deletions": 3
+          "additions": 12,
+          "deletions": 5
         },
         {
           "filename": "tests/visual/run_regression.py",
@@ -132398,7 +132413,7 @@
           "filename": "tests/visual/startup_frames.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 248,
+          "additions": 251,
           "deletions": 0
         },
         {
