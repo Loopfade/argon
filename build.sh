@@ -31,6 +31,16 @@ fi
 
 SIGNING_MODE=${SIGNING_MODE:-test}
 case "$SIGNING_MODE" in test|release) ;; *) echo 'SIGNING_MODE must be test or release' >&2; exit 1;; esac
+if [[ -n ${ARGON_FOSS_LOCK:-} ]]; then
+  if [[ $SIGNING_MODE != test || $BUILD_MODE != apk || ${ARGON_PREPATCHED_SOURCES:-0} != 0 ]]; then
+    echo 'FOSS requires a fresh test APK build' >&2
+    exit 2
+  fi
+  ARGON_FOSS_LOCK=$(realpath -e "$ARGON_FOSS_LOCK")
+elif [[ -e chromium/src/foss ]]; then
+  echo 'Do not reuse experimental FOSS sources for standard builds' >&2
+  exit 2
+fi
 preflight_args=(--arch "$TARGET_CPU")
 if [[ "$BUILD_MODE" == finish || "$BUILD_MODE" == checkpoint || ${ARGON_PREPATCHED_SOURCES:-0} == 1 ]]; then
   preflight_args+=(--inputs-only)
@@ -39,7 +49,7 @@ python3 scripts/preflight.py "${preflight_args[@]}"
 case "${ARGON_RUN_UNIT_TESTS:-1}" in
   1)
     # The image's source reuse flag must not reach fresh-checkout test fixtures.
-    env -u ARGON_PREPATCHED_SOURCES -u ARGON_STANDALONE_TEST -u ARGON_TEST_VERSION_CODE python3 -m unittest discover -s tests -v
+    env -u ARGON_FOSS_LOCK -u ARGON_PREPATCHED_SOURCES -u ARGON_STANDALONE_TEST -u ARGON_TEST_VERSION_CODE python3 -m unittest discover -s tests -v
     ;;
   0) echo 'Unit tests are checked separately by the required source-validation job.' ;;
   *) echo 'ARGON_RUN_UNIT_TESTS must be 0 or 1' >&2; exit 2 ;;
@@ -94,6 +104,10 @@ if [[ -n ${CCACHE_DIR:-} ]]; then
 fi
 python3 "$SCRIPT_DIR/scripts/build_identity.py" --chromium-src "$PWD" \
   --mode "$SIGNING_MODE" "${configure_args[@]}"
+if [[ -n ${ARGON_FOSS_LOCK:-} ]]; then
+  PATH="$PWD/third_party/jdk/current/bin:$PATH" python3 "$SCRIPT_DIR/scripts/prepare_foss.py" "$ARGON_FOSS_LOCK"
+  printf '\nuse_mlkit_for_aicore = false\n' >> "$OUT_DIR/args.gn"
+fi
 gn gen "$OUT_DIR"
 if [[ "$BUILD_MODE" == prepare ]]; then
   # Publish the sources after patches, policy tests and GN generation. A
