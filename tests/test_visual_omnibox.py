@@ -64,6 +64,29 @@ class OmniboxEvidenceTests(unittest.TestCase):
         device.browser_toolbar.assert_not_called()
         device.tap.assert_not_called()
 
+    def test_extensions_toolbar_on_home_clips_or_covers_pixel_strip(self):
+        from xml.etree import ElementTree
+        ref = {"size": (360, 800), "menu": (312, 20, 360, 68),
+               "rect": (48, 20, 260, 68), "position": "top"}
+        device = Mock()
+        device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+        device.tree.return_value = ElementTree.fromstring(
+            '<hierarchy><node bounds="[160,20][312,68]" '
+            'resource-id="app:id/extensions_toolbar_container"/></hierarchy>')
+        with patch("android_omnibox.control_bounds", return_value=ref["menu"]), \
+                patch("android_omnibox.sample_pill", return_value="flat") as sample:
+            check_hidden(device, ref, "partial-ext")
+        sample.assert_called_once_with(device, "partial-ext", ref, ref["menu"],
+                                       field_rect=(48, 20, 160, 68))
+        device.tree.return_value = ElementTree.fromstring(
+            '<hierarchy><node bounds="[100,20][312,68]" '
+            'resource-id="app:id/extensions_toolbar_container"/></hierarchy>')
+        with patch("android_omnibox.control_bounds", return_value=ref["menu"]), \
+                patch("android_omnibox.sample_pill") as sample:
+            check_hidden(device, ref, "full-ext")
+        sample.assert_not_called()
+        device.capture.assert_called_with("full-ext")
+
     def test_both_positions_pass_only_at_the_selected_edge(self):
         for position, menu, other in (("top", (200, 20, 230, 60), (200, 410, 230, 450)),
                                      ("bottom", (200, 410, 230, 450), (200, 20, 230, 60))):

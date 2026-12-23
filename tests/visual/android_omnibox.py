@@ -291,6 +291,23 @@ def check_scrolled(a, label, *, position, number=2, reference=None):
         expect(result == "pill", "После прокрутки Home нет видимой плашки адресной строки.", number)
 
 
+def hidden_sample_rect(a, tree, reference, menu):
+    """Clip the Home pixel-sampling strip to exclude extensions occupying freed omnibox space."""
+    if not reference or "rect" not in reference:
+        return None, False
+    nodes = a.matches(tree, resource="extensions_toolbar_container")
+    ext = bounds(nodes[-1]) if nodes else None
+    if not ext:
+        return None, False
+    rect = shifted_rect(reference, menu, reference["size"])
+    if ext[0] >= rect[2] or ext[2] <= rect[0] or ext[1] >= rect[3] or ext[3] <= rect[1]:
+        return None, False
+    clipped = (rect[0], rect[1], min(rect[2], ext[0]), rect[3])
+    if clipped[2] - clipped[0] >= 80:
+        return clipped, False
+    return None, True
+
+
 def check_hidden(a, reference, label, *, number=2, require_plus=False):
     tree = a.tree()
     require_no_browser_prompt(a, tree, label)
@@ -306,7 +323,14 @@ def check_hidden(a, reference, label, *, number=2, require_plus=False):
     if reference is None:
         a.capture(label + "-uncalibrated")
         raise Unavailable("Проверено UI-дерево; нет квалифицированного контрольного снимка omnibox.")
-    result = sample_pill(a, label, reference, menu)
+    field_rect, covered_by_extensions = hidden_sample_rect(a, tree, reference, menu)
+    if covered_by_extensions:
+        result = None
+        a.capture(label)
+    elif field_rect is not None:
+        result = sample_pill(a, label, reference, menu, field_rect=field_rect)
+    else:
+        result = sample_pill(a, label, reference, menu)
     # The UI tree and RGB sampling are separate observations. Never repair the
     # toolbar, scroll, or focus the field between them to make a test pass.
     a.wait_web("location.href === 'chrome://argon/' && document.visibilityState === 'visible'")
@@ -327,7 +351,8 @@ def check_hidden(a, reference, label, *, number=2, require_plus=False):
         position = "top" if reference["menu"][1] + reference["menu"][3] < reference["size"][1] else "bottom"
     expect(position_matches(menu, reference["size"], position),
            "Телефонная Home не сохранила выбранное положение панели " + position, number)
-    if result == "ambiguous":
-        raise Unavailable("Отсутствие остаточной плашки адресной строки по пикселям не подтверждено.")
-    expect(result == "flat", "На Home осталась плашка адресной строки в кадре композитора.", number)
+    if not covered_by_extensions:
+        if result == "ambiguous":
+            raise Unavailable("Отсутствие остаточной плашки адресной строки по пикселям не подтверждено.")
+        expect(result == "flat", "На Home осталась плашка адресной строки в кадре композитора.", number)
     # An unexpected move is a failure, never an allowed visual fallback.

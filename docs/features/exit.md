@@ -86,6 +86,16 @@ renderer не меняет успешный результат повторно�
 затем разрешает работу страниц и расширений. Восстановление очистки само по себе
 не закрывает только что открытый браузер.
 
+Перед завершением процесса при явном выходе координатор отменяет три
+задания Chromium для автоматического возобновления загрузок, включая
+задания для безлимитной и любой сети. Уже подключённая служба задания
+могла перезапустить процесс раньше проверки признака выхода. Отложенные
+загрузки и другие задания координатор не отменяет. Сбой планировщика
+фиксируется без вывода адресов и имён файлов. Оставшиеся задания всё равно
+обрабатываются, затем запрашивается завершение процесса. При неудачной отмене
+Android может повторно запустить процесс. При восстановлении
+журнала без закрытия браузера эта отмена не выполняется.
+
 После явного выхода фоновые задания не загружают native и не возобновляют
 загрузки до следующего видимого открытия. Это политика браузера, а не Android
 force-stop: процессом и доставкой системных событий продолжает управлять ОС.
@@ -124,10 +134,10 @@ Play из уведомления, активная загрузка, сохра�
 Проверены [Bare 0118](https://github.com/BareBrowser/bare-browser/blob/a5a7ef74f3b77d45720b8c502cbacc30f2f3dbd5/patches/0118-Add-Exit-to-the-app-menu-and-let-it-clear-browsing-d.patch),
 [Bare 0126](https://github.com/BareBrowser/bare-browser/blob/a5a7ef74f3b77d45720b8c502cbacc30f2f3dbd5/patches/0126-Clear-the-pending-flag-when-there-is-nothing-left-to.patch)
 и исторический [Vanadium 0154](https://github.com/GrapheneOS/Vanadium/blob/2ae4335402eabcc6e025f3400185fe25094d8521/patches/0154-Toggle-for-closing-tabs-on-exit.patch).
-В [закреплённой ревизии](../../build-lock.json) настройка `shouldCloseTabsOnExit` находится в [Vanadium 0161](https://github.com/GrapheneOS/Vanadium/blob/f776abbd70ba23ec3f1b4943254455f288e70e02/patches/0161-Toggle-for-closing-tabs-on-exit.patch).
-Контракты [WebContentsState](https://github.com/chromium/chromium/blob/dddaafb376caed960222ec039fe068737c3bb2db/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/WebContentsState.java)
-и [dex.py](https://github.com/chromium/chromium/blob/dddaafb376caed960222ec039fe068737c3bb2db/build/android/gyp/dex.py)
-сверены с Chromium 159.0.8154.58.
+В [закреплённой ревизии](../../build-lock.json) настройка `shouldCloseTabsOnExit` находится в [Vanadium 0161](https://github.com/GrapheneOS/Vanadium/blob/112d89e35f651ac4d3b46d59cca592cb63f26e75/patches/0161-Toggle-for-closing-tabs-on-exit.patch).
+Контракты [WebContentsState](https://github.com/chromium/chromium/blob/320e043c27115e490236803d38a3bac84239eff5/chrome/browser/tab/java/src/org/chromium/chrome/browser/tab/WebContentsState.java)
+и [dex.py](https://github.com/chromium/chromium/blob/320e043c27115e490236803d38a3bac84239eff5/build/android/gyp/dex.py)
+сверены с Chromium 159.0.8154.112.
 
 | Вопрос | Проверенное решение | Argon |
 | --- | --- | --- |

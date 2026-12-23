@@ -34,7 +34,7 @@ def verified(status="PASS"):
 
 class WorkerTests(unittest.TestCase):
     def test_full_and_p0_have_exact_disjoint_assignments(self):
-        for profile, expected in (("full", 4), ("p0", 2)):
+        for profile, expected in (("full", 8), ("p0", 4)):
             selection = select(CATALOG, PLAN, profile, scope="all")
             chosen = workers.ordered_android(CATALOG, PLAN, selection)
             shards = workers.assignments(CATALOG, PLAN, selection)
@@ -48,6 +48,27 @@ class WorkerTests(unittest.TestCase):
             if {"CA-002", "CA-004"} <= set(chosen):
                 self.assertTrue(any({"CA-002", "CA-004"} <= set(s["case_ids"]) for s in shards))
             self.assertFalse(any(key.startswith("WEB-") for key in flat))
+
+    def test_targeted_threshold_and_pinned_policies(self):
+        ordered = workers.ordered_android(CATALOG, PLAN, select(CATALOG, PLAN, "full"))
+        previous = copy.deepcopy(PLAN)
+        previous["android_worker_policy"].update(full=4, p0=2)
+        for size, limit in ((4, 4), (23, 4), (24, 8)):
+            chosen = select(CATALOG, PLAN, "targeted", explicit=ordered[:size], scope="android")
+            self.assertEqual(len(workers.assignments(CATALOG, PLAN, chosen)), limit)
+            self.assertEqual(len(workers.assignments(CATALOG, previous, chosen)), limit // 2)
+        previous["android_worker_policy"]["full"] = 9
+        with self.assertRaises(ValueError):
+            workers.assignments(CATALOG, previous, chosen)
+
+    def test_measured_load_balance(self):
+        weights = PLAN["android_worker_policy"]["weights"]
+        for mode in ("full", "p0"):
+            shards = workers.assignments(CATALOG, PLAN, select(CATALOG, PLAN, mode))
+            loads = [sum(weights.get(key, 1) for key in s["case_ids"]) for s in shards]
+            lower_bound = max(max(weights.get(key, 1) for s in shards for key in s["case_ids"]),
+                              (sum(loads) + len(loads) - 1) // len(loads))
+            self.assertLessEqual(max(loads), lower_bound + 1)
 
     def test_targeted_legacy_and_browser_only(self):
         small = select(CATALOG, PLAN, "targeted", explicit=["EXT-005", "HOME-009"], scope="android")
@@ -213,7 +234,7 @@ class WorkerTests(unittest.TestCase):
         read, _ = workflow.split("  publish:\n", 1)
         self.assertIn("needs: [prepare, android_workers]", read)
         self.assertIn("fail-fast: false", read)
-        self.assertIn("max-parallel: 4", read)
+        self.assertIn("max-parallel: 8", read)
         self.assertIn("fromJSON(needs.prepare.outputs.matrix)", read)
         self.assertIn("!cancelled() && needs.prepare.result == 'success'", read)
         self.assertNotIn("actions: write", read)

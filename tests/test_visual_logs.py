@@ -45,7 +45,7 @@ class VisualLogTests(unittest.TestCase):
                     "ARGON_VISUAL report=r case=A event=BEGIN",
                     "ARGON_VISUAL report=r-top case=A event=BEGIN",
                     "FATAL EXCEPTION old",
-                    "<<< ARGON WORKER worker-2 >>>",
+                    "<<< ARGON WORKER worker-8 >>>",
                     "ANR in browser outside",
                     "ARGON_VISUAL report=r case=B event=BEGIN",
                     "ARGON_VISUAL report=r-bottom case=B event=BEGIN",

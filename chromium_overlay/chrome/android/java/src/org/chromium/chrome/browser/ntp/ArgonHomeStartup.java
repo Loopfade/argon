@@ -104,6 +104,19 @@ public final class ArgonHomeStartup {
         private @Nullable Runnable mReady;
         private @Nullable Object mRequestedFrame;
         private boolean mRecoveryStarted;
+        private final Runnable mRedraw = this::retryRender;
+        private @Nullable Object mRetriedFrame;
+
+        private void retryRender() {
+            if (mReady == null || mTab.isDestroyed() || mTab.isHidden()) return;
+            var previous = mRequestedFrame;
+            mRequestedFrame = null;
+            check();
+            if (previous != null && previous == mRequestedFrame && mReady != null) {
+                mRetriedFrame = previous;
+                logState("redraw", mTab, "missing-swap");
+            }
+        }
 
         Waiter(Tab tab, Supplier<@Nullable CompositorViewHolder> compositor, Runnable ready) {
             mTab = tab;
@@ -115,6 +128,7 @@ public final class ArgonHomeStartup {
             logState("wait", mTab, "first-frame");
             WAITERS.add(this);
             mTab.addObserver(this);
+            MAIN.postDelayed(mRedraw, MAX_WAIT_MS / 2);
             MAIN.postDelayed(mTimeout, MAX_WAIT_MS);
             check();
         }
@@ -162,7 +176,10 @@ public final class ArgonHomeStartup {
             if (ArgonExitCoordinator.isBlockingPages()) return "exit-blocked";
             if (contents == null) return "no-webcontents";
             if (contents.isDestroyed()) return "webcontents-destroyed";
-            if (RENDERER_FRAMES.containsKey(contents)) return "compositor-frame";
+            var frame = RENDERER_FRAMES.get(contents);
+            // Only recover a stalled swap after two requests for this same document.
+            if (frame != null && (frame != mRetriedFrame || mTab.isHidden()
+                    || mCompositor.get() == null)) return "compositor-frame";
             if (mRecoveryStarted) return "retry-limit";
             // Another waiter may have started our shared recovery reload. Keep
             // its cover until a frame or the second timeout, even while loading.
@@ -181,7 +198,11 @@ public final class ArgonHomeStartup {
                 mRecoveryStarted = true;
                 if (!RETRIED.containsKey(mTab)) {
                     RETRIED.put(mTab, true);
-                    logState("reload", mTab, "missing-first-frame");
+                    var contents = mTab.getWebContents();
+                    boolean missingSwap = contents != null && RENDERER_FRAMES.containsKey(contents);
+                    // Invalidate queued swaps before reload can synchronously notify observers.
+                    if (contents != null) reset(contents);
+                    logState("reload", mTab, missingSwap ? "missing-swap" : "missing-first-frame");
                     mTab.reload();
                 } else {
                     logState("retry-skipped", mTab, "coalesced-with-other-waiter");
@@ -213,6 +234,7 @@ public final class ArgonHomeStartup {
             if (ready == null) return;
             mReady = null;
             logState("release", mTab, reason);
+            MAIN.removeCallbacks(mRedraw);
             MAIN.removeCallbacks(mTimeout);
             mTab.removeObserver(this);
             WAITERS.remove(this);

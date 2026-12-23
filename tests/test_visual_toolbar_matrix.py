@@ -12,9 +12,10 @@ sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
     from toolbar_matrix import POSITIONS, aggregate, checked_observation, missing_variant
     from android_omnibox import position_matches
-    from android_adapter import Android, ExpectationFailed, Unavailable
+    from android_adapter import APP, Android, ExpectationFailed, Unavailable
     from android_extension_toolbar import (COUNTS, DISPLAY_PROFILES, cleanup_extension_stress,
-                                           extension_toolbar_stress, input_check, layout_errors)
+                                           extension_toolbar_stress, home_extension_geometry,
+                                           input_check, layout_errors)
     from run_regression import Run, ANDROID_ADAPTERS
     from select_cases import select, ADAPTERS
 finally:
@@ -236,6 +237,37 @@ class ToolbarMatrixTests(unittest.TestCase):
                         self.assertTrue(errors(url_bar=(0, y, width - 1, y + height)))
                         self.assertTrue(errors(url_bar=(0, y, width, y + height - 1)))
                         self.assertTrue(errors(pin=(width - 1, y, width + 47, y + height)))
+
+    def test_home_extension_geometry_requires_visible_pins_without_overlap(self):
+        from xml.etree import ElementTree
+        for position, y in (("top", 20), ("bottom", 732)):
+            device = Mock(spec=Android)
+            device.run = Mock(toolbar_position=position)
+            device.matches.side_effect = lambda *args, **kwargs: Android.matches(device, *args, **kwargs)
+            for pin_x, minimum, failure in ((144, 1, None), (None, 1, "ожидалось"),
+                                             (200, 1, "overlaps"), (None, 0, None)):
+                with self.subTest(position=position, pin_x=pin_x, minimum=minimum):
+                    tree = ElementTree.Element("hierarchy")
+                    for resource, x in (("optional_toolbar_button", 192),
+                                        ("tab_switcher_button", 264), ("menu_button", 312)):
+                        ElementTree.SubElement(tree, "node", {
+                            "resource-id": APP + ":id/" + resource, "package": APP,
+                            "bounds": f"[{x},{y}][{x+48},{y+48}]"})
+                    if pin_x is not None:
+                        ElementTree.SubElement(tree, "node", {
+                            "content-desc": "Fixture", "package": APP,
+                            "bounds": f"[{pin_x},{y}][{pin_x+48},{y+48}]"})
+                    device.tree.return_value = tree
+                    with patch("android_extension_toolbar.decode_frame", return_value=(360, 800, b"")), \
+                            patch("android_extension_toolbar.density", return_value=1):
+                        if failure:
+                            with self.assertRaisesRegex(ExpectationFailed, failure):
+                                home_extension_geometry(device, "home", ["Fixture"],
+                                                        minimum_visible=minimum, screen=(360, 800))
+                        else:
+                            self.assertEqual(home_extension_geometry(device, "home", ["Fixture"],
+                                             minimum_visible=minimum, screen=(360, 800)),
+                                             {"Fixture"} if pin_x is not None else set())
 
     def test_geometry_rejects_wrong_edge_mid_screen_clipped_and_overlap(self):
         for position, rect in (("top", (5, 10, 100, 50)), ("bottom", (5, 410, 100, 450))):

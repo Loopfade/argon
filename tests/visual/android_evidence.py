@@ -25,6 +25,7 @@ class AndroidEvidence:
         self.stop = threading.Event()
         self.thread = None
         self.events = []
+        self.transitions = []
         self.lock = threading.Lock()
         self.token = "argon-" + uuid.uuid4().hex
 
@@ -131,9 +132,65 @@ class AndroidEvidence:
                 except (OSError, subprocess.SubprocessError):
                     pass
 
+    def mark_transition(self, label, requested_ns):
+        self.transitions.append((label, requested_ns / 1e9))
+
+    def first_frames(self):
+        # Host launch and screenrecord command timestamps are only approximate
+        # video offsets. Keep the originals and flag gaps between MP4 segments.
+        videos = [event for event in self.events if event["kind"] == "video" and event["status"] == "SAVED"]
+        review = []
+        for index, (label, requested) in enumerate(self.transitions, 1):
+            item = {"label": label, "requested_at": datetime.fromtimestamp(requested, timezone.utc).isoformat(),
+                    "segments": [], "request_in_recording_window": False}
+            for video in videos:
+                start = datetime.fromisoformat(video["started_at"]).timestamp()
+                end = datetime.fromisoformat(video["ended_at"]).timestamp()
+                if end <= requested - .5 or start >= requested + 4:
+                    continue
+                item["request_in_recording_window"] |= start <= requested < end
+                offset = max(0, requested - .5 - start)
+                segment = {"file": video["file"], "approx_start_seconds": round(offset, 3),
+                           "contains_request": start <= requested < end,
+                           "request_seconds": round(max(0, requested - start), 3)}
+                item["segments"].append(segment)
+                if shutil.which("ffmpeg"):
+                    sheet = self.folder / f"first-frames-{index:02d}-{len(item['segments'])}.jpg"
+                    try:
+                        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                                        "-ss", f"{offset:.3f}", "-i", str(self.folder / video["file"]),
+                                        "-vf", "fps=8,scale=160:-2,tile=6x6", "-frames:v", "1",
+                                        "-update", "1", str(sheet)], capture_output=True, timeout=10, check=True)
+                        if sheet.is_file() and sheet.stat().st_size:
+                            segment["preview"] = sheet.name
+                    except (OSError, subprocess.SubprocessError):
+                        sheet.unlink(missing_ok=True)
+            review.append(item)
+        (self.folder / "first-frames.json").write_text(json.dumps(review, indent=2) + "\n")
+
     def finish(self):
         self.stop.set()
         if self.thread:
             self.thread.join(timeout=100)
             if self.thread.is_alive():
                 self.note("video", "PARTIAL", reason="Recorder did not finish in time")
+                return
+        if self.transitions:
+            try:
+                self.first_frames()
+            except OSError:
+                # A preview must not override a measured case outcome.
+                pass
+
+
+def recorded_transitions(folder):
+    """Only original recordings overlapping each request qualify for review."""
+    try:
+        index = json.loads((folder / "first-frames.json").read_text())
+        return bool(index) and all(
+            item["request_in_recording_window"] and any(
+                segment["contains_request"] and (folder / segment["file"]).is_file()
+                for segment in item["segments"])
+            for item in index)
+    except (OSError, ValueError, TypeError, KeyError):
+        return False

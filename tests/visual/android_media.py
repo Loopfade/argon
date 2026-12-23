@@ -7,9 +7,22 @@ from android_adapter import APP, Unavailable, expect
 from android_fixture import open_fixture
 
 
+# Commons keeps the lazy poster in the DOM while a second video plays.
+# Keep the same selection rule during Android pause, resume and expiry.
+MEDIA_ELEMENT = """(() => {
+    if (location.hostname !== 'commons.wikimedia.org') return document.querySelector('audio,video');
+    const videos = [...document.querySelectorAll('video')];
+    const loaded = videos.filter(v => v.currentSrc && !v.error);
+    const active = loaded.filter(v => !v.paused);
+    if (active.length === 1) return active[0];
+    if (loaded.length > 1) return null;
+    return loaded[0] ?? videos[0] ?? null;
+})()"""
+
+
 def media_state(device):
     return device.evaluate("""(() => {
-        const media = document.querySelector('audio,video');
+        const media = """ + MEDIA_ELEMENT + """;
         return media ? {time:media.currentTime, duration:media.duration, paused:media.paused, muted:media.muted} : null;
     })()""")
 
@@ -31,7 +44,7 @@ def play(device):
 
 def wait_state(device, *, playing, timeout=12):
     condition = "!media.paused && media.currentTime > 0.1" if playing else "media.paused"
-    device.wait_web(f"(() => {{ const media = document.querySelector('audio,video'); return media && {condition}; }})()",
+    device.wait_web(f"(() => {{ const media = {MEDIA_ELEMENT}; return media && {condition}; }})()",
                     timeout=timeout)
     return media_state(device)
 

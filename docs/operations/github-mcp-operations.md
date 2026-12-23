@@ -129,6 +129,14 @@ gh workflow run visual-regression.yml --repo Loopfade/argon --ref "$REF" \
 | resume | previous_reports в формате run_id/attempt | Продолжение прерванного полного прогона с исходным каталогом |
 | changed | baseline_run_id необязателен | Сравнение точных SHA; при неизвестных изменениях full выбранной области |
 
+Служебные параметры проверяют выбранный APK во всех режимах.
+При `resume` workflow берёт оба значения из исходного прогона.
+
+| Параметр | Что проверяет |
+| --- | --- |
+| `auto_build_attempt` | Ожидаемый номер попытки сборки APK |
+| `expected_source_sha` | Полный SHA исходного коммита APK, который может отличаться от SHA каталога тестов |
+
 В действующем workflow `scope=android` ограничивает APK-прогон Android;
 значение по умолчанию `scope=all` включает и браузерные кейсы. Для отдельной
 Android-проверки указывай `scope=android` явно. Для исторических ревизий

@@ -12,7 +12,7 @@ SECOND_HOST = "argon-visual.example.org"
 NAVIGATION_HOST = "argon-link-handler.example.net"
 HOSTS = (FIRST_HOST, CHILD_HOST, SECOND_HOST, NAVIGATION_HOST)
 HTTPS_CASES = {"UA-001", "UA-002", "UA-003", "UA-004", "UA-007", "UA-008", "CA-009",
-               "HOME-018", "MEDIA-001", "MEDIA-002", "MEDIA-004", "NAV-001"}
+               "EXIT-001", "EXIT-004", "EXIT-008", "HOME-018", "MEDIA-001", "MEDIA-002", "MEDIA-004", "NAV-001", "PWA-005"}
 
 
 def openssl(*args):

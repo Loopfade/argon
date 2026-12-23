@@ -1,5 +1,6 @@
 import {readFileSync} from "node:fs";
 import {createInterface} from "node:readline";
+import {clickAt} from "./android_cdp_input.mjs";
 import {CommandTimeout, navigateWithRedirects} from "./android_cdp_navigation.mjs";
 
 const holdOffline = process.argv[2] === "--hold-offline";
@@ -67,6 +68,8 @@ if (request.method === "list") {
     } else if (request.method === "navigateWithRedirects") {
       result = await navigateWithRedirects(socket, command, request.params.url,
                                            {captureVisibleDocument: request.params.captureVisibleDocument === true});
+    } else if (request.method === "clickAt") {
+      result = await clickAt(command, request.params);
     } else {
       result = await command(request.method, request.params);
     }
@@ -75,3 +78,4 @@ if (request.method === "list") {
     socket.close();
   }
 }
+

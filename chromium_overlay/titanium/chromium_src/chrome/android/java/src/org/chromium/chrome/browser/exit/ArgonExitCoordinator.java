@@ -10,6 +10,7 @@ import android.os.Looper;
 
 import org.chromium.base.ApplicationStatus;
 import org.chromium.base.ContextUtils;
+import org.chromium.base.Log;
 import org.chromium.base.ThreadUtils;
 import org.chromium.chrome.R;
 import org.chromium.chrome.browser.ChromeTabbedActivity;
@@ -19,6 +20,8 @@ import org.chromium.chrome.browser.lifetime.ApplicationLifetime;
 import org.chromium.chrome.browser.media.ArgonBackgroundPlaybackController;
 import org.chromium.chrome.browser.profiles.Profile;
 import org.chromium.chrome.browser.profiles.ProfileManager;
+import org.chromium.components.background_task_scheduler.BackgroundTaskSchedulerFactory;
+import org.chromium.components.background_task_scheduler.TaskIds;
 import org.chromium.content_public.browser.BrowserStartupController;
 
 import java.lang.ref.WeakReference;
@@ -196,7 +199,7 @@ public final class ArgonExitCoordinator {
                         }
                     }
                 } else {
-                    ApplicationLifetime.terminate(false);
+                    terminateAfterExit();
                 }
             }
             @Override
@@ -230,6 +233,25 @@ public final class ArgonExitCoordinator {
             mDialogOwner = new WeakReference<>(null);
         }
     }
+    private static void terminateAfterExit() {
+        // An already bound download job can restart the process before the
+        // background-task factory gets a chance to check the exit marker.
+        try {
+            var context = ContextUtils.getApplicationContext();
+            for (int jobId : new int[] {
+                    TaskIds.DOWNLOAD_AUTO_RESUMPTION_JOB_ID,
+                    TaskIds.DOWNLOAD_AUTO_RESUMPTION_UNMETERED_JOB_ID,
+                    TaskIds.DOWNLOAD_AUTO_RESUMPTION_ANY_NETWORK_JOB_ID}) {
+                try {
+                    BackgroundTaskSchedulerFactory.getScheduler().cancel(context, jobId);
+                } catch (RuntimeException error) {
+                    Log.w("ArgonExit", "Failed to cancel download job %d", jobId);
+                }
+            }
+        } finally {
+            ApplicationLifetime.terminate(false);
+        }
+    }
     private static void stopDownloadService() {
         var context = ContextUtils.getApplicationContext();
         context.stopService(new Intent().setClassName(context.getPackageName(),
@@ -257,7 +279,7 @@ public final class ArgonExitCoordinator {
                 mFlow.abandon();
                 // A timeout may precede native's callback: clear START_STICKY before killing us.
                 stopDownloadService();
-                ApplicationLifetime.terminate(false);
+                terminateAfterExit();
             });
         } else {
             dialog.setMessage(mRecovery ? R.string.argon_exit_recovering : R.string.argon_exit_progress);

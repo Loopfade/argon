@@ -17,10 +17,15 @@ public class Handler {
  public static final ArrayList<Runnable> tasks = new ArrayList<>();
  public Handler(Looper looper) {}
  public boolean postDelayed(Runnable task, long delay) {
+  if (delay == 1500) { redraws.add(task); return true; }
   if (delay != 3000) throw new AssertionError("failure deadline changed");
   tasks.add(task); return true;
  }
- public void removeCallbacks(Runnable task) { tasks.remove(task); }
+ public static final ArrayList<Runnable> redraws = new ArrayList<>();
+ public void removeCallbacks(Runnable task) { tasks.remove(task); redraws.remove(task); }
+ public static void halfway() {
+  for (var task : new ArrayList<>(redraws)) if (redraws.remove(task)) task.run();
+ }
  // A due Handler task leaves the queue before running; reposting schedules a new one.
  public static void expire() {
   for (var task : new ArrayList<>(tasks)) if (tasks.remove(task)) task.run();
@@ -83,6 +88,7 @@ public class Tab {
  public static class LoadUrlResult {}
  public boolean home=true, destroyed, error, hidden, incognito, extensionOverride, loading;
  public int reloads;
+ public boolean isHidden() { return hidden; }
  public void reload() { reloads++; loading = true; }
  public WebContents contents = new WebContents();
  public final ArrayList<TabObserver> observers = new ArrayList<>();

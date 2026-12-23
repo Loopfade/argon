@@ -1,0 +1,290 @@
+"""Profile checks never count a missing password or address screen as deletion."""
+
+from contextlib import nullcontext
+from tempfile import TemporaryDirectory
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, call, patch
+from xml.etree import ElementTree
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
+try:
+    from android_adapter import APP, Android, ExpectationFailed, Unavailable
+    import android_exit_profile as profile
+    from android_exit import fixture as exit_fixture
+    from ua_fixture import Fixture
+finally:
+    sys.path.pop(0)
+
+
+def screen(*labels, package=APP):
+    root = ElementTree.Element("hierarchy")
+    for label in labels:
+        ElementTree.SubElement(root, "node", {"text": label, "package": package,
+                              "resource-id": "android:id/title", "bounds": "[0,0][80,20]"})
+    return root
+
+
+class ExitProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.device = Mock(spec=Android)
+        # Coordinate lookup for a trusted browser input hit.
+        self.device.wait_web.return_value = {"x": 40, "y": 50}
+        self.device.matches.side_effect = lambda *args, **kwargs: Android.matches(self.device, *args, **kwargs)
+        self.device.find.return_value = screen("Password Manager")[0]
+        self.device.find.return_value.set("enabled", "true")
+        self.enterContext(patch.object(profile.time, "sleep"))
+
+    def test_password_state_needs_the_expected_origin_or_explicit_empty_message(self):
+        self.device.tree.return_value = screen("Save passwords", "127.0.0.1:49123", profile.LOGIN)
+        self.assertTrue(profile.read_profile(self.device, "password"))
+        self.device.tree.return_value = screen("Save passwords", "Saved passwords will appear here.")
+        self.assertFalse(profile.read_profile(self.device, "password"))
+        for tree in (screen("Save passwords"), screen("Save passwords", "example.org", profile.LOGIN),
+                     screen("Save passwords", "Saved passwords will appear here.", package="another")):
+            self.device.tree.return_value = tree
+            with self.assertRaises(Unavailable):
+                profile.read_profile(self.device, "password")
+
+    def test_manager_can_be_a_direct_settings_entry(self):
+        manager = self.device.find.return_value
+        self.device.find.side_effect = [None, manager]
+        profile.open_profile_page(self.device, profile.MANAGER)
+        self.device.tap_node.assert_called_once_with(manager)
+
+    def test_autofill_requires_the_loaded_address_list(self):
+        self.device.tree.return_value = screen("Contact info", "Add address", profile.PROFILE_NAME)
+        self.assertTrue(profile.read_profile(self.device, "autofill"))
+        self.device.tree.return_value = screen("Contact info", "Add address")
+        self.assertFalse(profile.read_profile(self.device, "autofill"))
+        self.device.tree.return_value = screen("Add address")
+        with self.assertRaises(Unavailable):
+            profile.read_profile(self.device, "autofill")
+
+    def test_dead_password_manager_does_not_prevent_testing_autofill(self):
+        with (patch.object(profile, "read_profile", side_effect=[Unavailable("no backend"), False, True]),
+              patch.object(profile, "seed_autofill") as create):
+            self.assertEqual(profile.seed_exit_profile(self.device, "http://127.0.0.1:49123/", full=True),
+                             {"autofill"})
+            create.assert_called_once_with(self.device)
+
+    def test_profile_mismatch_is_a_failure_and_a_missing_observation_is_incomplete(self):
+        for full in (True, False):
+            with (patch.object(profile, "read_profile", return_value=full),
+                  self.assertRaises(ExpectationFailed) as result):
+                profile.check_exit_profile(self.device, {"password"}, full=full)
+            self.assertEqual(result.exception.number, 2 if full else 1)
+        with patch.object(profile, "read_profile", side_effect=Unavailable("missing")):
+            self.assertEqual(profile.check_exit_profile(self.device, {"password"}, full=False), set())
+
+    def test_login_declines_non_fixture_origin(self):
+        with self.assertRaises(Unavailable):
+            profile.seed_password(self.device, "https://example.org/")
+        self.device.cdp.assert_not_called()
+
+    def test_address_keyboard_is_hidden_before_looking_for_save(self):
+        tree = screen("Name", "Save")
+        tree[0].set("class", "android.widget.EditText")
+        tree[1].set("enabled", "true")
+        entered = screen(profile.PROFILE_NAME, "Save")
+        entered[0].set("class", "android.widget.AutoCompleteTextView")
+        entered[1].set("class", "android.widget.Button")
+        entered[1].set("enabled", "true")
+        self.device.tree.side_effect = [tree, entered]
+        self.device.find.side_effect = [tree[0], tree[0]]
+        profile.seed_autofill(self.device)
+        self.assertEqual(self.device.wait_keyboard_hidden.call_count, 2)
+        self.device.tap_node.assert_called_with(entered[1])
+
+    def test_address_save_scrolls_only_the_editor_and_requires_real_button(self):
+        tree = ElementTree.Element("hierarchy")
+        editor = ElementTree.SubElement(tree, "node", {"package": APP, "class": "android.widget.ScrollView",
+                                         "resource-id": APP + ":id/editor", "scrollable": "true",
+                                         "bounds": "[0,50][360,750]"})
+        ElementTree.SubElement(editor, "node", {"package": APP, "class": "android.widget.EditText",
+                               "text": profile.PROFILE_NAME, "bounds": "[0,100][300,150]"})
+        spinner = ElementTree.SubElement(editor, "node", {"package": APP, "class": "android.widget.Spinner",
+                                           "scrollable": "true", "bounds": "[0,50][360,90]"})
+        after = screen("Save")
+        after[0].set("class", "android.widget.Button")
+        after[0].set("enabled", "true")
+        self.device.tree.return_value = after
+        self.assertIs(profile.address_save_button(self.device, tree), after[0])
+        self.device.shell.assert_called_once_with("input", "swipe", 180, 662, 180, 400, 380)
+        spinner.set("package", "other")
+        self.device.tree.return_value = screen("not save")
+        with self.assertRaises(Unavailable):
+            profile.address_save_button(self.device, tree)
+
+    def test_address_label_must_be_scoped_to_one_empty_field(self):
+        tree = screen("Name", "")
+        tree.tag = "node"
+        tree.set("package", APP)
+        tree[0].set("class", "android.widget.TextView")
+        tree[1].set("class", "android.widget.EditText")
+        self.assertIs(profile.address_name_field(self.device, tree), tree[1])
+        tree.append(ElementTree.Element("node", dict(tree[1].attrib)))
+        with self.assertRaises(Unavailable):
+            profile.address_name_field(self.device, tree)
+
+    def test_address_suggestion_field_is_scoped_to_app_and_name(self):
+        tree = screen("Name", "Organization")
+        for field in tree:
+            field.set("class", "android.widget.AutoCompleteTextView")
+        self.assertIs(profile.address_name_field(self.device, tree), tree[0])
+        tree[0].set("package", "other")
+        with self.assertRaises(Unavailable):
+            profile.address_name_field(self.device, tree)
+
+    def test_secure_login_uses_the_local_tls_origin_and_post_form(self):
+        controls = screen("save", "switch")
+        controls[1].set("checked", "true")
+        with (patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR="fixture"),
+              patch.object(profile, "switch_control", return_value=controls),
+              patch.object(profile, "secure_fixture", return_value=nullcontext((8123, None))) as fixture,
+              patch.object(profile, "submit_local_login") as submit):
+            profile.seed_password(self.device, "http://127.0.0.1:49123/")
+        submit.assert_called_once_with(self.device, f"https://{profile.FIRST_HOST}:8123/")
+        form = fixture.call_args.kwargs["resources"]["/login"][0]
+        self.assertIn(b'method="post"', form)
+        self.assertIn(b'name="username"', form)
+        self.assertIn(b'name="password"', form)
+        self.device.tree.return_value = screen("Save passwords", profile.FIRST_HOST + ":8123", profile.LOGIN)
+        self.assertTrue(profile.read_profile(self.device, "password"))
+
+    @patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR="")
+    def test_seed_only_saves_from_the_local_native_password_banner(self):
+        controls = screen("save", "switch")
+        controls[1].set("checked", "true")
+        banner = screen("Save password?", "Save")
+        banner.tag = "node"
+        for node, resource in zip(banner.iter("node"), ("message_banner", "message_title", "message_primary_button")):
+            node.set("package", APP)
+            node.set("resource-id", APP + ":id/" + resource)
+            node.set("bounds", "[0,0][80,20]")
+        self.device.tree.return_value = banner
+        self.device.navigate.return_value = None
+        with patch.object(profile, "switch_control", return_value=controls):
+            profile.seed_password(self.device, "http://127.0.0.1:49123/")
+        self.device.tap_node.assert_called_once_with(banner[1])
+        self.device.navigate.assert_called_once_with("http://127.0.0.1:49123/login")
+        self.device.web_click.assert_not_called()
+        self.device.evaluate.assert_called_once_with("document.activeElement?.blur(); true")
+        self.device.hide_keyboard.assert_not_called()
+        self.device.key.assert_not_called()
+        self.assertEqual(self.device.text.call_args_list[0], call(profile.LOGIN))
+        self.assertRegex(self.device.text.call_args_list[1].args[0], r"^[0-9a-f]{32}$")
+        self.assertEqual(self.device.cdp.call_args_list, [
+            call("clickAt", {"x": 40, "y": 50}) for _ in range(3)
+        ])
+        self.device.wait_keyboard_hidden.assert_called_once()
+        self.device.observe.assert_not_called()
+        banner[1].set("enabled", "false")
+        with (patch.object(profile, "switch_control", return_value=controls),
+              self.assertRaises(Unavailable)):
+            profile.seed_password(self.device, "http://127.0.0.1:49123/")
+        self.device.tap_node.assert_called_once()
+        observations = self.device.observe.call_args.args[1]
+        self.assertEqual(observations[-1], {"banners": 1, "password_prompts": 1, "save_actions": 0})
+
+    def test_ascii_synthetic_password_uses_adb_and_not_maestro_evidence(self):
+        # Android.text routes ASCII via adb without the Maestro command artifacts.
+        synthetic = "0123456789abcdef0123456789abcdef"
+        Android.text(self.device, synthetic)
+        self.device.shell.assert_called_once_with("input", "text", synthetic)
+        self.device.observe.assert_not_called()
+
+    def test_password_dialog_requires_unique_owned_enabled_button(self):
+        self.device.navigate.return_value = None
+        tree = ElementTree.Element("hierarchy")
+        dialog = screen("Save password?", "Save")
+        dialog.tag = "node"
+        dialog.set("package", APP)
+        dialog.set("resource-id", APP + ":id/modal_dialog_view")
+        dialog[0].set("class", "android.widget.TextView")
+        dialog[1].set("class", "android.widget.Button")
+        dialog[1].set("enabled", "true")
+        tree.append(dialog)
+        self.device.tree.return_value = tree
+        profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+        self.device.tap_node.assert_called_once_with(dialog[1])
+        for attribute, value in (("package", "other"), ("enabled", "false")):
+            with self.subTest(attribute=attribute):
+                original = dialog[1].get(attribute)
+                dialog[1].set(attribute, value)
+                self.device.tap_node.reset_mock()
+                with self.assertRaises(Unavailable):
+                    profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+                self.device.tap_node.assert_not_called()
+                dialog[1].set(attribute, original)
+        dialog.append(ElementTree.Element("node", dict(dialog[1].attrib)))
+        with self.assertRaises(Unavailable):
+            profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+        self.device.tap_node.assert_not_called()
+
+    def test_password_dialog_fallback_ignores_unrelated_password_banner_and_save(self):
+        tree = ElementTree.Element("hierarchy")
+        banner = screen("Update your password", "Save")
+        banner.tag = "node"
+        banner.set("package", APP)
+        banner.set("resource-id", APP + ":id/message_banner")
+        banner[0].set("resource-id", APP + ":id/message_title")
+        banner[0].set("class", "android.widget.TextView")
+        banner[1].set("class", "android.widget.Button")
+        banner[1].set("enabled", "true")
+        dialog = screen("Save password?", "Save")
+        dialog.tag = "node"
+        dialog.set("package", APP)
+        dialog.set("resource-id", APP + ":id/modal_dialog_view")
+        dialog[0].set("class", "android.widget.TextView")
+        dialog[1].set("class", "android.widget.Button")
+        dialog[1].set("enabled", "true")
+        tree.extend((banner, dialog))
+        button, _ = profile.password_save_action(self.device, tree)
+        self.assertIs(button, dialog[1])
+        dialog.remove(dialog[1])
+        button, _ = profile.password_save_action(self.device, tree)
+        self.assertIsNone(button)
+        banner[0].set("text", "Save password?")
+        button, _ = profile.password_save_action(self.device, tree)
+        self.assertIsNone(button)
+
+    def test_http_exit_fixture_accepts_login_post(self):
+        self.device.reverse.return_value = nullcontext()
+        with exit_fixture(self.device) as url:
+            with urlopen(url + "login", timeout=5) as response:
+                self.assertIn(b'method="post"', response.read())
+            with urlopen(Request(url + "login-complete", data=b"username=test&password=synthetic"), timeout=5) as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn(b"Signed in", response.read())
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+            for route, data, status in (("login-complete", b"", 400),
+                                        ("login-complete", b"x" * 8193, 400),
+                                        ("unknown", b"x", 405)):
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(Request(url + route, data=data), timeout=5)
+                self.assertEqual(error.exception.code, status)
+                error.exception.close()
+
+    def test_resource_post_does_not_log_credentials(self):
+        with TemporaryDirectory() as working:
+            traffic = Path(working) / "traffic.jsonl"
+            with Fixture(traffic, resources={"/login-complete": (b"Signed in", "text/html")}) as port:
+                request = Request(f"http://127.0.0.1:{port}/login-complete",
+                                  data=b"username=private-user&password=private-secret")
+                with urlopen(request, timeout=5) as response:
+                    self.assertEqual(response.read(), b"Signed in")
+            log = traffic.read_text()
+            self.assertIn('"method": "POST"', log)
+            self.assertIn('"path": "/login-complete"', log)
+            self.assertNotIn("private-user", log)
+            self.assertNotIn("private-secret", log)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

@@ -21,6 +21,10 @@ PHONE = "tel:+12025550123"
 INTENT_HOST = "argon-navigation.example.org"
 MISSING_APP = "org.argon.regression.no_external_handler"
 HANDLER_APP = "org.argon.regression.linkhandler"
+# Android App Links needs MATCH_DEFAULT_ONLY for a BROWSABLE-only intent.
+# A generic package-manager query skips domain approval without this flag.
+APP_LINK_QUERY = ("--user", "0", "--brief", "--query-flags", "0x10000", "-a",
+                  "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE")
 
 
 class FixturePage(BaseHTTPRequestHandler):
@@ -123,8 +127,7 @@ def check_phone(a, url, allowed, handler):
 
 
 def resolved_package(a, url):
-    answer = a.shell("cmd", "package", "resolve-activity", "--brief", "-a",
-                     "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE", "-d", url)
+    answer = a.shell("cmd", "package", "resolve-activity", *APP_LINK_QUERY, "-d", url)
     component = re.search(r"^([\w.]+)/\S+\s*$", answer, re.MULTILINE)
     return component[1] if component else None
 
@@ -140,9 +143,7 @@ def qualify_https_handler(a, candidate):
     diagnostics = {}
     for key, command in (
         ("app_links", ("pm", "get-app-links", "--user", "0", HANDLER_APP)),
-        ("activities", ("cmd", "package", "query-activities", "--brief",
-                        "--user", "0", "-a", "android.intent.action.VIEW",
-                        "-c", "android.intent.category.BROWSABLE", "-d", candidate)),
+        ("activities", ("cmd", "package", "query-activities", *APP_LINK_QUERY, "-d", candidate)),
     ):
         try:
             diagnostics[key] = a.shell(*command)

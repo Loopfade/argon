@@ -2,6 +2,8 @@
 
 import traceback
 
+from startup_frames import REFERENCES, verify_startup
+
 from android_adapter import Android, ExpectationFailed, Unavailable
 from android_certificates import CASES as CERTIFICATE_CASES
 from android_home import CASES as HOME_CASES
@@ -50,7 +52,8 @@ def run_adapter(run, case):
         not_run_reason = "MISSING_RESULT"
     try:
         if run.active_case == case:
-            run.end_case(case, failed=status != "PASS")
+            review_pending = status == "NOT_RUN" and not_run_reason == "MANUAL_REVIEW" and case in REFERENCES
+            run.end_case(case, failed=status != "PASS" and not review_pending)
         if status != "PASS":
             device.observe_web_state()
     except Exception as error:
@@ -64,5 +67,15 @@ def run_adapter(run, case):
             run.note_isolation_error(device.folder / "adapter-error.log",
                 "Не удалось завершить адаптер: " + type(error).__name__,
                 details=traceback.format_exc())
+    # Only a completed functional case awaiting its video can be promoted.
+    if (status == "NOT_RUN" and not_run_reason == "MANUAL_REVIEW" and case in REFERENCES
+            and not run.isolation_error and verify_startup(device.folder / "evidence", case)):
+        device.finish_step()
+        status, not_run_reason, passed_expectations = "PASS", None, ()
+        actual = "Функциональные проверки завершены. Переходы к эталонным экранам подтверждены по видео."
+    elif case == "HOME-013" and not_run_reason == "MANUAL_REVIEW":
+        # Targeted runs exempt manual review. This automated case requires video.
+        not_run_reason = "MISSING_RESULT"
+        actual = "Видео не подтвердило восстановление Home. См. startup-analysis.json."
     run.record(case, status, actual, sorted(set(device.steps)), failed_expectation,
                not_run_reason=not_run_reason, passed_expectations=passed_expectations)

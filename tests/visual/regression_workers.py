@@ -69,13 +69,14 @@ def assignments(catalog, plan, selection):
         # Legacy pinned runner/catalog: one original Android execution.
         return [{"id": "worker-1", "case_ids": ordered}]
     require(plan.get("android_toolbar_positions") == list(POSITIONS)
-            and policy.get("full") == 4 and policy.get("p0") == 2
+            and type(policy.get("full")) is int and type(policy.get("p0")) is int
+            and (policy["full"], policy["p0"]) in {(8, 4), (4, 2)}
             and type(policy.get("large_selection")) is int and policy["large_selection"] > 2,
             "Invalid Android worker policy")
     weights = policy.get("weights", {})
     require(isinstance(weights, dict)
             and set(weights) <= {c["id"] for c in catalog["cases"] if c["target"] == "android"}
-            and all(type(v) is int and 1 <= v <= 32 for v in weights.values()),
+            and all(type(v) is int and 1 <= v <= 64 for v in weights.values()),
             "Invalid estimated case weights")
     profile = selection["profile"]
     limit = policy["full"] if profile == "full" else policy["p0"] if profile == "p0" else (
@@ -110,7 +111,10 @@ def catalog_data(catalog_root, expected_sha):
 
 
 def make_manifest(root, catalog_root, catalog_sha):
-    catalog, plan = catalog_data(catalog_root, catalog_sha)
+    return build_manifest(root, catalog_sha, *catalog_data(catalog_root, catalog_sha))
+
+
+def build_manifest(root, catalog_sha, catalog, plan):
     selection = read(root / "selection.json")
     data = {"schema": 1, "run_id": os.environ["GITHUB_RUN_ID"],
             "attempt": os.environ["GITHUB_RUN_ATTEMPT"], "catalog_sha": catalog_sha,
@@ -314,15 +318,18 @@ def main():
     parser.add_argument("--downloads", type=Path)
     args = parser.parse_args()
     if args.command == "plan":
-        data = make_manifest(args.root, args.catalog_root, args.catalog_sha)
+        catalog, plan = catalog_data(args.catalog_root, args.catalog_sha)
+        data = build_manifest(args.root, args.catalog_sha, catalog, plan)
         matrix = {"include": [{"id": w["id"]} for w in data["workers"]] or [{"id": "none"}]}
         emit(matrix=json.dumps(matrix, separators=(",", ":")),
              has_workers=str(bool(data["workers"])).lower(),
              manifest_sha=sha256(args.root / MANIFEST))
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
             out.write("\n## Android workers (estimated load)\n\n")
+            weights = plan.get("android_worker_policy", {}).get("weights", {})
             for worker in data["workers"]:
-                out.write(f"- {worker['id']}: {', '.join(worker['case_ids'])}\n")
+                load = sum(weights.get(key, 1) for key in worker["case_ids"])
+                out.write(f"- {worker['id']} (weight {load}): {', '.join(worker['case_ids'])}\n")
     elif args.command == "worker":
         prepare_worker(args.root, args.catalog_root, args.catalog_sha, args.manifest_sha, args.worker)
     elif args.command == "finish":
