@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T02:23:49Z",
+  "generated_at": "2026-12-24T02:29:52Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124083,32 +124083,32 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T02:23:19Z",
+      "updated_at": "2026-12-24T02:29:07Z",
       "merged_at": null,
-      "head_sha": "088361e1811e568ab49a9456c6b929482391df2f",
-      "merge_commit_sha": "d9d645d947e1d30e14fe9657370952fc0f9f4b91",
+      "head_sha": "fdc8cd7301b4332cd16fd215bb25e5a5d1f88914",
+      "merge_commit_sha": "a795eab9e16c2268028de42ebbe93cd424e6dd89",
       "author": "Loopfade",
-      "additions": 368,
-      "deletions": 111,
+      "additions": 414,
+      "deletions": 118,
       "changed_files": 24,
-      "commits": 10,
+      "commits": 19,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "088361e1811e568ab49a9456c6b929482391df2f",
+        "head_sha": "fdc8cd7301b4332cd16fd215bb25e5a5d1f88914",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...088361e1811e568ab49a9456c6b929482391df2f",
-        "commits": 10,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...fdc8cd7301b4332cd16fd215bb25e5a5d1f88914",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 24,
-        "additions": 368,
-        "deletions": 111,
+        "additions": 414,
+        "deletions": 118,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 5,
+            "additions": 6,
             "deletions": 34
           },
           {
@@ -124129,7 +124129,7 @@
             "filename": "tests/android/run-on-arm64.sh",
             "previous_filename": null,
             "status": "modified",
-            "additions": 11,
+            "additions": 4,
             "deletions": 2
           },
           {
@@ -124143,14 +124143,14 @@
             "filename": "tests/test_exit_login_fixture.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 67,
+            "additions": 69,
             "deletions": 0
           },
           {
             "filename": "tests/test_search_baseline_preference.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 36,
+            "additions": 38,
             "deletions": 0
           },
           {
@@ -124171,8 +124171,8 @@
             "filename": "tests/test_visual_exit_profile.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 14,
-            "deletions": 7
+            "additions": 16,
+            "deletions": 9
           },
           {
             "filename": "tests/test_visual_expanded.py",
@@ -124241,7 +124241,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 25,
             "deletions": 1
           },
           {
@@ -124262,8 +124262,8 @@
             "filename": "tests/visual/select_pr_apk.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 25,
-            "deletions": 3
+            "additions": 47,
+            "deletions": 8
           },
           {
             "filename": "tests/visual/ua_fixture.py",
@@ -137264,35 +137264,44 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...088361e1811e568ab49a9456c6b929482391df2f": {
+    "5185e26cbe25213133f65bab77d30210e135322d...fdc8cd7301b4332cd16fd215bb25e5a5d1f88914": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "088361e1811e568ab49a9456c6b929482391df2f",
+      "head_sha": "fdc8cd7301b4332cd16fd215bb25e5a5d1f88914",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...088361e1811e568ab49a9456c6b929482391df2f",
-      "commits": 10,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...fdc8cd7301b4332cd16fd215bb25e5a5d1f88914",
+      "commits": 19,
       "commit_shas": [
         "088361e1811e568ab49a9456c6b929482391df2f",
+        "1b3dd47298a5c1156a2ceb97fabba07ab839c313",
         "27a2454485a9a0b58b13d480500de279d489c298",
+        "2a2716b1fe2987ebf9c82598c50ec888f53453da",
+        "408778ce045e7469fe54bbb0cad9a78001f7fe7a",
         "44832b194e8bc77fb77553917407c7ce4f523c0c",
         "57f283f1cab91082c03a1ba3f0473f31367d4814",
         "670ec78d6ea97a7cfc154c1f1cbcc7d85a85bb21",
         "6dafdd46c958138d83ea6bf84b95a8777769a095",
         "9564c2ef5130c2fc133ef5a996d833963ab44092",
+        "a537f90270a66f81019d23352474b4e0fe828609",
         "ab5163eafa6aba543586d2521ba638ddb111a774",
+        "ae270039bbd2483b632ac5d12a5b9d590f21cdcd",
         "baecd6b865a044382764d2a2cb4aaf90f5413aa2",
-        "eb04b6410dd1235ec9c72b1c6a20efd5abb5aef7"
+        "da1981ec5ad6f3be1d18fcd3e59f9f0041db2da9",
+        "dfb2c9dfed35d9a3b39aa12049af65455d2fc1ac",
+        "eb04b6410dd1235ec9c72b1c6a20efd5abb5aef7",
+        "fc4ce4bfcf31b9f49cd857dc922fce6f4196d1a6",
+        "fdc8cd7301b4332cd16fd215bb25e5a5d1f88914"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 24,
-      "additions": 368,
-      "deletions": 111,
+      "additions": 414,
+      "deletions": 118,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 5,
+          "additions": 6,
           "deletions": 34
         },
         {
@@ -137313,7 +137322,7 @@
           "filename": "tests/android/run-on-arm64.sh",
           "previous_filename": null,
           "status": "modified",
-          "additions": 11,
+          "additions": 4,
           "deletions": 2
         },
         {
@@ -137327,14 +137336,14 @@
           "filename": "tests/test_exit_login_fixture.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 67,
+          "additions": 69,
           "deletions": 0
         },
         {
           "filename": "tests/test_search_baseline_preference.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 36,
+          "additions": 38,
           "deletions": 0
         },
         {
@@ -137355,8 +137364,8 @@
           "filename": "tests/test_visual_exit_profile.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 14,
-          "deletions": 7
+          "additions": 16,
+          "deletions": 9
         },
         {
           "filename": "tests/test_visual_expanded.py",
@@ -137425,7 +137434,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
+          "additions": 25,
           "deletions": 1
         },
         {
@@ -137446,8 +137455,8 @@
           "filename": "tests/visual/select_pr_apk.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 25,
-          "deletions": 3
+          "additions": 47,
+          "deletions": 8
         },
         {
           "filename": "tests/visual/ua_fixture.py",
