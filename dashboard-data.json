@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T03:14:38Z",
+  "generated_at": "2026-12-24T07:00:34Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124083,26 +124083,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T03:12:01Z",
+      "updated_at": "2026-12-24T07:00:10Z",
       "merged_at": null,
-      "head_sha": "ae63ace931750770bb188dee91e064ea30c03d74",
-      "merge_commit_sha": "57501b27ea936dc84c39bcec9e210f0bb438a58c",
+      "head_sha": "15513c1d1743cac21d1bb144b12b5a977f40b436",
+      "merge_commit_sha": "63c1b27e23aa9b56aac3edd599df063bb98c0578",
       "author": "Loopfade",
-      "additions": 528,
-      "deletions": 259,
+      "additions": 555,
+      "deletions": 261,
       "changed_files": 29,
-      "commits": 1,
+      "commits": 2,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "ae63ace931750770bb188dee91e064ea30c03d74",
+        "head_sha": "15513c1d1743cac21d1bb144b12b5a977f40b436",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae63ace931750770bb188dee91e064ea30c03d74",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...15513c1d1743cac21d1bb144b12b5a977f40b436",
+        "commits": 2,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 29,
-        "additions": 528,
-        "deletions": 259,
+        "additions": 555,
+        "deletions": 261,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -124164,7 +124164,7 @@
             "filename": "tests/test_pwa_media_scope.py",
             "previous_filename": null,
             "status": "added",
-            "additions": 40,
+            "additions": 57,
             "deletions": 0
           },
           {
@@ -124262,8 +124262,8 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 43,
-            "deletions": 82
+            "additions": 53,
+            "deletions": 84
           },
           {
             "filename": "tests/visual/cases.json",
@@ -137299,20 +137299,21 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...ae63ace931750770bb188dee91e064ea30c03d74": {
+    "5185e26cbe25213133f65bab77d30210e135322d...15513c1d1743cac21d1bb144b12b5a977f40b436": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "ae63ace931750770bb188dee91e064ea30c03d74",
+      "head_sha": "15513c1d1743cac21d1bb144b12b5a977f40b436",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae63ace931750770bb188dee91e064ea30c03d74",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...15513c1d1743cac21d1bb144b12b5a977f40b436",
+      "commits": 2,
       "commit_shas": [
+        "15513c1d1743cac21d1bb144b12b5a977f40b436",
         "ae63ace931750770bb188dee91e064ea30c03d74"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 29,
-      "additions": 528,
-      "deletions": 259,
+      "additions": 555,
+      "deletions": 261,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -137374,7 +137375,7 @@
           "filename": "tests/test_pwa_media_scope.py",
           "previous_filename": null,
           "status": "added",
-          "additions": 40,
+          "additions": 57,
           "deletions": 0
         },
         {
@@ -137472,8 +137473,8 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 43,
-          "deletions": 82
+          "additions": 53,
+          "deletions": 84
         },
         {
           "filename": "tests/visual/cases.json",
