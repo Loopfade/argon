@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T02:08:41Z",
+  "generated_at": "2026-12-24T02:11:19Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124083,32 +124083,32 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T02:07:56Z",
+      "updated_at": "2026-12-24T02:11:35Z",
       "merged_at": null,
-      "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
-      "merge_commit_sha": "58aa0e3f9595f10e8b1e972cc18e8df6d87edf5e",
+      "head_sha": "6dafdd46c958138d83ea6bf84b95a8777769a095",
+      "merge_commit_sha": "3612c58c22444e7313fb4c24e8b3d1db91639094",
       "author": "Loopfade",
-      "additions": 260,
-      "deletions": 80,
-      "changed_files": 16,
-      "commits": 12,
+      "additions": 290,
+      "deletions": 83,
+      "changed_files": 17,
+      "commits": 1,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
+        "head_sha": "6dafdd46c958138d83ea6bf84b95a8777769a095",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347",
-        "commits": 12,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...6dafdd46c958138d83ea6bf84b95a8777769a095",
+        "commits": 1,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 16,
-        "additions": 260,
-        "deletions": 80,
+        "changed_files": 17,
+        "additions": 290,
+        "deletions": 83,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 0,
+            "additions": 5,
             "deletions": 34
           },
           {
@@ -124208,6 +124208,13 @@
             "status": "modified",
             "additions": 1,
             "deletions": 1
+          },
+          {
+            "filename": "tests/visual/select_pr_apk.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 25,
+            "deletions": 3
           },
           {
             "filename": "tests/visual/ua_fixture.py",
@@ -137208,37 +137215,26 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347": {
+    "5185e26cbe25213133f65bab77d30210e135322d...6dafdd46c958138d83ea6bf84b95a8777769a095": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
+      "head_sha": "6dafdd46c958138d83ea6bf84b95a8777769a095",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347",
-      "commits": 12,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...6dafdd46c958138d83ea6bf84b95a8777769a095",
+      "commits": 1,
       "commit_shas": [
-        "0541a8036a9b67329300b12713dea7da54bba4a0",
-        "37fbd30511ff497766e491d0937b7817957f8286",
-        "3e05abcb1a3ec0ad605e24ff4bf0bfe958be9c4a",
-        "4c13b5d4a181f0e83826175dbd87e7173a04c536",
-        "606c83d09c677a20cea36f55c3d6e570c4c6f729",
-        "69b66cc049f590f2061cc3ee651ee91c32db0347",
-        "6cbf372c0c256a99ecbc551d4f9ed1f34756b254",
-        "748060c248e38dcab15c633a858473f04d3c7beb",
-        "aa05b631f6ada34eb67f91e1fa0fe81dfd591fcf",
-        "c4528ef585ea301dcef5e7de68a6eea6f6f6b484",
-        "cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
-        "e44e27110c42068d78b61ac27ce93f77e6fdb948"
+        "6dafdd46c958138d83ea6bf84b95a8777769a095"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 16,
-      "additions": 260,
-      "deletions": 80,
+      "changed_files": 17,
+      "additions": 290,
+      "deletions": 83,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 0,
+          "additions": 5,
           "deletions": 34
         },
         {
@@ -137338,6 +137334,13 @@
           "status": "modified",
           "additions": 1,
           "deletions": 1
+        },
+        {
+          "filename": "tests/visual/select_pr_apk.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 25,
+          "deletions": 3
         },
         {
           "filename": "tests/visual/ua_fixture.py",
