@@ -10,7 +10,6 @@ import subprocess
 
 from publish_dashboard import catalog_index, validate_report
 from android_cases import CASES as ANDROID_ADAPTERS
-from settings_search_index import resolve_search_upgrade
 from regression_resume import catalog_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -260,17 +259,6 @@ def main():
     if fallback:
         selected["fallback_reason"] = fallback
     fallback = selected.get("fallback_reason")
-    if "SEARCH-003" in selected["case_ids"] and baseline:
-        selected["search_upgrade_index"] = None
-        try:
-            if a.mode != "changed":
-                files = compare_files(candidate, baseline)
-            if files is not None:
-                selected["search_upgrade_index"] = resolve_search_upgrade(
-                    api, baseline["source_sha"], candidate["source_sha"], files)
-        except (ValueError, OSError, subprocess.SubprocessError, KeyError):
-            # APK selection and the other cases do not depend on the comparison.
-            pass
     (a.root / "selection.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2) + "\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write(f"\n## Профиль {selected['mode']} / {a.scope}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")

@@ -1355,6 +1355,22 @@ def fresh_exit_action(a):
     return actions[0]
 
 
+def connect_recovered_home(a):
+    # Android can recreate the killed task before am start. Completing the
+    # pending exit then finishes that Activity and leaves the launcher visible.
+    try:
+        a.tabs()
+    except Unavailable:
+        if exit_window_tasks(a) or not a.process_id():
+            raise
+        activities = a.shell("dumpsys", "activity", "activities")
+        if not any("ResumedActivity:" in line and "com.android.launcher3/" in line
+                   for line in activities.splitlines()):
+            raise
+        a.disconnect_devtools()
+        after_launch(a, require_toolbar=False)
+
+
 def exit_interrupted(a):
     with fixture(a) as url:
         a.step(1)
@@ -1466,11 +1482,12 @@ def exit_interrupted(a):
                        "Снимок журнала прерванной очистки не соответствует выбранным настройкам.", 1)
                 a.step(3)
                 a.disconnect_devtools()
-                after_launch(a, require_toolbar=False)
+                a.launch()
                 settled = wait_exit_journal_settled(container, timeout=30)
                 report["after_recovery"] = settled
                 expect(settled is not None and settled["pending"] is False,
                        "Незавершённая очистка не завершилась после повторного запуска.", 1)
+                connect_recovered_home(a)
                 expect_restored_home(a)
                 preserved_home(a, background, "interrupted-restored-home")
                 check_history(a, False)

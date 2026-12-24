@@ -524,6 +524,29 @@ class ExitTests(unittest.TestCase):
         device.shell.side_effect = ["", "", "4321"]
         return prior, updated
 
+    def test_recovery_reopens_only_finished_task_with_live_process_on_launcher(self):
+        for tasks, pid, package, reopen in (
+            ({}, "4321", "com.android.launcher3", True),
+            ({47: {}}, "4321", "com.android.launcher3", False),
+            ({}, "", "com.android.launcher3", False),
+            ({}, "4321", "other", False),
+        ):
+            with self.subTest(tasks=tasks, pid=pid, package=package), patch.object(
+                    android_exit, "exit_window_tasks", return_value=tasks):
+                device = Mock(spec=Android)
+                device.case = "EXIT-007"
+                device.tabs.side_effect = [Unavailable("CDP"), [{"id": "home"}]]
+                device.process_id.return_value = pid
+                device.shell.return_value = f"mResumedActivity: ActivityRecord{{abc u0 {package}/.Main t7}}"
+                if reopen:
+                    android_exit.connect_recovered_home(device)
+                    device.launch.assert_called_once_with()
+                    self.assertEqual(device.tabs.call_count, 2)
+                else:
+                    with self.assertRaises(Unavailable):
+                        android_exit.connect_recovered_home(device)
+                    device.launch.assert_not_called()
+
     def test_interrupted_exit_happy_path_validates_snapshot_and_writes_report(self):
         container = "a" * 64
         before = self.make_journal(pending=None, explicit_exit=False, version=None, types=None, close_tabs=None)

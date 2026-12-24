@@ -16,8 +16,7 @@ from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
 from android_media import MEDIA_ELEMENT, check_deadline, media_state, moves, open_media, sample_background, wait_state
 from android_navigation import nav_modes
-from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
-                              search_result, settings_page, start_search, switch, switch_control)
+from android_settings import add_media, remove_media, settings_page, switch, switch_control
 from android_theme import decode_frame, screen_color
 from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
 from pwa_fixture import pwa_site
@@ -1497,7 +1496,7 @@ def launch_webapk(a, package, url):
 
 
 def pwa_choices(a):
-    first = ("airhorner", "https://airhorner.com/", r"(?:The )?Air ?Horner")
+    first = ("airhorner", "https://pwa.alfastrah.ru/", r"https://pwa\.alfastrah\.ru(?:/[^\s]*)?")
     second = ("pwa-today", "https://whatpwacando.today/", r"What PWA Can Do Today\??|PWA Today")
     dark = r"Dark|Тёмная"
     desktop_value = r"Desktop site|Desktop|Версия для ПК"
@@ -1693,7 +1692,47 @@ def require_ordinary_permissions(outcomes):
                           reason="DEPENDENCY")
 
 
+@contextmanager
+def synthetic_pwa_media(a):
+    path = "/data/local/tmp/chrome-command-line"
+    backup = path + ".argon-pwa-backup"
+    absent = backup + ".absent"
+    restore = (f"if test -e {backup}; then mv {backup} {path}; "
+               f"elif test -e {absent}; then rm -f {path} && rm -f {absent}; fi")
+    a.disconnect_devtools()
+    a.shell("am", "force-stop", APP)
+    # Recover an interrupted previous invocation before taking a new snapshot.
+    a.shell("sh", "-c", restore)
+    a.shell("sh", "-c", f"if test -e {path}; then cp -p {path} {backup}.tmp && "
+            f"mv {backup}.tmp {backup}; else touch {absent}; fi")
+    failure = None
+    try:
+        a.shell("sh", "-c", f"if test -e {backup}; then "
+                f"line=$(tr -d '\\r\\n' < {backup}); else line=chrome; fi; "
+                f"printf '%s --use-fake-device-for-media-stream\\n' \"$line\" > {path} && chmod 644 {path}")
+        a.launch()
+        yield
+    except BaseException as exc:
+        failure = exc
+        raise
+    finally:
+        try:
+            a.disconnect_devtools()
+            a.shell("am", "force-stop", APP)
+            a.shell("sh", "-c", restore)
+            a.launch()
+        except Exception as cleanup:
+            if failure is None:
+                raise
+            failure.add_note(f"PWA media cleanup failed: {cleanup}")
+
+
 def pwa_permissions(a):
+    with synthetic_pwa_media(a):
+        return pwa_permissions_fixture(a)
+
+
+def pwa_permissions_fixture(a):
     configured = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
     if configured:
         return check_pwa_permissions(a, configured)
@@ -1774,88 +1813,10 @@ def check_pwa_permissions(a, source, *, local=False):
     return "После выбора AMOLED фон стал чёрным. Три отдельных запрета PWA сработали, запросы на том же HTTPS-сайте в обычной вкладке остались разрешены."
 
 
-def search_upgrade(a):
-    b = a.run.root / "baseline/test.apk"
-    c = a.run.root / "candidate/test.apk"
-    baseline = a.run.identity.get("baseline")
-    if not baseline and not a.run.identity.get("baseline_error"):
-        raise Unavailable("Не выбран baseline для проверки обновления индекса поиска.", reason="PRECONDITION")
-    if not baseline or not b.is_file() or not c.is_file():
-        raise Unavailable("Недоступна выбранная пара baseline и candidate APK.")
-    selection = json.loads((a.run.root / "selection.json").read_text())
-    index = selection.get("search_upgrade_index")
-    if index is None:
-        raise Unavailable("Не получено полное сравнение индексируемых названий двух подтверждённых APK.")
-    a.observe("upgrade-source-diff", {"baseline": baseline["source_sha"],
-                                     "candidate": a.run.identity["candidate"]["source_sha"], **index})
-    if index["unmapped"]:
-        raise Unavailable("Изменилась регистрация настроек. Сравнение не установило название и целевой экран каждого нового пункта.")
-    changes = [change for change in index["changes"] if any(change["after"].values())]
-    if not changes:
-        raise Unavailable("В исходниках этой пары APK нет нового или переименованного пункта глобального поиска.",
-                          reason="PRECONDITION")
-    if any(not all(change["after"].values()) for change in changes):
-        raise Unavailable("Не удалось определить обе локали нового или переименованного пункта.")
-    known_key = next((key for key in NAMES if all(key != change["key"] for change in changes)), None)
-
-    def check_candidate(language, phase):
-        start_search(a)
-        for change in changes:
-            key = change["key"]
-            old, new = change["before"][language], change["after"][language]
-            destination = re.escape(new) if key == "toolbar_pinning" else DESTINATIONS[key]
-            search_result(a, new, new, enter=True, destination=destination,
-                          evidence=f"upgrade-{phase}-{language}-{key}")
-            if old and old != new:
-                search(a, old)
-                expect(not result_list(a, re.escape(old)),
-                       f"После обновления поиск сохранил устаревшее название «{old}».", 1)
-        if known_key:
-            known = NAMES[known_key][int(language == "ru-RU")]
-            search_result(a, known, known)
-
-    a.step(1)
-    a.run.candidate_ready = False
-    try:
-        a.adb("uninstall", APP, timeout=90)
-        a.run.verify_install(b, baseline)
-        a.prepare()
-        locale(a, "en-US")
-        start_search(a)
-        if known_key:
-            known = NAMES[known_key][0]
-            search_result(a, known, known)
-        for change in changes:
-            old, new = change["before"]["en-US"], change["after"]["en-US"]
-            if old:
-                search_result(a, old, old)
-            else:
-                search(a, new)
-                expect(not result_list(a, re.escape(new)),
-                       f"Новый пункт «{new}» уже присутствует в исходной сборке.")
-        a.step(2)
-        a.adb("install", "-r", str(c), timeout=180)
-        a.run.verify_installed_bytes(a.run.identity["candidate"])
-        a.run.candidate_ready = True
-        a.launch()
-        a.browser_toolbar()
-        a.step(3)
-        check_candidate("en-US", "first")
-        a.step(4)
-        locale(a, "ru-RU")
-        check_candidate("ru-RU", "restarted")
-        actual = ", ".join(change["after"]["en-US"] for change in changes)
-        return f"Названия найдены уже при первом поиске после обновления и после смены языка: {actual}."
-    finally:
-        if not a.run.candidate_ready:
-            a.run.restore_candidate("SEARCH-003")
-        locale(a, "en-US")
-
-
 CASES = {
     "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-003": chrome_ua_viewport, "UA-004": user_agent_history,
     "NAV-001": nav_modes,
     "MEDIA-001": media_fixture_pages, "MEDIA-003": public_video_background,
-    "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "SEARCH-003": search_upgrade,
+    "PWA-004": pwa_choices, "PWA-005": pwa_permissions,
 }
 

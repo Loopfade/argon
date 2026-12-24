@@ -377,7 +377,7 @@ class Run:
             self.reset_test_profile()
             self.prepare_browser(case, "prepare-browser")
             self.prepare_toolbar(case)
-            for label, url in (("airhorner", "https://airhorner.com/"),
+            for label, url in (("airhorner", "https://pwa.alfastrah.ru/"),
                                ("pwa-today", "https://whatpwacando.today/")):
                 self.install_pwa(case, label, url)
             self.marker(case, "STEP", 1)

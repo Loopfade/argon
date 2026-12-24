@@ -22,10 +22,42 @@ try:
                               check_home_tap, short_home_scroll, toolbar_pin_fullscreen,
                               restore_toolbar_pin, offline_home_tab, restore_home_ethernet)
     from android_site import SITE_B, native_site
-    from android_navigation import HANDLER_APP, qualify_https_handler, resolved_package
+    from android_navigation import HANDLER_APP, check_phone, qualify_https_handler, resolved_package
     from https_fixture import FIRST_HOST, SECOND_HOST, CHILD_HOST, NAVIGATION_HOST, HOSTS
 finally:
     sys.path.pop(0)
+
+
+class PhoneReturnTests(unittest.TestCase):
+    @patch("android_navigation.open_fixture")
+    @patch("android_navigation.tap_link")
+    @patch("android_navigation.time.sleep")
+    @patch("android_navigation.foreground_packages")
+    def test_waits_for_phone_window_and_checks_return(self, foreground, *_):
+        for returned in ({APP}, {"contacts"}):
+            with self.subTest(returned=returned):
+                device = Mock(spec=Android)
+                foreground.side_effect = [{"contacts"}, {"contacts"}, returned]
+                device.tree.side_effect = [
+                    ElementTree.fromstring(f'<hierarchy><node package="{package}"/></hierarchy>')
+                    for package in (APP, "contacts")]
+                if returned == {APP}:
+                    self.assertTrue(check_phone(device, "fixture", True, "contacts"))
+                else:
+                    with self.assertRaises(Unavailable):
+                        check_phone(device, "fixture", True, "contacts")
+                self.assertEqual(device.tree.call_count, 2)
+                device.key.assert_called_once_with("KEYCODE_BACK")
+                device.browser_toolbar.assert_called_once_with()
+
+    @patch("android_navigation.open_fixture")
+    @patch("android_navigation.tap_link")
+    @patch("android_navigation.foreground_packages", return_value={"contacts"})
+    def test_blocked_phone_still_fails_immediately(self, *_):
+        device = Mock(spec=Android)
+        with self.assertRaises(ExpectationFailed):
+            check_phone(device, "fixture", False, "contacts")
+        device.key.assert_not_called()
 
 
 class HierarchyRecoveryTests(unittest.TestCase):

@@ -155,7 +155,7 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
     # Only the disposable container's shell gets mock-location AppOps.
     # This supplies a synthetic fix; it does not grant Argon's site/OS permissions.
     configure_test_location() {
-        adb shell settings put secure location_mode 3 &&
+        adb shell cmd location set-location-enabled true --user 0 &&
         adb shell cmd appops set --uid 2000 android:mock_location allow || return 1
         local mode
         if ! mode="$(adb shell cmd appops get --uid 2000 android:mock_location)"; then
@@ -173,7 +173,7 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
             adb shell cmd location providers add-test-provider "$provider" \
                 --powerRequirement 1 --accuracy 1 &&
             adb shell cmd location providers set-test-provider-enabled "$provider" true &&
-            adb shell cmd location providers set-test-provider-location "$provider" --location 0.0,0.0 ||
+            adb shell cmd location providers set-test-provider-location "$provider" --location 0.0,0.0 --accuracy 5 ||
                 return 1
         done
     }
@@ -181,6 +181,8 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
         if configure_test_location; then
             export ARGON_VISUAL_SYNTHETIC_LOCATION=1
             echo "Synthetic location providers configured."
+            adb shell cmd location is-location-enabled --user 0 || true
+            adb shell dumpsys location || true
         else
             echo "Synthetic location unavailable; PWA-005 must confirm actual requests."
         fi

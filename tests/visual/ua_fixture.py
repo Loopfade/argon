@@ -74,11 +74,14 @@ class UntrustedCertificateServer(ThreadingHTTPServer):
 
 class Fixture:
     def __init__(self, path, *, tls_dir=None, page=PAGE, before_get=None,
-                 expect_certificate_rejection=False, redirects=None, resources=None):
+                 expect_certificate_rejection=False, redirects=None, resources=None, login=None):
         self.path = Path(path)
         self.lock = Lock()
         self.page = page
         owner = self
+        session = uuid4().hex if login else None
+        cookie = f'argon_login_session={session}'
+        cookie_flags = '; Path=/; HttpOnly; SameSite=Lax' + ('; Secure' if tls_dir else '')
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *_):
                 pass
@@ -143,7 +146,17 @@ class Fixture:
                 self.event(document_id=document_id)
                 if before_get is not None:
                     before_get(self.path)
-                if redirects is not None and self.path in redirects:
+                if login and route == '/account':
+                    if cookie not in [item.strip() for item in self.headers.get('Cookie', '').split(';')]:
+                        self.send(b'', 'text/plain', status=303, headers=(('Location', '/login'),))
+                    else:
+                        account = ('<!doctype html><title>Signed in</title><h1>Signed in</h1>'
+                                   f'<p id="account">{escape(login[0])}</p><a href="/logout">Logout</a>').encode()
+                        self.send(account, 'text/html; charset=utf-8')
+                elif login and route == '/logout':
+                    self.send(b'', 'text/plain', status=303, headers=(('Location', '/login'),
+                              ('Set-Cookie', 'argon_login_session=; Max-Age=0' + cookie_flags)))
+                elif redirects is not None and self.path in redirects:
                     status, destination = redirects[self.path]
                     self.send(b"", "text/plain", status=status, headers=(("Location", destination),))
                 elif resources and route in resources:
@@ -159,6 +172,25 @@ class Fixture:
 
             def do_POST(self):
                 route = urlsplit(self.path).path
+                if login and route == '/login-complete':
+                    try:
+                        size = int(self.headers.get('Content-Length', '0'))
+                        if not 0 < size <= 8192:
+                            raise ValueError('Invalid form size')
+                        body = self.rfile.read(size)
+                        if len(body) != size:
+                            raise ValueError('Incomplete form')
+                        fields = parse_qs(body.decode('utf-8'), strict_parsing=True)
+                    except (ValueError, UnicodeError):
+                        self.send_error(400)
+                        return
+                    self.event()
+                    if fields != {'username': [login[0]], 'password': [login[1]]}:
+                        self.send_error(403)
+                        return
+                    self.send(b'', 'text/plain', status=303, headers=(('Location', '/account'),
+                              ('Set-Cookie', cookie + cookie_flags)))
+                    return
                 if resources and route in resources:
                     try:
                         size = int(self.headers.get("Content-Length", "0"))

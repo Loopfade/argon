@@ -4,11 +4,12 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 from uuid import uuid4
 
 from android_adapter import APP, Unavailable, bounds, expect
 from android_settings import switch_control
-from android_fixture import secure_fixture
+from ua_fixture import Fixture
 from https_fixture import FIRST_HOST
 
 
@@ -69,21 +70,22 @@ def read_profile(a, key):
     raise Unavailable("Нет двух согласованных наблюдений локального списка профиля.")
 
 
-def seed_password(a, url):
-    if not re.fullmatch(r"http://127\.0\.0\.1:\d+/", url):
-        raise Unavailable("Для тестового входа нужен локальный сайт фикстуры.")
+def seed_password(a):
+    tls_value = os.environ.get("ARGON_VISUAL_TLS_DIR")
+    if not tls_value:
+        raise Unavailable("Для тестового входа требуется локальная HTTPS-фикстура.")
+    tls_dir = Path(tls_value)
     row, toggle = switch_control(a, SAVE_PASSWORDS)
     if toggle.get("checked") != "true":
         a.tap_node(toggle if toggle.get("clickable") == "true" else row)
         if switch_control(a, SAVE_PASSWORDS)[1].get("checked") != "true":
             raise Unavailable("Локальное сохранение паролей выключено.")
     a.browser_toolbar()
-    if os.environ.get("ARGON_VISUAL_TLS_DIR"):
-        resources = {"/login": (LOGIN_FORM, "text/html"),
-                     "/login-complete": (b"<!doctype html><title>Signed in</title>Signed in", "text/html")}
-        with secure_fixture(a, "exit-password", resources=resources) as (port, _):
-            return submit_local_login(a, f"https://{FIRST_HOST}:{port}/")
-    return submit_local_login(a, url)
+    password = uuid4().hex
+    resources = {"/login": (LOGIN_FORM, "text/html; charset=utf-8")}
+    with Fixture(a.folder / "exit-password-traffic.jsonl", tls_dir=tls_dir,
+                 resources=resources, login=(LOGIN, password)) as port, a.reverse(port):
+        return submit_local_login(a, f"https://{FIRST_HOST}:{port}/", password)
 
 
 def tap_login_control(a, selector):
@@ -142,12 +144,13 @@ def password_save_action(a, tree):
     return None, observed
 
 
-def submit_local_login(a, url):
+def submit_local_login(a, url, password):
     login_url = url + "login"
     if a.navigate(login_url):
         raise Unavailable("Не открыт сайт тестового входа.")
     a.wait_web(f"location.href === {json.dumps(login_url)} && document.readyState === 'complete' && "
                "document.visibilityState === 'visible' && isSecureContext && !!document.querySelector('#secret')")
+    a.observe('exit-password-form-ready', {'ready': True})
     # The previous JS focus/click plus Input.insertText produced a real POST,
     # but no native password prompt on either toolbar. Feed Android key events
     # into actually tapped fields and submit via a trusted browser input event.
@@ -157,7 +160,7 @@ def submit_local_login(a, url):
     a.text(LOGIN)
     tap_login_control(a, "#secret")
     a.wait_web("document.activeElement === document.querySelector('#secret')")
-    a.text(uuid4().hex)
+    a.text(password)
     a.wait_web(f"document.querySelector('#login').value === {json.dumps(LOGIN)} && "
                "document.querySelector('#secret').value.length === 32")
     # Blur the focused web input; BACK could instead navigate away if
@@ -167,17 +170,22 @@ def submit_local_login(a, url):
     a.wait_web(f"location.href === {json.dumps(login_url)} && "
                f"document.querySelector('#login')?.value === {json.dumps(LOGIN)} && "
                "document.querySelector('#secret')?.value.length === 32")
+    a.observe("exit-password-input-ready", {"ready": True})
     tap_login_control(a, "#sign-in")
-    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/login-complete'")
+    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
+    a.observe('exit-password-login-complete', {'account_loaded': True})
     # Keep only structural observations. Native prompts can contain account data.
     observations = []
-    for _ in range(10):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
         tree = a.tree()
         button, observation = password_save_action(a, tree)
-        if button is not None:
-            a.tap_node(button)
-            return
         observations.append(observation)
+        if button is not None:
+            a.observe('exit-password-prompt-found', observations)
+            a.tap_node(button)
+            a.observe('exit-password-save-action', {'tapped': True})
+            return
         time.sleep(.4)
     a.observe("exit-password-prompt-unresolved", observations)
     raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
@@ -271,7 +279,7 @@ def seed_exit_profile(a, url, *, full):
             if read_profile(a, key):
                 raise Unavailable("Синтетическая запись уже существовала до подготовки.")
             if key == "password":
-                seed_password(a, url)
+                seed_password(a)
             else:
                 seed_autofill(a)
             a.browser_toolbar()

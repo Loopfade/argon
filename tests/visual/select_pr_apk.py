@@ -151,19 +151,56 @@ def select(pr, run_id, output):
     raise ValueError("No available verifiable APK for requested PR/run. " + "; ".join(failures))
 
 
-def auto_baseline(pr, candidate, output):
+def search_source_hint(pr, run):
+    artifacts = inventory(run["id"])
+    artifact = artifact_for_run(run, artifacts)
+    journals = [a for a in artifacts if a["name"] == "argon-test-source"]
+    if len(journals) != 1:
+        return None
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "source.zip"
+        download(journals[0]["id"], path)
+        with zipfile.ZipFile(path) as journal:
+            source = valid_source(read_metadata(journal, one_member(journal, "source.json")),
+                                  run, os.environ["GITHUB_REPOSITORY"], pr)
+    named = SIGNED.fullmatch(artifact["name"])
+    if named and named[1] != source["sha"]:
+        raise ValueError("Artifact name and journal disagree")
+    return source["sha"]
+
+
+def auto_baseline(pr, candidate, output, *, prefer_search=False):
+    from settings_search_index import resolve_search_upgrade
     current = api(f"actions/runs/{candidate['build_run_id']}")
-    for run in matching_runs(pr):
-        if (run["run_number"] >= current["run_number"]
-                or run.get("conclusion") != "success"):
-            continue
+    runs = [run for run in matching_runs(pr) if run["run_number"] < current["run_number"]
+            and run.get("conclusion") == "success"]
+    errors = (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError)
+    if prefer_search:
+        for run in runs:
+            try:
+                source = search_source_hint(pr, run)
+                if not source:
+                    continue
+                diff = api(f"compare/{source}...{candidate['source_sha']}")
+                files = diff.get("files", [])
+                if diff.get("status") not in {"ahead", "identical"} or len(files) >= 300:
+                    continue
+                index = resolve_search_upgrade(api, source, candidate["source_sha"], files)
+                if index["unmapped"] or not any(all(change["after"].values()) for change in index["changes"]):
+                    continue
+                baseline = select(pr, run["id"], output)
+                if baseline["source_sha"] == source and baseline["build_conclusion"] == "success":
+                    return baseline
+                output.unlink(missing_ok=True)
+            except errors:
+                continue
+    for run in runs:
         try:
             baseline = select(pr, run["id"], output)
             if baseline["build_conclusion"] == "success":
                 return baseline
             output.unlink(missing_ok=True)
-        except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile,
-                subprocess.CalledProcessError):
+        except errors:
             continue
     raise ValueError("No previous successful verifiable APK for this PR")
 
@@ -174,6 +211,7 @@ def main():
     parser.add_argument("--run-id", type=int)
     parser.add_argument("--baseline-run-id", type=int)
     parser.add_argument("--auto-baseline", action="store_true")
+    parser.add_argument("--prefer-search-baseline", action="store_true")
     parser.add_argument("--expected-attempt", type=int)
     parser.add_argument("--expected-sha")
     parser.add_argument("--root", type=Path, required=True)
@@ -201,7 +239,8 @@ def main():
             identity["baseline_error"] = str(exc)
     elif args.auto_baseline:
         try:
-            identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk")
+            identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk",
+                                                 prefer_search=args.prefer_search_baseline)
         except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
             identity["baseline_error"] = str(exc)
     (args.root / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")

@@ -32,6 +32,9 @@ def screen(*labels, package=APP):
 class ExitProfileTests(unittest.TestCase):
     def setUp(self):
         self.device = Mock(spec=Android)
+        self.device.folder = Path(self.enterContext(TemporaryDirectory()))
+        self.device.reverse.return_value = nullcontext()
+        self.enterContext(patch.object(profile.time, 'monotonic', side_effect=iter(range(10000))))
         # Coordinate lookup for a trusted browser input hit.
         self.device.wait_web.return_value = {"x": 40, "y": 50}
         self.device.matches.side_effect = lambda *args, **kwargs: Android.matches(self.device, *args, **kwargs)
@@ -81,9 +84,9 @@ class ExitProfileTests(unittest.TestCase):
         with patch.object(profile, "read_profile", side_effect=Unavailable("missing")):
             self.assertEqual(profile.check_exit_profile(self.device, {"password"}, full=False), set())
 
-    def test_login_declines_non_fixture_origin(self):
-        with self.assertRaises(Unavailable):
-            profile.seed_password(self.device, "https://example.org/")
+    def test_login_requires_tls_fixture(self):
+        with patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR=""), self.assertRaises(Unavailable):
+            profile.seed_password(self.device)
         self.device.cdp.assert_not_called()
 
     def test_address_keyboard_is_hidden_before_looking_for_save(self):
@@ -145,10 +148,12 @@ class ExitProfileTests(unittest.TestCase):
         controls[1].set("checked", "true")
         with (patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR="fixture"),
               patch.object(profile, "switch_control", return_value=controls),
-              patch.object(profile, "secure_fixture", return_value=nullcontext((8123, None))) as fixture,
+              patch.object(profile, "Fixture", return_value=nullcontext(8123)) as fixture,
               patch.object(profile, "submit_local_login") as submit):
-            profile.seed_password(self.device, "http://127.0.0.1:49123/")
-        submit.assert_called_once_with(self.device, f"https://{profile.FIRST_HOST}:8123/")
+            profile.seed_password(self.device)
+        password = fixture.call_args.kwargs["login"][1]
+        self.assertEqual(fixture.call_args.kwargs["tls_dir"], Path("fixture"))
+        submit.assert_called_once_with(self.device, f"https://{profile.FIRST_HOST}:8123/", password)
         form = fixture.call_args.kwargs["resources"]["/login"][0]
         self.assertIn(b'method="post"', form)
         self.assertIn(b'name="username"', form)
@@ -156,7 +161,7 @@ class ExitProfileTests(unittest.TestCase):
         self.device.tree.return_value = screen("Save passwords", profile.FIRST_HOST + ":8123", profile.LOGIN)
         self.assertTrue(profile.read_profile(self.device, "password"))
 
-    @patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR="")
+    @patch.dict(profile.os.environ, ARGON_VISUAL_TLS_DIR="fixture")
     def test_seed_only_saves_from_the_local_native_password_banner(self):
         controls = screen("save", "switch")
         controls[1].set("checked", "true")
@@ -168,10 +173,11 @@ class ExitProfileTests(unittest.TestCase):
             node.set("bounds", "[0,0][80,20]")
         self.device.tree.return_value = banner
         self.device.navigate.return_value = None
-        with patch.object(profile, "switch_control", return_value=controls):
-            profile.seed_password(self.device, "http://127.0.0.1:49123/")
+        with (patch.object(profile, "switch_control", return_value=controls),
+              patch.object(profile, "Fixture", return_value=nullcontext(49123))):
+            profile.seed_password(self.device)
         self.device.tap_node.assert_called_once_with(banner[1])
-        self.device.navigate.assert_called_once_with("http://127.0.0.1:49123/login")
+        self.device.navigate.assert_called_once_with(f"https://{profile.FIRST_HOST}:49123/login")
         self.device.web_click.assert_not_called()
         self.device.evaluate.assert_called_once_with("document.activeElement?.blur(); true")
         self.device.hide_keyboard.assert_not_called()
@@ -182,11 +188,12 @@ class ExitProfileTests(unittest.TestCase):
             call("clickAt", {"x": 40, "y": 50}) for _ in range(3)
         ])
         self.device.wait_keyboard_hidden.assert_called_once()
-        self.device.observe.assert_not_called()
+        self.assertIn("exit-password-save-action", [c.args[0] for c in self.device.observe.call_args_list])
         banner[1].set("enabled", "false")
         with (patch.object(profile, "switch_control", return_value=controls),
+              patch.object(profile, "Fixture", return_value=nullcontext(49123)),
               self.assertRaises(Unavailable)):
-            profile.seed_password(self.device, "http://127.0.0.1:49123/")
+            profile.seed_password(self.device)
         self.device.tap_node.assert_called_once()
         observations = self.device.observe.call_args.args[1]
         self.assertEqual(observations[-1], {"banners": 1, "password_prompts": 1, "save_actions": 0})
@@ -210,7 +217,7 @@ class ExitProfileTests(unittest.TestCase):
         dialog[1].set("enabled", "true")
         tree.append(dialog)
         self.device.tree.return_value = tree
-        profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+        profile.submit_local_login(self.device, "http://127.0.0.1:49123/", "0" * 32)
         self.device.tap_node.assert_called_once_with(dialog[1])
         for attribute, value in (("package", "other"), ("enabled", "false")):
             with self.subTest(attribute=attribute):
@@ -218,12 +225,12 @@ class ExitProfileTests(unittest.TestCase):
                 dialog[1].set(attribute, value)
                 self.device.tap_node.reset_mock()
                 with self.assertRaises(Unavailable):
-                    profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+                    profile.submit_local_login(self.device, "http://127.0.0.1:49123/", "0" * 32)
                 self.device.tap_node.assert_not_called()
                 dialog[1].set(attribute, original)
         dialog.append(ElementTree.Element("node", dict(dialog[1].attrib)))
         with self.assertRaises(Unavailable):
-            profile.submit_local_login(self.device, "http://127.0.0.1:49123/")
+            profile.submit_local_login(self.device, "http://127.0.0.1:49123/", "0" * 32)
         self.device.tap_node.assert_not_called()
 
     def test_password_dialog_fallback_ignores_unrelated_password_banner_and_save(self):

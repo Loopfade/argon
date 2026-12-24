@@ -63,9 +63,10 @@ class FirstFramesTests(unittest.TestCase):
             a.find.return_value = {"focused": "true"}
             with (patch.object(expanded, "exit_settings"), patch.object(expanded, "theme"),
                   patch.object(expanded, "explicit_exit"), patch.object(expanded, "wait_foreground_document"),
+                  patch.object(expanded, "return_home_to_top"), patch.object(expanded, "settled_amoled_reference", return_value=home),
                   patch.object(expanded.time, "sleep"),
-                  patch.object(expanded.time, "monotonic", side_effect=[0, 0, 0, 7, 7, 9]),
-                  patch("startup_frames.decode", side_effect=[[home], [frame], [frame]])):
+                  patch.object(expanded.time, "monotonic", side_effect=[0, 0, 7, 7, 9]),
+                  patch("startup_frames.decode", side_effect=[[frame], [frame]])):
                 if reloads == 1:
                     with self.assertRaises(Unavailable) as error:
                         expanded.CASES["HOME-013"](a)

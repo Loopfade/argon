@@ -195,7 +195,7 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, fail=failure)
                 lines = result.stderr.splitlines()
                 self.assertEqual(lines[:2], [
-                    "shell settings put secure location_mode 3",
+                    "shell cmd location set-location-enabled true --user 0",
                     "shell cmd appops set --uid 2000 android:mock_location allow"])
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(len(lines), 2 if failure == "set" else 3)
@@ -213,7 +213,7 @@ adb() {
                         f"shell cmd location providers add-test-provider {provider} ")
                                          for line in lines), 2)
                     self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-enabled {provider} true"), 2)
-                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0"), 2)
+                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0 --accuracy 5"), 2)
                 self.assertFalse(any("remove-test-provider" in line for line in lines))
 
     def test_synthetic_location_setup_propagates_provider_failures(self):
