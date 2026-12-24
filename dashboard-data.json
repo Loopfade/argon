@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T00:58:06Z",
+  "generated_at": "2026-12-24T01:35:36Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124075,7 +124075,89 @@
       "runner_ms": 69114000
     }
   ],
-  "open_prs": [],
+  "open_prs": [
+    {
+      "number": 111,
+      "title": "\u0423\u0441\u0442\u0440\u0430\u043d\u0438\u0442\u044c \u0433\u043e\u043d\u043a\u0438 \u0432 HOME-013, NAV-001 \u0438 EXIT-007 \u043f\u043e\u0441\u043b\u0435 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438 \u211693",
+      "html_url": "https://github.com/Loopfade/argon/pull/111",
+      "state": "open",
+      "draft": false,
+      "created_at": "2026-12-24T01:35:17Z",
+      "updated_at": "2026-12-24T01:35:17Z",
+      "merged_at": null,
+      "head_sha": "cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
+      "merge_commit_sha": "62526520187b3c9ecb3c88c909f018dfdaf847b8",
+      "author": "Loopfade",
+      "additions": 138,
+      "deletions": 9,
+      "changed_files": 7,
+      "commits": 1,
+      "comparison": {
+        "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
+        "head_sha": "cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
+        "commits": 1,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 7,
+        "additions": 138,
+        "deletions": 9,
+        "files": [
+          {
+            "filename": "tests/test_visual_android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 33,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_visual_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_first_frames.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/android_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 18,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/android_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 26,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 0
+          }
+        ]
+      },
+      "test_runs": []
+    }
+  ],
   "unreleased": {
     "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
     "head_sha": "5185e26cbe25213133f65bab77d30210e135322d",
@@ -137060,6 +137142,72 @@
           "status": "modified",
           "additions": 1,
           "deletions": 1
+        }
+      ]
+    },
+    "5185e26cbe25213133f65bab77d30210e135322d...cf6eabc415032a18fc267c58ed58d6848cd2bfa6": {
+      "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
+      "head_sha": "cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...cf6eabc415032a18fc267c58ed58d6848cd2bfa6",
+      "commits": 1,
+      "commit_shas": [
+        "cf6eabc415032a18fc267c58ed58d6848cd2bfa6"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 7,
+      "additions": 138,
+      "deletions": 9,
+      "files": [
+        {
+          "filename": "tests/test_visual_android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 33,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_visual_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_first_frames.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/android_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 18,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/android_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 26,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
         }
       ]
     },
