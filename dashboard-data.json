@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T02:36:43Z",
+  "generated_at": "2026-12-24T02:59:58Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124083,26 +124083,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T02:36:14Z",
+      "updated_at": "2026-12-24T02:59:40Z",
       "merged_at": null,
-      "head_sha": "771bcf8930ed7a0774134b7b23d967e3662f0727",
-      "merge_commit_sha": "5e92642e3ce0db8c51f03b6f879ff0e5e614cbbd",
+      "head_sha": "7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
+      "merge_commit_sha": "a1adf72f2b6ec1cb0b6aa57af5f49362892b59da",
       "author": "Loopfade",
-      "additions": 478,
-      "deletions": 128,
-      "changed_files": 25,
-      "commits": 1,
+      "additions": 513,
+      "deletions": 130,
+      "changed_files": 27,
+      "commits": 3,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "771bcf8930ed7a0774134b7b23d967e3662f0727",
+        "head_sha": "7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...771bcf8930ed7a0774134b7b23d967e3662f0727",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
+        "commits": 3,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 25,
-        "additions": 478,
-        "deletions": 128,
+        "changed_files": 27,
+        "additions": 513,
+        "deletions": 130,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -124110,6 +124110,20 @@
             "status": "modified",
             "additions": 6,
             "deletions": 34
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/operations/agent-orchestration.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 26,
+            "deletions": 1
           },
           {
             "filename": "docs/operations/build-pipeline.md",
@@ -137271,20 +137285,22 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...771bcf8930ed7a0774134b7b23d967e3662f0727": {
+    "5185e26cbe25213133f65bab77d30210e135322d...7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "771bcf8930ed7a0774134b7b23d967e3662f0727",
+      "head_sha": "7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...771bcf8930ed7a0774134b7b23d967e3662f0727",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
+      "commits": 3,
       "commit_shas": [
-        "771bcf8930ed7a0774134b7b23d967e3662f0727"
+        "771bcf8930ed7a0774134b7b23d967e3662f0727",
+        "7f0961f2719d9992e6fe4cb3e96f05d8b6b0dfe9",
+        "de2c5bccec62b5c8740dce5a2e149efb16151d89"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 25,
-      "additions": 478,
-      "deletions": 128,
+      "changed_files": 27,
+      "additions": 513,
+      "deletions": 130,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -137292,6 +137308,20 @@
           "status": "modified",
           "additions": 6,
           "deletions": 34
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/operations/agent-orchestration.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 26,
+          "deletions": 1
         },
         {
           "filename": "docs/operations/build-pipeline.md",
