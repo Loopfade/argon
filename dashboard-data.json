@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T02:11:19Z",
+  "generated_at": "2026-12-24T02:12:19Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124078,12 +124078,12 @@
   "open_prs": [
     {
       "number": 111,
-      "title": "\u0423\u0441\u0442\u0440\u0430\u043d\u0438\u0442\u044c \u0433\u043e\u043d\u043a\u0438 \u0432 HOME-013, NAV-001 \u0438 EXIT-007 \u043f\u043e\u0441\u043b\u0435 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438 \u211693",
+      "title": "\u0423\u0441\u0442\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u0438\u0447\u0438\u043d\u044b NOT_RUN \u0432 Android-\u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438 \u211693",
       "html_url": "https://github.com/Loopfade/argon/pull/111",
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T02:11:35Z",
+      "updated_at": "2026-12-24T02:11:46Z",
       "merged_at": null,
       "head_sha": "6dafdd46c958138d83ea6bf84b95a8777769a095",
       "merge_commit_sha": "3612c58c22444e7313fb4c24e8b3d1db91639094",
