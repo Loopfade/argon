@@ -3,10 +3,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
-from android_platform import synthetic_pwa_media
+from android_platform import refresh_pwa_location, synthetic_pwa_media
 
 
 class MediaScopeTests(unittest.TestCase):
@@ -38,3 +38,20 @@ class MediaScopeTests(unittest.TestCase):
                     self.assertEqual(path.read_bytes() if path.exists() else None, original)
                     self.assertFalse(backup.exists())
                     self.assertFalse(Path(str(backup) + ".absent").exists())
+
+
+class LocationScopeTests(unittest.TestCase):
+    def test_refresh_only_synthetic_ordinary_tab(self):
+        device = Mock()
+        with patch.dict("os.environ", {"ARGON_VISUAL_SYNTHETIC_LOCATION": "1"}):
+            refresh_pwa_location(device, "webapk")
+            device.shell.assert_not_called()
+            refresh_pwa_location(device, "before")
+        self.assertEqual(device.shell.call_count, 2)
+        for provider, call in zip(("gps", "network"), device.shell.call_args_list):
+            self.assertEqual(call.args, ("cmd", "location", "providers",
+                "set-test-provider-location", provider, "--location", "0.0,0.0", "--accuracy", "5"))
+        device.reset_mock()
+        with patch.dict("os.environ", {"ARGON_VISUAL_SYNTHETIC_LOCATION": "0"}):
+            refresh_pwa_location(device, "after")
+        device.shell.assert_not_called()

@@ -1623,7 +1623,7 @@ def refresh_pwa_location(a, phase):
     for provider in ("gps", "network"):
         try:
             a.shell("cmd", "location", "providers", "set-test-provider-location",
-                    provider, "--location", "0.0,0.0", timeout=5)
+                    provider, "--location", "0.0,0.0", "--accuracy", "5", timeout=5)
             results[provider] = "submitted"
         except Unavailable:
             results[provider] = "unavailable"
@@ -1637,6 +1637,13 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
         origin = f"isSecureContext && location.origin === new URL({json.dumps(source)}).origin"
         if not a.evaluate(origin):
             raise Unavailable("Не подтверждён HTTPS-источник запроса разрешения PWA.")
+        # Seed a fresh fix before starting the request, not only after it.
+        # Request GPS accuracy in the synthetic worker; never change site grants.
+        synthetic_location = (permission == "geolocation" and phase in {"before", "after"}
+                              and os.environ.get("ARGON_VISUAL_SYNTHETIC_LOCATION") == "1")
+        if synthetic_location:
+            refresh_pwa_location(a, phase)
+        high_accuracy = json.dumps(synthetic_location)
         a.evaluate(f"""(() => {{
             const name = {name};
             window.argonPermissionResult = null;
@@ -1644,7 +1651,8 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
             if (name === 'geolocation') {{
                 navigator.geolocation.getCurrentPosition(() => finish('allowed'),
                     error => finish(error.code === 1 ? 'denied' : 'error-' + error.code),
-                    {{timeout: {PWA_LOCATION_TIMEOUT * 1000}}});
+                    {{timeout: {PWA_LOCATION_TIMEOUT * 1000}, maximumAge: 0,
+                      enableHighAccuracy: {high_accuracy}}});
             }} else {{
                 navigator.mediaDevices.getUserMedia({{[name === 'camera' ? 'video' : 'audio']: true}}).then(
                     stream => {{ stream.getTracks().forEach(track => track.stop()); finish('allowed'); }},
