@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-24T02:06:12Z",
+  "generated_at": "2026-12-24T02:08:41Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124083,26 +124083,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-24T02:05:25Z",
+      "updated_at": "2026-12-24T02:07:56Z",
       "merged_at": null,
-      "head_sha": "37fbd30511ff497766e491d0937b7817957f8286",
-      "merge_commit_sha": "5f7b47e9b53e79f8b7211e522587bae74fbd4537",
+      "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
+      "merge_commit_sha": "58aa0e3f9595f10e8b1e972cc18e8df6d87edf5e",
       "author": "Loopfade",
-      "additions": 249,
-      "deletions": 78,
-      "changed_files": 15,
-      "commits": 11,
+      "additions": 260,
+      "deletions": 80,
+      "changed_files": 16,
+      "commits": 12,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "37fbd30511ff497766e491d0937b7817957f8286",
+        "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...37fbd30511ff497766e491d0937b7817957f8286",
-        "commits": 11,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347",
+        "commits": 12,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 15,
-        "additions": 249,
-        "deletions": 78,
+        "changed_files": 16,
+        "additions": 260,
+        "deletions": 80,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -124110,6 +124110,13 @@
             "status": "modified",
             "additions": 0,
             "deletions": 34
+          },
+          {
+            "filename": "tests/android/run-on-arm64.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 11,
+            "deletions": 2
           },
           {
             "filename": "tests/android/run-pwa-upgrade.sh",
@@ -137201,18 +137208,19 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...37fbd30511ff497766e491d0937b7817957f8286": {
+    "5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "37fbd30511ff497766e491d0937b7817957f8286",
+      "head_sha": "69b66cc049f590f2061cc3ee651ee91c32db0347",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...37fbd30511ff497766e491d0937b7817957f8286",
-      "commits": 11,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...69b66cc049f590f2061cc3ee651ee91c32db0347",
+      "commits": 12,
       "commit_shas": [
         "0541a8036a9b67329300b12713dea7da54bba4a0",
         "37fbd30511ff497766e491d0937b7817957f8286",
         "3e05abcb1a3ec0ad605e24ff4bf0bfe958be9c4a",
         "4c13b5d4a181f0e83826175dbd87e7173a04c536",
         "606c83d09c677a20cea36f55c3d6e570c4c6f729",
+        "69b66cc049f590f2061cc3ee651ee91c32db0347",
         "6cbf372c0c256a99ecbc551d4f9ed1f34756b254",
         "748060c248e38dcab15c633a858473f04d3c7beb",
         "aa05b631f6ada34eb67f91e1fa0fe81dfd591fcf",
@@ -137222,9 +137230,9 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 15,
-      "additions": 249,
-      "deletions": 78,
+      "changed_files": 16,
+      "additions": 260,
+      "deletions": 80,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -137232,6 +137240,13 @@
           "status": "modified",
           "additions": 0,
           "deletions": 34
+        },
+        {
+          "filename": "tests/android/run-on-arm64.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 11,
+          "deletions": 2
         },
         {
           "filename": "tests/android/run-pwa-upgrade.sh",
