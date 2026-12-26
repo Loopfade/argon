@@ -225,6 +225,7 @@ adb() {
                 self.assertEqual(len(lines), length)
                 self.assertFalse(any("location providers" in line and "network" in line for line in lines))
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="0")
     def test_geolocation_result_budget_extends_past_js_timeout_after_late_grant(self):
         device = Mock()
         device.evaluate.return_value = True
@@ -238,7 +239,8 @@ adb() {
             result = adapter.pwa_permission_requests(device, "https://example.org", "before", allow_prompt=True)
         self.assertEqual(result, {"geolocation": "allowed"})
         device.tap_node.assert_called_once_with(button)
-        self.assertIn("{timeout: 20000}", device.evaluate.call_args_list[1].args[0])
+        request = " ".join(device.evaluate.call_args_list[1].args[0].split())
+        self.assertIn("{timeout: 20000, maximumAge: 0, enableHighAccuracy: false}", request)
         device.wait_web.assert_called_once_with(
             '(isSecureContext && location.origin === new URL("https://example.org").origin) && window.argonPermissionResult',
             timeout=25)
@@ -299,4 +301,4 @@ adb() {
         self.assertEqual(device.shell.call_count, 2)
         for provider, call in zip(("gps", "network"), device.shell.call_args_list):
             self.assertEqual(call.args, ("cmd", "location", "providers", "set-test-provider-location",
-                                         provider, "--location", "0.0,0.0"))
+                                         provider, "--location", "0.0,0.0", "--accuracy", "5"))

@@ -1371,6 +1371,15 @@ def connect_recovered_home(a):
         after_launch(a, require_toolbar=False)
 
 
+def verify_recovered_home(a):
+    try:
+        expect_restored_home(a)
+    except Unavailable:
+        # Recovery can replace the initial DevTools target after listing it.
+        wait_foreground_document(a, "chrome://argon/", HOME_READY,
+                                 label="interrupted-restored-home")
+
+
 def exit_interrupted(a):
     with fixture(a) as url:
         a.step(1)
@@ -1488,7 +1497,7 @@ def exit_interrupted(a):
                 expect(settled is not None and settled["pending"] is False,
                        "Незавершённая очистка не завершилась после повторного запуска.", 1)
                 connect_recovered_home(a)
-                expect_restored_home(a)
+                verify_recovered_home(a)
                 preserved_home(a, background, "interrupted-restored-home")
                 check_history(a, False)
                 if a.navigate(url):

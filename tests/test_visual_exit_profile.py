@@ -219,6 +219,10 @@ class ExitProfileTests(unittest.TestCase):
         self.device.tree.return_value = tree
         profile.submit_local_login(self.device, "http://127.0.0.1:49123/", "0" * 32)
         self.device.tap_node.assert_called_once_with(dialog[1])
+        calls = self.device.method_calls
+        account = self.device.wait_web.call_args.args[0]
+        self.assertIn("location.pathname === '/account'", account)
+        self.assertLess(calls.index(call.tap_node(dialog[1])), calls.index(call.wait_web(account)))
         for attribute, value in (("package", "other"), ("enabled", "false")):
             with self.subTest(attribute=attribute):
                 original = dialog[1].get(attribute)

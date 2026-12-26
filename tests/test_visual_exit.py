@@ -305,6 +305,20 @@ class ExitTests(unittest.TestCase):
                 android_exit.activate_tab(device, {"id": "0"})
         device.tap_node.assert_not_called()
 
+    def test_recovery_rechecks_visible_home_only_for_unavailable_target(self):
+        device = Mock(spec=Android)
+        with patch.object(android_exit, "expect_restored_home") as initial, \
+                patch.object(android_exit, "wait_foreground_document") as retry:
+            initial.side_effect = Unavailable("target gone")
+            android_exit.verify_recovered_home(device)
+            retry.assert_called_once_with(device, "chrome://argon/", android_exit.HOME_READY,
+                                          label="interrupted-restored-home")
+            retry.reset_mock()
+            initial.side_effect = ExpectationFailed("wrong page", 1)
+            with self.assertRaises(ExpectationFailed):
+                android_exit.verify_recovered_home(device)
+            retry.assert_not_called()
+
     def test_restored_home_timeout_rejects_a_proven_different_foreground_page(self):
         device = Mock(spec=Android)
         device.target = "4"

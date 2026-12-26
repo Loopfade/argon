@@ -172,8 +172,7 @@ def submit_local_login(a, url, password):
                "document.querySelector('#secret')?.value.length === 32")
     a.observe("exit-password-input-ready", {"ready": True})
     tap_login_control(a, "#sign-in")
-    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
-    a.observe('exit-password-login-complete', {'account_loaded': True})
+    # The transient Save banner can disappear while CDP waits for page load.
     # Keep only structural observations. Native prompts can contain account data.
     observations = []
     deadline = time.monotonic() + 15
@@ -185,10 +184,13 @@ def submit_local_login(a, url, password):
             a.observe('exit-password-prompt-found', observations)
             a.tap_node(button)
             a.observe('exit-password-save-action', {'tapped': True})
-            return
+            break
         time.sleep(.4)
-    a.observe("exit-password-prompt-unresolved", observations)
-    raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
+    a.observe('exit-password-login-complete', {'account_loaded': True})
+    if not observations or button is None:
+        a.observe("exit-password-prompt-unresolved", observations)
+        raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
 
 
 def address_fields(a, tree):
