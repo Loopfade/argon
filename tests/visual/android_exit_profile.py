@@ -175,6 +175,7 @@ def submit_local_login(a, url, password):
     # The transient Save banner can disappear while CDP waits for page load.
     # Keep only structural observations. Native prompts can contain account data.
     observations = []
+    button = None
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         tree = a.tree()
@@ -188,7 +189,7 @@ def submit_local_login(a, url, password):
         time.sleep(.4)
     a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
     a.observe('exit-password-login-complete', {'account_loaded': True})
-    if not observations or button is None:
+    if button is None:
         a.observe("exit-password-prompt-unresolved", observations)
         raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
 

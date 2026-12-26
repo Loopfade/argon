@@ -205,6 +205,29 @@ def auto_baseline(pr, candidate, output, *, prefer_search=False):
     raise ValueError("No previous successful verifiable APK for this PR")
 
 
+def check_android_catalog(source_sha):
+    """Compare Git objects without checking out or executing APK source code."""
+    if not SHA.fullmatch(source_sha):
+        raise ValueError("Invalid APK source SHA")
+    trees = {}
+    for path in ("tests/visual", "tests/android", ".github/workflows/visual-regression.yml"):
+        sha = source_sha
+        for part in path.split("/"):
+            if sha not in trees:
+                tree = api(f"git/trees/{sha}")
+                if tree.get("truncated"):
+                    raise ValueError("Incomplete source tree")
+                trees[sha] = {entry["path"]: entry["sha"] for entry in tree["tree"]}
+            sha = trees[sha].get(part)
+            if not sha:
+                break
+        local = subprocess.check_output(["git", "rev-parse", f"HEAD:{path}"], text=True).strip()
+        if sha != local:
+            raise ValueError(
+                f"Версии {path} в main и исходниках APK {source_sha} различаются. "
+                "Запустите visual-regression.yml вручную из ветки PR с тем же ID сборки.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pr", type=int, required=True)
@@ -214,6 +237,7 @@ def main():
     parser.add_argument("--prefer-search-baseline", action="store_true")
     parser.add_argument("--expected-attempt", type=int)
     parser.add_argument("--expected-sha")
+    parser.add_argument("--check-android-catalog", action="store_true")
     parser.add_argument("--root", type=Path, required=True)
     args = parser.parse_args()
     if args.pr < 1 or any(x is not None and x < 1 for x in (args.run_id, args.baseline_run_id)):
@@ -229,6 +253,8 @@ def main():
         raise ValueError("Candidate attempt is not the expected successful build")
     if args.expected_sha is not None and candidate["source_sha"] != args.expected_sha:
         raise ValueError("Candidate source does not match the pinned build request")
+    if args.check_android_catalog:
+        check_android_catalog(candidate["source_sha"])
     identity = {"candidate": candidate, "pr_state": pr["state"], "baseline": None}
     if args.baseline_run_id:
         try:

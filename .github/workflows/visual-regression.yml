@@ -120,7 +120,6 @@ jobs:
           EXPECTED_ATTEMPT: ${{ inputs.auto_build_attempt }}
           EXPECTED_SHA: ${{ inputs.expected_source_sha }}
           MODE: ${{ inputs.mode }}
-          TARGET_CASES: ${{ inputs.case_ids }}
           PINNED_RUN: ${{ steps.resume.outputs.run_id }}
           PINNED_BASELINE: ${{ steps.resume.outputs.baseline_id }}
           PINNED_ATTEMPT: ${{ steps.resume.outputs.attempt }}
@@ -140,6 +139,9 @@ jobs:
           if [[ "$AUTO_BASELINE" == true ]]; then args+=(--auto-baseline); fi
           if [[ -n "$EXPECTED_ATTEMPT" ]]; then args+=(--expected-attempt "$EXPECTED_ATTEMPT"); fi
           if [[ -n "$EXPECTED_SHA" ]]; then args+=(--expected-sha "$EXPECTED_SHA"); fi
+          if [[ "$MODE" != resume && "$GITHUB_REF" == refs/heads/main && -n "$EXPECTED_ATTEMPT" ]]; then
+            args+=(--check-android-catalog)
+          fi
           python3 tests/visual/select_pr_apk.py "${args[@]}"
           if [[ "$MODE" == resume ]]; then
             python3 "$GITHUB_WORKSPACE"/tests/visual/regression_resume.py verify --root "$ARGON_UI_DIR"

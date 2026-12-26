@@ -13,6 +13,30 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 
+class AndroidCatalogTests(unittest.TestCase):
+    def test_auto_catalog_matches_objects_not_commit_ids(self):
+        spec = importlib.util.spec_from_file_location("apk_selector", ROOT / "tests/visual/select_pr_apk.py")
+        selector = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(selector)
+        source = "a" * 40
+        trees = {source: {"tests": "tests", ".github": "github"},
+                 "tests": {"visual": "v", "android": "a"},
+                 "github": {"workflows": "flows"}, "flows": {"visual-regression.yml": "w"}}
+
+        def read(path):
+            entries = trees[path.split("/")[-1]]
+            return {"tree": [{"path": k, "sha": v} for k, v in entries.items()]}
+
+        for local in (["v", "a", "w"], ["old"], ["v", "old"], ["v", "a", "old"]):
+            with self.subTest(local=local), patch.object(selector, "api", side_effect=read), \
+                    patch.object(selector.subprocess, "check_output", side_effect=local):
+                if "old" in local:
+                    with self.assertRaisesRegex(ValueError, "ветки PR"):
+                        selector.check_android_catalog(source)
+                else:
+                    selector.check_android_catalog(source)
+
+
 class RegressionAfterBuildTests(unittest.TestCase):
     def setUp(self):
         self.data = {"schema": 1, "repository": "a/b", "build_run_id": 12,
