@@ -1630,6 +1630,33 @@ def refresh_pwa_location(a, phase):
     a.observe(f"pwa-{phase}-location-refresh", results)
 
 
+def pwa_location_failure(a, phase, origin, attempt):
+    # Report only fixed labels, never coordinates or arbitrary page/error text.
+    status = a.evaluate(f"""(async () => {{
+        if (!({origin}) || window.argonPermissionResult !== 'error-2') return null;
+        let grant = 'unknown';
+        try {{ grant = (await navigator.permissions.query({{name: 'geolocation'}})).state; }}
+        catch {{ /* No verified grant, so don't repeat the request. */ }}
+        return [grant, window.argonLocationFailure];
+    }})()""")
+    if not isinstance(status, list) or len(status) != 2:
+        return False
+    grant, reason = status
+    details = {
+        "grant": grant if grant in ("granted", "denied", "prompt") else "unknown",
+        "cause": reason if reason in ("permission", "provider", "network", "empty") else "other",
+    }
+    try:
+        package = a.shell("dumpsys", "package", APP, timeout=5)
+        for level in ("FINE", "COARSE"):
+            match = re.search(rf"android\.permission\.ACCESS_{level}_LOCATION: granted=(true|false)", package)
+            details[level.lower()] = match.group(1) if match else "unknown"
+    except Unavailable:
+        details["package"] = "unavailable"
+    a.observe(f"pwa-{phase}-location-unavailable-{attempt}", details)
+    return grant == "granted" and reason != "permission"
+
+
 def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
     outcomes = {}
     for permission in PWA_PERMISSIONS:
@@ -1644,13 +1671,21 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
         if synthetic_location:
             refresh_pwa_location(a, phase)
         high_accuracy = json.dumps(synthetic_location)
-        a.evaluate(f"""(() => {{
+        request = f"""(() => {{
+            if (!({origin})) return false;
             const name = {name};
             window.argonPermissionResult = null;
             const finish = result => {{ window.argonPermissionResult = result; }};
             if (name === 'geolocation') {{
                 navigator.geolocation.getCurrentPosition(() => finish('allowed'),
-                    error => finish(error.code === 1 ? 'denied' : 'error-' + error.code),
+                    error => {{
+                        const message = error.message || '';
+                        window.argonLocationFailure = !message ? 'empty' :
+                            /permission|denied/i.test(message) ? 'permission' :
+                            /network/i.test(message) ? 'network' :
+                            /provider|unavailable/i.test(message) ? 'provider' : 'other';
+                        finish(error.code === 1 ? 'denied' : 'error-' + error.code);
+                    }},
                     {{timeout: {PWA_LOCATION_TIMEOUT * 1000}, maximumAge: 0,
                       enableHighAccuracy: {high_accuracy}}});
             }} else {{
@@ -1659,7 +1694,9 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
                     error => finish(error.name === 'NotAllowedError' ? 'denied' : error.name));
             }}
             return true;
-        }})()""")
+        }})()"""
+        if not a.evaluate(request):
+            raise Unavailable("Сменился источник запроса разрешения PWA.")
         if permission == "geolocation":
             refresh_pwa_location(a, phase)
         if allow_prompt:
@@ -1682,7 +1719,19 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
         result_timeout = (PWA_LOCATION_RESULT_TIMEOUT if permission == "geolocation"
                           else PWA_PERMISSION_RESULT_TIMEOUT)
         try:
-            outcomes[permission] = a.wait_web(f"({origin}) && window.argonPermissionResult", timeout=result_timeout)
+            result = f"({origin}) && window.argonPermissionResult"
+            outcomes[permission] = a.wait_web(result, timeout=result_timeout)
+            # A position update issued at tap time may precede registration of
+            # the Android listener. Request one fresh sample after a confirmed
+            # site grant without touching the prompt or the WebAPK phase.
+            if (synthetic_location and outcomes[permission] == "error-2"
+                    and pwa_location_failure(a, phase, origin, 1)):
+                if not a.evaluate(request):
+                    raise Unavailable("Сменился источник запроса геолокации PWA.")
+                refresh_pwa_location(a, phase)
+                outcomes[permission] = a.wait_web(result, timeout=result_timeout)
+                if outcomes[permission] == "error-2":
+                    pwa_location_failure(a, phase, origin, 2)
         except Unavailable as error:
             a.capture(f"pwa-{phase}-{permission}-unresolved")
             raise Unavailable(f"Не получен ответ на запрос {permission} ({phase}).",

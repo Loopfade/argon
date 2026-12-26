@@ -1387,6 +1387,87 @@ def verify_recovered_home(a, url):
                                  label="interrupted-restored-home")
 
 
+@contextmanager
+def blocked_journal_write(container):
+    # SharedPreferences replaces the XML via rename. Restrict its parent only
+    # during the second Exit in the disposable worker, never edit the journal.
+    if not container or container != exit_journal_container():
+        raise Unavailable("Не подтверждён изолированный контейнер для проверки отказа записи.")
+    directory = str(PurePosixPath(EXIT_JOURNAL_PATH).parent)
+
+    def invoke(tool, *args):
+        try:
+            return subprocess.run(
+                ["docker", "exec", container, "/system/bin/" + tool, *args, directory],
+                capture_output=True, text=True, timeout=8, check=True).stdout.strip()
+        except (OSError, subprocess.SubprocessError) as error:
+            raise Unavailable("Не удалось проверить или изменить режим каталога журнала.") from error
+
+    if invoke("stat", "-c", "%F") != "directory":
+        raise Unavailable("Не подтверждён каталог настроек Argon Test.")
+    mode = invoke("stat", "-c", "%a")
+    if not re.fullmatch(r"[0-7]{3,4}", mode) or not int(mode, 8) & 0o200:
+        raise Unavailable("Не подтверждён исходный режим каталога журнала.")
+    try:
+        invoke("chmod", "a-w")
+        if invoke("stat", "-c", "%a") != format(int(mode, 8) & ~0o222, "o"):
+            raise Unavailable("Не подтверждена блокировка записи журнала.")
+        yield
+    finally:
+        invoke("chmod", mode)
+        if invoke("stat", "-c", "%a") != mode:
+            raise Unavailable("Не восстановлены права каталога журнала.")
+
+
+def verify_exit_retry(a, container, url):
+    ready = f"document.title === '{FIXTURE_TITLE}'"
+    if a.navigate(url):
+        raise Unavailable("Не открылась контрольная страница перед проверкой повтора.")
+    a.wait_web(ready)
+    a.web_click("#data")
+    if site_data(a) != CONTROL_DATA:
+        raise Unavailable("Не подготовлены данные для повторной очистки.")
+    before = read_exit_journal(container)
+    if not before or before["pending"] is not False or before["explicit_exit"] is not False:
+        raise Unavailable("Не подтверждено завершение предыдущей очистки.")
+    a.open_menu()
+    action = a.find(r"Exit|Выход", scroll=True)
+    pid = a.process_id()
+    if not valid_exit_action(action) or not re.fullmatch(r"[1-9][0-9]*", pid):
+        raise Unavailable("Не подтверждены процесс и действие выхода перед отказом записи.")
+    with blocked_journal_write(container):
+        a.tap_node(action)
+        message = a.find(r"The cleanup journal could not be saved or read\..*|"
+                         r"Не удалось сохранить или прочитать журнал очистки\..*")
+        if message.get("package") != APP:
+            raise Unavailable("Не подтверждено сообщение Argon об ошибке записи.")
+    a.capture("exit-journal-save-failed")
+    unchanged = read_exit_journal(container)
+    if unchanged is None:
+        raise Unavailable("После ошибки журнал недоступен.")
+    expect(unchanged == before and a.process_id() == pid,
+           "Отказ записи изменил журнал или завершил браузер.", 2)
+    expect(site_data(a) == CONTROL_DATA, "Данные удалены до успешной записи журнала.", 2)
+    retry = a.find(r"Retry|Повторить", kind="Button")
+    if not valid_exit_action(retry):
+        raise Unavailable("Не подтверждена доступная кнопка повтора Argon.")
+    a.tap_node(retry)
+    a.disconnect_devtools()
+    a.wait_process_replaced(pid)
+    done = read_exit_journal(container)
+    if not done:
+        raise Unavailable("Не удалось прочитать журнал после повтора.")
+    expect(done["pending"] is False and done["explicit_exit"] is True
+           and done["snapshot_types"] is None and done["snapshot_close_tabs"] is None,
+           "Повтор не завершил явную очистку.", 2)
+    a.launch()
+    a.open(url)
+    wait_foreground_document(a, url, ready, label="exit-retry-control")
+    expect(site_data(a) == {"cookie": False, "storage": False},
+           "Повтор не удалил контрольные данные.", 2)
+    a.capture("exit-retry-complete")
+
+
 def exit_interrupted(a):
     with fixture(a) as url:
         a.step(1)
@@ -1515,7 +1596,9 @@ def exit_interrupted(a):
                 native_new_tab(a)
                 a.wait_web(HOME_READY)
                 a.capture("interrupted-recovery-complete")
-                return "Подтверждены прерывание после записи журнала очистки, валидность снимка и восстановление."
+                a.step(4)
+                verify_exit_retry(a, container, url)
+                return "Подтверждены прерывание, снимок, восстановление, отказ записи и повтор очистки."
             finally:
                 write_exit_journal_report(a, report)
         try:

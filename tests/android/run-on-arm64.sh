@@ -184,7 +184,16 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
             export ARGON_VISUAL_SYNTHETIC_LOCATION=1
             echo "Synthetic location providers configured."
             adb shell cmd location is-location-enabled --user 0 || true
-            adb shell dumpsys location || true
+            # Keep provider readiness, never raw positions or listener identities.
+            adb shell pm list features | grep -E '^feature:android[.]hardware[.]location([.](gps|network))?$' || true
+            adb shell dumpsys location | awk '
+                /^    (gps|network|fused) provider[ :]/ { provider=$1; mock=($0 ~ /\[mock\]/); next }
+                /^    [^ ]/ { provider="" }
+                provider && /last location=/ {
+                    print provider, "mock=" mock, "has_fix=" ($0 ~ /last location=Location\[/)
+                    provider=""
+                }
+            ' || true
         else
             echo "Synthetic location unavailable; PWA-005 must confirm actual requests."
         fi

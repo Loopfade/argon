@@ -14,6 +14,8 @@ from https_fixture import FIRST_HOST
 
 
 AUTOFILL = r"Autofill and passwords|Автозаполнение и пароли"
+AUTOFILL_OPTIONS = r"Autofill services|Autofill settings|Сервисы автозаполнения|Настройки автозаполнения|Службы автозаполнения"
+RESTART_AUTOFILL = r"(?:Restart|Перезапустить)(?: (?:Argon(?: Test)?|Chromium|Chrome|Titanium|браузер))?"
 ADDRESSES = r"Contact info|Contact information|Addresses and more|Контактные данные|Адреса и другие данные"
 ADD_ADDRESS = r"Add address|Добавить адрес"
 MANAGER = r"Password Manager|Менеджер паролей"
@@ -45,6 +47,57 @@ def open_profile_page(a, category):
     if row.get("package") != APP or row.get("enabled") != "true":
         raise Unavailable("Локальная настройка профиля Argon недоступна.")
     a.tap_node(row)
+
+
+def read_autofill_provider(a):
+    open_profile_page(a, AUTOFILL_OPTIONS)
+    for _ in range(3):
+        tree = a.tree()
+        options = []
+        for suffix in ("default", "opt_in"):
+            rows = owned(a, tree, resource="autofill_third_party_filling_" + suffix)
+            if len(rows) != 1:
+                break
+            row = rows[0]
+            radios = owned(a, row, resource="radio_button")
+            if not radios and row.get("checkable") == "true":
+                radios = [row]
+            if len(radios) != 1 or radios[0].get("checkable") != "true":
+                break
+            checked = radios[0].get("checked")
+            if checked not in ("true", "false"):
+                break
+            options.append((row, checked == "true"))
+        if len(options) == 2 and options[0][1] != options[1][1]:
+            return options[0]
+        time.sleep(.35)
+    raise Unavailable("Не подтверждён однозначный выбор провайдера автозаполнения Argon.")
+
+
+def select_local_autofill(a):
+    # Vanadium defaults to the Android framework. EXIT exercises Argon's
+    # local password store, not an installed system credential provider.
+    row, local = read_autofill_provider(a)
+    a.observe("exit-autofill-provider-initial", {"local": local})
+    if not local:
+        if row.get("enabled") != "true":
+            raise Unavailable("Встроенное автозаполнение недоступно.")
+        previous = a.process_id()
+        if not re.fullmatch(r"[1-9][0-9]*", previous):
+            raise Unavailable("Перед сменой провайдера не подтверждён процесс Argon.")
+        a.tap_node(row)
+        confirm = a.find(RESTART_AUTOFILL, resource="positive_button")
+        if confirm.get("package") != APP or confirm.get("enabled") != "true":
+            raise Unavailable("Не подтверждена кнопка перезапуска Argon.")
+        a.tap_node(confirm)
+        a.disconnect_devtools()
+        a.wait_process_replaced(previous)
+        a.browser_toolbar()
+        _, local = read_autofill_provider(a)
+        a.observe("exit-autofill-provider-restored", {"local": local})
+        if not local:
+            raise Unavailable("Встроенное автозаполнение не выбрано после перезапуска Argon.")
+    a.browser_toolbar()
 
 
 def read_profile(a, key):
@@ -190,14 +243,7 @@ def submit_local_login(a, url, password):
     a.observe("exit-password-login-complete", {"account_loaded": True})
     if not saved:
         a.observe("exit-password-prompt-unresolved", observations)
-        # Never issue a second request over an ambiguous or disabled prompt.
-        if observations and not any(any(sample.values()) for sample in observations):
-            request_credential_save(a, account, password)
-            saved, observations = await_password_prompt(a)
-            if not saved:
-                a.observe("exit-password-explicit-prompt-unresolved", observations)
-        if not saved:
-            raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+        raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
 
 
 def await_password_prompt(a):
@@ -214,40 +260,6 @@ def await_password_prompt(a):
             return True, observations
         time.sleep(.4)
     return False, observations
-
-
-def request_credential_save(a, account, password):
-    # Explicitly request native saving when Chromium did not infer a login.
-    # Keep the synthetic password out of CDP expressions and return values.
-    if not a.evaluate(f"""(() => {{
-        if (!({account}) || !window.PasswordCredential || !navigator.credentials?.store) return false;
-        const field = document.createElement('input');
-        field.type = 'password';
-        field.id = 'confirm-secret';
-        field.autocomplete = 'off';
-        document.body.append(field);
-        return true;
-    }})()"""):
-        raise Unavailable("На странице тестового входа недоступен PasswordCredential.")
-    tap_login_control(a, "#confirm-secret")
-    a.wait_web(f"({account}) && document.activeElement?.id === 'confirm-secret'")
-    enter_test_password(a, password)
-    requested = a.evaluate(f"""(async () => {{
-        const field = document.querySelector('#confirm-secret');
-        if (!field) return false;
-        try {{
-            if (!({account}) || field.type !== 'password' || field.value.length !== 32) return false;
-            const credential = new PasswordCredential({{id: {json.dumps(LOGIN)}, password: field.value}});
-            field.remove();
-            await navigator.credentials.store(credential);
-            return true;
-        }} catch {{ return false; }}
-        finally {{ field.value = ''; field.remove(); }}
-    }})()""")
-    a.observe("exit-password-store-request", {"requested": requested is True})
-    # The API acknowledges the request before the user decides to save.
-    if requested is not True:
-        raise Unavailable("Не удалось запросить сохранение через PasswordCredential.")
 
 
 def address_fields(a, tree):
@@ -335,6 +347,8 @@ def seed_exit_profile(a, url, *, full):
     seeded = set()
     for key in (("password", "autofill") if full else ("password",)):
         try:
+            if key == "password":
+                select_local_autofill(a)
             if read_profile(a, key):
                 raise Unavailable("Синтетическая запись уже существовала до подготовки.")
             if key == "password":

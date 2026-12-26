@@ -69,7 +69,8 @@ class ExitProfileTests(unittest.TestCase):
             profile.read_profile(self.device, "autofill")
 
     def test_dead_password_manager_does_not_prevent_testing_autofill(self):
-        with (patch.object(profile, "read_profile", side_effect=[Unavailable("no backend"), False, True]),
+        with (patch.object(profile, "select_local_autofill"),
+              patch.object(profile, "read_profile", side_effect=[Unavailable("no backend"), False, True]),
               patch.object(profile, "seed_autofill") as create):
             self.assertEqual(profile.seed_exit_profile(self.device, "http://127.0.0.1:49123/", full=True),
                              {"autofill"})
@@ -198,49 +199,68 @@ class ExitProfileTests(unittest.TestCase):
         observations = self.device.observe.call_args.args[1]
         self.assertEqual(observations[-1], {"banners": 1, "password_prompts": 1, "save_actions": 0})
 
-    def test_explicit_store_after_confirmed_login_requires_a_second_native_prompt(self):
-        self.device.navigate.return_value = None
-        self.device.evaluate.return_value = True
-        empty = [{"banners": 0, "password_prompts": 0, "save_actions": 0}]
-        password = "a" * 32
-        url = f"https://{profile.FIRST_HOST}:8123/"
-        with patch.object(profile, "await_password_prompt", side_effect=[
-                (False, empty), (False, empty), (False, empty), (True, [])]) as prompt:
-            with self.assertRaisesRegex(Unavailable, "единственная кнопка"):
-                profile.submit_local_login(self.device, url, password)
-            profile.submit_local_login(self.device, url, password)
-            self.assertEqual(prompt.call_count, 4)
-        script = self.device.evaluate.call_args.args[0]
-        for check in ("location.origin", url.rstrip("/"), "location.pathname === '/account'",
-                      "isSecureContext", "document.querySelector('#account')", profile.LOGIN):
-            self.assertLess(script.index(check), script.index("navigator.credentials.store"))
-        self.assertIn("field.value = ''", script)
-        for method in (self.device.evaluate, self.device.cdp, self.device.wait_web, self.device.observe):
-            self.assertNotIn(password, str(method.call_args_list))
+    def provider_screen(self, local):
+        tree = screen("Built-in", "Android")
+        for row, name, checked in zip(tree, ("default", "opt_in"), (local, not local)):
+            row.set("resource-id", APP + ":id/autofill_third_party_filling_" + name)
+            row.set("enabled", "true")
+            ElementTree.SubElement(row, "node", {
+                "package": APP, "resource-id": APP + ":id/radio_button", "bounds": "[0,0][40,20]",
+                "checked": str(checked).lower(), "checkable": "true"})
+        return tree
 
-    def test_missing_account_or_ambiguous_prompt_does_not_request_store(self):
-        self.device.navigate.return_value = None
-        url = f"https://{profile.FIRST_HOST}:8123/"
-        with (patch.object(profile, "request_credential_save") as request,
-              patch.object(profile, "await_password_prompt") as prompt):
-            prompt.return_value = (False, [{"password_prompts": 2}])
-            with self.assertRaises(Unavailable):
-                profile.submit_local_login(self.device, url, "a" * 32)
-            prompt.return_value = (False, [{"password_prompts": 0}])
-            def check(expression):
-                if "'/account'" in expression:
-                    raise Unavailable("account missing")
-                return {"x": 40, "y": 50}
-            self.device.wait_web.side_effect = check
-            with self.assertRaisesRegex(Unavailable, "account missing"):
-                profile.submit_local_login(self.device, url, "a" * 32)
-            request.assert_not_called()
-
-    def test_store_rejection_never_counts_as_save(self):
-        self.device.evaluate.side_effect = [True, False]
-        with self.assertRaisesRegex(Unavailable, "PasswordCredential"):
-            profile.request_credential_save(self.device, "isSecureContext", "a" * 32)
+    def test_local_provider_needs_no_restart(self):
+        self.device.tree.return_value = self.provider_screen(True)
+        with patch.object(profile, "open_profile_page") as open_page:
+            profile.select_local_autofill(self.device)
+        open_page.assert_called_once_with(self.device, profile.AUTOFILL_OPTIONS)
         self.device.tap_node.assert_not_called()
+        self.device.wait_process_replaced.assert_not_called()
+
+    def test_system_provider_requires_restart_and_confirmed_local_choice(self):
+        initial = self.provider_screen(False)
+        self.device.tree.side_effect = [initial, self.provider_screen(True)]
+        self.device.process_id.return_value = "123"
+        confirm = screen("Restart Argon")[0]
+        confirm.set("enabled", "true")
+        self.device.find.return_value = confirm
+        with patch.object(profile, "open_profile_page") as open_page:
+            profile.select_local_autofill(self.device)
+        self.assertEqual(open_page.call_count, 2)
+        self.device.find.assert_called_once_with(profile.RESTART_AUTOFILL, resource="positive_button")
+        self.assertEqual(self.device.tap_node.call_args_list, [call(initial[0]), call(confirm)])
+        self.device.disconnect_devtools.assert_called_once()
+        self.device.wait_process_replaced.assert_called_once_with("123")
+        self.device.shell.assert_not_called()
+
+    def test_missing_ambiguous_or_foreign_provider_is_not_selected(self):
+        ambiguous = self.provider_screen(False)
+        ambiguous[0][0].set("checked", "true")
+        foreign = self.provider_screen(False)
+        foreign[0].set("package", "external")
+        for tree in (screen(), ambiguous, foreign):
+            self.device.tree.return_value = tree
+            with patch.object(profile, "open_profile_page"), self.assertRaises(Unavailable):
+                profile.select_local_autofill(self.device)
+        self.device.tap_node.assert_not_called()
+
+    def test_unsaved_provider_choice_blocks_login(self):
+        self.device.tree.return_value = self.provider_screen(False)
+        self.device.process_id.return_value = "123"
+        with (patch.object(profile, "open_profile_page"),
+              patch.object(profile, "seed_password") as login):
+            self.assertEqual(profile.seed_exit_profile(self.device, "http://127.0.0.1/", full=False), set())
+        login.assert_not_called()
+        self.device.wait_process_replaced.assert_called_once_with("123")
+
+    def test_confirmed_login_without_native_prompt_cannot_seed_password(self):
+        self.device.navigate.return_value = None
+        self.device.tree.return_value = screen()
+        with self.assertRaisesRegex(Unavailable, "единственная кнопка"):
+            profile.submit_local_login(self.device, f"https://{profile.FIRST_HOST}:8123/", "a" * 32)
+        self.assertIn("location.pathname === '/account'", self.device.wait_web.call_args.args[0])
+        self.device.tap_node.assert_not_called()
+        self.device.evaluate.assert_called_once_with("document.activeElement?.blur(); true")
 
     def test_password_input_error_hides_adb_command(self):
         import traceback
