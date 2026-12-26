@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-25T23:24:45Z",
+  "generated_at": "2026-12-26T03:10:36Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -10601,14 +10601,6 @@
           "expired": false,
           "created_at": "2026-12-23T03:52:51Z",
           "expires_at": "2027-01-22T03:52:42Z"
-        },
-        {
-          "id": 17619730837,
-          "name": "argon-continuation-2-arm64",
-          "size_in_bytes": 182,
-          "expired": false,
-          "created_at": "2026-12-23T02:28:49Z",
-          "expires_at": "2026-12-26T02:28:48Z"
         },
         {
           "id": 17616880486,
