@@ -144,6 +144,14 @@ def password_save_action(a, tree):
     return None, observed
 
 
+def enter_test_password(a, password):
+    try:
+        a.text(password)
+    except Unavailable:
+        # A chained ADB timeout can include the command and its text argument.
+        raise Unavailable("Не удалось ввести синтетический пароль.") from None
+
+
 def submit_local_login(a, url, password):
     login_url = url + "login"
     if a.navigate(login_url):
@@ -160,7 +168,7 @@ def submit_local_login(a, url, password):
     a.text(LOGIN)
     tap_login_control(a, "#secret")
     a.wait_web("document.activeElement === document.querySelector('#secret')")
-    a.text(password)
+    enter_test_password(a, password)
     a.wait_web(f"document.querySelector('#login').value === {json.dumps(LOGIN)} && "
                "document.querySelector('#secret').value.length === 32")
     # Blur the focused web input; BACK could instead navigate away if
@@ -174,8 +182,26 @@ def submit_local_login(a, url, password):
     tap_login_control(a, "#sign-in")
     # The transient Save banner can disappear while CDP waits for page load.
     # Keep only structural observations. Native prompts can contain account data.
+    saved, observations = await_password_prompt(a)
+    account = (f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && "
+               "isSecureContext && window.top === window && document.visibilityState === 'visible' && "
+               f"document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
+    a.wait_web(account)
+    a.observe("exit-password-login-complete", {"account_loaded": True})
+    if not saved:
+        a.observe("exit-password-prompt-unresolved", observations)
+        # Never issue a second request over an ambiguous or disabled prompt.
+        if observations and not any(any(sample.values()) for sample in observations):
+            request_credential_save(a, account, password)
+            saved, observations = await_password_prompt(a)
+            if not saved:
+                a.observe("exit-password-explicit-prompt-unresolved", observations)
+        if not saved:
+            raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+
+
+def await_password_prompt(a):
     observations = []
-    button = None
     deadline = time.monotonic() + 15
     while time.monotonic() < deadline:
         tree = a.tree()
@@ -185,13 +211,43 @@ def submit_local_login(a, url, password):
             a.observe('exit-password-prompt-found', observations)
             a.tap_node(button)
             a.observe('exit-password-save-action', {'tapped': True})
-            break
+            return True, observations
         time.sleep(.4)
-    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
-    a.observe('exit-password-login-complete', {'account_loaded': True})
-    if button is None:
-        a.observe("exit-password-prompt-unresolved", observations)
-        raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+    return False, observations
+
+
+def request_credential_save(a, account, password):
+    # Explicitly request native saving when Chromium did not infer a login.
+    # Keep the synthetic password out of CDP expressions and return values.
+    if not a.evaluate(f"""(() => {{
+        if (!({account}) || !window.PasswordCredential || !navigator.credentials?.store) return false;
+        const field = document.createElement('input');
+        field.type = 'password';
+        field.id = 'confirm-secret';
+        field.autocomplete = 'off';
+        document.body.append(field);
+        return true;
+    }})()"""):
+        raise Unavailable("На странице тестового входа недоступен PasswordCredential.")
+    tap_login_control(a, "#confirm-secret")
+    a.wait_web(f"({account}) && document.activeElement?.id === 'confirm-secret'")
+    enter_test_password(a, password)
+    requested = a.evaluate(f"""(async () => {{
+        const field = document.querySelector('#confirm-secret');
+        if (!field) return false;
+        try {{
+            if (!({account}) || field.type !== 'password' || field.value.length !== 32) return false;
+            const credential = new PasswordCredential({{id: {json.dumps(LOGIN)}, password: field.value}});
+            field.remove();
+            await navigator.credentials.store(credential);
+            return true;
+        }} catch {{ return false; }}
+        finally {{ field.value = ''; field.remove(); }}
+    }})()""")
+    a.observe("exit-password-store-request", {"requested": requested is True})
+    # The API acknowledges the request before the user decides to save.
+    if requested is not True:
+        raise Unavailable("Не удалось запросить сохранение через PasswordCredential.")
 
 
 def address_fields(a, tree):
@@ -311,4 +367,3 @@ def check_exit_profile(a, seeded, *, full):
         verified.add(key)
         a.browser_toolbar()
     return verified
-

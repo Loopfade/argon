@@ -207,8 +207,8 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, twice=True)
                 lines = result.stderr.splitlines()
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(len(lines), 18)
-                for provider in ("gps", "network"):
+                self.assertEqual(len(lines), 24)
+                for provider in ("gps", "network", "fused"):
                     self.assertEqual(sum(line.startswith(
                         f"shell cmd location providers add-test-provider {provider} ")
                                          for line in lines), 2)
@@ -289,6 +289,21 @@ adb() {
         adapter.require_ordinary_permissions(dict.fromkeys(adapter.PWA_PERMISSIONS, "allowed"))
 
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    def test_synthetic_fixes_do_not_override_unavailable_web_position(self):
+        device = Mock()
+        device.evaluate.return_value = True
+        device.wait_web.return_value = "error-2"
+        with patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"}):
+            result = adapter.pwa_permission_requests(device, "https://example.org", "after")
+            self.assertEqual(result, {"geolocation": "error-2"})
+            with self.assertRaises(Unavailable) as error:
+                adapter.require_ordinary_permissions(result)
+        self.assertEqual(error.exception.reason, "DEPENDENCY")
+        self.assertIn("enableHighAccuracy: true", device.evaluate.call_args_list[1].args[0])
+        self.assertEqual([cmd.args[4] for cmd in device.shell.call_args_list],
+                         ["gps", "network", "fused"] * 2)
+
     def test_synthetic_location_refresh_is_worker_and_ordinary_phase_only(self):
         device = Mock()
         with patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION=""):
@@ -298,7 +313,7 @@ adb() {
             adapter.refresh_pwa_location(device, "webapk")
             device.shell.assert_not_called()
             adapter.refresh_pwa_location(device, "before")
-        self.assertEqual(device.shell.call_count, 2)
-        for provider, call in zip(("gps", "network"), device.shell.call_args_list):
+        self.assertEqual(device.shell.call_count, 3)
+        for provider, call in zip(("gps", "network", "fused"), device.shell.call_args_list):
             self.assertEqual(call.args, ("cmd", "location", "providers", "set-test-provider-location",
                                          provider, "--location", "0.0,0.0", "--accuracy", "5"))

@@ -198,6 +198,61 @@ class ExitProfileTests(unittest.TestCase):
         observations = self.device.observe.call_args.args[1]
         self.assertEqual(observations[-1], {"banners": 1, "password_prompts": 1, "save_actions": 0})
 
+    def test_explicit_store_after_confirmed_login_requires_a_second_native_prompt(self):
+        self.device.navigate.return_value = None
+        self.device.evaluate.return_value = True
+        empty = [{"banners": 0, "password_prompts": 0, "save_actions": 0}]
+        password = "a" * 32
+        url = f"https://{profile.FIRST_HOST}:8123/"
+        with patch.object(profile, "await_password_prompt", side_effect=[
+                (False, empty), (False, empty), (False, empty), (True, [])]) as prompt:
+            with self.assertRaisesRegex(Unavailable, "единственная кнопка"):
+                profile.submit_local_login(self.device, url, password)
+            profile.submit_local_login(self.device, url, password)
+            self.assertEqual(prompt.call_count, 4)
+        script = self.device.evaluate.call_args.args[0]
+        for check in ("location.origin", url.rstrip("/"), "location.pathname === '/account'",
+                      "isSecureContext", "document.querySelector('#account')", profile.LOGIN):
+            self.assertLess(script.index(check), script.index("navigator.credentials.store"))
+        self.assertIn("field.value = ''", script)
+        for method in (self.device.evaluate, self.device.cdp, self.device.wait_web, self.device.observe):
+            self.assertNotIn(password, str(method.call_args_list))
+
+    def test_missing_account_or_ambiguous_prompt_does_not_request_store(self):
+        self.device.navigate.return_value = None
+        url = f"https://{profile.FIRST_HOST}:8123/"
+        with (patch.object(profile, "request_credential_save") as request,
+              patch.object(profile, "await_password_prompt") as prompt):
+            prompt.return_value = (False, [{"password_prompts": 2}])
+            with self.assertRaises(Unavailable):
+                profile.submit_local_login(self.device, url, "a" * 32)
+            prompt.return_value = (False, [{"password_prompts": 0}])
+            def check(expression):
+                if "'/account'" in expression:
+                    raise Unavailable("account missing")
+                return {"x": 40, "y": 50}
+            self.device.wait_web.side_effect = check
+            with self.assertRaisesRegex(Unavailable, "account missing"):
+                profile.submit_local_login(self.device, url, "a" * 32)
+            request.assert_not_called()
+
+    def test_store_rejection_never_counts_as_save(self):
+        self.device.evaluate.side_effect = [True, False]
+        with self.assertRaisesRegex(Unavailable, "PasswordCredential"):
+            profile.request_credential_save(self.device, "isSecureContext", "a" * 32)
+        self.device.tap_node.assert_not_called()
+
+    def test_password_input_error_hides_adb_command(self):
+        import traceback
+        password = "synthetic-secret"
+        self.device.text.side_effect = Unavailable("input text synthetic-secret")
+        try:
+            profile.enter_test_password(self.device, password)
+        except Unavailable:
+            self.assertNotIn("synthetic-secret", traceback.format_exc())
+        else:
+            self.fail("ADB failure ignored")
+
     def test_ascii_synthetic_password_uses_adb_and_not_maestro_evidence(self):
         # Android.text routes ASCII via adb without the Maestro command artifacts.
         synthetic = "0123456789abcdef0123456789abcdef"
@@ -298,4 +353,3 @@ class ExitProfileTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

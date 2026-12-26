@@ -1371,8 +1371,15 @@ def connect_recovered_home(a):
         after_launch(a, require_toolbar=False)
 
 
-def verify_recovered_home(a):
+def verify_recovered_home(a, url):
+    # With close-tabs disabled the seeded control page may remain foreground.
+    # A suspended Home renderer cannot answer Runtime.evaluate until selected.
     try:
+        tabs = a.tabs()
+        a.observe("interrupted-recovered-tabs", tabs)
+        homes = [tab for tab in tabs if tab["url"] in HOME_TAB_URLS]
+        if len(tabs) == 2 and len(homes) == 1 and any(tab["url"] == url + "another" for tab in tabs):
+            activate_tab(a, homes[0])
         expect_restored_home(a)
     except Unavailable:
         # Recovery can replace the initial DevTools target after listing it.
@@ -1497,7 +1504,7 @@ def exit_interrupted(a):
                 expect(settled is not None and settled["pending"] is False,
                        "Незавершённая очистка не завершилась после повторного запуска.", 1)
                 connect_recovered_home(a)
-                verify_recovered_home(a)
+                verify_recovered_home(a, url)
                 preserved_home(a, background, "interrupted-restored-home")
                 check_history(a, False)
                 if a.navigate(url):

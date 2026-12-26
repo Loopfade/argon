@@ -305,18 +305,39 @@ class ExitTests(unittest.TestCase):
                 android_exit.activate_tab(device, {"id": "0"})
         device.tap_node.assert_not_called()
 
+    def test_recovery_selects_only_existing_home_with_seeded_control_page(self):
+        device = Mock(spec=Android)
+        home = {"id": "0", "url": "chrome://argon/"}
+        site = {"id": "4", "url": FIXTURE_URL + "another"}
+        with patch.object(android_exit, "activate_tab") as activate, \
+                patch.object(android_exit, "expect_restored_home") as verify:
+            for tabs in ([home, site], [site, home]):
+                device.tabs.return_value = tabs
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
+                activate.assert_called_once_with(device, home)
+                verify.assert_called_once_with(device)
+                activate.reset_mock()
+                verify.reset_mock()
+            for tabs in ([home], [home, home], [site], [home, dict(site, url="about:blank")]):
+                device.tabs.return_value = tabs
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
+                activate.assert_not_called()
+            device.navigate.assert_not_called()
+            device.home.assert_not_called()
+
     def test_recovery_rechecks_visible_home_only_for_unavailable_target(self):
         device = Mock(spec=Android)
+        device.tabs.return_value = []
         with patch.object(android_exit, "expect_restored_home") as initial, \
                 patch.object(android_exit, "wait_foreground_document") as retry:
             initial.side_effect = Unavailable("target gone")
-            android_exit.verify_recovered_home(device)
+            android_exit.verify_recovered_home(device, FIXTURE_URL)
             retry.assert_called_once_with(device, "chrome://argon/", android_exit.HOME_READY,
                                           label="interrupted-restored-home")
             retry.reset_mock()
             initial.side_effect = ExpectationFailed("wrong page", 1)
             with self.assertRaises(ExpectationFailed):
-                android_exit.verify_recovered_home(device)
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
             retry.assert_not_called()
 
     def test_restored_home_timeout_rejects_a_proven_different_foreground_page(self):
@@ -569,6 +590,7 @@ class ExitTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             device = Mock(spec=Android)
             device.folder = Path(tmp)
+            device.tabs.return_value = [{"id": "0", "url": "chrome://argon/"}]
             device.process_id.return_value = "4321"
             exit_action, moved_action = self.setup_exit_menu(device)
             device.navigate.return_value = None

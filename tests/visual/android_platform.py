@@ -1620,7 +1620,7 @@ def refresh_pwa_location(a, phase):
     if phase not in {"before", "after"} or os.environ.get("ARGON_VISUAL_SYNTHETIC_LOCATION") != "1":
         return
     results = {}
-    for provider in ("gps", "network"):
+    for provider in ("gps", "network", "fused"):
         try:
             a.shell("cmd", "location", "providers", "set-test-provider-location",
                     provider, "--location", "0.0,0.0", "--accuracy", "5", timeout=5)
@@ -1827,4 +1827,3 @@ CASES = {
     "MEDIA-001": media_fixture_pages, "MEDIA-003": public_video_background,
     "PWA-004": pwa_choices, "PWA-005": pwa_permissions,
 }
-

@@ -47,8 +47,8 @@ class LocationScopeTests(unittest.TestCase):
             refresh_pwa_location(device, "webapk")
             device.shell.assert_not_called()
             refresh_pwa_location(device, "before")
-        self.assertEqual(device.shell.call_count, 2)
-        for provider, call in zip(("gps", "network"), device.shell.call_args_list):
+        self.assertEqual(device.shell.call_count, 3)
+        for provider, call in zip(("gps", "network", "fused"), device.shell.call_args_list):
             self.assertEqual(call.args, ("cmd", "location", "providers",
                 "set-test-provider-location", provider, "--location", "0.0,0.0", "--accuracy", "5"))
         device.reset_mock()

@@ -167,7 +167,9 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
         # Require the single exact UID-op record; package-only grants do not suffice.
         [[ "$mode" =~ ^Uid[[:blank:]]mode:[[:blank:]]+MOCK_LOCATION:[[:blank:]]+allow[[:space:]]*$ ]] || return 1
         local provider
-        for provider in gps network; do
+        # On reDroid, fused may have no last fix even with fresh gps/network
+        # samples. Seed the provider used for criteria-based requests too.
+        for provider in gps network fused; do
             # addTestProvider replaces an existing provider of the same name;
             # no removal (which could discard a real provider) is needed.
             adb shell cmd location providers add-test-provider "$provider" \
@@ -192,4 +194,3 @@ fi
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 "$@"
-
