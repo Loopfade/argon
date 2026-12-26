@@ -14,7 +14,7 @@ appId: ${ARGON_APP_ID}
           direction: DOWN
       - tapOn: 'Web app settings'
 - extendedWaitUntil:
-    visible: '(?i)^(the )?air ?horner$'
+    visible: '^https://pwa\.alfastrah\.ru(?:/[^\s]*)?$'
     timeout: 30000
 - extendedWaitUntil:
     visible: '(?i)^(What PWA Can Do Today|PWA Today)$'

@@ -176,6 +176,28 @@ def verify_home_events(events):
         raise Unavailable("Неполный журнал ожидания Home.", reason="MISSING_RESULT")
 
 
+def settled_amoled_reference(a, snapshot):
+    from startup_frames import restored_content
+
+    # DOM theme changes can precede the compositor. Keep provisional frames
+    # separate so a failed screencap cannot reuse the previous sample.
+    previous = None
+    for attempt in range(6):
+        label = f"amoled-probe-{attempt}"
+        frame, _ = snapshot(label)
+        if restored_content(frame, frame) != "matched":
+            previous = None
+        elif previous is not None and restored_content(frame, previous) == "matched":
+            png = (a.folder / "evidence" / (label + ".png")).read_bytes()
+            a.run.capture.snapshot("restored-amoled", png=png)
+            return frame
+        else:
+            previous = frame
+        if attempt < 5:
+            time.sleep(.25)
+    raise Unavailable("Нет стабильного различимого содержимого Home до выхода.", reason="PRECONDITION")
+
+
 def restored_home_screen(a):
     from startup_frames import ANALYSIS_ERRORS, decode, restored_content
 
@@ -192,13 +214,12 @@ def restored_home_screen(a):
     exit_settings(a, set(), False)
     a.use_tab(None)
     a.home()
-    a.wait_web(HOME_READY)
+    wait_foreground_document(a, HOME_URL, HOME_READY, label="before-amoled")
     theme(a, "amoled")
     ready = HOME_READY + " && document.documentElement.dataset.theme === 'amoled'"
-    a.wait_web(ready)
-    reference, _ = snapshot("restored-amoled")
-    if restored_content(reference, reference) != "matched":
-        raise Unavailable("Нет различимого содержимого Home до выхода.", reason="PRECONDITION")
+    wait_foreground_document(a, HOME_URL, ready, label="before-exit-amoled")
+    return_home_to_top(a, "before-exit-amoled")
+    reference = settled_amoled_reference(a, snapshot)
 
     a.step(2)
     explicit_exit(a, keyboard=True)

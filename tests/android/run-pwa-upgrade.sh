@@ -152,7 +152,7 @@ if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
 fi
 stage baseline-empty "При первом показе без WebAPK отображается пустой список"
 run_flow baseline-empty pwa-empty
-install_pwa airhorner https://airhorner.com/
+install_pwa airhorner https://pwa.alfastrah.ru/
 install_pwa pwa-today https://whatpwacando.today/
 stage baseline-pwa-list "Обе PWA на месте; второй вход даёт эталон оформления"
 run_flow baseline-pwa-list pwa-list -e CHECK_REFERENCE=false -e REOPEN_PWA_LIST=true

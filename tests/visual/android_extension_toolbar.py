@@ -213,19 +213,25 @@ def choose_fixture_folder(a, directory):
 
 def install_fixture(a, number):
     return install_action_fixture(a, name=f"Argon pin fixture {number:02}",
-                                  marker=f"Argon popup {number:02}",
+                                  marker=f"Argon popup {number:02}", probe_reload=True,
                                   directory=f"argon-EXT-005-{a.run.toolbar_position}-{number:02}")
 
 
-def install_action_fixture(a, *, name, marker, directory):
+def install_action_fixture(a, *, name, marker, directory, probe_reload=False):
     remote = "/sdcard/Download/" + directory
     local = a.folder / directory
     local.mkdir(parents=True, exist_ok=True)
     a.shell("mkdir", "-p", remote)
     manifest = {"manifest_version": 3, "name": name, "version": "1.0",
                 "action": {"default_title": name, "default_popup": "popup.html"}}
-    for filename, value in (("manifest.json", json.dumps(manifest)),
-                            ("popup.html", f"<!doctype html><title>{marker}</title><p>{marker}</p>")):
+    html = f"<!doctype html><title>{marker}</title><p>{marker}</p>"
+    files = {"manifest.json": json.dumps(manifest), "popup.html": html}
+    if probe_reload:
+        files["popup.html"] += '<script src="navigation.js"></script>'
+        files["navigation.js"] = (
+            "if (performance.getEntriesByType('navigation')[0]?.type === 'reload') "
+            "document.querySelector('p').textContent += ' reloaded';")
+    for filename, value in files.items():
         path = local / filename
         path.write_text(value, encoding="utf-8")
         a.adb("push", str(path), remote + "/" + filename)
@@ -379,28 +385,47 @@ def input_check(a, url, label, names, *, screen=None):
     a.observe(label + "-phase", {"phase": "complete"})
 
 
-def popup(a, item, visible):
+def popup(a, item, visible, *, verify_reload=False):
+    if verify_reload:
+        a.use_tab(None)
+        token = a.evaluate("window.argonPopupProbe = String(performance.timeOrigin)")
+        if not token:
+            raise Unavailable("Не установлен маркер фоновой вкладки.")
     if item["name"] in visible:
         a.tap(re.escape(item["name"]))
     else:
         open_menu(a)
         _, row = find_extension_row(a, item["name"])
         a.tap_node(row)
-    if a.find(re.escape(item["marker"]), required=False) is None:
+    wait_popup_marker(a, item, item["marker"])
+    a.capture("popup-" + item["id"])
+    if verify_reload:
+        button = a.find(r"Reload this page|Обновить (?:эту )?страницу|Перезагрузить (?:эту )?страницу",
+                        kind="Button")
+        a.tap_node(button)
+        wait_popup_marker(a, item, item["marker"] + " reloaded")
+        a.capture("popup-reloaded-" + item["id"])
+    a.key("KEYCODE_BACK")
+    a.use_tab(None)
+    if verify_reload:
+        a.wait_web("document.visibilityState === 'visible' && document.title === 'Argon UA fixture'")
+        expect(a.evaluate("window.argonPopupProbe") == token,
+               "При обновлении popup потеряно состояние фоновой вкладки.", 3)
+
+
+def wait_popup_marker(a, item, marker):
+    if a.find(re.escape(marker), required=False) is None:
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             page = next((tab for tab in a.tabs() if tab["url"] ==
                          f"chrome-extension://{item['id']}/popup.html"), None)
             if page:
                 a.use_tab(page["id"])
-                if a.evaluate("document.body?.textContent.trim()") == item["marker"]:
+                if a.evaluate("document.body?.textContent.trim()") == marker:
                     break
             time.sleep(.25)
         else:
             expect(False, "Popup недоступен: " + item["name"], 3)
-    a.capture("popup-" + item["id"])
-    a.key("KEYCODE_BACK")
-    a.use_tab(None)
 
 
 def stress_label(profile):
@@ -672,7 +697,7 @@ def extension_toolbar_stress(a):
             for item in items:
                 set_pin(a, item["name"], True, change=False)
                 _, visible = geometry(a, "restored-" + item["id"], names)
-                popup(a, item, visible)
+                popup(a, item, visible, verify_reload=item is items[0])
                 foreground_fixture(a, url)
             a.step(4)
             for item in reversed(items):

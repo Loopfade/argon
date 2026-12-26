@@ -195,7 +195,7 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, fail=failure)
                 lines = result.stderr.splitlines()
                 self.assertEqual(lines[:2], [
-                    "shell settings put secure location_mode 3",
+                    "shell cmd location set-location-enabled true --user 0",
                     "shell cmd appops set --uid 2000 android:mock_location allow"])
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(len(lines), 2 if failure == "set" else 3)
@@ -207,13 +207,13 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, twice=True)
                 lines = result.stderr.splitlines()
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(len(lines), 18)
-                for provider in ("gps", "network"):
+                self.assertEqual(len(lines), 24)
+                for provider in ("gps", "network", "fused"):
                     self.assertEqual(sum(line.startswith(
                         f"shell cmd location providers add-test-provider {provider} ")
                                          for line in lines), 2)
                     self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-enabled {provider} true"), 2)
-                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0"), 2)
+                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0 --accuracy 5"), 2)
                 self.assertFalse(any("remove-test-provider" in line for line in lines))
 
     def test_synthetic_location_setup_propagates_provider_failures(self):
@@ -225,6 +225,7 @@ adb() {
                 self.assertEqual(len(lines), length)
                 self.assertFalse(any("location providers" in line and "network" in line for line in lines))
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="0")
     def test_geolocation_result_budget_extends_past_js_timeout_after_late_grant(self):
         device = Mock()
         device.evaluate.return_value = True
@@ -238,7 +239,8 @@ adb() {
             result = adapter.pwa_permission_requests(device, "https://example.org", "before", allow_prompt=True)
         self.assertEqual(result, {"geolocation": "allowed"})
         device.tap_node.assert_called_once_with(button)
-        self.assertIn("{timeout: 20000}", device.evaluate.call_args_list[1].args[0])
+        request = " ".join(device.evaluate.call_args_list[1].args[0].split())
+        self.assertIn("{timeout: 20000, maximumAge: 0, enableHighAccuracy: false}", request)
         device.wait_web.assert_called_once_with(
             '(isSecureContext && location.origin === new URL("https://example.org").origin) && window.argonPermissionResult',
             timeout=25)
@@ -287,6 +289,61 @@ adb() {
         adapter.require_ordinary_permissions(dict.fromkeys(adapter.PWA_PERMISSIONS, "allowed"))
 
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    def test_synthetic_fixes_do_not_override_unavailable_web_position(self):
+        device = Mock()
+        device.evaluate.return_value = True
+        device.wait_web.return_value = "error-2"
+        with patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"}):
+            result = adapter.pwa_permission_requests(device, "https://example.org", "after")
+            self.assertEqual(result, {"geolocation": "error-2"})
+            with self.assertRaises(Unavailable) as error:
+                adapter.require_ordinary_permissions(result)
+        self.assertEqual(error.exception.reason, "DEPENDENCY")
+        self.assertIn("enableHighAccuracy: true", device.evaluate.call_args_list[1].args[0])
+        self.assertEqual([cmd.args[4] for cmd in device.shell.call_args_list],
+                         ["gps", "network", "fused"] * 2)
+
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    @patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"})
+    def test_granted_but_unavailable_position_is_reacquired_once(self):
+        for final in ("allowed", "error-2", "denied", "error-3"):
+            with self.subTest(final=final):
+                device = Mock()
+                device.shell.return_value = ("android.permission.ACCESS_FINE_LOCATION: granted=true, flags=[]"
+                                             " private diagnostic text")
+                device.evaluate.side_effect = [True, True, ["granted", "provider"], True, ["granted", "empty"]]
+                device.wait_web.side_effect = ["error-2", final]
+                result = adapter.pwa_permission_requests(device, "https://example.org", "before")
+                self.assertEqual(result, {"geolocation": final})
+                self.assertEqual(device.wait_web.call_count, 2)
+                self.assertEqual(device.evaluate.call_args_list[1], device.evaluate.call_args_list[3])
+                device.observe.assert_any_call("pwa-before-location-unavailable-1", {
+                    "grant": "granted", "cause": "provider", "fine": "true", "coarse": "unknown"})
+                self.assertNotIn("private diagnostic text", str(device.observe.call_args_list))
+                device.tap_node.assert_not_called()
+
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    @patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"})
+    def test_no_location_retry_without_an_unambiguous_ordinary_grant(self):
+        for phase, result, status in (
+                ("before", "error-2", ["prompt", "provider"]),
+                ("before", "error-2", ["denied", "provider"]),
+                ("after", "error-2", ["granted", "permission"]),
+                ("before", "denied", None), ("before", "error-3", None),
+                ("webapk", "error-2", None)):
+            with self.subTest(phase=phase, result=result, status=status):
+                device = Mock()
+                device.shell.return_value = ""
+                device.evaluate.side_effect = [True, True] + ([status] if status else [])
+                device.wait_web.return_value = result
+                self.assertEqual(adapter.pwa_permission_requests(device, "https://example.org", phase),
+                                 {"geolocation": result})
+                device.wait_web.assert_called_once()
+                device.tap_node.assert_not_called()
+                if phase == "webapk":
+                    device.shell.assert_not_called()
+
     def test_synthetic_location_refresh_is_worker_and_ordinary_phase_only(self):
         device = Mock()
         with patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION=""):
@@ -296,7 +353,7 @@ adb() {
             adapter.refresh_pwa_location(device, "webapk")
             device.shell.assert_not_called()
             adapter.refresh_pwa_location(device, "before")
-        self.assertEqual(device.shell.call_count, 2)
-        for provider, call in zip(("gps", "network"), device.shell.call_args_list):
+        self.assertEqual(device.shell.call_count, 3)
+        for provider, call in zip(("gps", "network", "fused"), device.shell.call_args_list):
             self.assertEqual(call.args, ("cmd", "location", "providers", "set-test-provider-location",
-                                         provider, "--location", "0.0,0.0"))
+                                         provider, "--location", "0.0,0.0", "--accuracy", "5"))
