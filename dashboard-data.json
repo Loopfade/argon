@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-26T12:49:41Z",
+  "generated_at": "2026-12-26T17:05:58Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -122231,26 +122231,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-26T12:09:12Z",
+      "updated_at": "2026-12-26T17:05:23Z",
       "merged_at": null,
-      "head_sha": "0c19577676689cd98fa241270d2d99f6e0755cb5",
-      "merge_commit_sha": "b29b5b7bb585aa9c663a2e2a6c7e6f9f40fe6fb0",
+      "head_sha": "4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
+      "merge_commit_sha": "048a7d41a8c7ee1c7f7cc9a98b0312f3c0dd9b95",
       "author": "Loopfade",
-      "additions": 725,
-      "deletions": 286,
+      "additions": 889,
+      "deletions": 297,
       "changed_files": 32,
-      "commits": 5,
+      "commits": 6,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "0c19577676689cd98fa241270d2d99f6e0755cb5",
+        "head_sha": "4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...0c19577676689cd98fa241270d2d99f6e0755cb5",
-        "commits": 5,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
+        "commits": 6,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 32,
-        "additions": 725,
-        "deletions": 286,
+        "additions": 889,
+        "deletions": 297,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -122298,8 +122298,8 @@
             "filename": "tests/android/run-on-arm64.sh",
             "previous_filename": null,
             "status": "modified",
-            "additions": 4,
-            "deletions": 2
+            "additions": 7,
+            "deletions": 4
           },
           {
             "filename": "tests/android/run-pwa-upgrade.sh",
@@ -122347,15 +122347,15 @@
             "filename": "tests/test_visual_exit.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 37,
+            "additions": 59,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_exit_profile.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 26,
-            "deletions": 15
+            "additions": 81,
+            "deletions": 16
           },
           {
             "filename": "tests/test_visual_expanded.py",
@@ -122375,15 +122375,15 @@
             "filename": "tests/test_visual_pwa_fixture.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 6,
-            "deletions": 4
+            "additions": 25,
+            "deletions": 8
           },
           {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 12,
-            "deletions": 17
+            "additions": 13,
+            "deletions": 18
           },
           {
             "filename": "tests/visual/android_certificates.py",
@@ -122396,15 +122396,15 @@
             "filename": "tests/visual/android_exit.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 28,
+            "additions": 35,
             "deletions": 2
           },
           {
             "filename": "tests/visual/android_exit_profile.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 30,
-            "deletions": 19
+            "additions": 86,
+            "deletions": 20
           },
           {
             "filename": "tests/visual/android_expanded.py",
@@ -122431,8 +122431,8 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 53,
-            "deletions": 84
+            "additions": 54,
+            "deletions": 86
           },
           {
             "filename": "tests/visual/cases.json",
@@ -135647,15 +135647,16 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...0c19577676689cd98fa241270d2d99f6e0755cb5": {
+    "5185e26cbe25213133f65bab77d30210e135322d...4ceaaad5a9918152b0d665e049e2f6e8a64dc745": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "0c19577676689cd98fa241270d2d99f6e0755cb5",
+      "head_sha": "4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...0c19577676689cd98fa241270d2d99f6e0755cb5",
-      "commits": 5,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
+      "commits": 6,
       "commit_shas": [
         "0c19577676689cd98fa241270d2d99f6e0755cb5",
         "15513c1d1743cac21d1bb144b12b5a977f40b436",
+        "4ceaaad5a9918152b0d665e049e2f6e8a64dc745",
         "a72247e3afb4164aaf545852b822fad8e4b20944",
         "ae63ace931750770bb188dee91e064ea30c03d74",
         "bb358a6ae9f130a773a4647126892a63a4f65814"
@@ -135663,8 +135664,8 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 32,
-      "additions": 725,
-      "deletions": 286,
+      "additions": 889,
+      "deletions": 297,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -135712,8 +135713,8 @@
           "filename": "tests/android/run-on-arm64.sh",
           "previous_filename": null,
           "status": "modified",
-          "additions": 4,
-          "deletions": 2
+          "additions": 7,
+          "deletions": 4
         },
         {
           "filename": "tests/android/run-pwa-upgrade.sh",
@@ -135761,15 +135762,15 @@
           "filename": "tests/test_visual_exit.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 37,
+          "additions": 59,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_exit_profile.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 26,
-          "deletions": 15
+          "additions": 81,
+          "deletions": 16
         },
         {
           "filename": "tests/test_visual_expanded.py",
@@ -135789,15 +135790,15 @@
           "filename": "tests/test_visual_pwa_fixture.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 6,
-          "deletions": 4
+          "additions": 25,
+          "deletions": 8
         },
         {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 12,
-          "deletions": 17
+          "additions": 13,
+          "deletions": 18
         },
         {
           "filename": "tests/visual/android_certificates.py",
@@ -135810,15 +135811,15 @@
           "filename": "tests/visual/android_exit.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 28,
+          "additions": 35,
           "deletions": 2
         },
         {
           "filename": "tests/visual/android_exit_profile.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 30,
-          "deletions": 19
+          "additions": 86,
+          "deletions": 20
         },
         {
           "filename": "tests/visual/android_expanded.py",
@@ -135845,8 +135846,8 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 53,
-          "deletions": 84
+          "additions": 54,
+          "deletions": 86
         },
         {
           "filename": "tests/visual/cases.json",
