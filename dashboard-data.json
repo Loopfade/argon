@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-27T08:44:49Z",
+  "generated_at": "2026-12-27T10:13:12Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -118668,26 +118668,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-27T08:44:36Z",
+      "updated_at": "2026-12-27T10:12:29Z",
       "merged_at": null,
-      "head_sha": "2dcfaf492caa020818709827ecc0933988259abf",
-      "merge_commit_sha": "81125ab76c5943533e23ed6049800fc1fa03672c",
+      "head_sha": "192473b63e370a8059f2054081fe4f32db851f1a",
+      "merge_commit_sha": "8b791eeaeb06e0aad184b3393dec6532fdd8372f",
       "author": "Loopfade",
-      "additions": 1503,
-      "deletions": 348,
-      "changed_files": 38,
-      "commits": 1,
+      "additions": 1542,
+      "deletions": 355,
+      "changed_files": 40,
+      "commits": 2,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "2dcfaf492caa020818709827ecc0933988259abf",
+        "head_sha": "192473b63e370a8059f2054081fe4f32db851f1a",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...2dcfaf492caa020818709827ecc0933988259abf",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...192473b63e370a8059f2054081fe4f32db851f1a",
+        "commits": 2,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 38,
-        "additions": 1503,
-        "deletions": 348,
+        "changed_files": 40,
+        "additions": 1542,
+        "deletions": 355,
         "files": [
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -118721,8 +118721,8 @@
             "filename": "docs/operations/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
-            "deletions": 1
+            "additions": 6,
+            "deletions": 3
           },
           {
             "filename": "patches/titanium-android-extensions.patch",
@@ -118844,6 +118844,13 @@
             "deletions": 8
           },
           {
+            "filename": "tests/test_visual_settings_search.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 30,
+            "deletions": 3
+          },
+          {
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
@@ -118898,6 +118905,13 @@
             "status": "modified",
             "additions": 191,
             "deletions": 95
+          },
+          {
+            "filename": "tests/visual/android_settings.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 2
           },
           {
             "filename": "tests/visual/cases.json",
@@ -131863,20 +131877,21 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...2dcfaf492caa020818709827ecc0933988259abf": {
+    "5185e26cbe25213133f65bab77d30210e135322d...192473b63e370a8059f2054081fe4f32db851f1a": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "2dcfaf492caa020818709827ecc0933988259abf",
+      "head_sha": "192473b63e370a8059f2054081fe4f32db851f1a",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...2dcfaf492caa020818709827ecc0933988259abf",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...192473b63e370a8059f2054081fe4f32db851f1a",
+      "commits": 2,
       "commit_shas": [
+        "192473b63e370a8059f2054081fe4f32db851f1a",
         "2dcfaf492caa020818709827ecc0933988259abf"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 38,
-      "additions": 1503,
-      "deletions": 348,
+      "changed_files": 40,
+      "additions": 1542,
+      "deletions": 355,
       "files": [
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -131910,8 +131925,8 @@
           "filename": "docs/operations/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 1,
-          "deletions": 1
+          "additions": 6,
+          "deletions": 3
         },
         {
           "filename": "patches/titanium-android-extensions.patch",
@@ -132033,6 +132048,13 @@
           "deletions": 8
         },
         {
+          "filename": "tests/test_visual_settings_search.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 30,
+          "deletions": 3
+        },
+        {
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
@@ -132087,6 +132109,13 @@
           "status": "modified",
           "additions": 191,
           "deletions": 95
+        },
+        {
+          "filename": "tests/visual/android_settings.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
         },
         {
           "filename": "tests/visual/cases.json",
