@@ -323,7 +323,7 @@ class ReleasePublishingTests(unittest.TestCase):
             with self.subTest(workflow=name):
                 workflow = (ROOT / ".github/workflows" / name).read_text()
                 trigger = workflow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
-                self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["workflow_dispatch"])
+                self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["pull_request", "workflow_dispatch"] if name == "validate.yml" else ["workflow_dispatch"])
 
     def test_release_contains_both_arm_apks_and_checksums(self):
         workflow = (ROOT / ".github/workflows/publish-release.yml").read_text()

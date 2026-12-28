@@ -35,7 +35,8 @@ class WorkflowWiringTests(unittest.TestCase):
     def test_required_checks_are_manual_and_mandatory_on_topic_branches(self):
         validation = (ROOT / ".github/workflows/validate.yml").read_text()
         trigger = validation.split("\npermissions:", 1)[0].split("\non:\n", 1)[1]
-        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["workflow_dispatch"])
+        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["pull_request", "workflow_dispatch"])
+        self.assertTrue(trigger.startswith("  pull_request:\n    branches: [main]\n    types: [ready_for_review]\n  workflow_dispatch:\n"))
         self.assertIn("default: true", trigger)
         full = "github.ref != 'refs/heads/main' || inputs.full_regression"
         for job, name in (("validate", "Проверить исходники, патчи и поведение Argon"),

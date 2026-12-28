@@ -1,5 +1,8 @@
 name: Проверка Argon и правил доверия сертификатам
 on:
+  pull_request:
+    branches: [main]
+    types: [ready_for_review]
   workflow_dispatch:
     inputs:
       full_regression:
