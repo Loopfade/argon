@@ -19,6 +19,9 @@ on:
         required: false
 permissions:
   contents: read
+env:
+  PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: false
