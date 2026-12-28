@@ -36,4 +36,8 @@ appId: ${ARGON_APP_ID}
         id: 'com\.android\.launcher3:id/widget_cell'
     commands:
       - takeScreenshot: pwa-shortcut-fallback
-      - back
+      - runFlow:
+          when:
+            "true": ${typeof ARGON_STANDALONE_PROBE === 'undefined' || ARGON_STANDALONE_PROBE != 'yes'}
+          commands:
+            - back

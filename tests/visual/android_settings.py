@@ -265,8 +265,10 @@ def search_keywords(a):
     a.step(3)
     for lang, index, words in reversed(samples):
         open_language(lang)
-        search_result(a, words[0], NAMES["navigation"][index], enter=True,
-                      destination=DESTINATIONS["navigation"], evidence=f"keywords-{lang}")
+        for number, word in enumerate(words):
+            evidence = f"keywords-{lang}" if not number else f"keywords-{lang}-{number}"
+            search_result(a, word, NAMES["navigation"][index], enter=True,
+                          destination=DESTINATIONS["navigation"], evidence=evidence)
 
     a.step(4)
     for lang, index, words in samples:

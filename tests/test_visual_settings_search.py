@@ -3,14 +3,14 @@ import re
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
-    from android_adapter import Android, APP, Unavailable, bounds
-    from android_settings import result_list, search_results_view
+    from android_adapter import Android, APP, ExpectationFailed, Unavailable, bounds
+    from android_settings import search_keywords, result_list, search_results_view
 finally:
     sys.path.pop(0)
 
@@ -52,6 +52,33 @@ def fixture(title="Web app settings", category="Appearance"):
 
 
 class SearchResultsTests(unittest.TestCase):
+    def test_each_localized_keyword_opens_its_destination(self):
+        resources = ROOT / "chromium_overlay/titanium/chromium_src/chrome/android/java/res"
+        device = Mock()
+        with patch("android_settings.locale"), patch("android_settings.start_search"), \
+                patch("android_settings.search"), patch("android_settings.result_list", return_value=[]), \
+                patch("android_settings.search_result") as lookup:
+            search_keywords(device)
+        visits = [call for call in lookup.call_args_list if call.kwargs.get("enter")]
+        for folder, title in (("values", "Switching to apps"), ("values-ru", "Переходы в приложения")):
+            xml = ET.parse(resources / folder / "argon_external_navigation_strings.xml")
+            keywords = xml.findtext("string[@name='argon_external_search_keywords']")
+            opened = {call.args[1].casefold() for call in visits if call.args[2] == title
+                      and call.kwargs.get("destination") == "Link navigation mode|Режим переходов"}
+            self.assertFalse({word.strip().casefold() for word in keywords.split(",")} - opened)
+        self.assertEqual(len(visits), len({call.kwargs["evidence"] for call in visits}))
+
+    def test_wrong_keyword_destination_stops_search(self):
+        def check(device, query, title, **kwargs):
+            if query == "phone" and kwargs.get("enter"):
+                raise ExpectationFailed(2, "wrong destination")
+
+        with patch("android_settings.locale"), patch("android_settings.start_search"), \
+                patch("android_settings.search_result", side_effect=check), \
+                patch("android_settings.search"), patch("android_settings.result_list", return_value=[]):
+            with self.assertRaisesRegex(ExpectationFailed, "wrong destination"):
+                search_keywords(Mock())
+
     def test_single_pane_results_in_both_languages(self):
         for title, category in (("Web app settings", "Appearance"),
                                 ("Переходы в приложения", "Конфиденциальность и безопасность")):

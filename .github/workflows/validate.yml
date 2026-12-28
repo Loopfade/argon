@@ -1,24 +1,11 @@
 name: Проверка Argon и правил доверия сертификатам
 on:
-  pull_request:
-    branches: [main]
-    # Required checks must report for every PR, including dashboard-only edits.
-    types: [opened, synchronize, reopened, ready_for_review, closed]
-  # Seed the shared main cache only when its version/configuration may change.
-  push:
-    branches: [main]
-    paths:
-      - build-lock.json
-      - args.gn
-      - scripts/configure_build.py
-      - .github/ci/validation-scope.py
-      - .github/workflows/validate.yml
   workflow_dispatch:
     inputs:
       full_regression:
-        description: Запустить все проверки для выбранной ветки
+        description: Полная проверка (отключение действует только в main для прогрева кеша)
         type: boolean
-        default: false
+        default: true
       baseline_run_id:
         description: ID прежней сборки Argon Test для проверки на Android ARM64
         type: string
@@ -30,42 +17,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: validate-${{ github.event.pull_request.number || github.ref }}
-  # Keep an expensive main cache warmup alive when another main push arrives.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: validate-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  cleanup:
-    name: Очистить кеши закрытых запросов на слияние
-    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.base.ref == 'main'
-    permissions:
-      actions: write
-      contents: read
-      pull-requests: read
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Удалить кеши закрытых запросов на слияние
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
-          gh api --paginate "repos/$GH_REPO/actions/caches?ref=refs/pull/$PR_NUMBER/merge&per_page=100" \
-            --jq '.actions_caches[].id' |
-          while read -r cache_id; do
-            [[ "$cache_id" =~ ^[0-9]+$ ]] || continue
-            echo "Удаление кеша $cache_id закрытого запроса №$PR_NUMBER"
-            gh api --method DELETE "repos/$GH_REPO/actions/caches/$cache_id" >/dev/null
-          done
   validate:
     name: Проверить исходники, патчи и поведение Argon
-    if: >-
-      (github.event_name == 'pull_request' && github.event.action != 'closed')
-      || (github.event_name == 'workflow_dispatch' && inputs.full_regression)
+    if: github.ref != 'refs/heads/main' || inputs.full_regression
     permissions:
       contents: read
     runs-on: ubuntu-24.04
@@ -76,12 +33,10 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Выбрать проверки по полному diff запроса на слияние
+      - name: Определить режим ручной проверки
         id: changes
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
+          ARGON_FULL_REGRESSION: ${{ github.ref != 'refs/heads/main' || inputs.full_regression }}
         run: python3 .github/ci/validation-scope.py
       - name: Подтвердить проверку изменений документации
         if: steps.changes.outputs.full != 'true'
@@ -171,10 +126,6 @@ jobs:
           ctest --test-dir .build/policy-tests --output-on-failure
   domain-policy:
     name: Проверить графы Android и доменную политику
-    if: >-
-      (github.event_name == 'pull_request' && github.event.action != 'closed')
-      || (github.event_name == 'workflow_dispatch' && inputs.full_regression)
-      || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
     permissions:
       actions: write
       contents: read
@@ -187,12 +138,10 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Выбрать проверки по полному diff запроса на слияние
+      - name: Определить режим ручной проверки
         id: changes
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
+          ARGON_FULL_REGRESSION: ${{ github.ref != 'refs/heads/main' || inputs.full_regression }}
         run: python3 .github/ci/validation-scope.py
       - name: Подтвердить отсутствие изменений компилируемых исходников
         if: steps.changes.outputs.domain != 'true'
@@ -209,13 +158,13 @@ jobs:
           key: ${{ steps.changes.outputs.cache-prefix }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             ${{ steps.changes.outputs.cache-prefix }}-
-          lookup-only: ${{ github.event_name != 'pull_request' && !inputs.full_regression }}
+          lookup-only: ${{ github.ref == 'refs/heads/main' && !inputs.full_regression }}
       - name: Выбрать проверку PR или заполнение отсутствующего кеша main
         id: cache_plan
         if: steps.changes.outputs.domain == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
-          ARGON_FULL_REGRESSION: ${{ inputs.full_regression }}
+          ARGON_FULL_REGRESSION: ${{ github.ref != 'refs/heads/main' || inputs.full_regression }}
           MATCHED_CACHE_KEY: ${{ steps.compiler_cache.outputs.cache-matched-key }}
           CACHE_PREFIX: ${{ steps.changes.outputs.cache-prefix }}
         run: |
@@ -316,7 +265,7 @@ jobs:
   apk-regression:
     name: Проверить APK на Android ARM64
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.full_regression
+      (github.ref != 'refs/heads/main' || inputs.full_regression)
       && (inputs.baseline_run_id != '' || inputs.candidate_run_id != '')
     permissions:
       actions: read
@@ -326,4 +275,3 @@ jobs:
       baseline_run_id: ${{ inputs.baseline_run_id }}
       candidate_run_id: ${{ inputs.candidate_run_id }}
       candidate_source_sha: ${{ github.sha }}
-

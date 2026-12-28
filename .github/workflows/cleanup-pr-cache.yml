@@ -1,0 +1,35 @@
+name: Очистка кешей закрытого PR
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    name: Очистить кеши закрытых запросов на слияние
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.base.ref == 'main'
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Удалить кеши закрытых запросов на слияние
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          gh api --paginate "repos/$GH_REPO/actions/caches?ref=refs/pull/$PR_NUMBER/merge&per_page=100" \
+            --jq '.actions_caches[].id' |
+          while read -r cache_id; do
+            [[ "$cache_id" =~ ^[0-9]+$ ]] || continue
+            echo "Удаление кеша $cache_id закрытого запроса №$PR_NUMBER"
+            gh api --method DELETE "repos/$GH_REPO/actions/caches/$cache_id" >/dev/null
+          done

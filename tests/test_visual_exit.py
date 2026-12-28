@@ -305,6 +305,41 @@ class ExitTests(unittest.TestCase):
                 android_exit.activate_tab(device, {"id": "0"})
         device.tap_node.assert_not_called()
 
+    def test_recovery_selects_only_existing_home_with_seeded_control_page(self):
+        device = Mock(spec=Android)
+        home = {"id": "0", "url": "chrome://argon/"}
+        site = {"id": "4", "url": FIXTURE_URL + "another"}
+        with patch.object(android_exit, "activate_tab") as activate, \
+                patch.object(android_exit, "expect_restored_home") as verify:
+            for tabs in ([home, site], [site, home]):
+                device.tabs.return_value = tabs
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
+                activate.assert_called_once_with(device, home)
+                verify.assert_called_once_with(device)
+                activate.reset_mock()
+                verify.reset_mock()
+            for tabs in ([home], [home, home], [site], [home, dict(site, url="about:blank")]):
+                device.tabs.return_value = tabs
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
+                activate.assert_not_called()
+            device.navigate.assert_not_called()
+            device.home.assert_not_called()
+
+    def test_recovery_rechecks_visible_home_only_for_unavailable_target(self):
+        device = Mock(spec=Android)
+        device.tabs.return_value = []
+        with patch.object(android_exit, "expect_restored_home") as initial, \
+                patch.object(android_exit, "wait_foreground_document") as retry:
+            initial.side_effect = Unavailable("target gone")
+            android_exit.verify_recovered_home(device, FIXTURE_URL)
+            retry.assert_called_once_with(device, "chrome://argon/", android_exit.HOME_READY,
+                                          label="interrupted-restored-home")
+            retry.reset_mock()
+            initial.side_effect = ExpectationFailed("wrong page", 1)
+            with self.assertRaises(ExpectationFailed):
+                android_exit.verify_recovered_home(device, FIXTURE_URL)
+            retry.assert_not_called()
+
     def test_restored_home_timeout_rejects_a_proven_different_foreground_page(self):
         device = Mock(spec=Android)
         device.target = "4"
@@ -524,6 +559,73 @@ class ExitTests(unittest.TestCase):
         device.shell.side_effect = ["", "", "4321"]
         return prior, updated
 
+    def test_recovery_reopens_only_finished_task_with_live_process_on_launcher(self):
+        for tasks, pid, package, reopen in (
+            ({}, "4321", "com.android.launcher3", True),
+            ({47: {}}, "4321", "com.android.launcher3", False),
+            ({}, "", "com.android.launcher3", False),
+            ({}, "4321", "other", False),
+        ):
+            with self.subTest(tasks=tasks, pid=pid, package=package), patch.object(
+                    android_exit, "exit_window_tasks", return_value=tasks):
+                device = Mock(spec=Android)
+                device.case = "EXIT-007"
+                device.tabs.side_effect = [Unavailable("CDP"), [{"id": "home"}]]
+                device.process_id.return_value = pid
+                device.shell.return_value = f"mResumedActivity: ActivityRecord{{abc u0 {package}/.Main t7}}"
+                if reopen:
+                    android_exit.connect_recovered_home(device)
+                    device.launch.assert_called_once_with()
+                    self.assertEqual(device.tabs.call_count, 2)
+                else:
+                    with self.assertRaises(Unavailable):
+                        android_exit.connect_recovered_home(device)
+                    device.launch.assert_not_called()
+
+    def test_journal_write_block_restores_mode_even_on_missing_dialog(self):
+        container = "a" * 64
+        with patch.dict("os.environ", {"ARGON_VISUAL_REDRIOD_CONTAINER": container}), \
+                patch.object(android_exit.subprocess, "run") as run:
+            run.side_effect = [Mock(stdout=m) for m in ("directory", "2771", "", "2551", "", "2771")]
+            with self.assertRaisesRegex(Unavailable, "dialog"):
+                with android_exit.blocked_journal_write(container):
+                    raise Unavailable("dialog")
+            self.assertEqual(run.call_args_list[4].args[0][-3:], [
+                "/system/bin/chmod", "2771", str(Path(android_exit.EXIT_JOURNAL_PATH).parent)])
+            self.assertEqual(run.call_count, 6)
+            run.reset_mock()
+            with self.assertRaises(Unavailable), android_exit.blocked_journal_write("b" * 64):
+                self.fail("unexpected container")
+            run.assert_not_called()
+
+    def test_retry_requires_unchanged_journal_then_explicit_exit_and_cleared_site(self):
+        initial = self.make_journal(explicit_exit=False, types=None, close_tabs=None)
+        done = dict(initial, explicit_exit=True)
+        for failure in ("journal", "early", "pending", "retained", None):
+            with self.subTest(failure=failure):
+                device = Mock(spec=Android)
+                device.navigate.return_value = None
+                device.process_id.return_value = "4321"
+                device.find.side_effect = [self.exit_menu_node() for _ in range(3)]
+                states = [initial, done if failure == "journal" else initial,
+                          dict(done, pending=failure == "pending")]
+                data = [android_exit.CONTROL_DATA, {} if failure == "early" else android_exit.CONTROL_DATA,
+                        {"cookie": failure == "retained", "storage": False}]
+                with (patch.object(android_exit, "blocked_journal_write", return_value=nullcontext()),
+                      patch.object(android_exit, "read_exit_journal", side_effect=states),
+                      patch.object(android_exit, "site_data", side_effect=data),
+                      patch.object(android_exit, "wait_foreground_document") as visible):
+                    if failure:
+                        with self.assertRaises(ExpectationFailed):
+                            android_exit.verify_exit_retry(device, "a" * 64, FIXTURE_URL)
+                        if failure in ("journal", "early"):
+                            self.assertEqual(device.tap_node.call_count, 1)
+                    else:
+                        android_exit.verify_exit_retry(device, "a" * 64, FIXTURE_URL)
+                        device.wait_process_replaced.assert_called_once_with("4321")
+                        visible.assert_called_once()
+                        self.assertEqual(device.tap_node.call_count, 2)
+
     def test_interrupted_exit_happy_path_validates_snapshot_and_writes_report(self):
         container = "a" * 64
         before = self.make_journal(pending=None, explicit_exit=False, version=None, types=None, close_tabs=None)
@@ -532,6 +634,7 @@ class ExitTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             device = Mock(spec=Android)
             device.folder = Path(tmp)
+            device.tabs.return_value = [{"id": "0", "url": "chrome://argon/"}]
             device.process_id.return_value = "4321"
             exit_action, moved_action = self.setup_exit_menu(device)
             device.navigate.return_value = None
@@ -553,8 +656,11 @@ class ExitTests(unittest.TestCase):
                   patch.object(android_exit, "expect_restored_home"),
                   patch.object(android_exit, "preserved_home"),
                   patch.object(android_exit, "check_history") as check_history,
-                  patch.object(android_exit, "native_new_tab")):
+                  patch.object(android_exit, "native_new_tab"),
+                  patch.object(android_exit, "verify_exit_retry") as retry):
                 summary = android_exit.exit_interrupted(device)
+                retry.assert_called_once_with(device, container, FIXTURE_URL)
+                device.step.assert_called_with(4)
             report = json.loads((Path(tmp) / "exit-interrupted-journal.json").read_text())
         watch.assert_called_once_with(container, 4321)
         stop.assert_called_once_with(container, 777, watcher.process, "tok")

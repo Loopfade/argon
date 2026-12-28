@@ -10,6 +10,14 @@ import org.chromium.content_public.browser.WebContents;
 final class HomeStartupFlow {
     static final CompositorViewHolder COMPOSITOR = new CompositorViewHolder();
     static int callbacks;
+
+    static void present() {
+        int before = callbacks;
+        COMPOSITOR.swap();
+        Handler.drain();
+        check(callbacks == before, "first swap exposed the temporary background");
+        COMPOSITOR.swap();
+    }
     static void check(boolean value, String message) {
         if (!value) throw new AssertionError(message);
     }
@@ -19,14 +27,14 @@ final class HomeStartupFlow {
     }
     static void presentReadyFrame(Tab tab) {
         ArgonHomeStartup.onFirstFrameReady(tab.contents);
-        COMPOSITOR.swap();
+        present();
     }
     static boolean logged(String event, String reason) {
         return Log.events.stream().anyMatch(row ->
                 row.contains("event=" + event) && row.contains("reason=" + reason));
     }
     static void idle() {
-        check(Handler.tasks.isEmpty() && Handler.redraws.isEmpty(), "startup timeout leaked");
+        check(Handler.posted.isEmpty() && Handler.tasks.isEmpty() && Handler.redraws.isEmpty(), "startup timeout leaked");
         check(COMPOSITOR.pendingSwaps() == 0, "unexpected compositor callback");
     }
     public static void main(String[] args) {
@@ -42,6 +50,16 @@ final class HomeStartupFlow {
                 "renderer readiness released the cover before the compositor swap");
         ArgonHomeStartup.onFirstFrameReady(home.contents);
         check(COMPOSITOR.pendingSwaps() == 1, "duplicate renderer readiness queued extra swaps");
+        COMPOSITOR.swap(); Handler.drain();
+        COMPOSITOR.swap(false, 0);
+        check(callbacks == 0 && COMPOSITOR.pendingSwaps() == 0, "wrong surface released cover or reentered swap");
+        Handler.drain();
+        COMPOSITOR.swap(true, 1);
+        check(callbacks == 0 && Handler.tasks.size() == 1, "covered frame released or reset deadline");
+        Handler.drain();
+        COMPOSITOR.swap();
+        check(callbacks == 0, "one uncovered swap after a covered frame released startup");
+        Handler.drain();
         COMPOSITOR.swap();
         check(callbacks == 1 && home.observers.isEmpty(), "compositor swap did not clean up startup");
         check(logged("wait", "first-frame")
@@ -52,7 +70,7 @@ final class HomeStartupFlow {
         idle();
 
         wait(home);
-        COMPOSITOR.swap();
+        present();
         check(callbacks == 2, "already-painted restored homepage waited for a missing event");
         idle();
         ArgonHomeStartup.reset(home.contents);
@@ -66,9 +84,9 @@ final class HomeStartupFlow {
         check(callbacks == 2 && COMPOSITOR.pendingSwaps() == 0,
                 "old WebContents renderer readiness queued a swap for the new page");
         ArgonHomeStartup.onFirstFrameReady(home.contents);
-        oldContentsSwap.run();
+        oldContentsSwap.run(); Handler.drain();
         check(callbacks == 2, "old WebContents swap released the new page");
-        COMPOSITOR.swap();
+        present();
         check(callbacks == 3, "replacement frame did not release startup");
         idle();
 
@@ -87,19 +105,21 @@ final class HomeStartupFlow {
         check(callbacks == 6 && secondWindow.observers.size() == 1,
                 "readiness crossed windows or lost an Activity recreation callback");
         secondWindow.home = false; secondWindow.urlChanged();
-        secondCompositor.swap();
+        secondCompositor.swap(); Handler.drain();
         check(callbacks == 7, "navigation away left the launch window blocked"); idle();
 
         Tab reloaded = new Tab();
         int before = callbacks;
         wait(reloaded);
         ArgonHomeStartup.onFirstFrameReady(reloaded.contents);
+        COMPOSITOR.swap();
+        Handler.drain();
         Runnable beforeReloadSwap = COMPOSITOR.takeSwap();
         ArgonHomeStartup.reset(reloaded.contents);
         ArgonHomeStartup.onFirstFrameReady(reloaded.contents);
         beforeReloadSwap.run();
         check(callbacks == before, "previous document's swap released a newer document");
-        COMPOSITOR.swap();
+        present();
         check(callbacks == before + 1, "new document's swap did not release startup");
         idle();
 
@@ -114,12 +134,37 @@ final class HomeStartupFlow {
         Handler.expire();
         check(callbacks == before && noSwap.reloads == 1 && logged("reload", "missing-swap"),
                 "missing compositor frame exposed a blank page");
-        stale.run();
+        stale.run(); Handler.drain();
         ArgonHomeStartup.onFirstFrameReady(noSwap.contents);
-        staleRetry.run();
+        staleRetry.run(); Handler.drain();
         check(callbacks == before, "old swap released the reloaded document");
-        COMPOSITOR.swap();
+        present();
         check(callbacks == before + 1 && noSwap.observers.isEmpty(), "recovery failed");
+        idle();
+
+        Tab moved = new Tab();
+        before = callbacks;
+        CompositorViewHolder[] active = {secondCompositor};
+        ArgonHomeStartup.waitForFirstFrame(moved, () -> active[0], () -> callbacks++);
+        ArgonHomeStartup.onFirstFrameReady(moved.contents);
+        secondCompositor.swap(); Handler.drain();
+        active[0] = COMPOSITOR;
+        secondCompositor.swap();
+        check(callbacks == before, "detached compositor released cover");
+        Handler.drain(); present();
+        check(callbacks == before + 1, "current compositor failed to release cover");
+        idle();
+
+        Tab pendingFrame = new Tab();
+        before = callbacks;
+        wait(pendingFrame);
+        ArgonHomeStartup.onFirstFrameReady(pendingFrame.contents);
+        COMPOSITOR.swap();
+        Handler.halfway();
+        Handler.drain();
+        check(COMPOSITOR.pendingSwaps() == 1, "old vsync primed a retry for the same document");
+        present();
+        check(callbacks == before + 1, "replacement frame pair did not release startup");
         idle();
 
         Tab redraw = new Tab();
@@ -128,7 +173,7 @@ final class HomeStartupFlow {
         ArgonHomeStartup.onFirstFrameReady(redraw.contents);
         COMPOSITOR.takeSwap();
         Handler.halfway();
-        COMPOSITOR.swap();
+        present();
         check(callbacks == before + 1 && redraw.reloads == 0, "redraw did not avoid reload");
         idle();
 
@@ -145,7 +190,7 @@ final class HomeStartupFlow {
                 ArgonHomeStartup.onFirstFrameReady(stalled.contents);
                 Handler.expire();
             }
-            COMPOSITOR.swap();
+            COMPOSITOR.swap(); Handler.drain();
             check(callbacks == before + 1 && stalled.reloads == (mode == 0 ? 1 : 0),
                     "unbounded recovery or unsafe reload");
             idle();
@@ -159,7 +204,7 @@ final class HomeStartupFlow {
         ArgonHomeStartup.reset(changed.contents);
         ArgonHomeStartup.onFirstFrameReady(changed.contents);
         Handler.expire();
-        COMPOSITOR.swap();
+        COMPOSITOR.swap(); Handler.drain();
         check(callbacks == before + 1 && changed.reloads == 0,
                 "old timeout reloaded a different document");
         idle();
@@ -184,7 +229,7 @@ final class HomeStartupFlow {
         Handler.halfway();
         holder[0] = null;
         Handler.expire();
-        COMPOSITOR.swap();
+        COMPOSITOR.swap(); Handler.drain();
         check(callbacks == before + 1 && detached.reloads == 0, "detached compositor reloaded Home");
         idle();
 
@@ -197,7 +242,7 @@ final class HomeStartupFlow {
         check(COMPOSITOR.pendingSwaps() == 1, "redraw while hidden");
         hiddenAtRedraw.hidden = false;
         Handler.expire();
-        COMPOSITOR.swap();
+        COMPOSITOR.swap(); Handler.drain();
         check(callbacks == before + 1 && hiddenAtRedraw.reloads == 0, "return caused spurious reload");
         idle();
 

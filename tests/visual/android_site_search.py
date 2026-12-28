@@ -2,7 +2,7 @@
 import re
 import time
 
-from android_adapter import ExpectationFailed, Unavailable, bounds, expect
+from android_adapter import ExpectationFailed, Unavailable, bounds, expect, preserving_cleanup
 from android_settings import locale
 from android_native_fields import (configure_display, field_render_errors, field_value, fill_native,
                                    ink_metrics, read_field, restore_display, sample_field, snapshot_display)
@@ -126,7 +126,18 @@ def open_edit(a, name):
 def site_search_dialogs(a):
     errors, unavailable, matrix = [], [], []
     original = snapshot_display(a)
-    try:
+    def cleanup():
+        # Clear the last disposable profile without launching a seventh setup.
+        try:
+            restore_display(a, original)
+        finally:
+            try:
+                locale(a, "")
+            finally:
+                a.disconnect_devtools()
+                a.run.reset_test_profile()
+
+    with preserving_cleanup(a, "site-search", cleanup):
         for index, profile in enumerate(PROFILES):
             lang, scale, theme, viewport = profile
             label = f"site-search-{lang}-{scale.replace('.', '-')}-{theme}-{viewport}"
@@ -193,11 +204,9 @@ def site_search_dialogs(a):
                 a.observe("site-search-matrix", matrix)
                 # Restore device-wide settings before preparing the next
                 # disposable profile, including when a configuration failed.
-                restore_display(a, original)
-                a.prepare()
-    finally:
-        restore_display(a, original)
-        locale(a, "")
+                if index + 1 < len(PROFILES):
+                    restore_display(a, original)
+                    a.prepare()
     expect(not errors, "; ".join(errors))
     if unavailable:
         raise Unavailable("Не все конфигурации SEARCH-004 подтверждены: " + "; ".join(unavailable))

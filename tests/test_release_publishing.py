@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -317,13 +318,12 @@ class ReleasePublishingTests(unittest.TestCase):
         self.assertIn('[[ "$run_event" == workflow_dispatch ]]', publisher)
         self.assertNotIn("push|workflow_run) ;;", publisher)
 
-    def test_build_workflows_are_started_manually_and_validation_covers_pull_requests(self):
-        workflow = (ROOT / ".github/workflows/build-all.yml").read_text()
-        trigger = workflow.split("\npermissions:", 1)[0]
-        self.assertNotIn("pull_request:", trigger)
-        self.assertIn("pull_request:", (ROOT / ".github/workflows/validate.yml").read_text())
-        self.assertNotIn("push:", trigger)
-        self.assertIn("workflow_dispatch:", trigger)
+    def test_build_and_validation_workflows_are_manual_only(self):
+        for name in ("build-all.yml", "build-test-branch.yml", "validate.yml"):
+            with self.subTest(workflow=name):
+                workflow = (ROOT / ".github/workflows" / name).read_text()
+                trigger = workflow.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+                self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["workflow_dispatch"])
 
     def test_release_contains_both_arm_apks_and_checksums(self):
         workflow = (ROOT / ".github/workflows/publish-release.yml").read_text()

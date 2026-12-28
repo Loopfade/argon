@@ -24,6 +24,7 @@ class AndroidEvidence:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.stop = threading.Event()
         self.thread = None
+        self.segment_started = None
         self.events = []
         self.transitions = []
         self.lock = threading.Lock()
@@ -73,6 +74,18 @@ class AndroidEvidence:
         self.thread = threading.Thread(target=self.record, daemon=True)
         self.thread.start()
 
+    def wait_for_transition(self):
+        """Keep the request and its evidence window in one screenrecord segment."""
+        deadline = time.monotonic() + 30
+        while self.thread and self.thread.is_alive() and not self.stop.is_set():
+            now = time.monotonic()
+            start = self.segment_started
+            if start is not None and 1 <= now - start <= 107:
+                return
+            if now >= deadline:
+                break  # Capture remains best-effort. The verifier still checks gaps.
+            self.stop.wait(.25)
+
     def record(self):
         index = 0
         while not self.stop.is_set():
@@ -87,7 +100,8 @@ class AndroidEvidence:
                 cmd = f"echo $$ > {pidfile}; exec screenrecord --bit-rate 4000000 --time-limit 120 {remote}"
                 with (self.folder / "screenrecord.log").open("ab") as log:
                     proc = subprocess.Popen(["adb", "shell", cmd], stdout=log, stderr=log)
-                    deadline = time.monotonic() + 135
+                    self.segment_started = time.monotonic()
+                    deadline = self.segment_started + 135
                     while proc.poll() is None and not self.stop.wait(0.2) and time.monotonic() < deadline:
                         pass
                     if proc.poll() is None:
@@ -98,6 +112,7 @@ class AndroidEvidence:
                         except subprocess.TimeoutExpired:
                             proc.terminate()
                             proc.wait(timeout=5)
+                self.segment_started = None
                 ended = utc()
                 result = adb(["pull", remote, str(local)], timeout=45)
                 valid = result.returncode == 0 and local.is_file() and local.stat().st_size > 32
@@ -124,6 +139,7 @@ class AndroidEvidence:
                 if self.stop.wait(1):
                     break
             finally:
+                self.segment_started = None
                 if proc is not None and proc.poll() is None:
                     proc.kill()
                     proc.wait()

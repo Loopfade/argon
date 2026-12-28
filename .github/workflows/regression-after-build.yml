@@ -12,8 +12,8 @@ permissions:
   actions: write
 
 concurrency:
-  group: argon-regression-dispatch-${{ github.event.workflow_run.id }}
-  cancel-in-progress: false
+  group: argon-android-dispatch-main
+  queue: max
 
 jobs:
   dispatch:

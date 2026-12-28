@@ -128,9 +128,11 @@ def validate(data, ordered, targets):
     for index, part in enumerate(parts):
         run, attempt = part["run_id"], part["attempt"]
         workflow_sha = part.get("workflow_sha", data["catalog_sha"])
-        require(positive(run) and positive(attempt) and run not in seen_runs
-                and sha(workflow_sha) and (index != 0 or workflow_sha == data["catalog_sha"]),
+        require(positive(run) and positive(attempt) and run not in seen_runs and sha(workflow_sha),
                 "Invalid or duplicate continuation run")
+        if index == 0:
+            require(data["catalog_sha"] in (workflow_sha, data["candidate"]["source_sha"]),
+                    "Unrelated initial catalog")
         seen_runs.add(run)
         require(part["selected_ids"] == remaining, "Continuation repeated or skipped case IDs")
         pending = part["pending_ids"]
@@ -271,7 +273,11 @@ def parent_checkpoint(pointer, pr):
                 "Invalid continuation archive")
         data = json.loads(archive.read(NAME))
     scope, catalog_sha = checkpoint_catalog(data)
-    require_catalog_ancestor(catalog_sha)
+    # A PR build may diverge from main. The trusted workflow (not PR code)
+    # must still be an ancestor and match the original run via check_chain.
+    parts = data.get("parts")
+    require(isinstance(parts, list) and parts and isinstance(parts[0], dict), "Missing initial run")
+    require_catalog_ancestor(parts[0].get("workflow_sha", catalog_sha))
     ordered, targets = inventory(scope, catalog_sha)
     validate(data, ordered, targets)
     require(data["parts"][-1]["run_id"] == run and data["parts"][-1]["attempt"] == attempt
@@ -317,7 +323,10 @@ def create(root, summary_path, output, android_outcome):
     parent = read(parent_path) if parent_path.exists() else None
     scope = parent["scope"] if parent else selection["scope"]
     workflow_sha = os.environ["GITHUB_SHA"]
-    catalog_sha = parent["catalog_sha"] if parent else workflow_sha
+    catalog_sha = parent["catalog_sha"] if parent else os.environ.get("ARGON_CATALOG_SHA", workflow_sha)
+    if not parent:
+        require(catalog_sha in (workflow_sha, identity["candidate"]["source_sha"]),
+                "Unrelated initial catalog")
     ordered, targets = inventory(scope, catalog_sha)
     run, attempt = int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"])
     candidate, baseline = pin(identity["candidate"]), pin(identity.get("baseline"))

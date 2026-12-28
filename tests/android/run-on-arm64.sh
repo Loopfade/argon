@@ -155,7 +155,7 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
     # Only the disposable container's shell gets mock-location AppOps.
     # This supplies a synthetic fix; it does not grant Argon's site/OS permissions.
     configure_test_location() {
-        adb shell settings put secure location_mode 3 &&
+        adb shell cmd location set-location-enabled true --user 0 &&
         adb shell cmd appops set --uid 2000 android:mock_location allow || return 1
         local mode
         if ! mode="$(adb shell cmd appops get --uid 2000 android:mock_location)"; then
@@ -167,13 +167,15 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
         # Require the single exact UID-op record; package-only grants do not suffice.
         [[ "$mode" =~ ^Uid[[:blank:]]mode:[[:blank:]]+MOCK_LOCATION:[[:blank:]]+allow[[:space:]]*$ ]] || return 1
         local provider
-        for provider in gps network; do
+        # On reDroid, fused may have no last fix even with fresh gps/network
+        # samples. Seed the provider used for criteria-based requests too.
+        for provider in gps network fused; do
             # addTestProvider replaces an existing provider of the same name;
             # no removal (which could discard a real provider) is needed.
             adb shell cmd location providers add-test-provider "$provider" \
                 --powerRequirement 1 --accuracy 1 &&
             adb shell cmd location providers set-test-provider-enabled "$provider" true &&
-            adb shell cmd location providers set-test-provider-location "$provider" --location 0.0,0.0 ||
+            adb shell cmd location providers set-test-provider-location "$provider" --location 0.0,0.0 --accuracy 5 ||
                 return 1
         done
     }
@@ -181,6 +183,17 @@ if [[ -f "$ARGON_UI_DIR/selection.json" ]] && python3 -c \
         if configure_test_location; then
             export ARGON_VISUAL_SYNTHETIC_LOCATION=1
             echo "Synthetic location providers configured."
+            adb shell cmd location is-location-enabled --user 0 || true
+            # Keep provider readiness, never raw positions or listener identities.
+            adb shell pm list features | grep -E '^feature:android[.]hardware[.]location([.](gps|network))?$' || true
+            adb shell dumpsys location | awk '
+                /^    (gps|network|fused) provider[ :]/ { provider=$1; mock=($0 ~ /\[mock\]/); next }
+                /^    [^ ]/ { provider="" }
+                provider && /last location=/ {
+                    print provider, "mock=" mock, "has_fix=" ($0 ~ /last location=Location\[/)
+                    provider=""
+                }
+            ' || true
         else
             echo "Synthetic location unavailable; PWA-005 must confirm actual requests."
         fi
@@ -190,4 +203,3 @@ fi
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 "$@"
-

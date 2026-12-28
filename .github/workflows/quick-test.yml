@@ -1,0 +1,47 @@
+name: Запустить тесты
+run-name: Запустить тесты · ${{ inputs.mode }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Последний APK (full — все, p0 — быстрые, failed — проблемные, targeted — по ID, changed — изменения)
+        type: choice
+        options: [full, p0, failed, targeted, changed]
+        default: full
+        required: true
+      case_ids:
+        description: Только для targeted (например HOME-008,HOME-013)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: argon-android-dispatch-main
+  queue: max
+
+jobs:
+  launch:
+    name: Запустить Android-регрессию
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Проверить ветку
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::Выберите main. Рабочая ветка определяется по PR." && exit 1
+      - name: Получить инструменты запуска из main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Определить PR и запустить workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          CASES: ${{ inputs.case_ids }}
+        run: python3 .github/ci/quick_launch.py test | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

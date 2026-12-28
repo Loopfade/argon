@@ -4,6 +4,7 @@ package org.chromium.chrome.browser.ntp;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.view.Choreographer;
 
 import org.chromium.base.Log;
 
@@ -103,6 +104,7 @@ public final class ArgonHomeStartup {
         private final Runnable mTimeout = this::onTimeout;
         private @Nullable Runnable mReady;
         private @Nullable Object mRequestedFrame;
+        private int mRenderGeneration;
         private boolean mRecoveryStarted;
         private final Runnable mRedraw = this::retryRender;
         private @Nullable Object mRetriedFrame;
@@ -133,9 +135,9 @@ public final class ArgonHomeStartup {
             check();
         }
 
-        void check() { check(null); }
+        void check() { check(null, false); }
 
-        private void check(@Nullable Object swappedFrame) {
+        private void check(@Nullable Object swappedFrame, boolean confirmation) {
             if (mReady == null) return;
             if (mTab.isDestroyed()) {
                 finish("tab-destroyed");
@@ -157,16 +159,37 @@ public final class ArgonHomeStartup {
             if (contents == null || contents.isDestroyed()) return;
             var frame = RENDERER_FRAMES.get(contents);
             if (frame == null) return;
-            if (frame == swappedFrame) {
+            if (confirmation && frame == swappedFrame) {
                 finish("frame-ready");
                 return;
             }
-            if (frame == mRequestedFrame) return;
+            if (frame == mRequestedFrame && frame != swappedFrame) return;
             var compositor = mCompositor.get();
             if (compositor == null) return;
             mRequestedFrame = frame;
-            // The renderer submitted its frame. Wait for a new compositor layout and buffer swap.
-            compositor.requestRender(() -> check(frame));
+            // A retry can request the very same document again.
+            int generation = ++mRenderGeneration;
+            // A swap with a pending background or the old surface size cannot
+            // prime the confirmation. Sample readiness inside each swap only.
+            compositor.requestRender(() -> {
+                if (mReady == null || generation != mRenderGeneration) return;
+                boolean valid = compositor == mCompositor.get() && compositor.isArgonHomeSwapReady();
+                if (valid && frame == swappedFrame) {
+                    check(frame, true);
+                    return;
+                }
+                // Never enqueue a render while didSwapBuffers iterates callbacks.
+                // Recheck the holder at the next vsync, after background removal.
+                Choreographer.getInstance().postFrameCallback(frameTimeNanos -> {
+                    if (mReady == null || generation != mRenderGeneration) return;
+                    if (valid && compositor == mCompositor.get()) {
+                        check(frame, false);
+                    } else {
+                        mRequestedFrame = null;
+                        check();
+                    }
+                });
+            });
         }
 
         private @Nullable String retryBlockReason(@Nullable WebContents contents) {

@@ -124,6 +124,14 @@ class ResumeTests(unittest.TestCase):
         parent = self.first()
         # Existing checkpoints did not record the separate workflow SHA.
         del parent["parts"][0]["workflow_sha"]
+        self.check_prepare(parent)
+
+    def test_prepare_checks_controller_ancestry_and_preserves_apk_catalog(self):
+        parent = self.first()
+        parent["catalog_sha"] = self.candidate["source_sha"]
+        self.check_prepare(parent)
+
+    def check_prepare(self, parent):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr(resume.NAME, json.dumps(parent))
@@ -147,7 +155,7 @@ class ResumeTests(unittest.TestCase):
             self.assertEqual(resume.read(root / "resume-parent.json"), parent)
             self.assertIn("case_ids=EXIT-001,EXIT-002\n", (root / "outputs").read_text())
             self.assertIn("baseline_id=10\n", (root / "outputs").read_text())
-            self.assertIn("catalog_sha=" + "c"*40 + "\n", (root / "outputs").read_text())
+            self.assertIn("catalog_sha=" + parent["catalog_sha"] + "\n", (root / "outputs").read_text())
             resume.write(root / "identity.json", {"candidate": self.candidate, "baseline": self.baseline})
             resume.verify_identity(root)
             resume.write(root / "identity.json", {"candidate": self.candidate,
@@ -191,6 +199,14 @@ class ResumeTests(unittest.TestCase):
             with patch.object(resume, "api", side_effect=subprocess.CalledProcessError(1, "gh")), \
                     self.assertRaisesRegex(ValueError, "Cannot verify historical catalog ancestry"):
                 resume.require_catalog_ancestor(old)
+
+    def test_split_catalog_only_accepts_exact_apk_source(self):
+        first = self.first()
+        first["catalog_sha"] = self.candidate["source_sha"]
+        resume.validate(first, self.ids, self.targets)
+        first["catalog_sha"] = "f"*40
+        with self.assertRaises(ValueError):
+            resume.validate(first, self.ids, self.targets)
 
     def test_chain_checks_original_catalog_and_each_workflow_sha(self):
         first = self.first("PASS")
@@ -371,7 +387,7 @@ class ResumeTests(unittest.TestCase):
         worker = wf.split("  android_workers:\n", 1)[1].split("\n  regression:\n", 1)[0]
         self.assertIn("path: _regression_source", worker)
         step = worker.split("        id: android\n", 1)[1].split("\n      - name:", 1)[0]
-        self.assertIn("working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}", step)
+        self.assertIn("working-directory: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}", step)
         env = step.split("        env:\n", 1)[1].split("        run:", 1)[0]
         self.assertIn("          ARGON_VISUAL_SOURCE: ${{ github.workspace }}/_regression_source\n", env)
 
@@ -388,7 +404,7 @@ class ResumeTests(unittest.TestCase):
         self.assertIn("MODE=targeted", read)
         self.assertIn("regression_resume.py verify", read)
         self.assertIn("ARGON_REGRESSION_BUDGET_SECONDS", read)
-        self.assertIn("ref: ${{ steps.resume.outputs.catalog_sha }}", read)
+        self.assertIn("ref: ${{ steps.catalog.outputs.sha }}", read)
         self.assertIn("path: _regression_catalog", read)
         self.assertIn("git -C _regression_catalog rev-parse HEAD", read)
         self.assertNotIn("_regression_catalog", worker.split("  publish:\n")[1])

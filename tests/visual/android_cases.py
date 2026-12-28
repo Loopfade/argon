@@ -1,10 +1,12 @@
 """Run each selected Android adapter and record its observed result."""
 
+import os
 import traceback
+from contextlib import contextmanager
 
 from startup_frames import REFERENCES, verify_startup
 
-from android_adapter import Android, ExpectationFailed, Unavailable
+from android_adapter import Android, ExpectationFailed, Unavailable, preserving_cleanup
 from android_certificates import CASES as CERTIFICATE_CASES
 from android_home import CASES as HOME_CASES
 from android_platform import CASES as PLATFORM_CASES
@@ -22,6 +24,33 @@ CASES = {**HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **SITE_CASES, **EXIT_
          "THEME-001": theme_native, "SEARCH-004": site_search_dialogs, "DIALOG-001": editor_case, "EXT-005": extension_toolbar_stress, **EXPANDED_CASES}
 
 
+@contextmanager
+def recording_clock(device, case):
+    # A static SurfaceFlinger display can yield a single encoded frame for
+    # several seconds. A real SystemUI tick supplies new samples outside Home.
+    if case not in REFERENCES or not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER"):
+        yield
+        return
+    key = ("secure", "clock_seconds")
+    original = device.shell("settings", "get", *key).strip()
+    if original not in ("null", "0"):
+        yield
+        return
+
+    def restore():
+        if original == "null":
+            device.shell("settings", "delete", *key)
+        else:
+            device.shell("settings", "put", *key, original)
+        if device.shell("settings", "get", *key).strip() != original:
+            raise Unavailable("Не восстановлены настройки системных часов.")
+
+    with preserving_cleanup(device, "recording-clock", restore):
+        device.shell("settings", "put", *key, "1")
+        device.observe("recording-clock", {"seconds": device.shell("settings", "get", *key).strip() == "1"})
+        yield
+
+
 def run_adapter(run, case):
     device = Android(run, case)
     failed_expectation = None
@@ -30,7 +59,8 @@ def run_adapter(run, case):
     try:
         run.begin_case(case)
         device.prepare()
-        actual = CASES[case](device)
+        with recording_clock(device, case):
+            actual = CASES[case](device)
         device.finish_step()
         status = "PASS"
     except ExpectationFailed as error:

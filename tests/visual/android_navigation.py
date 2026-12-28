@@ -112,15 +112,27 @@ def check_phone(a, url, allowed, handler):
     open_fixture(a, url)
     tap_link(a, "telephone")
     deadline = time.monotonic() + (10 if allowed else 2)
+    handler_seen = False
     while time.monotonic() < deadline:
         active = foreground_packages(a)
         if handler and handler in active:
             expect(allowed, "Ограничительный режим запустил приложение телефона.")
+            handler_seen = True
+            # A resumed translucent activity can still be starting. Back sent
+            # before its window is visible leaves Contacts over the web page.
+            if not any(node.get("package") == handler for node in a.tree().iter("node")):
+                time.sleep(.25)
+                continue
             a.key("KEYCODE_BACK")
+            a.browser_toolbar()
+            if foreground_packages(a) != {APP}:
+                raise Unavailable("После ссылки tel браузер не вернулся на передний план.")
             return True
         if not allowed and active:
             expect(APP in active, "Ограничительный режим вывел браузер из переднего плана.")
         time.sleep(0.25)
+    if handler_seen:
+        raise Unavailable("Не подтверждено окно обработчика tel.")
     if not allowed:
         expect(a.evaluate("location.href") == url, "Заблокированная ссылка tel изменила адрес страницы.")
     return False

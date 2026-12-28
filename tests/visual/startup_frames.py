@@ -44,11 +44,11 @@ def decode(path, offset=None, duration=8):
     return [data[i:i + SIZE] for i in range(0, len(data), SIZE)]
 
 
-def decode_anchors(path, request):
+def decode_anchors(path, request, *, timed=False, lookback="1.5"):
     """Recover the last two original frames preceding a VFR request.
 
     A static screenrecord sample may remain visible for more than 0.5 s.
-    Decode it from the previous 1.5 s, but use only frames with PTS strictly
+    Decode it from the previous lookback window, but use only frames with PTS strictly
     before the request as anchors. Never repeat a sample or count it as a
     matching post-request frame. A missing post-request sample is not evidence.
     """
@@ -60,7 +60,7 @@ def decode_anchors(path, request):
         raise ValueError("Invalid request timestamp") from error
     if not requested.is_finite() or requested < 0:
         raise ValueError("Invalid request timestamp")
-    start = max(Decimal(0), requested - Decimal("1.5"))
+    start = max(Decimal(0), requested - Decimal(lookback))
     duration = requested - start + 8
     result = subprocess.run(
         ["ffmpeg", "-nostdin", "-v", "info", "-xerror", "-ss", str(start),
@@ -97,12 +97,59 @@ def decode_anchors(path, request):
     cutoff = Fraction(requested - start)
     # A decoded sample can have a small negative PTS after an input seek;
     # if ffmpeg actually output its frame, it is still before the request.
+    if timed:
+        return [(t, f) for t, f in zip(pts, frames) if t >= cutoff]
     before = [f for t, f in zip(pts, frames) if t < cutoff]
     after = [f for t, f in zip(pts, frames) if t >= cutoff]
     return before[-2:], after
 
 
-def assess(frames, reference, new_tab=False):
+def home_fade(samples, target, features, base):
+    """Recognize only a short, monotone reveal of the same dark Home."""
+    if not 2 <= len(samples) <= 4 or base > 100:
+        return False
+    if not 0 < samples[-1][0] - samples[0][0] <= Fraction(1, 4):
+        return False
+    previous = None
+    for _, pixels in samples:
+        if max(x - y for x, y in zip(pixels, target)) > 22:
+            return False
+        if previous is not None:
+            if max(x - y for x, y in zip(previous, pixels)) > 18:
+                return False
+            if sum(pixels[i] for i in features) <= sum(previous[i] for i in features):
+                return False
+        if previous is None and max(pixels) <= 45:
+            # Only a nearly black onset, never a blank intermediate screen.
+            if len(samples) < 3 or sum(x > 16 for x in pixels) > len(target) // 50:
+                return False
+        else:
+            bright = [i for i, x in enumerate(pixels) if x > 35]
+            if (len(bright) < 12 or sum(target[i] > base + 12 for i in bright) < .85 * len(bright)
+                    or sum(pixels[i] > 12 for i in features) < .6 * len(features)):
+                return False
+        previous = pixels
+    return True
+
+
+def scrollbar_pixels(target, base):
+    """Recognize a single narrow scrollbar against a flat dark right margin."""
+    edge = list(range(WIDTH - 1, len(target), WIDTH))
+    if base > 100:
+        return []
+    stripe = [i for i in edge if abs(target[i] - target[i - 1]) > 6]
+    if any(abs(target[i - 1] - base) > 6 for i in stripe):
+        return []
+    if not 12 <= len(stripe) < len(edge) or stripe != edge[:len(stripe)]:
+        return []
+    if not 24 < target[stripe[0]] - base <= 48:
+        return []
+    if any(abs(target[i] - target[stripe[0]]) > 4 for i in stripe[:-1]):
+        return []
+    return stripe if base <= target[stripe[-1]] <= target[stripe[0]] + 4 else []
+
+
+def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=False):
     # Ignore status/navigation bars. The center and outer bands distinguish
     # Android's dark launch screen with a centered icon from a blank WebUI.
     body = slice(13 * WIDTH, 83 * WIDTH)
@@ -120,8 +167,13 @@ def assess(frames, reference, new_tab=False):
         if (max(anchor) - min(anchor) < 50
                 or sum(abs(x - y) > 24 for x, y in zip(anchor, target)) <= len(target) // 6):
             return "missing-anchor"
+    stripe = scrollbar_pixels(target, base) if restored_exit else []
+    content = [i for i in features if i not in stripe]
     started = False
     entered = False
+    fade = []
+    unexpected = False
+    awaiting_scrollbar = False
     settled = 0
     for index, frame in enumerate(frames):
         pixels = frame[body]
@@ -139,7 +191,7 @@ def assess(frames, reference, new_tab=False):
             continue
         if not new_tab and max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40:
             if sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20:
-                if settled:
+                if settled or fade or awaiting_scrollbar:
                     return "splash-returned"
                 continue
         # A uniform dark surface before the first painted content is
@@ -152,19 +204,44 @@ def assess(frames, reference, new_tab=False):
             return "opposite-background"
         close = sum(abs(x - y) <= 16 for x, y in zip(target, pixels)) / len(target)
         layout = sum(abs(target[i] - pixels[i]) <= 26 for i in features) / len(features)
-        if close >= .96 and layout >= .82:
+        # EXIT-005 can paint the scroll thumb after the restored Home.
+        # Verify the reveal against content only while the whole stripe
+        # is still background. Never count that state as a settled frame.
+        pending = (stripe and not settled and len(content) >= 12
+                   and all(abs(pixels[i] - base) <= 6 for i in stripe))
+        if pending:
+            layout = sum(abs(target[i] - pixels[i]) <= 26 for i in content) / len(content)
+        stripe_ready = pending or all(abs(pixels[i] - target[i]) <= 16 for i in stripe)
+        if close >= .96 and layout >= .82 and stripe_ready:
+            if fade:
+                if not home_fade(fade + [(exit_pts[index], pixels)], target,
+                                 content if pending else features, base):
+                    unexpected = True
+                fade.clear()
+            if pending:
+                awaiting_scrollbar = True
+                continue
             settled += 1
             if settled >= 3:
-                return "matched"
-        elif settled or new_tab or close < .94 or max(pixels) - min(pixels) > 35:
-            return "unexpected-layout"
-    return "incomplete-transition"
+                return "unexpected-layout" if unexpected else "matched"
+        elif awaiting_scrollbar:
+            unexpected = True
+            settled = 0
+        elif exit_pts is not None and not settled and not unexpected and len(fade) < 3:
+            fade.append((exit_pts[index], pixels))
+        elif fade or settled or new_tab or close < .94 or max(pixels) - min(pixels) > 35:
+            # Keep looking for a flash without forgiving the earlier layout error.
+            unexpected = True
+            settled = 0
+    return "unexpected-layout" if unexpected else "incomplete-transition"
 
 
 def restored_content(frame, reference):
     # Exclude browser/system bars. A true black AMOLED background is valid,
     # but the search field and shortcuts must retain their contrast.
-    body = slice(13 * WIDTH, 83 * WIDTH)
+    # On a 96-row frame the bottom toolbar starts on row 80. Its
+    # background must not be counted as a Home search/grid feature.
+    body = slice(13 * WIDTH, 80 * WIDTH)
     target, pixels = reference[body], frame[body]
     if len(frame) != SIZE or len(reference) != SIZE:
         return "invalid-frame"
@@ -202,6 +279,10 @@ def inspect_transition(folder, case, name, item):
             if consecutive == 3:
                 return "matched"
         return "missing-restored-content"
+    if case in {"EXIT-004", "EXIT-005"}:
+        samples = decode_anchors(path, request, timed=True)
+        return assess([f for _, f in samples], reference, exit_pts=[t for t, _ in samples],
+                      restored_exit=case == "EXIT-005")
     frames = decode(path, request)
     new_tab = name.startswith("cold-new-tab-")
     if new_tab:
@@ -215,11 +296,38 @@ def inspect_transition(folder, case, name, item):
         except EmptyFrameWindow:
             before = []
         if len(before) < 2:
-            before, frames = decode_anchors(path, request)
+            # On a static screen two real clock ticks can span almost two seconds.
+            before, frames = decode_anchors(path, request, lookback="2.5")
         if len(before) < 2:
             return "missing-anchor"
         frames = before[-2:] + frames
-    return assess(frames, reference, new_tab)
+    result = assess(frames, reference, new_tab)
+    if result == "opposite-background" and case in ("HOME-008", "THEME-001") and not new_tab:
+        # A dark splash can mask a later blackout in the first-error report.
+        # Only refine an existing rejection, never turn it into a match.
+        body = slice(13 * WIDTH, 83 * WIDTH)
+        target = reference[body]
+        if sum(x > 190 for x in target) > len(target) * .65:
+            painted = 0
+            launched = False
+            base = sorted(target)[len(target) // 2]
+            features = [i for i, pixel in enumerate(target) if abs(pixel - base) > 24]
+            for frame in frames:
+                pixels = frame[body]
+                if not launched:
+                    launched = (max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40
+                                and sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20)
+                    continue
+                if painted and sum(x < 32 for x in pixels) > len(target) * .9:
+                    return "black-after-content"
+                if (sum(abs(x - y) <= 16 for x, y in zip(target, pixels)) >= len(target) * .96
+                        and sum(abs(target[i] - pixels[i]) <= 26 for i in features) >= len(features) * .82):
+                    painted += 1
+                    if painted == 3:
+                        break
+                else:
+                    painted = 0
+    return result
 
 
 ANALYSIS_ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError)

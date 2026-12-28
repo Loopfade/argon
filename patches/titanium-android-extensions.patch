@@ -202,17 +202,38 @@ index 157f6a21a919023ea9aa73819c28218a28bbef4e..0ebbd57b53d135844873b92a8ce502b3
                      @Override
                      public @Nullable ModalDialogManager getModalDialogManager() {
                          return windowAndroid.getModalDialogManager();
-@@ -151,19 +173,21 @@ class ExtensionActionPopup implements Destroyable {
+@@ -151,19 +173,41 @@ class ExtensionActionPopup implements Destroyable {
                          .build());
 
          Resources resources = mActivity.getResources();
++        View popupContent;
++        if (org.chromium.ui.base.DeviceFormFactor.isNonMultiDisplayContextOnTablet(activity)) {
++            popupContent = mThinWebView.getView();
++        } else {
++            android.widget.LinearLayout panel = new android.widget.LinearLayout(activity);
++            panel.setOrientation(android.widget.LinearLayout.VERTICAL);
++            android.widget.Button refresh = new android.widget.Button(activity);
++            refresh.setText(R.string.accessibility_btn_refresh);
++            refresh.setAllCaps(false);
++            refresh.setOnClickListener(v -> {
++                if (!mDestroyRequested && !webContents.isDestroyed()) {
++                    webContents.getNavigationController().reload(true);
++                }
++            });
++            panel.addView(refresh, android.view.ViewGroup.LayoutParams.MATCH_PARENT,
++                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
++            panel.addView(mThinWebView.getView(), new android.widget.LinearLayout.LayoutParams(
++                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
++            popupContent = panel;
++        }
 +        mAnchorRectProvider = new ViewRectProvider(anchorView);
          mPopupWindow =
                  new AnchoredPopupWindow.Builder(
                                  activity,
                                  activity.getWindow().getDecorView(),
                                  new ColorDrawable(Color.WHITE),
-                                 () -> mThinWebView.getView(),
+-                                () -> mThinWebView.getView(),
++                                () -> popupContent,
 -                                new ViewRectProvider(anchorView))
 +                                mAnchorRectProvider)
                          .setHorizontalOverlapAnchor(true)
@@ -225,7 +246,7 @@ index 157f6a21a919023ea9aa73819c28218a28bbef4e..0ebbd57b53d135844873b92a8ce502b3
                          .setAllowNonTouchableSize(true)
                          .setElevation(
                                  resources.getDimensionPixelSize(
-@@ -192,11 +216,42 @@ class ExtensionActionPopup implements Destroyable {
+@@ -192,11 +236,42 @@ class ExtensionActionPopup implements Destroyable {
          contents.setDelegate(new ContentsDelegate());
      }
 
@@ -268,7 +289,7 @@ index 157f6a21a919023ea9aa73819c28218a28bbef4e..0ebbd57b53d135844873b92a8ce502b3
          mThinWebView.destroy();
          mPopupWindowAndroid.destroy();
          mContents.destroy();
-@@ -220,6 +275,7 @@ class ExtensionActionPopup implements Destroyable {
+@@ -220,6 +295,7 @@ class ExtensionActionPopup implements Destroyable {
      private class ContentsDelegate implements ExtensionActionPopupContents.Delegate {
          @Override
          public void resizeDueToAutoResize(int width, int height) {
@@ -276,7 +297,7 @@ index 157f6a21a919023ea9aa73819c28218a28bbef4e..0ebbd57b53d135844873b92a8ce502b3
              if (Build.VERSION.SDK_INT >= 34) {
                  // Disable transition animations for the popup window. On Android, {@link
                  // onLoaded()} is called first, and then {@link resizeDueToAutoResize()} is called.
-@@ -254,6 +310,7 @@ class ExtensionActionPopup implements Destroyable {
+@@ -254,6 +330,7 @@ class ExtensionActionPopup implements Destroyable {
 
          @Override
          public void onLoaded() {
@@ -798,3 +819,14 @@ index f75559af2e67f929a01877968d22a19bebe54ff6..e5685902e9623b031a3554bd454e0a45
 
          mPopupWindow.getBackground().getPadding(mCachedPaddingRect);
          int paddingX = mCachedPaddingRect.left + mCachedPaddingRect.right;
+diff --git a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/BUILD.gn b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/BUILD.gn
+--- a/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/BUILD.gn
++++ b/chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/extensions/BUILD.gn
+@@ -58,6 +58,7 @@ android_library("java") {
+     "//chrome/browser/ui/android/extensions:java",
+     "//chrome/browser/ui/android/extensions:java_resources",
+     "//chrome/browser/ui/android/layouts:java",
++    "//chrome/browser/ui/android/strings:ui_strings_grd",
+     "//chrome/browser/ui/android/theme:java",
+     "//chrome/browser/ui/android/toolbar:core_java",
+     "//chrome/browser/ui/android/toolbar:java_resources",

@@ -120,6 +120,9 @@ install_pwa() {
     run_flow "install-$label" install-pwa
     if [[ -n "$(find "$reports/install-$label" -type f -name pwa-shortcut-fallback.png -print -quit)" ]]; then
         printf '%s\n' "$url" > "$shortcut_fallback"
+        if [[ -n "${ARGON_VISUAL_REPORT_ID:-}" ]]; then
+            python3 "$flow_source/../../visual/pwa_readiness.py" "$reports" "$label" "$url" --shortcut
+        fi
         echo "Android offered a launcher shortcut in place of a WebAPK for $url" >&2
         return 1
     fi
@@ -152,7 +155,7 @@ if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
 fi
 stage baseline-empty "При первом показе без WebAPK отображается пустой список"
 run_flow baseline-empty pwa-empty
-install_pwa airhorner https://airhorner.com/
+install_pwa airhorner https://pwa.alfastrah.ru/
 install_pwa pwa-today https://whatpwacando.today/
 stage baseline-pwa-list "Обе PWA на месте; второй вход даёт эталон оформления"
 run_flow baseline-pwa-list pwa-list -e CHECK_REFERENCE=false -e REOPEN_PWA_LIST=true

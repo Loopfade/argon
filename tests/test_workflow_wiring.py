@@ -32,35 +32,29 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertNotIn("'Обновление данных панели Argon'", subscriptions)
         self.assertNotIn("'Публикация панели Argon'", subscriptions)
 
-    def test_required_checks_run_for_every_pr_and_main_only_seeds_its_cache(self):
+    def test_required_checks_are_manual_and_mandatory_on_topic_branches(self):
         validation = (ROOT / ".github/workflows/validate.yml").read_text()
         trigger = validation.split("\npermissions:", 1)[0].split("\non:\n", 1)[1]
-        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger),
-                         ["pull_request", "push", "workflow_dispatch"])
-        self.assertIn("branches: [main]", trigger)
-        pr_trigger = trigger.split("  push:\n", 1)[0]
-        self.assertNotRegex(pr_trigger, r"(?m)^    paths(?:-ignore)?:")
-        self.assertIn("synchronize", trigger)
-        for job in ("validate", "domain-policy"):
+        self.assertEqual(re.findall(r"(?m)^  ([\w-]+):", trigger), ["workflow_dispatch"])
+        self.assertIn("default: true", trigger)
+        full = "github.ref != 'refs/heads/main' || inputs.full_regression"
+        for job, name in (("validate", "Проверить исходники, патчи и поведение Argon"),
+                          ("domain-policy", "Проверить графы Android и доменную политику")):
             body = re.split(r"(?m)^  [\w-]+:", validation.split(f"\n  {job}:\n", 1)[1], maxsplit=1)[0]
-            self.assertIn("github.event_name == 'pull_request' && github.event.action != 'closed'", body)
+            self.assertIn("    name: " + name, body)
+            self.assertIn("ARGON_FULL_REGRESSION: ${{ " + full + " }}", body)
             if job == "validate":
-                self.assertNotIn("github.event_name == 'push'", body)
+                self.assertIn("    if: " + full + "\n", body)
             else:
-                self.assertIn("github.ref == 'refs/heads/main'", body)
-                self.assertIn("lookup-only: ${{ github.event_name != 'pull_request' && !inputs.full_regression }}", body)
+                self.assertNotRegex(body, r"(?m)^    if:")
+                self.assertIn("lookup-only: ${{ github.ref == 'refs/heads/main' && !inputs.full_regression }}", body)
                 self.assertIn("steps.cache_plan.outputs.compile == 'true'", body)
                 self.assertIn('prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"', body)
 
-        # Every input that changes the shared key must trigger its producer.
-        push_trigger = trigger.split("  push:\n", 1)[1].split("  workflow_dispatch:", 1)[0]
-        for path in ("build-lock.json", "args.gn", "scripts/configure_build.py",
-                     ".github/ci/validation-scope.py", ".github/workflows/validate.yml"):
-            self.assertIn(f"      - {path}\n", push_trigger)
-
     def test_cleanup_runner_is_only_for_closed_pr(self):
-        validation = (ROOT / ".github/workflows/validate.yml").read_text()
-        cleanup = validation.split("\n  cleanup:\n", 1)[1].split("\n  validate:\n", 1)[0]
+        cleanup = (ROOT / ".github/workflows/cleanup-pr-cache.yml").read_text()
+        self.assertIn("types: [closed]", cleanup)
+        self.assertNotIn("synchronize", cleanup)
         self.assertIn(
             "if: github.event_name == 'pull_request' && "
             "github.event.action == 'closed' && "
@@ -103,7 +97,7 @@ class WorkflowWiringTests(unittest.TestCase):
         prune = validation.split("\n      - name: Удалить старые версии и снимки", 1)[1]
         self.assertIn("if: steps.cache_plan.outputs.write == 'true'", prune)
         self.assertNotIn("legacy-cache-prefix", validation)
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", validation)
+        self.assertIn("cancel-in-progress: false", validation)
 
     def test_domain_validator_tests_are_built_and_executed_in_ci(self):
         validation = (ROOT / ".github/workflows/validate.yml").read_text()

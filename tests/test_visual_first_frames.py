@@ -1,5 +1,6 @@
 """Review pointers must not manufacture evidence across recording gaps."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -29,6 +30,52 @@ class FirstFramesTests(unittest.TestCase):
         self.assertEqual(restored_content(blank, home), "blank")
         self.assertEqual(restored_content(home, home), "matched")
         self.assertEqual(restored_content(blank, blank), "ambiguous-reference")
+
+    def test_bottom_toolbar_is_not_home_content(self):
+        home = bytearray(SIZE)
+        home[23*WIDTH:25*WIDTH] = bytes([120]) * (2*WIDTH)
+        actual = home.copy()
+        actual[80*WIDTH:] = bytes([248]) * (16*WIDTH)
+        self.assertEqual(restored_content(actual, home), "matched")
+        actual[23*WIDTH:25*WIDTH] = bytes(2*WIDTH)
+        self.assertEqual(restored_content(actual, home), "blank")
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_recording_clock_restores_worker_after_error(self):
+        for original in ("null", "0"):
+            device = Mock()
+            device.shell.side_effect = [original, "", "1", "", original]
+            with self.assertRaisesRegex(ValueError, "primary"):
+                with android_cases.recording_clock(device, "HOME-013"):
+                    raise ValueError("primary")
+            restore = ("delete", "secure", "clock_seconds") if original == "null" else (
+                "put", "secure", "clock_seconds", "0")
+            device.shell.assert_any_call("settings", *restore)
+            device.run.mark_isolation_error.assert_not_called()
+        device = Mock()
+        device.shell.side_effect = ["0", "", "1", "", "1"]
+        with self.assertRaises(Unavailable):
+            with android_cases.recording_clock(device, "HOME-013"):
+                pass
+        device.run.mark_isolation_error.assert_called_once()
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="")
+    def test_recording_clock_does_not_change_personal_device(self):
+        device = Mock()
+        with android_cases.recording_clock(device, "HOME-013"):
+            pass
+        device.shell.assert_not_called()
+
+    def test_wait_for_new_segment_only_near_rollover(self):
+        self.capture.thread = Mock()
+        self.capture.segment_started = 1
+        with patch("android_evidence.time.monotonic", side_effect=[119, 119, 123]), (
+                patch.object(self.capture.stop, "wait", side_effect=lambda _: setattr(
+                    self.capture, "segment_started", 121))) as wait:
+            self.capture.wait_for_transition()
+        wait.assert_called_once()
+        with patch("android_evidence.time.monotonic", return_value=125):
+            self.capture.wait_for_transition()
 
     def test_restored_home_requires_video_content_after_launch(self):
         item = {"label": "restored-amoled", "request_in_recording_window": True,
@@ -63,9 +110,10 @@ class FirstFramesTests(unittest.TestCase):
             a.find.return_value = {"focused": "true"}
             with (patch.object(expanded, "exit_settings"), patch.object(expanded, "theme"),
                   patch.object(expanded, "explicit_exit"), patch.object(expanded, "wait_foreground_document"),
+                  patch.object(expanded, "return_home_to_top"), patch.object(expanded, "settled_amoled_reference", return_value=home),
                   patch.object(expanded.time, "sleep"),
-                  patch.object(expanded.time, "monotonic", side_effect=[0, 0, 0, 7, 7, 9]),
-                  patch("startup_frames.decode", side_effect=[[home], [frame], [frame]])):
+                  patch.object(expanded.time, "monotonic", side_effect=[0, 0, 7, 7, 9]),
+                  patch("startup_frames.decode", side_effect=[[frame], [frame]])):
                 if reloads == 1:
                     with self.assertRaises(Unavailable) as error:
                         expanded.CASES["HOME-013"](a)
@@ -147,10 +195,60 @@ class StartupFrameTests(unittest.TestCase):
         splash = bytearray(SIZE)
         splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
         flash = bytes([255]) * SIZE
+        dim = bytearray(SIZE)
+        dim[25*WIDTH] = 45
+        self.assertEqual(assess([splash, dim, flash] + [target]*3, target), "opposite-background")
+        self.assertEqual(assess([splash, dim] + [target]*3, target), "unexpected-layout")
         self.assertEqual(assess([splash, target, target, target], target), "matched")
         self.assertNotEqual(assess([target]*5, target), "matched")
         self.assertNotEqual(assess([splash, flash, target, target, target], target), "matched")
         self.assertNotEqual(assess([flash, target, target, target], target, True), "matched")
+
+    def test_exit_restored_home_waits_for_the_actual_scrollbar(self):
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        home = bytearray([20]) * SIZE
+        home[23*WIDTH:23*WIDTH+40] = bytes([180])*40
+        home[80*WIDTH:83*WIDTH] = bytes(3*WIDTH)  # bottom toolbar spans both edge columns
+        final = home.copy()
+        for row in range(13, 65):
+            final[(row + 1)*WIDTH - 1] = 52
+        def review(sequence, restored=True):
+            frames = [splash, *sequence]
+            return assess(frames, final, exit_pts=[i * .06 for i in range(len(frames))],
+                          restored_exit=restored)
+        reveal = [bytes(x // 3 for x in home), *([home]*6)]
+        self.assertEqual(review(reveal + [final]*3), "matched")
+        self.assertNotEqual(review(reveal + [final]*3, False), "matched")
+        self.assertNotEqual(review(reveal + [final]*2), "matched")
+        self.assertNotEqual(review(reveal + [final, home] + [final]*3), "matched")
+        self.assertEqual(review(reveal + [bytes([255])*SIZE] + [final]*3), "opposite-background")
+        self.assertEqual(review(reveal + [splash] + [final]*3), "splash-returned")
+        wrong = home.copy()
+        wrong[23*WIDTH:23*WIDTH+40] = bytes([20])*40
+        self.assertNotEqual(review(reveal + [wrong] + [final]*3), "matched")
+        final[24*WIDTH - 1] = 20  # broken stripe is not a scrollbar
+        self.assertNotEqual(review(reveal + [final]*3), "matched")
+
+    def test_exit_fade_needs_ordered_matching_content_and_bounded_time(self):
+        target = bytearray([20]) * SIZE
+        target[16*WIDTH:18*WIDTH] = bytes([180]) * (2*WIDTH)
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        dim = bytes(x // 3 for x in target)
+        onset = bytearray(SIZE)
+        onset[16*WIDTH] = 41
+        wrong = dim[5*WIDTH:] + dim[:5*WIDTH]
+        def review(sequence, interval=.067):
+            frames = [splash, *sequence, target, target, target]
+            return assess(frames, target, exit_pts=[i * interval for i in range(len(frames))])
+        self.assertEqual(review([onset, dim]), "matched")
+        self.assertEqual(review([onset, dim], .2), "unexpected-layout")
+        self.assertEqual(review([onset, dim, bytes([240])*SIZE]), "opposite-background")
+        for sequence in ([onset, wrong], [onset, dim, dim], [onset, dim, onset],
+                         [onset, dim, splash], [onset, dim, bytes(SIZE)], [onset]):
+            self.assertNotEqual(review(sequence), "matched")
+        self.assertNotEqual(assess([splash, onset, dim] + [target]*3, target), "matched")
 
     def test_analysis_explains_incomplete_evidence(self):
         folder = Path(self.enterContext(TemporaryDirectory()))
@@ -181,9 +279,11 @@ class StartupFrameTests(unittest.TestCase):
     def test_exit_reference_is_settled_toolbar_not_initial_surface(self):
         item = {"label": "after-exit", "request_in_recording_window": True, "segments": [
             {"file": "clip.mp4", "contains_request": True, "request_seconds": 2}]}
-        with patch("startup_frames.decode", side_effect=[[bytes(SIZE)], [bytes(SIZE)]]) as decode:
+        with (patch("startup_frames.decode", return_value=[bytes(SIZE)]) as decode,
+              patch("startup_frames.decode_anchors", return_value=[]) as samples):
             inspect_transition(Path("."), "EXIT-005", "active-restored-home-0", item)
         self.assertEqual(decode.call_args_list[0].args, (Path("exit-active-0-restored-toolbar.png"),))
+        samples.assert_called_once_with(Path("clip.mp4"), 2, timed=True)
 
     def test_missing_vfr_anchor_uses_actual_preserved_frames_only(self):
         name = "cold-new-tab-plus"
@@ -275,6 +375,18 @@ class StartupFrameTests(unittest.TestCase):
             with patch("startup_frames.subprocess.run", return_value=result), self.assertRaises(ValueError):
                 decode_anchors(Path("clip.mp4"), 2)
 
+    def test_sparse_clock_ticks_before_new_tab(self):
+        frames = [bytes([v])*SIZE for v in (1, 2, 3)]
+        result = Mock(stdout=b"".join(frames), stderr=(
+            b"config in time_base: 1/1000\n"
+            b"n:0 pts:600 pts_time:0.6\nn:1 pts:1600 pts_time:1.6\n"
+            b"n:2 pts:2500 pts_time:2.5\n"))
+        with patch("startup_frames.subprocess.run", return_value=result) as run:
+            self.assertEqual(decode_anchors(Path("clip.mp4"), 5, lookback="2.5"),
+                             (frames[:2], frames[2:]))
+            command = run.call_args.args[0]
+            self.assertEqual(command[command.index("-ss") + 1], "2.5")
+
     def test_invalid_request_timestamp_fails_before_decoding(self):
         for request in (None, float("nan"), float("inf"), -0.01):
             with self.subTest(request=request), patch("startup_frames.subprocess.run") as run:
@@ -289,3 +401,19 @@ class StartupFrameTests(unittest.TestCase):
              "approx_start_seconds": 0}]}
         with patch("startup_frames.decode", side_effect=[[bytes(SIZE)], [bytes(SIZE)]*5]):
             self.assertEqual(inspect_transition(Path("."), "HOME-008", name, item), "missing-anchor")
+
+
+class StartupBlackoutTests(unittest.TestCase):
+    def test_only_early_return_to_black_after_light_content_is_classified(self):
+        target = bytearray([240]) * SIZE
+        target[23*WIDTH:25*WIDTH] = bytes([50]) * (2*WIDTH)
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        black = bytes(SIZE)
+        item = {"label": "cold-light", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        for count in (0, 1, 2, 3):
+            frames = [target, splash, black] + [target]*count + [black] + [target]*3
+            with patch("startup_frames.decode", side_effect=[[target], frames]):
+                result = inspect_transition(Path("."), "HOME-008", "cold-light", item)
+            self.assertEqual(result, "black-after-content" if count in (1, 2) else "opposite-background")

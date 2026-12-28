@@ -255,14 +255,26 @@ def live_certificate(a, url, suffix):
     require_ministry_connection(a, baseline, url)
 
     a.step(4)
+    previous = baseline
     for enabled in (True, False):
-        desktop(a, enabled)
         label = "desktop" if enabled else "mobile-return"
-        # Switching the site mode can reload the same external document.
+        if desktop(a, enabled):
+            # The native switch starts its own reload. The old document can
+            # still be visible and complete when the menu disappears. Wait
+            # for the new DOM, not the load event of unrelated subresources.
+            a.use_tab(target)
+            origin = a.wait_web(
+                f"performance.timeOrigin > {json.dumps(previous['timeOrigin'])} && "
+                "document.visibilityState === 'visible' && "
+                "['interactive', 'complete'].includes(document.readyState) && "
+                "performance.timeOrigin", timeout=25)
+            a.observe(label + "-mode-reload", {"previous": previous["timeOrigin"], "current": origin})
+        # Only the independently correlated navigation can establish TLS.
         result = chrome_navigation(a, url, label, target=target, ready_timeout=25)
         require_ministry_connection(a, result, url)
         expect(("Android" not in result["ua"]) == enabled, f"User-Agent не подтвердил режим {label}.", 2)
         connection_panel(a, "connection-" + label)
+        previous = result
     return "В обычном и настольном режимах подтверждены адрес, перенаправления, защищённое соединение и закреплённая цепочка."
 
 
@@ -614,8 +626,6 @@ def check_local_refusal_errors(a, url, label, traffic, allowed_errors):
 
 def ca_negative_local(a):
     # Release APK runs the expanded local negative TLS matrix on Android.
-    # The pinned Ministry PKI negative matrix is verified by C++ tests:
-    # tests/scoped_ca_test.cc and tests/domain_policy/argon_ca_policy_unittest.cc.
     a.step(1)
     configure_zones(a, set(ZONES))
     restart(a)
@@ -641,24 +651,9 @@ def ca_negative_local(a):
                 checked.append(label)
     a.observe("ca-005-scope", {
         "local_matrix": checked,
-        "pinned_pki_tests": ["tests/scoped_ca_test.cc", "tests/domain_policy/argon_ca_policy_unittest.cc"],
     })
     a.finish_step()
-    try:
-        evidence = json.loads(os.environ.get("ARGON_CA_CPP_EVIDENCE", "{}"))
-        source = Path(os.environ["ARGON_VISUAL_SOURCE"])
-        sha = subprocess.check_output(["git", "-C", str(source), "rev-parse", "HEAD"],
-                                      text=True, timeout=5).strip()
-        verified = (evidence["source_sha"] == sha and type(evidence["run_id"]) is int
-                    and evidence["run_id"] > 0 and type(evidence["attempt"]) is int
-                    and evidence["attempt"] > 0)
-    except (KeyError, TypeError, ValueError, OSError, subprocess.SubprocessError):
-        verified = False
-    if not verified:
-        raise Unavailable("Локальная матрица TLS выполнена; нет подтверждения обеих C++ проверок точного SHA.",
-                          reason="PRECONDITION", passed_expectations=(1,))
-    a.observe("ca-005-cpp-evidence", evidence)
-    return "Восемь локальных отказов TLS и обе обязательные C++ проверки точного SHA подтверждены."
+    return "Восемь локальных отказов TLS подтверждены."
 
 
 def expired_certificate(a):

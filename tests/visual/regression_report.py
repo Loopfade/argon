@@ -6,12 +6,13 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 from publish_dashboard import validate_report
 from analyze_logs import scan_many, WORKER_BOUNDARY
 from analysis_summary import build_summary, target_hint, validate_summary
-from select_cases import ADAPTERS
+from select_cases import ADAPTERS, auto_previous
 from regression_resume import catalog_inputs
 from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 
@@ -295,7 +296,51 @@ def generate(root, output):
         stream.write("ready=true\n")
 
 
-def publish(folder, source_sha, build_run_id, pr_number, catalog_sha=None):
+def pr_summary(summary, previous):
+    current = {row["case_id"]: row["status"] for target in summary["targets"] for row in target["cases"]}
+    lines = [f"### [Регрессия {summary['mode']}]({summary['run_url']}) · APK {summary['build_run_id']}",
+             " · ".join(f"{state} **{list(current.values()).count(state)}**"
+                        for state in ("PASS", "FAIL", "NOT_RUN"))]
+
+    def show(title, keys):
+        # Never interpolate free text from a PR catalog into a comment.
+        safe = [f"`{key}`" for key in sorted(keys) if re.fullmatch(r"[A-Za-z0-9_-]{1,60}", key)]
+        names = ", ".join(safe[:40]) + (" …" if len(keys) > len(safe[:40]) else "")
+        lines.append(f"- {title} ({len(keys)}) {names}".rstrip())
+
+    if previous:
+        old = {row["case_id"]: row["status"] for report in previous for row in report["results"]}
+        delta = sum(current[k] == "PASS" for k in current) - sum(old[k] == "PASS" for k in current)
+        lines.append(f"Изменение PASS на тех же сценариях **{delta:+d}** относительно "
+                     f"`{previous[0]['report_id'].rsplit('-', 1)[0]}`")
+        show("Исправлены", [k for k in current if old[k] == "FAIL" and current[k] == "PASS"])
+        show("Новые падения", [k for k in current if old[k] == "PASS" and current[k] == "FAIL"])
+        show("По-прежнему падают", [k for k in current if old[k] == current[k] == "FAIL"])
+        show("Падения после пропуска", [k for k in current if old[k] == "NOT_RUN" and current[k] == "FAIL"])
+    else:
+        lines.append("Сопоставимый предыдущий отчёт недоступен.")
+        show("Падают", [k for k in current if current[k] == "FAIL"])
+    show("Без результата", [k for k in current if current[k] == "NOT_RUN"])
+    return "\n\n".join(lines)
+
+
+def comment_result(summary, catalog):
+    try:
+        previous = auto_previous(summary["pr_number"], catalog, summary.get("scope", "all"),
+                                 before=(summary["run_id"], summary["run_attempt"]),
+                                 required_ids=set(summary["selected_ids"]))
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        previous = []
+    try:
+        subprocess.run(["gh", "api", "--method", "POST",
+                        f"repos/{os.environ['GITHUB_REPOSITORY']}/issues/{summary['pr_number']}/comments",
+                        "--input", "-"], input=json.dumps({"body": pr_summary(summary, previous)}),
+                       text=True, check=True, stdout=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        print("::warning::Не удалось опубликовать итог регрессии в PR")
+
+
+def publish(folder, source_sha, build_run_id, pr_number, catalog_sha=None, *, comment_pr=False):
     repository = os.environ["GITHUB_REPOSITORY"]
     prefix = f"regression-{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}-"
     catalog, plan = catalog_inputs(catalog_sha)
@@ -338,6 +383,8 @@ def publish(folder, source_sha, build_run_id, pr_number, catalog_sha=None):
     subprocess.run(["gh", "api", "--method", "POST",
                     f"repos/{repository}/actions/workflows/deploy-dashboard.yml/dispatches",
                     "-f", "ref=main"], check=True)
+    if comment_pr:
+        comment_result(summary, catalog)
 
 
 if __name__ == "__main__":
@@ -352,8 +399,9 @@ if __name__ == "__main__":
     send.add_argument("--build-run-id", type=int, required=True)
     send.add_argument("--pr", type=int, required=True)
     send.add_argument("--catalog-sha")
+    send.add_argument("--comment-pr", action="store_true")
     a = parser.parse_args()
     if a.action == "generate":
         generate(a.root, a.output)
     else:
-        publish(a.folder, a.source_sha, a.build_run_id, a.pr, a.catalog_sha)
+        publish(a.folder, a.source_sha, a.build_run_id, a.pr, a.catalog_sha, comment_pr=a.comment_pr)

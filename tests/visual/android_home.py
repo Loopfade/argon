@@ -551,10 +551,16 @@ def configure_home_plus(a):
     a.browser_toolbar()
 
 
-def open_home_tab(a, action):
+def open_home_tab(a, action, *, measured=False):
     before = {tab["id"] for tab in a.tabs()}
     if action == "menu":
         a.open_menu()
+    if measured:
+        # After menu animation, capture two SystemUI ticks on the old
+        # screen. Resolve the actual tap target only after this wait.
+        a.run.capture.wait_for_transition()
+        time.sleep(2.5)
+    if action == "menu":
         button = a.find(NEW_TAB, scroll=True)
     elif action == "overview":
         a.tap(resource="tab_switcher_button")
@@ -654,7 +660,7 @@ def offline_home_tab(a, observe):
                 a.observe("home-offline-ethernet", {"navigator_online": True})
                 return "Android продолжил сообщать о сети после отключения Ethernet reDroid."
             a.observe("home-offline-ethernet", {"navigator_online": False})
-        requested = open_home_tab(a, "plus")
+        requested = open_home_tab(a, "plus", measured=True)
         expect(a.evaluate("navigator.onLine === false"), "Во время проверки новой вкладки сеть возобновилась.", 3)
         observe("cold-new-tab-offline", "dark", requested)
         a.wait_web("document.body.classList.contains('has-background')")
@@ -696,6 +702,7 @@ def home_cold(a):
             explicit_exit(a, keyboard=True)
         else:
             a.exit_app()
+        a.run.capture.wait_for_transition()
         requested = time.time_ns()
         a.launch()
         capture_home(label, effective, requested)
@@ -772,14 +779,14 @@ def home_cold(a):
         a.step(3)
         foreground_fixture(a, url)
         reference = home_toolbar_reference(a, "cold-new-tab-control")
-        requested = open_home_tab(a, "menu")
+        requested = open_home_tab(a, "menu", measured=True)
         capture_home("cold-new-tab-menu", "dark", requested)
         # A previous Home matching the final Home cannot anchor a visual
         # first-frame transition. Start each measured new-tab action on the
         # visible control site; the resulting tabs still use the same menu,
         # configured + button and offline state.
         foreground_fixture(a, url)
-        requested = open_home_tab(a, "plus")
+        requested = open_home_tab(a, "plus", measured=True)
         capture_home("cold-new-tab-plus", "dark", requested)
         foreground_fixture(a, url)
         offline = offline_home_tab(a, capture_home)

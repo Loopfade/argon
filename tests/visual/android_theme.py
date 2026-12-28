@@ -196,6 +196,7 @@ def theme_native(a, *, settled_only=False):
             for mode, expected in (("no", "light"), ("yes", "dark")):
                 set_os_theme(a, mode)
                 a.exit_app()
+                a.run.capture.wait_for_transition()
                 requested_at = time.time_ns()
                 cold_url = url + "?cold=" + expected
                 a.open(cold_url)
