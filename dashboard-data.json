@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-28T15:27:12Z",
+  "generated_at": "2026-12-28T15:44:16Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-28T14:46:07Z",
         "completed_at": null,
-        "duration_ms": 2465000,
-        "runner_ms": 3545000
+        "duration_ms": 3489000,
+        "runner_ms": 5593000
       },
       "jobs": [
         {
@@ -123947,8 +123947,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-28T14:46:07Z",
     "completed_at": null,
-    "duration_ms": 2465000,
-    "runner_ms": 3545000
+    "duration_ms": 3489000,
+    "runner_ms": 5593000
   },
   "runs": [
     {
@@ -123968,8 +123968,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-28T14:46:07Z",
       "completed_at": null,
-      "duration_ms": 2465000,
-      "runner_ms": 3545000
+      "duration_ms": 3489000,
+      "runner_ms": 5593000
     },
     {
       "id": 52202916157,
@@ -124760,33 +124760,68 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-28T15:26:30Z",
+      "updated_at": "2026-12-28T15:43:28Z",
       "merged_at": null,
-      "head_sha": "af5aee11e675b29a0db342e35376e9c5b0aa7851",
-      "merge_commit_sha": "f5a41c0f0a282688f4bd9cec1401dd584c4a3c07",
+      "head_sha": "00f3bec8283c055c713fe29a452acb27c7ef902d",
+      "merge_commit_sha": "63e260bf75f2c2ab8bc2c540a1259310f96401e7",
       "author": "Loopfade",
-      "additions": 2611,
-      "deletions": 510,
-      "changed_files": 59,
-      "commits": 8,
+      "additions": 3138,
+      "deletions": 543,
+      "changed_files": 68,
+      "commits": 9,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "af5aee11e675b29a0db342e35376e9c5b0aa7851",
+        "head_sha": "00f3bec8283c055c713fe29a452acb27c7ef902d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...af5aee11e675b29a0db342e35376e9c5b0aa7851",
-        "commits": 8,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...00f3bec8283c055c713fe29a452acb27c7ef902d",
+        "commits": 9,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 59,
-        "additions": 2611,
-        "deletions": 510,
+        "changed_files": 68,
+        "additions": 3138,
+        "deletions": 543,
         "files": [
+          {
+            "filename": ".github/ci/quick_launch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 82,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/regression-after-build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 5
+          },
+          {
+            "filename": ".github/workflows/quick-build.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 40,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/quick-test.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 45,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/regression-after-build.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 2
+          },
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 49,
-            "deletions": 64
+            "additions": 54,
+            "deletions": 67
           },
           {
             "filename": "AGENTS.md",
@@ -124894,6 +124929,13 @@
             "deletions": 4
           },
           {
+            "filename": "tests/test_latest_apk.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 76,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_pwa_media_scope.py",
             "previous_filename": null,
             "status": "added",
@@ -124901,10 +124943,17 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_quick_launch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 64,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_regression_after_build.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 34,
+            "additions": 47,
             "deletions": 0
           },
           {
@@ -124919,6 +124968,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 20,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_report_delta.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 53,
             "deletions": 0
           },
           {
@@ -125009,8 +125065,8 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 63,
-            "deletions": 22
+            "additions": 71,
+            "deletions": 23
           },
           {
             "filename": "tests/visual/REPORTS.md",
@@ -125153,6 +125209,13 @@
             "deletions": 1
           },
           {
+            "filename": "tests/visual/regression_report.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 51,
+            "deletions": 3
+          },
+          {
             "filename": "tests/visual/regression_resume.py",
             "previous_filename": null,
             "status": "modified",
@@ -125170,15 +125233,15 @@
             "filename": "tests/visual/select_cases.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 12,
-            "deletions": 15
+            "additions": 22,
+            "deletions": 16
           },
           {
             "filename": "tests/visual/select_pr_apk.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 47,
-            "deletions": 8
+            "additions": 108,
+            "deletions": 26
           },
           {
             "filename": "tests/visual/startup_frames.py",
@@ -138925,13 +138988,14 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...af5aee11e675b29a0db342e35376e9c5b0aa7851": {
+    "5185e26cbe25213133f65bab77d30210e135322d...00f3bec8283c055c713fe29a452acb27c7ef902d": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "af5aee11e675b29a0db342e35376e9c5b0aa7851",
+      "head_sha": "00f3bec8283c055c713fe29a452acb27c7ef902d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...af5aee11e675b29a0db342e35376e9c5b0aa7851",
-      "commits": 8,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...00f3bec8283c055c713fe29a452acb27c7ef902d",
+      "commits": 9,
       "commit_shas": [
+        "00f3bec8283c055c713fe29a452acb27c7ef902d",
         "192473b63e370a8059f2054081fe4f32db851f1a",
         "223945e6ec42882260eccbaf9924df75edb4d81c",
         "2dcfaf492caa020818709827ecc0933988259abf",
@@ -138943,16 +139007,51 @@
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 59,
-      "additions": 2611,
-      "deletions": 510,
+      "changed_files": 68,
+      "additions": 3138,
+      "deletions": 543,
       "files": [
+        {
+          "filename": ".github/ci/quick_launch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 82,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/regression-after-build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 5
+        },
+        {
+          "filename": ".github/workflows/quick-build.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 40,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/quick-test.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 45,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/regression-after-build.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 2
+        },
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 49,
-          "deletions": 64
+          "additions": 54,
+          "deletions": 67
         },
         {
           "filename": "AGENTS.md",
@@ -139060,6 +139159,13 @@
           "deletions": 4
         },
         {
+          "filename": "tests/test_latest_apk.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 76,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_pwa_media_scope.py",
           "previous_filename": null,
           "status": "added",
@@ -139067,10 +139173,17 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_quick_launch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 64,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_regression_after_build.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 34,
+          "additions": 47,
           "deletions": 0
         },
         {
@@ -139085,6 +139198,13 @@
           "previous_filename": null,
           "status": "modified",
           "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_report_delta.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 53,
           "deletions": 0
         },
         {
@@ -139175,8 +139295,8 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 63,
-          "deletions": 22
+          "additions": 71,
+          "deletions": 23
         },
         {
           "filename": "tests/visual/REPORTS.md",
@@ -139319,6 +139439,13 @@
           "deletions": 1
         },
         {
+          "filename": "tests/visual/regression_report.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 51,
+          "deletions": 3
+        },
+        {
           "filename": "tests/visual/regression_resume.py",
           "previous_filename": null,
           "status": "modified",
@@ -139336,15 +139463,15 @@
           "filename": "tests/visual/select_cases.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 12,
-          "deletions": 15
+          "additions": 22,
+          "deletions": 16
         },
         {
           "filename": "tests/visual/select_pr_apk.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 47,
-          "deletions": 8
+          "additions": 108,
+          "deletions": 26
         },
         {
           "filename": "tests/visual/startup_frames.py",
