@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-28T17:33:36Z",
+  "generated_at": "2026-12-28T20:28:11Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124983,26 +124983,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-28T17:33:33Z",
+      "updated_at": "2026-12-28T20:27:42Z",
       "merged_at": null,
-      "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
-      "merge_commit_sha": "73f4f35c7bfb326095c58c5cc0b1de3db6c53823",
+      "head_sha": "04982f16d99b7625c382ab5335845b5e5a67d336",
+      "merge_commit_sha": "95119fdbc82b11b257c22543b1756ce6f042f1a7",
       "author": "Loopfade",
-      "additions": 3268,
-      "deletions": 691,
+      "additions": 3274,
+      "deletions": 689,
       "changed_files": 74,
-      "commits": 1,
+      "commits": 3,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
+        "head_sha": "04982f16d99b7625c382ab5335845b5e5a67d336",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...04982f16d99b7625c382ab5335845b5e5a67d336",
+        "commits": 3,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 74,
-        "additions": 3268,
-        "deletions": 691,
+        "additions": 3274,
+        "deletions": 689,
         "files": [
           {
             "filename": ".github/ci/quick_launch.py",
@@ -125050,8 +125050,8 @@
             "filename": ".github/workflows/validate.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 12,
-            "deletions": 64
+            "additions": 16,
+            "deletions": 62
           },
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -125064,7 +125064,7 @@
             "filename": "AGENTS.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 23,
+            "additions": 24,
             "deletions": 2
           },
           {
@@ -125316,7 +125316,7 @@
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 15,
+            "additions": 16,
             "deletions": 21
           },
           {
@@ -139253,20 +139253,22 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2": {
+    "5185e26cbe25213133f65bab77d30210e135322d...04982f16d99b7625c382ab5335845b5e5a67d336": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
+      "head_sha": "04982f16d99b7625c382ab5335845b5e5a67d336",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...04982f16d99b7625c382ab5335845b5e5a67d336",
+      "commits": 3,
       "commit_shas": [
+        "04982f16d99b7625c382ab5335845b5e5a67d336",
+        "6e2aca2b0527f7080741b4cdad42cd3848001778",
         "ae150ecaeb054b7933070d5ee65e46f331c3ddb2"
       ],
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 74,
-      "additions": 3268,
-      "deletions": 691,
+      "additions": 3274,
+      "deletions": 689,
       "files": [
         {
           "filename": ".github/ci/quick_launch.py",
@@ -139314,8 +139316,8 @@
           "filename": ".github/workflows/validate.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 12,
-          "deletions": 64
+          "additions": 16,
+          "deletions": 62
         },
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -139328,7 +139330,7 @@
           "filename": "AGENTS.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 23,
+          "additions": 24,
           "deletions": 2
         },
         {
@@ -139580,7 +139582,7 @@
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 15,
+          "additions": 16,
           "deletions": 21
         },
         {
