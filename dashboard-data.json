@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-28T16:59:15Z",
+  "generated_at": "2026-12-28T17:16:58Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124983,26 +124983,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-28T16:59:22Z",
+      "updated_at": "2026-12-28T17:06:14Z",
       "merged_at": null,
-      "head_sha": "1aa1f7c7c8ef2342f8b59240069669267442a9ad",
-      "merge_commit_sha": "6d5db266d34ff1418781f49a3383008e987940bf",
+      "head_sha": "cb3103a57f152cba99e0a14e4f390795b63eb49d",
+      "merge_commit_sha": "dd737bac4c18f6c7c4cf336ee485ea7a0a26991a",
       "author": "Loopfade",
-      "additions": 3138,
-      "deletions": 543,
-      "changed_files": 68,
-      "commits": 1,
+      "additions": 3217,
+      "deletions": 639,
+      "changed_files": 72,
+      "commits": 2,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "1aa1f7c7c8ef2342f8b59240069669267442a9ad",
+        "head_sha": "cb3103a57f152cba99e0a14e4f390795b63eb49d",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...1aa1f7c7c8ef2342f8b59240069669267442a9ad",
-        "commits": 1,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...cb3103a57f152cba99e0a14e4f390795b63eb49d",
+        "commits": 2,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 68,
-        "additions": 3138,
-        "deletions": 543,
+        "changed_files": 72,
+        "additions": 3217,
+        "deletions": 639,
         "files": [
           {
             "filename": ".github/ci/quick_launch.py",
@@ -125019,17 +125019,24 @@
             "deletions": 5
           },
           {
+            "filename": ".github/workflows/cleanup-pr-cache.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 35,
+            "deletions": 0
+          },
+          {
             "filename": ".github/workflows/quick-build.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 40,
+            "additions": 42,
             "deletions": 0
           },
           {
             "filename": ".github/workflows/quick-test.yml",
             "previous_filename": null,
             "status": "added",
-            "additions": 45,
+            "additions": 47,
             "deletions": 0
           },
           {
@@ -125038,6 +125045,13 @@
             "status": "modified",
             "additions": 2,
             "deletions": 2
+          },
+          {
+            "filename": ".github/workflows/validate.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 64
           },
           {
             "filename": ".github/workflows/visual-regression.yml",
@@ -125052,6 +125066,13 @@
             "status": "modified",
             "additions": 10,
             "deletions": 1
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 13,
+            "deletions": 11
           },
           {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -125276,6 +125297,13 @@
             "status": "modified",
             "additions": 14,
             "deletions": 0
+          },
+          {
+            "filename": "tests/test_workflow_wiring.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 21
           },
           {
             "filename": "tests/visual/DIAGNOSTICS.md",
@@ -139211,20 +139239,21 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...1aa1f7c7c8ef2342f8b59240069669267442a9ad": {
+    "5185e26cbe25213133f65bab77d30210e135322d...cb3103a57f152cba99e0a14e4f390795b63eb49d": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "1aa1f7c7c8ef2342f8b59240069669267442a9ad",
+      "head_sha": "cb3103a57f152cba99e0a14e4f390795b63eb49d",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...1aa1f7c7c8ef2342f8b59240069669267442a9ad",
-      "commits": 1,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...cb3103a57f152cba99e0a14e4f390795b63eb49d",
+      "commits": 2,
       "commit_shas": [
-        "1aa1f7c7c8ef2342f8b59240069669267442a9ad"
+        "1aa1f7c7c8ef2342f8b59240069669267442a9ad",
+        "cb3103a57f152cba99e0a14e4f390795b63eb49d"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 68,
-      "additions": 3138,
-      "deletions": 543,
+      "changed_files": 72,
+      "additions": 3217,
+      "deletions": 639,
       "files": [
         {
           "filename": ".github/ci/quick_launch.py",
@@ -139241,17 +139270,24 @@
           "deletions": 5
         },
         {
+          "filename": ".github/workflows/cleanup-pr-cache.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 35,
+          "deletions": 0
+        },
+        {
           "filename": ".github/workflows/quick-build.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 40,
+          "additions": 42,
           "deletions": 0
         },
         {
           "filename": ".github/workflows/quick-test.yml",
           "previous_filename": null,
           "status": "added",
-          "additions": 45,
+          "additions": 47,
           "deletions": 0
         },
         {
@@ -139260,6 +139296,13 @@
           "status": "modified",
           "additions": 2,
           "deletions": 2
+        },
+        {
+          "filename": ".github/workflows/validate.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 64
         },
         {
           "filename": ".github/workflows/visual-regression.yml",
@@ -139274,6 +139317,13 @@
           "status": "modified",
           "additions": 10,
           "deletions": 1
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 13,
+          "deletions": 11
         },
         {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
@@ -139498,6 +139548,13 @@
           "status": "modified",
           "additions": 14,
           "deletions": 0
+        },
+        {
+          "filename": "tests/test_workflow_wiring.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 21
         },
         {
           "filename": "tests/visual/DIAGNOSTICS.md",
