@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-28T17:28:09Z",
+  "generated_at": "2026-12-28T17:33:36Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -124983,26 +124983,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-24T01:35:17Z",
-      "updated_at": "2026-12-28T17:25:39Z",
+      "updated_at": "2026-12-28T17:33:33Z",
       "merged_at": null,
-      "head_sha": "02fec91fe49ce8a0bb843f641048af016fb6d37d",
-      "merge_commit_sha": "9174ea65d9c38023abf4f2c27f717bf72f0b5cc0",
+      "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
+      "merge_commit_sha": "73f4f35c7bfb326095c58c5cc0b1de3db6c53823",
       "author": "Loopfade",
-      "additions": 3261,
-      "deletions": 684,
-      "changed_files": 73,
+      "additions": 3268,
+      "deletions": 691,
+      "changed_files": 74,
       "commits": 1,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "02fec91fe49ce8a0bb843f641048af016fb6d37d",
+        "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...02fec91fe49ce8a0bb843f641048af016fb6d37d",
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
         "commits": 1,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 73,
-        "additions": 3261,
-        "deletions": 684,
+        "changed_files": 74,
+        "additions": 3268,
+        "deletions": 691,
         "files": [
           {
             "filename": ".github/ci/quick_launch.py",
@@ -125220,6 +125220,13 @@
             "status": "modified",
             "additions": 20,
             "deletions": 0
+          },
+          {
+            "filename": "tests/test_release_publishing.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 7
           },
           {
             "filename": "tests/test_report_delta.py",
@@ -139246,20 +139253,20 @@
         }
       ]
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...02fec91fe49ce8a0bb843f641048af016fb6d37d": {
+    "5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "02fec91fe49ce8a0bb843f641048af016fb6d37d",
+      "head_sha": "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...02fec91fe49ce8a0bb843f641048af016fb6d37d",
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
       "commits": 1,
       "commit_shas": [
-        "02fec91fe49ce8a0bb843f641048af016fb6d37d"
+        "ae150ecaeb054b7933070d5ee65e46f331c3ddb2"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 73,
-      "additions": 3261,
-      "deletions": 684,
+      "changed_files": 74,
+      "additions": 3268,
+      "deletions": 691,
       "files": [
         {
           "filename": ".github/ci/quick_launch.py",
@@ -139477,6 +139484,13 @@
           "status": "modified",
           "additions": 20,
           "deletions": 0
+        },
+        {
+          "filename": "tests/test_release_publishing.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 7
         },
         {
           "filename": "tests/test_report_delta.py",
