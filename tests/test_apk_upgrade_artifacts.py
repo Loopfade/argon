@@ -10,6 +10,7 @@ RUN = {
     "head_branch": "main",
     "event": "workflow_dispatch",
     "status": "completed",
+    "conclusion": "success",
 }
 PRIMARY = f"Argon-arm64-{'a' * 40}-{'b' * 64}"
 
@@ -46,8 +47,30 @@ class ApkUpgradeArtifactTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "for commit " + "c" * 40):
                 selector.select_artifact("123", source_sha="c" * 40)
 
+    def test_legacy_candidate_requires_verified_source_and_checksum(self):
+        target = artifact(22, selector.FINAL_APK)
+        for sha in ("a" * 40, "c" * 40, None):
+            with self.subTest(sha=sha), patch.object(selector, "api", side_effect=[
+                    RUN, [{"artifacts": [target]}]]), patch.object(
+                    selector.select_pr_apk, "extract", return_value={"source_sha": sha}) as extract:
+                if sha is None:
+                    extract.side_effect = ValueError("APK checksum mismatch")
+                if sha == "a" * 40:
+                    self.assertEqual(selector.select_artifact("123", source_sha=sha), target)
+                else:
+                    with self.assertRaises(ValueError):
+                        selector.select_artifact("123", source_sha="a" * 40)
+                extract.assert_called_once()
+
+    def test_incomplete_or_identical_ids_stop_before_api(self):
+        for old, new in (("4", ""), ("", "4"), ("4", "4"), ("4", "0")):
+            with patch.dict(selector.os.environ, BASELINE_RUN_ID=old, CANDIDATE_RUN_ID=new), \
+                    patch.object(selector, "api") as api, self.assertRaises(ValueError):
+                selector.main()
+            api.assert_not_called()
+
     def test_rejects_runs_that_did_not_build_a_pr_apk(self):
-        for fields in ({"path": ".github/workflows/build-all.yml"}, {"status": "in_progress"},
+        for fields in ({"conclusion": "failure"}, {"conclusion": "cancelled"}, {"path": ".github/workflows/build-all.yml"}, {"status": "in_progress"},
                        {"head_branch": "other"}, {"event": "push"}):
             with self.subTest(fields=fields), patch.object(selector, "api", return_value={**RUN, **fields}) as api:
                 with self.assertRaisesRegex(ValueError, "completed Argon Test build"):

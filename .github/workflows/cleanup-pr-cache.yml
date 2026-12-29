@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Удалить кеши закрытых запросов на слияние
+        id: cleanup_caches
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -26,10 +27,13 @@ jobs:
           set -euo pipefail
 
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          # Finish pagination before removing anything from the result set.
+          inventory=$(mktemp "$RUNNER_TEMP/pr-caches.XXXXXX")
+          trap 'rm -f "$inventory"' EXIT
           gh api --paginate "repos/$GH_REPO/actions/caches?ref=refs/pull/$PR_NUMBER/merge&per_page=100" \
-            --jq '.actions_caches[].id' |
+            --jq '.actions_caches[].id' > "$inventory"
           while read -r cache_id; do
             [[ "$cache_id" =~ ^[0-9]+$ ]] || continue
             echo "Удаление кеша $cache_id закрытого запроса №$PR_NUMBER"
             gh api --method DELETE "repos/$GH_REPO/actions/caches/$cache_id" >/dev/null
-          done
+          done < "$inventory"

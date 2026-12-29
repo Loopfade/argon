@@ -732,14 +732,18 @@ class RegressionSelectionTests(unittest.TestCase):
                    "GITHUB_SHA": "e"*40}
             with patch.dict(os.environ, env), \
                     patch("regression_report.catalog_inputs", return_value=(report["catalog"], report["plan"])) as inputs, \
+                    patch("regression_report.dispatch_workflow.send") as deploy, \
                     patch("regression_report.subprocess.run") as send:
                 publish(output, candidate["source_sha"], 12, 42, catalog_sha)
                 inputs.assert_called_once_with(catalog_sha)
-                self.assertEqual(send.call_count, 3)  # Report, index, deploy.
+                self.assertEqual(send.call_count, 2)  # Report and index.
+                deploy.assert_called_once_with("x/y", "deploy-dashboard.yml")
+                deploy.reset_mock()
                 send.reset_mock()
                 with self.assertRaises(ValueError):
                     publish(output, candidate["source_sha"], 12, 42, "e"*40)
                 send.assert_not_called()
+                deploy.assert_not_called()
 
 
 class PwaEvidenceTests(unittest.TestCase):

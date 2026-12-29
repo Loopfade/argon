@@ -11,12 +11,16 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from urllib.parse import quote
 import zipfile
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from release_policy import unsafe_release_payload_drift
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dispatch_workflow
 
 RUN_FIELDS = (
     "id", "run_number", "event", "status", "conclusion", "head_branch", "path", "display_title",
@@ -441,7 +445,51 @@ def publish(repository, snapshot):
                "content": base64.b64encode((json.dumps(snapshot, indent=2) + "\n").encode()).decode(),
                "sha": current["sha"]}
     api(f"repos/{repository}/contents/dashboard-data.json", "PUT", payload)
-    api(f"repos/{repository}/actions/workflows/deploy-dashboard.yml/dispatches", "POST", {"ref": "main"})
+    dispatch_workflow.send(repository, "deploy-dashboard.yml")
+
+
+def reconcile_pages(repository):
+    """Recover a committed snapshot whose Pages request was interrupted."""
+    root = f"repos/{repository}"
+    commits = api(f"{root}/commits?sha={DATA_BRANCH}&path=dashboard-data.json&per_page=1")
+    if not commits:
+        raise ValueError("Cannot determine dashboard snapshot commit")
+    since = commits[0]["commit"]["committer"]["date"]
+    query = (f"{root}/actions/workflows/deploy-dashboard.yml/runs?branch=main"
+             f"&created={quote('>=' + since, safe='')}&per_page=100")
+    page = api(query)
+    runs = page["workflow_runs"]
+    if any(run["conclusion"] == "success" for run in runs):
+        return
+    if any(run["status"] != "completed" for run in runs):
+        print("Публикация Pages ещё не завершена. Итог проверит следующая сверка.")
+        return
+    if page["total_count"] > len(runs):
+        raise RuntimeError("Incomplete Pages inventory. Check Actions before dispatch.")
+    print("После сохранения снимка нет успешной или активной публикации Pages.")
+    dispatch_workflow.send(repository, "deploy-dashboard.yml")
+
+
+def verify_pages(repository, run_id, artifact_id):
+    """The Pages action resolves artifacts by name within the current run."""
+    if not all(re.fullmatch(r"[1-9][0-9]*", value) for value in (run_id, artifact_id)):
+        raise ValueError("Invalid Pages run or artifact ID")
+    path = f"repos/{repository}/actions/runs/{run_id}/artifacts?name=github-pages&per_page=100"
+    for attempt in range(6):
+        if attempt:
+            time.sleep(3)
+        page = api(path)
+        if not page["artifacts"]:
+            continue
+        if page["total_count"] != 1 or len(page["artifacts"]) != 1:
+            raise ValueError("Ambiguous github-pages artifact")
+        artifact = page["artifacts"][0]
+        if (artifact["name"] != "github-pages" or artifact["id"] != int(artifact_id)
+                or artifact["expired"] or artifact["size_in_bytes"] <= 0):
+            raise ValueError("Unexpected or unavailable github-pages artifact")
+        print(f"Артефакт github-pages №{artifact_id} доступен для запуска №{run_id}.")
+        return
+    raise RuntimeError("Uploaded github-pages artifact is not visible")
 
 
 def compact_json(value):
@@ -491,9 +539,13 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--publish", action="store_true")
     action.add_argument("--read-published", action="store_true")
+    action.add_argument("--verify-pages", action="store_true")
     args = parser.parse_args()
     repository = os.environ["GH_REPO"]
     target = Path("dashboard-data.json")
+    if args.verify_pages:
+        verify_pages(repository, os.environ["GITHUB_RUN_ID"], os.environ["PAGES_ARTIFACT_ID"])
+        return
     if args.read_published:
         if snapshot_branch(repository):
             _, snapshot = saved_snapshot(repository)
@@ -521,6 +573,8 @@ def main():
         return
     if same_payload(previous, snapshot):
         print("Данные панели не изменились; время обновления сохранено.")
+        if os.environ["EVENT_NAME"] in ("schedule", "workflow_dispatch"):
+            reconcile_pages(repository)
         return
     target.write_text(json.dumps(snapshot, indent=2) + "\n")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:

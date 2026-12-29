@@ -2,6 +2,11 @@ name: Сборка · Продолжение сборки
 run-name: Продолжение сборки Argon №${{ inputs.resume_run }}, попытка ${{ inputs.resume_attempt }}
 
 on:
+  workflow_call:
+    inputs:
+      schedule_only:
+        type: boolean
+        required: true
   workflow_dispatch:
     inputs:
       resume_run:
@@ -22,12 +27,31 @@ permissions:
   contents: read
   pull-requests: read
 
-concurrency:
-  group: ${{ format('argon-resume-{0}', inputs.resume_run) }}
-  cancel-in-progress: false
+env:
+  AUTO_CONTINUE_MAX: '10'
 
 jobs:
+  schedule:
+    name: Запросить одно продолжение для всей попытки
+    if: inputs.schedule_only && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Получить контроллер исходного коммита main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Сверить маркеры и подтвердить запуск контроллера
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/continue-build.py schedule
+
   resume:
+    if: inputs.resume_run != '' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: ${{ format('argon-resume-{0}', inputs.resume_run) }}
+      cancel-in-progress: false
     name: Продолжить исходный запуск сборки Argon
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -42,5 +66,4 @@ jobs:
           RESUME_RUN: ${{ inputs.resume_run }}
           RESUME_ATTEMPT: ${{ inputs.resume_attempt }}
           RESUME_SHA: ${{ inputs.resume_sha }}
-          AUTO_CONTINUE_MAX: '10'
         run: python3 .github/ci/continue-build.py resume

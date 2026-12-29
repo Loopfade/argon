@@ -6,11 +6,19 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/visual"))
+try:
+    import select_pr_apk
+finally:
+    sys.path.pop(0)
 
 
-WORKFLOW = ".github/workflows/build-test-branch.yml"
-FINAL_APK = "Argon-Test-arm64-v8a"
-SIGNED_APK = re.compile(r"Argon-arm64-[0-9a-f]{40}-[0-9a-f]{64}")
+WORKFLOW = select_pr_apk.WORKFLOW
+FINAL_APK = select_pr_apk.FINAL
+SIGNED_APK = select_pr_apk.SIGNED
 
 
 def api(path, *, paginate=False):
@@ -27,14 +35,23 @@ def select_artifact(run_id, *, source_sha=""):
     if (run["path"].split("@", 1)[0] != WORKFLOW
             or run["head_branch"] != "main"
             or run["event"] != "workflow_dispatch"
-            or run["status"] != "completed"):
-        raise ValueError(f"Run {run_id} must be a completed Argon Test build from main")
+            or run["status"] != "completed" or run.get("conclusion") != "success"):
+        raise ValueError(f"Run {run_id} must be a successfully completed Argon Test build from main")
 
     pages = api(f"{run_path}/artifacts?per_page=100", paginate=True)
     available = [
         item for page in pages for item in page["artifacts"] if not item["expired"]
     ]
     signed = [item for item in available if SIGNED_APK.fullmatch(item["name"])]
+    if source_sha and not signed:
+        # Legacy final artifacts have no SHA in their name. Verify the journal
+        # and checksum, never substitute the workflow SHA or a different build.
+        target = select_pr_apk.artifact_for_run(run, available)
+        with tempfile.TemporaryDirectory() as tmp:
+            info = select_pr_apk.extract(run, target, available, Path(tmp) / "candidate.apk", None)
+        if info["source_sha"] != source_sha:
+            raise ValueError(f"Run {run_id} has no verified APK for commit {source_sha}")
+        return target
     if source_sha:
         matches = [item for item in signed if item["name"].startswith(f"Argon-arm64-{source_sha}-")]
     else:

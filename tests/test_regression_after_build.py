@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -11,6 +12,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("after_build", ROOT / ".github/ci/regression-after-build.py")
 mod = importlib.util.module_from_spec(spec)
+sys.path.insert(0, str(ROOT / ".github/ci"))
+import dispatch_workflow
+sys.path.pop(0)
 spec.loader.exec_module(mod)
 
 
@@ -63,6 +67,11 @@ class RegressionAfterBuildTests(unittest.TestCase):
             self.assertFalse(mod.existing(42, 12, 2, request_data=dict(self.data, mode="full")))
             run["status"] = "completed"
             self.assertFalse(mod.existing(42, 12, 2, request_data=self.data))
+            run["created_at"] = "2026-01-02T00:00:00Z"
+            self.assertEqual(mod.existing(42, 12, 2, request_data=self.data,
+                                          completed_since="2026-01-01T00:00:00Z"), [run])
+            self.assertFalse(mod.existing(42, 12, 2, request_data=self.data,
+                                          completed_since="2026-01-03T00:00:00Z"))
             run["display_title"] = mod.title(42, 12, 2) + " · p0"
             self.assertEqual(mod.existing(42, 12, 2), [run])
 
@@ -108,6 +117,7 @@ class RegressionAfterBuildTests(unittest.TestCase):
                     patch.object(mod, "read_request", return_value=self.data), \
                     patch.object(mod, "existing", side_effect=[[], [{"id": 99}]]), \
                     patch.object(mod.subprocess, "run") as post:
+                post.return_value.stdout = '{"workflow_run_id": 99}'
                 mod.dispatch()
                 post.assert_called_once()
                 body = json.loads(post.call_args.kwargs["input"])
@@ -141,3 +151,66 @@ class RegressionAfterBuildTests(unittest.TestCase):
         self.assertIn("github.event.workflow_run.conclusion == 'success'", dispatch)
         self.assertNotIn("contents: write", dispatch)
         self.assertNotIn("head_sha }}", dispatch)
+
+
+class HandoffTests(unittest.TestCase):
+    def test_require_exact_positive_id_without_retry(self):
+        for response in ("", "{}", '{"workflow_run_id":false}', '{"workflow_run_id":-2}', "broken"):
+            with self.subTest(response=response), patch("subprocess.run") as post:
+                post.return_value.stdout = response
+                with self.assertRaises((ValueError, RuntimeError)):
+                    dispatch_workflow.send("a/b", "quick-test.yml")
+                post.assert_called_once()
+                self.assertIn("X-GitHub-Api-Version: 2026-03-10", post.call_args.args[0])
+
+    def test_notify_pins_current_attempt(self):
+        with patch.dict(os.environ, GITHUB_RUN_ID="57", GITHUB_RUN_ATTEMPT="3"), \
+                patch.object(mod, "launch") as launch:
+            mod.notify()
+            launch.assert_called_once_with("regression-after-build.yml",
+                                           {"build_run_id": "57", "build_attempt": "3"})
+
+    def test_direct_dispatch_waits_for_exact_build(self):
+        run = dict(id=57, run_attempt=3, path=mod.BUILD, event="workflow_dispatch",
+                   head_branch="main", head_repository={"full_name": "a/b"},
+                   status="completed", conclusion="success")
+        with tempfile.TemporaryDirectory() as tmp:
+            event = Path(tmp) / "event"
+            event.write_text(json.dumps({"inputs": {"build_run_id": "57", "build_attempt": "3"}}))
+            with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event), GITHUB_REF="refs/heads/main",
+                            GITHUB_REPOSITORY="a/b"), patch.object(mod, "verify") as verify, \
+                    patch.object(mod.time, "sleep"):
+                with patch.object(mod, "api", side_effect=[dict(run, status="in_progress"), run, run]):
+                    mod.dispatch()
+                    verify.assert_called_once_with(run, "a/b")
+                verify.reset_mock()
+                for state in ("cancelled", "failure", "timed_out"):
+                    with patch.object(mod, "api", return_value=dict(run, conclusion=state)):
+                        mod.dispatch()
+                for change in (dict(id=58), dict(run_attempt=4), dict(path=mod.REGRESSION)):
+                    with patch.object(mod, "api", return_value=dict(run, **change)), self.assertRaises(ValueError):
+                        mod.dispatch()
+                with patch.object(mod, "api", return_value=dict(run, status="queued")), self.assertRaises(RuntimeError):
+                    mod.dispatch()
+                verify.assert_not_called()
+
+    def test_audit_reports_missing_run_without_dispatch(self):
+        run = dict(id=12, run_attempt=1, updated_at="2026-01-01T01:00:00Z", created_at="2026-01-01T00:00:00Z",
+                   display_title="Тестовая сборка Argon — PR №42 · запуск №57 · регрессия full")
+        with patch.object(mod, "read_request", return_value={"mode": "full", "pr_number": 42}), \
+                patch.object(mod, "existing", return_value=[]) as existing, patch.object(mod, "launch") as launch:
+            with self.assertRaisesRegex(RuntimeError, "12/1"):
+                mod.verify(run, "a/b", audit_only=True)
+            existing.return_value = [{"id": 13}]
+            mod.verify(run, "a/b", audit_only=True)
+            launch.assert_not_called()
+
+    def test_bot_and_native_routes_are_disjoint(self):
+        workflows = ROOT / ".github/workflows"
+        build = (workflows / "build-test-branch.yml").read_text()
+        dispatcher = (workflows / "regression-after-build.yml").read_text()
+        self.assertIn("github.actor == 'github-actions[bot]'", build)
+        self.assertIn("workflow_run.actor.login != 'github-actions[bot]'", dispatcher)
+        self.assertIn("regression-after-build.py notify", build)
+        self.assertIn("regression-after-build.py dashboard", dispatcher)
+        self.assertIn("regression-after-build.py audit", (workflows / "update-dashboard.yml").read_text())

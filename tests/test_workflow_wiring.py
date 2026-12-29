@@ -13,12 +13,27 @@ class WorkflowWiringTests(unittest.TestCase):
         self.assertIn("actions: write", updater)
         self.assertIn("python3 .github/ci/update-dashboard.py --publish", updater)
         publisher = (ROOT / ".github/ci/update-dashboard.py").read_text()
-        self.assertIn("deploy-dashboard.yml/dispatches", publisher)
-        self.assertIn('{"ref": "main"}', publisher)
+        report = (ROOT / "tests/visual/regression_report.py").read_text()
+        for source in (publisher, report):
+            self.assertIn('dispatch_workflow.send(repository, "deploy-dashboard.yml")', source)
         self.assertIn("unsafe_release_payload_drift", publisher)
         self.assertIn("workflow_dispatch:", deploy)
         self.assertIn("'.github/workflows/deploy-dashboard.yml'", deploy)
         self.assertIn("include-hidden-files: true", deploy)
+
+    def test_dashboard_does_not_cancel_pending_updates_or_publish_an_unverified_artifact(self):
+        workflows = ROOT / ".github/workflows"
+        deploy = (workflows / "deploy-dashboard.yml").read_text()
+        for workflow in (deploy, (workflows / "update-dashboard.yml").read_text()):
+            concurrency = workflow.split("\nconcurrency:\n", 1)[1].split("\njobs:", 1)[0]
+            self.assertIn("queue: max", concurrency)
+            self.assertIn("cancel-in-progress: false", concurrency)
+        job = deploy.split("\n  deploy:\n", 1)[1]
+        self.assertIn("actions: read", job)
+        self.assertIn("PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}", job)
+        self.assertLess(job.index("id: upload"), job.index("actions/upload-pages-artifact@"))
+        self.assertLess(job.index("actions/upload-pages-artifact@"), job.index("--verify-pages"))
+        self.assertLess(job.index("--verify-pages"), job.index("actions/deploy-pages@"))
 
     def test_dashboard_refreshes_month_history_during_builds_and_without_new_releases(self):
         workflows = ROOT / ".github/workflows"
@@ -28,7 +43,8 @@ class WorkflowWiringTests(unittest.TestCase):
             name = (workflows / filename).read_text().splitlines()[0].removeprefix("name: ")
             self.assertIn("'" + name + "'", subscriptions)
         self.assertIn("types: [requested, in_progress, completed]", updater)
-        self.assertIn("cron: '*/15 * * * *'", updater)
+        self.assertIn("cron: '7 */12 * * *'", updater)
+        self.assertIn("cron: '17 3 * * *'", (workflows / "deploy-dashboard.yml").read_text())
         self.assertNotIn("'Система · Обновление дашборда'", subscriptions)
         self.assertNotIn("'Система · Публикация дашборда'", subscriptions)
 
@@ -51,6 +67,18 @@ class WorkflowWiringTests(unittest.TestCase):
                 self.assertIn("lookup-only: ${{ github.ref == 'refs/heads/main' && !inputs.full_regression }}", body)
                 self.assertIn("steps.cache_plan.outputs.compile == 'true'", body)
                 self.assertIn('prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"', body)
+
+    def test_dashboard_runs_after_a_homepage_failure_if_browser_is_ready(self):
+        validation = (ROOT / ".github/workflows/validate.yml").read_text()
+        steps = validation.split("      - name: ")
+        browser = next(step for step in steps if "id: browser_setup" in step)
+        self.assertIn("!cancelled() && steps.node_setup.outcome == 'success'", browser)
+        for scope in ("homepage", "dashboard"):
+            step = next(step for step in steps if f"node tests/{scope}/ui-check.mjs" in step)
+            self.assertIn("!cancelled() && steps.browser_setup.outcome == 'success'", step)
+            flag = "domain" if scope == "homepage" else "dashboard"
+            self.assertIn(f"steps.changes.outputs.{flag} == 'true'", step)
+            self.assertNotIn("continue-on-error", step)
 
     def test_cleanup_runner_is_only_for_closed_pr(self):
         cleanup = (ROOT / ".github/workflows/cleanup-pr-cache.yml").read_text()

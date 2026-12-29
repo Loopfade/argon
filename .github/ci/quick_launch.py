@@ -1,11 +1,9 @@
 """Small main-only entry points for the existing Android workflows."""
-import json
 import os
 from pathlib import Path
 import re
-import subprocess
 import sys
-import time
+from dispatch_workflow import send
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/visual"))
 from select_pr_apk import api, latest_run
@@ -47,7 +45,10 @@ def find_run(workflow, inputs, build):
               prefix + f"авто APK {build['id']}/{build['run_attempt']}" + suffix}
     from urllib.parse import quote
     query += "&created=" + quote(">=" + build["created_at"], safe="")
-    for page in api(query, True):
+    pages = api(query, True)
+    if sum(len(page["workflow_runs"]) for page in pages) >= 1000:
+        raise ValueError("Incomplete regression inventory")
+    for page in pages:
         for run in page["workflow_runs"]:
             if run["display_title"] in titles and run["status"] != "completed":
                 return run["html_url"]
@@ -64,18 +65,8 @@ def main():
         if url:
             print(f"Уже запущено: {url}")
             return
-    endpoint = f"repos/{repo}/actions/workflows/{workflow}/dispatches"
-    subprocess.run(["gh", "api", "--method", "POST", endpoint, "--input", "-"],
-                   input=json.dumps({"ref": "main", "inputs": inputs}), text=True, check=True)
+    send(repo, workflow, inputs)
     print(f"PR №{inputs['pr_number']} · {workflow} · {os.environ['MODE']}")
-    if build:
-        for _ in range(5):
-            time.sleep(3)
-            url = find_run(workflow, inputs, build)
-            if url:
-                print(url)
-                return
-        print("::warning::GitHub принял запрос, проверьте статус в Actions. Повтор не отправлен.")
 
 
 if __name__ == "__main__":

@@ -8,12 +8,14 @@ import sys
 import time
 from urllib.parse import quote
 
+from dispatch_workflow import send
+
 WORKFLOW = ".github/workflows/build.yml"
 FULL_WORKFLOW = ".github/workflows/build-all.yml"
 # Keep old worker runs resumable while their pinned workflow is still active.
 FULL_WORKFLOWS = (FULL_WORKFLOW, ".github/workflows/build-test-branch.yml",
                   ".github/workflows/build-test-main.yml")
-CONTROLLER_WORKFLOW = ".github/workflows/continue-build.yml"
+MARKER_STEP = "Записать возможность автоматического продолжения"
 BUILD_JOBS = {
     f"Собрать и проверить {arch} / Собрать, подписать и проверить APK ({arch})": arch
     for arch in ("arm64", "arm")
@@ -82,11 +84,13 @@ def schedule(env):
         raise ValueError("The build attempt changed")
     check_revision(run, repository, env["GITHUB_SHA"])
 
-    api(repository, "actions/workflows/continue-build.yml/dispatches", {
-        "ref": "main",
-        "inputs": {"resume_run": str(run_id), "resume_attempt": str(attempt),
-                   "resume_sha": env["GITHUB_SHA"]},
-    })
+    # The matrix has finished. Only its per-attempt markers permit a POST.
+    _, eligible = continuation_jobs(repository, run_id, attempt)
+    if not eligible:
+        print("Нет заданий с подтверждённым кешем и исчерпанным бюджетом.")
+        return
+    send(repository, "continue-build.yml", {
+        "resume_run": str(run_id), "resume_attempt": str(attempt), "resume_sha": env["GITHUB_SHA"]})
     print(f"Продолжение {count + 1} поставлено в очередь для запуска {run_id}, попытка {attempt}")
 
 
@@ -97,19 +101,29 @@ def continuation_jobs(repository, run_id, attempt):
     if (not isinstance(jobs, list) or response.get("total_count") != len(jobs)
             or len(jobs) >= 100):
         raise ValueError("Incomplete job list; refusing an unbounded retry")
-    response = api(repository, f"actions/runs/{run_id}/artifacts?per_page=100")
-    artifacts = response.get("artifacts")
-    if (not isinstance(artifacts, list) or response.get("total_count") != len(artifacts)
-            or len(artifacts) >= 100):
-        raise ValueError("Incomplete artifact list; refusing an unbounded retry")
-    markers = {item["name"] for item in artifacts if item.get("expired") is False}
     failed = [job for job in jobs if job.get("conclusion") in ("failure", "timed_out")]
     build_jobs = {**LEGACY_BUILD_JOBS, **BUILD_JOBS}
-    eligible = [job for job in failed
-                if job.get("name") in build_jobs
-                and f"argon-continuation-{attempt}-{build_jobs[job['name']]}" in markers]
-    if not eligible:
-        raise ValueError("No failed job has a saved-cache budget marker for this attempt")
+    candidates = [(job, f"argon-continuation-{attempt}-{build_jobs[job['name']]}")
+                  for job in failed if job.get("name") in build_jobs]
+    # Successful uploads can appear individually in the artifact list. Never
+    # issue a partial retry based on whichever ABI became visible first.
+    expected = {name for job, name in candidates if any(
+        step.get("name") == MARKER_STEP and step.get("conclusion") == "success"
+        for step in job.get("steps", []))}
+    for poll in range(6):
+        if poll:
+            time.sleep(3)
+        response = api(repository, f"actions/runs/{run_id}/artifacts?per_page=100")
+        artifacts = response.get("artifacts")
+        if (not isinstance(artifacts, list) or response.get("total_count") != len(artifacts)
+                or len(artifacts) >= 100):
+            raise ValueError("Incomplete artifact list; refusing an unbounded retry")
+        markers = {item["name"] for item in artifacts if item.get("expired") is False}
+        if expected <= markers:
+            break
+    else:
+        raise ValueError("Not all uploaded continuation markers are visible")
+    eligible = [job for job, name in candidates if name in markers]
     return failed, eligible
 
 
@@ -145,6 +159,8 @@ def resume(env, max_polls=120):
         raise ValueError("Only a failed run may be continued; preserving cancellations")
     check_revision(run, repository, checkout_sha)
     failed, eligible = continuation_jobs(repository, run_id, attempt)
+    if not eligible:
+        raise ValueError("No failed job has a saved-cache budget marker for this attempt")
     if len(eligible) == 1:
         # Always retry by ID: a previous attempt's compiler/OOM failure can be
         # absent from the current attempt's job list and must stay untouched.
@@ -154,7 +170,22 @@ def resume(env, max_polls=120):
         api(repository, f"actions/runs/{run_id}/rerun-failed-jobs", {})
     else:
         raise ValueError("Cannot group eligible jobs without retrying unrelated failures")
-    print(f"Исходный запуск {run_id} продолжен; событие, SHA и область кеша сохранены")
+    # The rerun endpoint acknowledges the request before the attempt changes.
+    # Poll the original run only. Never repeat an ambiguous POST.
+    confirm_polls = min(max_polls, 24)
+    for poll in range(confirm_polls):
+        current = api(repository, f"actions/runs/{run_id}")
+        check_run(current, repository, run_id)
+        if any(current[key] != run[key] for key in ("path", "event", "head_sha", "head_branch")):
+            raise ValueError("Source run identity changed after rerun")
+        if current["run_attempt"] == attempt + 1:
+            print(f"https://github.com/{repository}/actions/runs/{run_id}/attempts/{attempt + 1}")
+            return
+        if current["run_attempt"] != attempt:
+            raise ValueError("Unexpected attempt after rerun")
+        if poll + 1 < confirm_polls:
+            time.sleep(5)
+    raise ValueError("Next attempt not confirmed; inspect Actions before retrying")
 
 
 if __name__ == "__main__":

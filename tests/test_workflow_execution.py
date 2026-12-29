@@ -35,7 +35,11 @@ elif args[:2] == ["release", "edit"]:
 elif args[0] == "api":
     if "--method" in args:
         sys.stdin.read()
-        print("{}")
+        if any(arg.endswith("/deploy-dashboard.yml/dispatches") for arg in args):
+            assert "X-GitHub-Api-Version: 2026-03-10" in args
+            print(os.environ.get("DEPLOY_RESPONSE", '{"workflow_run_id": 321}'))
+        else:
+            print("{}")
         sys.exit(0)
     url = next(arg for arg in args[1:] if arg.startswith("repos/"))
     corpus = root / "dashboard-api.json"
@@ -67,6 +71,12 @@ elif args[0] == "api":
         print(json.dumps(pages if "--slurp" in args else items))
     elif "/actions/runs/42/attempts/1/jobs" in url:
         print('[{"jobs":[]}]')
+    elif "/commits?sha=dashboard&path=dashboard-data.json" in url:
+        print('[{"commit":{"committer":{"date":"2026-10-05T13:02:00Z"}}}]')
+    elif "/actions/workflows/deploy-dashboard.yml/runs?branch=main" in url:
+        print('{"total_count":0,"workflow_runs":[]}')
+    elif "/actions/runs/42/artifacts?name=github-pages" in url:
+        print('{"total_count":1,"artifacts":[{"id":321,"name":"github-pages","expired":false,"size_in_bytes":100}]}')
     elif "/actions/runs/42/artifacts" in url:
         print('[{"artifacts":[]}]')
     elif "/actions/runs/42" in url:
@@ -332,6 +342,28 @@ class WorkflowExecutionTests(unittest.TestCase):
         self.assertEqual((self.root / "output").read_text().splitlines()[-1], "updated=false")
         self.assertFalse(any("--method" in call for call in self.calls()))
 
+    def test_schedule_recovers_missing_deploy_without_writing_the_same_snapshot(self):
+        self.env["EVENT_NAME"] = "schedule"
+        result = self.execute("update-dashboard.yml", "snapshot")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.root / "published.json").write_bytes((self.root / "dashboard-data.json").read_bytes())
+        result = self.execute("update-dashboard.yml", "snapshot")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "output").read_text().splitlines()[-1], "updated=false")
+        writes = [call for call in self.calls() if "--method" in call]
+        self.assertEqual([call[call.index("--method") + 1] for call in writes], ["POST"])
+        self.assertIn("https://github.com/fixture/argon/actions/runs/321", result.stdout)
+
+    def test_uploaded_pages_artifact_must_match_action_output(self):
+        self.env["GITHUB_RUN_ID"] = "42"
+        for identifier in ("321", "322", ""):
+            with self.subTest(identifier=identifier):
+                self.env["PAGES_ARTIFACT_ID"] = identifier
+                result = self.execute("deploy-dashboard.yml", "verify_pages")
+                self.assertEqual(result.returncode == 0, identifier == "321", result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+        self.assertFalse(any("--method" in call for call in self.calls()))
+
     def test_updated_dashboard_publishes_and_dispatches_pages(self):
         self.env["TRIGGER_RUN_ID"] = "42"
         result = self.execute("update-dashboard.yml", "snapshot")
@@ -341,6 +373,7 @@ class WorkflowExecutionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         writes = [call for call in self.calls() if "--method" in call]
         self.assertEqual([call[call.index("--method") + 1] for call in writes], ["PUT", "POST"])
+        self.assertIn("https://github.com/fixture/argon/actions/runs/321", result.stdout)
 
     def test_pages_reads_data_branch_snapshot_without_writes(self):
         # A data-only branch has no executable project scripts. Simulate an
@@ -366,12 +399,50 @@ class WorkflowExecutionTests(unittest.TestCase):
         self.assertEqual((self.root / "dashboard-data.json").read_text(), original)
         self.assertFalse(any("--method" in call for call in self.calls()))
 
+    def test_cleanup_collects_every_page_before_first_delete(self):
+        _, script = workflow_step("cleanup-pr-cache.yml", "cleanup_caches")
+        fixture = """
+        gh() {
+          if [[ "$2" == "--paginate" ]]; then
+            [[ "$3" == "repos/fixture/argon/actions/caches?ref=refs/pull/42/merge&per_page=100" ]] || return 2
+            seq 1 100
+            if [[ "$PARTIAL" == yes ]]; then return 1; fi
+            seq 101 205
+            touch listed
+          else
+            [[ -f listed && "$3" == DELETE ]] || return 3
+            echo "${4##*/}" >> deleted
+          fi
+        }
+        """
+        for partial in ("yes", "no"):
+            result = subprocess.run(["bash", "-c", fixture + script], cwd=self.root, capture_output=True,
+                                    env=dict(self.env, PR_NUMBER="42", RUNNER_TEMP=str(self.root), PARTIAL=partial))
+            deleted = self.root / "deleted"
+            self.assertFalse(list(self.root.glob("pr-caches.*")))
+            if partial == "yes":
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(deleted.exists())
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(deleted.read_text().splitlines(), list(map(str, range(1, 206))))
+
     def test_dashboard_push_requests_main_deploy_without_writing_main(self):
         result = self.execute("deploy-dashboard.yml", "dispatch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls(), [["api", "--method", "POST",
+        self.assertIn("https://github.com/fixture/argon/actions/runs/321", result.stdout)
+        self.assertEqual(self.calls(), [["api", "--method", "POST", "-H", "X-GitHub-Api-Version: 2026-03-10",
                                         "repos/fixture/argon/actions/workflows/deploy-dashboard.yml/dispatches",
                                         "-f", "ref=main"]])
+
+    def test_dashboard_push_rejects_unconfirmed_deploy_without_retry(self):
+        for response in ("", "{}", '{"workflow_run_id":0}', '{"workflow_run_id":true}'):
+            with self.subTest(response=response):
+                self.env["DEPLOY_RESPONSE"] = response
+                result = self.execute("deploy-dashboard.yml", "dispatch")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(len(self.calls()), 1)
+                (self.root / "calls.jsonl").unlink()
 
 
 if __name__ == "__main__":

@@ -1,7 +1,17 @@
 name: Тесты · Автозапуск после сборки
-run-name: Запуск регрессии сборки №${{ github.event.workflow_run.run_number }}
+run-name: Запуск регрессии сборки №${{ github.event.workflow_run.id || inputs.build_run_id }}
 
 on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: ID сборки из main
+        type: string
+        required: true
+      build_attempt:
+        description: Номер попытки сборки
+        type: string
+        required: true
   workflow_run:
     workflows: ['Сборка · Исполнитель Test APK']
     types: [completed]
@@ -18,7 +28,7 @@ concurrency:
 jobs:
   dispatch:
     name: Проверить завершённую сборку и запустить Android-регрессию
-    if: github.ref == 'refs/heads/main' && github.event.workflow_run.conclusion == 'success'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.actor.login != 'github-actions[bot]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -31,3 +41,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/ci/regression-after-build.py dispatch
+      - name: Обновить панель после прямого вызова
+        if: always() && !cancelled() && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/regression-after-build.py dashboard
