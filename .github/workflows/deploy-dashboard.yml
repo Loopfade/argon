@@ -19,7 +19,8 @@ permissions:
 concurrency:
   # A dispatch must not cancel the push job that requested it.
   group: argon-pages-request
-  cancel-in-progress: true
+  queue: max
+  cancel-in-progress: false
 
 jobs:
   request-deploy:
@@ -36,4 +37,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh api --method POST "repos/$GH_REPO/actions/workflows/deploy-dashboard.yml/dispatches" -f ref=main
+          set -euo pipefail
+          run_id=$(gh api --method POST -H 'X-GitHub-Api-Version: 2026-03-10' \
+            "repos/$GH_REPO/actions/workflows/deploy-dashboard.yml/dispatches" -f ref=main |
+            jq -er '.workflow_run_id | select(type == "number" and . > 0 and . == floor)')
+          echo "https://github.com/$GH_REPO/actions/runs/$run_id"
