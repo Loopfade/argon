@@ -141,3 +141,13 @@ jobs:
           PACKAGE: argon-build
           KEEP_TAG: branch-main
         run: python3 .github/ci/prune-prepared-images.py --ignore-current-consumer
+
+  continuation:
+    name: Проверить возможность продолжения после обеих архитектур
+    needs: [build, cleanup]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      inputs.auto_continue && needs.build.result == 'failure'
+    uses: ./.github/workflows/continue-build.yml
+    with:
+      schedule_only: true

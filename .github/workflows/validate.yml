@@ -10,11 +10,11 @@ on:
         type: boolean
         default: true
       baseline_run_id:
-        description: ID прежней сборки Argon Test для проверки на Android ARM64
+        description: ID прежней сборки Argon Test (заполните оба ID или оставьте оба пустыми)
         type: string
         required: false
       candidate_run_id:
-        description: ID новой сборки Argon Test для проверки на Android ARM64
+        description: ID нового Argon Test для SHA выбранной ветки (оба ID обязательны для проверки APK)
         type: string
         required: false
 permissions:
@@ -66,6 +66,7 @@ jobs:
           bash -n scripts/prepare_chromium.sh
           for script in .github/ci/*.sh tests/android/*.sh; do bash -n "$script"; done
       - name: Настроить Node.js
+        id: node_setup
         if: steps.changes.outputs.domain == 'true' || steps.changes.outputs.dashboard == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -74,13 +75,17 @@ jobs:
         if: steps.changes.outputs.domain == 'true'
         run: node --test tests/homepage/*.test.mjs
       - name: Установить Chromium для проверок интерфейса
-        if: steps.changes.outputs.domain == 'true' || steps.changes.outputs.dashboard == 'true'
+        id: browser_setup
+        if: >-
+          !cancelled() && steps.node_setup.outcome == 'success' &&
+          (steps.changes.outputs.domain == 'true' || steps.changes.outputs.dashboard == 'true')
         run: |
           npm install --prefix "$RUNNER_TEMP/argon-browser-ui" --no-save --ignore-scripts playwright@1.56.1
           "$RUNNER_TEMP/argon-browser-ui/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           printf 'ARGON_PLAYWRIGHT_MODULE=%s/argon-browser-ui/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Проверить взаимодействия с домашней страницей в Chromium
-        if: steps.changes.outputs.domain == 'true'
+        if: >-
+          !cancelled() && steps.browser_setup.outcome == 'success' && steps.changes.outputs.domain == 'true'
         env:
           ARGON_UI_ARTIFACTS: ${{ runner.temp }}/argon-homepage-screenshots
         run: node tests/homepage/ui-check.mjs
@@ -93,7 +98,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Проверить список PR в Chromium
-        if: steps.changes.outputs.dashboard == 'true'
+        if: >-
+          !cancelled() && steps.browser_setup.outcome == 'success' && steps.changes.outputs.dashboard == 'true'
         env:
           ARGON_DASHBOARD_ARTIFACTS: ${{ runner.temp }}/argon-dashboard-ui
         run: node tests/dashboard/ui-check.mjs

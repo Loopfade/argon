@@ -54,7 +54,6 @@ env:
   BUILD_JOB_BUDGET_SECONDS: 21600
   BUILD_FINALIZE_RESERVE_SECONDS: 1800
   BUILD_CONTAINER_NAME: argon-build
-  AUTO_CONTINUE_MAX: 10
   TARGET_ARCH: ${{ inputs.arch }}
   ARGON_STANDALONE_TEST: ${{ inputs.standalone_test }}
   BUILD_SOURCE_SHA: ${{ inputs.source_sha || github.sha }}
@@ -277,7 +276,6 @@ jobs:
           overwrite: true
           retention-days: 30
       - name: Записать возможность автоматического продолжения
-        id: continuation_marker
         if: >-
           always() && !cancelled() && inputs.auto_continue && steps.build.outcome == 'failure' &&
           steps.save_final_cache.outcome == 'success' && steps.confirmed_cache.outputs.verified == 'true' &&
@@ -289,13 +287,6 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 3
-      - name: Продолжить текущий ручной цикл после тайм-аута с сохранённым кешем
-        if: always() && !cancelled() && steps.continuation_marker.outcome == 'success'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CONTINUATION_COUNT: '0'
-        run: python3 .github/ci/continue-build.py schedule
       - name: Подвести итоги сборки архитектуры
         if: always()
         env:

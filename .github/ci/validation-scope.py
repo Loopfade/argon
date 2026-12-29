@@ -15,7 +15,7 @@ DOC_FILES = {
 }
 DASHBOARD_FILES = {
     "index.html", "dashboard-data.json", ".github/ci/update-dashboard.py",
-    ".github/workflows/deploy-dashboard.yml",
+    ".github/workflows/deploy-dashboard.yml", ".github/ci/dispatch_workflow.py",
 }
 # These files change CI/release orchestration, without changing the Chromium
 # sources compiled by test-domain-policy.sh. Other paths require compiled checks.
@@ -28,6 +28,7 @@ RUNTIME_FILES = {
     ".github/ci/prune-compiler-cache.py", ".github/ci/prune-prepared-images.py",
     ".github/ci/inspect-cached-modules.py", ".github/ci/inspect-compiler-cache.py",
     ".github/ci/update-dashboard.py", ".github/ci/regression-after-build.py",
+    ".github/ci/dispatch_workflow.py", ".github/ci/quick_launch.py",
 }
 
 

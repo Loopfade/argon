@@ -1,6 +1,8 @@
 """Exercise scheduling and rerunning with realistic GitHub run/PR responses."""
 import copy
 import importlib.util
+import re
+import sys
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -8,7 +10,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("continuation", ROOT / ".github/ci/continue-build.py")
 continuation = importlib.util.module_from_spec(spec)
+sys.path.insert(0, str(ROOT / ".github/ci"))
 spec.loader.exec_module(continuation)
+sys.path.pop(0)
 
 
 class ContinuationTests(unittest.TestCase):
@@ -34,8 +38,12 @@ class ContinuationTests(unittest.TestCase):
                                "RESUME_RUN": "123", "RESUME_ATTEMPT": "3",
                                "RESUME_SHA": self.merge}
         self.writes = []
+        sender = patch.object(continuation, "send", side_effect=lambda repo, workflow, inputs:
+                              self.api(repo, f"actions/workflows/{workflow}/dispatches",
+                                       {"ref": "main", "inputs": inputs}))
+        sender.start()
+        self.addCleanup(sender.stop)
         workflows = ROOT / ".github/workflows"
-        import re
         caller = re.search(r"(?m)^  build:\n    name: (.+)$",
                            (workflows / "build-all.yml").read_text())[1]
         callee = re.search(r"(?m)^  build:\n    name: (.+)$",
@@ -53,7 +61,10 @@ class ContinuationTests(unittest.TestCase):
             self.writes.append((path, payload))
             return None
         if path == "actions/runs/123":
-            return copy.deepcopy(self.run)
+            result = copy.deepcopy(self.run)
+            if self.writes and "/rerun" in self.writes[-1][0]:
+                result.update(run_attempt=4, status="queued", conclusion=None)
+            return result
         if path == "git/ref/heads/fix/m154-upstream-validation":
             return {"object": {"sha": self.branch_sha}}
         if path == "pulls/11":
@@ -256,6 +267,81 @@ class ContinuationTests(unittest.TestCase):
         with patch.object(continuation, "api", side_effect=self.api), \
              self.assertRaisesRegex(ValueError, "limit"):
             continuation.resume({**self.controller_env, "RESUME_ATTEMPT": "11"})
+
+    def test_single_scheduler_runs_after_matrix_and_cleanup(self):
+        workflows = ROOT / ".github/workflows"
+        worker = (workflows / "build-unified-arch.yml").read_text()
+        self.assertIn("argon-continuation-${{ github.run_attempt }}-${{ inputs.arch }}", worker)
+        self.assertNotIn("continue-build.py schedule", worker)
+        self.assertIn("- name: " + continuation.MARKER_STEP, worker)
+        controller = (workflows / "continue-build.yml").read_text()
+        self.assertEqual(controller.count("continue-build.py schedule"), 1)
+        self.assertIn("ref: ${{ github.sha }}", controller)
+        for workflow in ("build-all", "build-test-branch"):
+            final = (workflows / (workflow + ".yml")).read_text().split("  continuation:\n")[1]
+            self.assertIn("needs: [build, cleanup", final)
+            self.assertIn("!cancelled()", final)
+            self.assertIn("inputs.auto_continue && needs.build.result == 'failure'", final)
+            self.assertIn("uses: ./.github/workflows/continue-build.yml", final)
+            self.assertIn("schedule_only: true", final)
+            if workflow == "build-test-branch":
+                self.assertIn("needs: [plan, image, build, cleanup, continuation]", final)
+
+    def test_scheduler_ignores_non_budget_failures_and_stale_markers(self):
+        for artifacts in ([], [{"name": "argon-continuation-2-arm", "expired": False}],
+                          [{"name": "argon-continuation-3-arm", "expired": True}]):
+            self.artifacts = artifacts
+            with patch.object(continuation, "api", side_effect=self.api):
+                continuation.schedule(self.env)
+        self.assertEqual(self.writes, [])
+
+    def test_wait_for_both_uploads_before_retrying_failed_jobs(self):
+        for job in self.jobs:
+            job["steps"] = [{"name": continuation.MARKER_STEP, "conclusion": "success"}]
+        def delayed(repository, path, payload=None):
+            if "/artifacts?" in path and not sleep.called:
+                return {"total_count": 1, "artifacts": self.artifacts[:1]}
+            return self.api(repository, path, payload)
+        with patch.object(continuation, "api", side_effect=delayed), \
+                patch.object(continuation.time, "sleep") as sleep:
+            continuation.resume(self.controller_env)
+        sleep.assert_called_once_with(3)
+        self.assertEqual(self.writes, [("actions/runs/123/rerun-failed-jobs", {})])
+
+    def test_missing_confirmed_upload_fails_without_partial_dispatch(self):
+        self.jobs[1]["steps"] = [{"name": continuation.MARKER_STEP, "conclusion": "success"}]
+        self.artifacts.pop()
+        with patch.object(continuation, "api", side_effect=self.api), \
+                patch.object(continuation.time, "sleep") as sleep, \
+                self.assertRaisesRegex(ValueError, "markers"):
+            continuation.schedule(self.env)
+        self.assertEqual(sleep.call_count, 5)
+        self.assertFalse(self.writes)
+
+    def test_confirmation_waits_without_repeating_post(self):
+        def delayed(repository, path, payload=None):
+            result = self.api(repository, path, payload)
+            if path == "actions/runs/123" and self.writes and not sleep.called:
+                return copy.deepcopy(self.run)
+            return result
+        with patch.object(continuation, "api", side_effect=delayed), \
+             patch.object(continuation.time, "sleep") as sleep:
+            continuation.resume(self.controller_env, max_polls=2)
+        sleep.assert_called_once_with(5)
+        self.assertEqual(len(self.writes), 1)
+
+    def test_unconfirmed_or_changed_source_never_reposts(self):
+        for change in ({"run_attempt": 3}, {"run_attempt": 5}, {"head_sha": "f" * 40}):
+            self.writes.clear()
+            def altered(repository, path, payload=None):
+                result = self.api(repository, path, payload)
+                if path == "actions/runs/123" and self.writes:
+                    result.update(change)
+                return result
+            with patch.object(continuation, "api", side_effect=altered), \
+                 self.assertRaises(ValueError):
+                continuation.resume(self.controller_env, max_polls=1)
+            self.assertEqual(self.writes, [("actions/runs/123/rerun-failed-jobs", {})])
 
     def test_api_failure_is_propagated(self):
         with patch.object(continuation, "api", side_effect=RuntimeError("HTTP 403")), \

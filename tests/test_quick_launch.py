@@ -55,10 +55,27 @@ class QuickLaunchTests(unittest.TestCase):
                 patch.object(launch, "current_pr", return_value=7), \
                 patch.object(launch, "latest_run", return_value=self.build), \
                 patch.object(launch, "find_run", side_effect=[None, "link", "link"]), \
-                patch.object(launch.time, "sleep"), patch.object(launch.subprocess, "run") as post:
+                patch("subprocess.run") as post:
+            post.return_value.stdout = '{"workflow_run_id": 321}'
             launch.main()
             launch.main()
             post.assert_called_once()
             self.assertEqual(json.loads(post.call_args.kwargs["input"]), {"ref": "main", "inputs": {
                 "mode": "targeted", "pr_number": "7", "scope": "android", "auto_baseline": "true",
                 "build_run_id": "13", "case_ids": "A-002,B-001"}})
+
+    def test_incomplete_inventory_stops_dispatch(self):
+        with patch.object(launch, "api", return_value=[{"workflow_runs": [{}] * 1000}]):
+            with self.assertRaises(ValueError):
+                launch.find_run("v", dict(pr_number="7", mode="full", case_ids=""), self.build)
+
+    def test_quick_build_confirms_exact_child(self):
+        env = dict(GITHUB_REPOSITORY="a/b", GITHUB_REF="refs/heads/main",
+                   GITHUB_RUN_ATTEMPT="1", MODE="full", CASES="")
+        with patch.dict(os.environ, env), patch.object(sys, "argv", ["launch", "build"]), \
+                patch.object(launch, "current_pr", return_value=7), patch("subprocess.run") as post:
+            post.return_value.stdout = '{"workflow_run_id": 57}'
+            launch.main()
+            post.assert_called_once()
+            self.assertIn("repos/a/b/actions/workflows/build-test-branch.yml/dispatches", post.call_args.args[0])
+            self.assertEqual(json.loads(post.call_args.kwargs["input"])["inputs"]["regression_mode"], "full")

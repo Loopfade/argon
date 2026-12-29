@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import time
+import sys
 from urllib.parse import quote
 import zipfile
 
@@ -413,19 +413,14 @@ def dispatch(path):
     if matches:
         print("Continuation already registered:", [r["id"] for r in matches])
         return
-    payload = {"ref": "main", "inputs": {"pr_number": str(pr), "mode": "resume",
-                                        "previous_reports": pointer, "auto_baseline": "false"}}
-    subprocess.run(["gh", "api", "--method", "POST",
-        f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/visual-regression.yml/dispatches",
-        "--input", "-"], input=json.dumps(payload), text=True, check=True, timeout=60)
-    # Never repeat a POST after an uncertain response.
-    for _ in range(12):
-        matches = existing()
-        if matches:
-            print("Continuation registered:", [r["id"] for r in matches])
-            return
-        time.sleep(5)
-    raise RuntimeError("Dispatch response accepted; run not visible. Verify before retry.")
+    sys.path.insert(0, str(ROOT / ".github/ci"))
+    try:
+        from dispatch_workflow import send
+    finally:
+        sys.path.pop(0)
+    send(os.environ["GITHUB_REPOSITORY"], "visual-regression.yml", {
+        "pr_number": str(pr), "mode": "resume", "previous_reports": pointer,
+        "auto_baseline": "false"})
 
 
 def main():

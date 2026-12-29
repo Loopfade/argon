@@ -182,3 +182,35 @@ jobs:
           PACKAGE: argon-build
           KEEP_TAG: branch-main
         run: python3 .github/ci/prune-prepared-images.py --ignore-current-consumer
+
+  continuation:
+    name: Проверить возможность продолжения после обеих архитектур
+    needs: [build, cleanup]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      inputs.auto_continue && needs.build.result == 'failure'
+    uses: ./.github/workflows/continue-build.yml
+    with:
+      schedule_only: true
+
+  notify:
+    name: Передать сборку бота диспетчеру
+    needs: [plan, image, build, cleanup, continuation]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Получить диспетчер из основной ветки
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Подтвердить регистрацию диспетчера
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/regression-after-build.py notify

@@ -10,6 +10,11 @@ import subprocess
 import time
 import zipfile
 
+
+def launch(workflow, inputs=None):
+    from dispatch_workflow import send
+    return send(os.environ["GITHUB_REPOSITORY"], workflow, inputs)
+
 BUILD = ".github/workflows/build-test-branch.yml"
 REGRESSION = ".github/workflows/visual-regression.yml"
 MODES = {"none", "p0", "full", "changed", "targeted", "failed"}
@@ -106,7 +111,7 @@ def title(pr, run_id, attempt):
     return f"Регрессия · PR №{pr} · авто APK {run_id}/{attempt}"
 
 
-def existing(pr, run_id, attempt, created_at=None, request_data=None):
+def existing(pr, run_id, attempt, created_at=None, request_data=None, *, completed_since=None):
     # The unique title is generated only by the explicit auto-build inputs.
     query = "actions/workflows/visual-regression.yml/runs?branch=main&event=workflow_dispatch&per_page=100"
     if created_at:
@@ -126,21 +131,77 @@ def existing(pr, run_id, attempt, created_at=None, request_data=None):
         for run in page["workflow_runs"]:
             name = run.get("display_title") or ""
             if (name == auto or name.startswith(auto + " · ")
-                    or (name == manual and run["status"] != "completed")):
+                    or (manual and name == manual and (
+                        run["status"] != "completed"
+                        or (completed_since and run.get("created_at", "") >= completed_since)))):
                 matches.append(run)
     return matches
 
 
+def notify():
+    launch("regression-after-build.yml", {
+        "build_run_id": str(number(os.environ["GITHUB_RUN_ID"])),
+        "build_attempt": str(number(os.environ["GITHUB_RUN_ATTEMPT"]))})
+
+
+def completed_build():
+    payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    if "workflow_run" in payload:
+        return payload["workflow_run"]
+    run_id = number(payload["inputs"]["build_run_id"])
+    attempt = number(payload["inputs"]["build_attempt"])
+    for _ in range(48):
+        run = api(f"actions/runs/{run_id}")
+        if run["id"] != run_id or run["run_attempt"] != attempt or run["path"].split("@")[0] != BUILD:
+            raise ValueError("Wrong build or superseded attempt")
+        if run["status"] == "completed":
+            return run
+        time.sleep(5)
+    raise RuntimeError("Build completion not confirmed")
+
+
+def audit():
+    """Report a missing handoff without repeating an uncertain POST."""
+    from datetime import datetime, timedelta, timezone
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/visual"))
+    from select_pr_apk import matching_runs
+    repository = os.environ["GITHUB_REPOSITORY"]
+    for page in api("pulls?state=open&base=main&per_page=100", True):
+        for pr in page:
+            if (pr["head"]["repo"] or {}).get("full_name") != repository:
+                continue
+            runs = matching_runs(pr["number"])
+            if not runs:
+                continue
+            run = runs[0]
+            updated = datetime.fromisoformat(run["updated_at"].replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) - updated < timedelta(minutes=15):
+                continue
+            if not eligible(run, repository):
+                raise ValueError("Unexpected build identity")
+            verify(run, repository, audit_only=True)
+
+
 def dispatch():
     repository = os.environ["GITHUB_REPOSITORY"]
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["workflow_run"]
+    event = completed_build()
     run_id, attempt = number(event["id"]), number(event["run_attempt"])
+    if (event.get("status") == "completed" and event.get("conclusion") != "success"
+            and event.get("path", "").split("@")[0] == BUILD):
+        print("Сборка не завершилась успешно, тесты не требуются.")
+        return
     if os.environ["GITHUB_REF"] != "refs/heads/main" or not eligible(event, repository):
         raise ValueError("Not a trusted successful main test build")
     current = api(f"actions/runs/{run_id}")
     if not eligible(current, repository) or current["run_attempt"] != attempt:
         print("Событие устарело: исходная попытка больше не является успешной текущей.")
         return
+    verify(current, repository)
+
+
+def verify(current, repository, audit_only=False):
+    run_id, attempt = number(current["id"]), number(current["run_attempt"])
     data = read_request(run_id, repository)
     title_text = current.get("display_title", "")
     marker = re.search(r" · регрессия (p0|full|changed|targeted|failed|none)$", title_text)
@@ -156,10 +217,15 @@ def dispatch():
         return
     if not re.search(r"PR[ №#]+" + str(data["pr_number"]) + r"\b", current.get("display_title", "")):
         raise ValueError("Build title and request PR disagree")
-    matches = existing(data["pr_number"], run_id, attempt, current["created_at"], data)
+    # Manual titles omit the attempt. Only count completed manual runs for
+    # auditing when they were created after the latest attempt finished.
+    matches = existing(data["pr_number"], run_id, attempt, current["created_at"], data,
+                       completed_since=current["updated_at"] if audit_only else None)
     if matches:
         print("Регрессия уже зарегистрирована: " + ", ".join(str(x["id"]) for x in matches))
         return
+    if audit_only:
+        raise RuntimeError(f"Не найден запуск регрессии для сборки {run_id}/{attempt}. Проверьте Actions.")
     # A previous dispatcher attempt may have sent a POST whose response was
     # lost. Do not send a second POST just because the run is not yet visible.
     if number(os.environ["GITHUB_RUN_ATTEMPT"]) != 1:
@@ -171,21 +237,12 @@ def dispatch():
               "previous_reports": data["previous_reports"]}
     # Only trusted main is executable here. Never checkout or dispatch PR code
     # with the write token. The regression worker re-verifies APK identity.
-    subprocess.run(["gh", "api", "--method", "POST",
-        f"repos/{repository}/actions/workflows/visual-regression.yml/dispatches", "--input", "-"],
-        input=json.dumps({"ref": "main", "inputs": inputs}), text=True, check=True)
-    # A successful POST is not a run ID. Do not retry the POST on lookup failure.
-    for _ in range(12):
-        matches = existing(data["pr_number"], run_id, attempt, current["created_at"])
-        if matches:
-            print("Зарегистрирована регрессия: " + ", ".join(str(x["id"]) for x in matches))
-            return
-        time.sleep(5)
-    raise RuntimeError("Dispatch accepted but run ID not visible; verify before any retry")
+    launch("visual-regression.yml", inputs)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("request", "dispatch"))
+    parser.add_argument("action", choices=("request", "dispatch", "notify", "dashboard", "audit"))
     args = parser.parse_args()
-    {"request": request, "dispatch": dispatch}[args.action]()
+    {"request": request, "dispatch": dispatch, "notify": notify, "audit": audit,
+     "dashboard": lambda: launch("update-dashboard.yml")}[args.action]()

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 from publish_dashboard import validate_report
 from analyze_logs import scan_many, WORKER_BOUNDARY
@@ -17,6 +18,11 @@ from regression_resume import catalog_inputs
 from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / ".github/ci"))
+try:
+    import dispatch_workflow
+finally:
+    sys.path.pop(0)
 
 
 def read(path):
@@ -380,9 +386,7 @@ def publish(folder, source_sha, build_run_id, pr_number, catalog_sha=None, *, co
     subprocess.run(["gh", "api", "--method", "PUT",
                     f"repos/{repository}/contents/visual-analysis/{summary['summary_id']}.json", "--input", "-"],
                    input=json.dumps(payload), text=True, check=True, stdout=subprocess.DEVNULL)
-    subprocess.run(["gh", "api", "--method", "POST",
-                    f"repos/{repository}/actions/workflows/deploy-dashboard.yml/dispatches",
-                    "-f", "ref=main"], check=True)
+    dispatch_workflow.send(repository, "deploy-dashboard.yml")
     if comment_pr:
         comment_result(summary, catalog)
 

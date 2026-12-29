@@ -327,6 +327,7 @@ class ResumeTests(unittest.TestCase):
                 patch.object(resume, "inventory", return_value=(self.ids, self.targets)), \
                 patch.object(resume, "api", side_effect=[current, root, [{"workflow_runs": []}], found]) as api, \
                 patch.object(resume.subprocess, "run") as send:
+            send.return_value.stdout = '{"workflow_run_id": 102}'
             resume.dispatch(Path("unused"))
             self.assertEqual(api.call_args_list[0].args, ("actions/runs/101/attempts/1",))
             self.assertEqual(api.call_args_list[1].args, ("actions/runs/100/attempts/1",))
@@ -348,6 +349,7 @@ class ResumeTests(unittest.TestCase):
                 patch.object(resume, "inventory", return_value=(self.ids, self.targets)), \
                 patch.object(resume, "api", side_effect=[meta, empty, found]) as api, \
                 patch.object(resume.subprocess, "run") as send:
+            send.return_value.stdout = '{"workflow_run_id": 102}'
             resume.dispatch(Path("unused"))
             self.assertEqual(api.call_args_list[0].args, ("actions/runs/100/attempts/1",))
             send.assert_called_once()

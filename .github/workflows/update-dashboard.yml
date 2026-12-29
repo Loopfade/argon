@@ -10,16 +10,19 @@ on:
     workflows: ['05 · Собрать и опубликовать релиз', 'Сборка · Исполнитель Test APK', '04 · Проверить код (CI)']
     types: [requested, in_progress, completed]
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7 */12 * * *'
   workflow_dispatch:
 
 permissions:
   actions: write
+  issues: read
+  pull-requests: read
   contents: write
 
 concurrency:
   group: argon-dashboard-snapshot
-  cancel-in-progress: true
+  queue: max
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -57,3 +60,30 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/ci/update-dashboard.py --publish
+
+      - name: Проверить хранение служебных запусков
+        if: success() && github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/ci/cleanup-dashboard-runs.py
+
+  audit-regression:
+    name: Проверить запуск регрессии последнего APK открытого PR
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - name: Получить проверку из основной ветки
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Сверить заявку с запусками без повторной отправки
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/regression-after-build.py audit

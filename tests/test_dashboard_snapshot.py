@@ -280,13 +280,62 @@ class DashboardSnapshotTests(unittest.TestCase):
         self.assertFalse(comparison["commits_complete"])
         self.assertIsNone(dashboard.included_prs(comparison, []))
 
+    def test_pages_recovery_checks_main_runs_since_snapshot_without_rewriting(self):
+        commits = [{"commit": {"committer": {"date": "2026-10-05T13:02:00Z"}}}]
+        complete = {"status": "completed", "conclusion": "success"}
+        active = {"status": "in_progress", "conclusion": None}
+        failed = {"status": "completed", "conclusion": "failure"}
+        for runs, expected in (([], True), ([failed], True), ([active], False),
+                               ([failed, complete], False), ([failed, active], False)):
+            page = {"total_count": len(runs), "workflow_runs": runs}
+            with self.subTest(runs=runs), patch.object(dashboard, "api", side_effect=[commits, page]) as api, \
+                    patch.object(dashboard.dispatch_workflow, "send") as deploy:
+                dashboard.reconcile_pages("fixture/argon")
+                self.assertEqual(api.call_args_list[0].args, (
+                    "repos/fixture/argon/commits?sha=dashboard&path=dashboard-data.json&per_page=1",))
+                self.assertEqual(api.call_args_list[1].args, (
+                    "repos/fixture/argon/actions/workflows/deploy-dashboard.yml/runs?branch=main"
+                    "&created=%3E%3D2026-10-05T13%3A02%3A00Z&per_page=100",))
+                if expected:
+                    deploy.assert_called_once_with("fixture/argon", "deploy-dashboard.yml")
+                else:
+                    deploy.assert_not_called()
+        with patch.object(dashboard, "api", side_effect=[commits, {"total_count": 2, "workflow_runs": [failed]}]), \
+                patch.object(dashboard.dispatch_workflow, "send") as deploy, self.assertRaises(RuntimeError):
+            dashboard.reconcile_pages("fixture/argon")
+        deploy.assert_not_called()
+
+    def test_pages_artifact_visibility_and_identity(self):
+        valid = {"name": "github-pages", "id": 321, "expired": False, "size_in_bytes": 100}
+        empty = {"total_count": 0, "artifacts": []}
+        page = {"total_count": 1, "artifacts": [valid]}
+        with patch.object(dashboard, "api", side_effect=[empty, page]) as api, \
+                patch.object(dashboard.time, "sleep") as sleep:
+            dashboard.verify_pages("fixture/argon", "42", "321")
+            sleep.assert_called_once_with(3)
+            self.assertEqual(api.call_args.args, (
+                "repos/fixture/argon/actions/runs/42/artifacts?name=github-pages&per_page=100",))
+        for values in ({"name": "other"}, {"id": 320}, {"expired": True}, {"size_in_bytes": 0}):
+            with self.subTest(values=values), patch.object(dashboard, "api", return_value={
+                    **page, "artifacts": [{**valid, **values}]}), self.assertRaises(ValueError):
+                dashboard.verify_pages("fixture/argon", "42", "321")
+        with patch.object(dashboard, "api", return_value={"total_count": 2, "artifacts": [valid, valid]}), \
+                self.assertRaises(ValueError):
+            dashboard.verify_pages("fixture/argon", "42", "321")
+        with patch.object(dashboard, "api", return_value=empty) as api, \
+                patch.object(dashboard.time, "sleep"), self.assertRaises(RuntimeError):
+            dashboard.verify_pages("fixture/argon", "42", "321")
+        self.assertEqual(api.call_count, 6)
+
     def test_timestamp_only_change_never_commits_or_dispatches(self):
         snapshot = {"generated_at": "now", "builds": [{"run": {"id": 42}}]}
         existing = {**snapshot, "generated_at": "yesterday"}
         current = {"sha": "blob", "content": base64.b64encode(json.dumps(existing).encode()).decode()}
         with patch.object(dashboard, "snapshot_branch", return_value=True), \
-             patch.object(dashboard, "api", return_value=current) as api:
+             patch.object(dashboard, "api", return_value=current) as api, \
+             patch.object(dashboard.dispatch_workflow, "send") as deploy:
             dashboard.publish("fixture/argon", snapshot)
+        deploy.assert_not_called()
         self.assertEqual(api.call_count, 1)
         changed = copy.deepcopy(snapshot)
         changed["builds"][0]["run"]["id"] = 43
@@ -294,28 +343,32 @@ class DashboardSnapshotTests(unittest.TestCase):
 
     def test_changed_payload_commits_before_deploying(self):
         with patch.object(dashboard, "snapshot_branch", return_value=True), \
-             patch.object(dashboard, "api", return_value={"sha": "blob"}) as api:
+             patch.object(dashboard, "api", return_value={"sha": "blob"}) as api, \
+             patch.object(dashboard.dispatch_workflow, "send") as deploy:
             dashboard.publish("fixture/argon", {"builds": []})
-        self.assertEqual([call.args[1] for call in api.call_args_list[1:]], ["PUT", "POST"])
+        self.assertEqual([call.args[1] for call in api.call_args_list[1:]], ["PUT"])
         self.assertEqual(api.call_args_list[1].args[2]["sha"], "blob")
         self.assertEqual(api.call_args_list[1].args[2]["branch"], dashboard.DATA_BRANCH)
         self.assertEqual(dashboard.DATA_BRANCH, "dashboard")
         self.assertEqual(api.call_args_list[0].args[0],
                          "repos/fixture/argon/contents/dashboard-data.json?ref=dashboard")
-        self.assertEqual(api.call_args_list[2].args[2], {"ref": "main"})
+        deploy.assert_called_once_with("fixture/argon", "deploy-dashboard.yml")
 
     def test_large_snapshot_uses_raw_content_and_still_skips_timestamp_only_write(self):
         snapshot = {"generated_at": "today", "builds": []}
         current = {"sha": "blob", "encoding": "none", "content": ""}
         with patch.object(dashboard, "snapshot_branch", return_value=True), \
-             patch.object(dashboard, "api", side_effect=[current, {**snapshot, "generated_at": "yesterday"}]) as api:
+             patch.object(dashboard, "api", side_effect=[current, {**snapshot, "generated_at": "yesterday"}]) as api, \
+             patch.object(dashboard.dispatch_workflow, "send") as deploy:
             dashboard.publish("fixture/argon", snapshot)
+        deploy.assert_not_called()
         self.assertEqual(api.call_count, 2)
         self.assertEqual(api.call_args_list[1].kwargs, {"raw": True})
 
     def test_first_snapshot_creates_data_branch_and_never_writes_main(self):
-        responses = [[], {"object": {"sha": "a" * 40}}, {}, {"sha": "blob"}, {}, {}]
-        with patch.object(dashboard, "api", side_effect=responses) as api:
+        responses = [[], {"object": {"sha": "a" * 40}}, {}, {"sha": "blob"}, {}]
+        with patch.object(dashboard, "api", side_effect=responses) as api, \
+             patch.object(dashboard.dispatch_workflow, "send") as deploy:
             dashboard.publish("fixture/argon", {"builds": []})
         creation = api.call_args_list[2]
         self.assertEqual(creation.args[1:], ("POST", {
@@ -323,7 +376,7 @@ class DashboardSnapshotTests(unittest.TestCase):
         write = api.call_args_list[4]
         self.assertEqual(write.args[1], "PUT")
         self.assertEqual(write.args[2]["branch"], "dashboard")
-        self.assertEqual(api.call_args_list[5].args[2], {"ref": "main"})
+        deploy.assert_called_once_with("fixture/argon", "deploy-dashboard.yml")
 
     def test_similar_branch_does_not_replace_exact_snapshot_branch(self):
         with patch.object(dashboard, "api", return_value=[{
