@@ -60,3 +60,33 @@ class PwaReadinessTests(unittest.TestCase):
             self.assertFalse(pwa.inspect_site(self.device, "https://example.org/", evidence))
         self.assertEqual(evidence["installability_errors"], ["no-icon"])
         self.assertNotIn("unneeded", str(evidence))
+
+    def test_histogram_uses_exact_name_and_handles_first_install(self):
+        self.device.process_id.return_value = "123"
+        self.device.cdp.return_value = {"histograms": [{"name": pwa.INSTALL_HISTOGRAM + ".Other"}]}
+        self.assertEqual(pwa.install_snapshot(self.device), {"pid": "123", "count": 0, "sum": 0})
+        self.device.process_id.side_effect = ["123", "456"]
+        self.assertIsNone(pwa.install_snapshot(self.device))
+
+    def test_shortcut_records_only_single_failure_for_same_browser(self):
+        run = Mock(dir=self.device.folder)
+        folder = run.dir / "PWA-002"
+        folder.mkdir()
+        path = folder / "airhorner-installability.json"
+        before = {"pid": "123", "count": 2, "sum": 7}
+        for pid, count, total, expected in (
+                ("123", 3, 11, "SERVER_URL_INVALID"), ("123", 3, 10, "NO_INSTALLER"),
+                ("123", 3, 7, None), ("123", 2, 7, None), ("123", 4, 11, None),
+                ("456", 3, 11, None), ("123", 3, 90, None)):
+            with self.subTest(pid=pid, count=count, total=total):
+                path.write_text(json.dumps({"webapk_before": before}))
+                self.device.process_id.return_value = pid
+                self.device.cdp.return_value = {"histograms": [
+                    {"name": pwa.INSTALL_HISTOGRAM, "count": count, "sum": total}]}
+                with patch.object(pwa, "Android", return_value=self.device):
+                    pwa.record_install_failure(run, "PWA-002", "airhorner")
+                self.assertEqual(json.loads(path.read_text()).get("webapk_error"), expected)
+        with patch.object(pwa, "Android", return_value=self.device):
+            self.device.cdp.side_effect = pwa.Unavailable("no connection")
+            pwa.record_install_failure(run, "PWA-002", "airhorner")
+            self.assertNotIn("webapk_error", json.loads(path.read_text()))

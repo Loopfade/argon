@@ -5,6 +5,7 @@ from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import shutil
 import socket
 import ssl
 import struct
@@ -20,6 +21,7 @@ from xml.etree import ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
     import android_platform as adapter
+    import run_regression as runner
     from android_adapter import APP, Android, Unavailable
     from https_fixture import FIRST_HOST, HTTPS_CASES, make_identity
     from pwa_fixture import pwa_site
@@ -28,6 +30,222 @@ finally:
 
 
 class PwaFixtureTests(unittest.TestCase):
+    def test_shortcut_diagnosis_is_scoped_to_native_install_log_and_site(self):
+        source = "https://example.org/"
+        with TemporaryDirectory() as work:
+            reports = Path(work)
+            flow = reports / "install-demo"
+            log = flow / "attempt" / "install-pwa" / "logs" / "device-logcat.txt"
+            self.assertIn("не подтверждена", runner.shortcut_diagnostic(flow, source))
+            log.parent.mkdir(parents=True)
+            log.write_text(f"I chromium: [INFO:CONSOLE:0] Failed to install WebAPK for '{source}' private text")
+            for folder, baseline in ((reports, True), (flow, False)):
+                details = runner.shortcut_diagnostic(folder, source, baseline=baseline)
+                self.assertIn("ошибке установки", details)
+                self.assertNotIn("private text", details)
+                root = reports / "baseline" if baseline else reports
+                root.mkdir(exist_ok=True)
+                name = "demo" if baseline else "install-demo"
+                evidence = root / f"{name}-installability.json"
+                evidence.write_text('{"webapk_error":"SERVER_URL_INVALID"}')
+                self.assertIn("SERVER_URL_INVALID", runner.shortcut_diagnostic(folder, source, baseline=baseline))
+                evidence.write_text('{"webapk_error":"private text"}')
+                self.assertEqual(details, runner.shortcut_diagnostic(folder, source, baseline=baseline))
+                other = runner.shortcut_diagnostic(folder, source + "other", baseline=baseline)
+                self.assertIn("не подтверждена", other)
+
+    @patch.object(runner, "prepare_install")
+    @patch.object(runner, "execute", return_value=0)
+    def test_shortcut_probe_is_scoped_to_disposable_permission_fixture(self, execute, prepare):
+        with TemporaryDirectory() as work:
+            run = Mock(dir=Path(work))
+            run.flow.return_value = 0
+            for case, label, container, opt_in, allowed in (
+                    ("PWA-005", "permission-fixture", "worker", True, True),
+                    ("PWA-005", "permission-fixture", "", True, False),
+                    ("PWA-005", "permission-fixture", "worker", False, False),
+                    ("PWA-004", "permission-fixture", "worker", True, False),
+                    ("PWA-005", "other", "worker", True, False)):
+                folder = run.dir / case / label
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / "pwa-shortcut-fallback.png").touch()
+                with patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER=container):
+                    args = (run, case, label, "https://example.org/")
+                    if allowed:
+                        self.assertIsNone(runner.Run.install_pwa(*args, standalone_probe=opt_in))
+                    else:
+                        with self.assertRaises(Unavailable):
+                            runner.Run.install_pwa(*args, standalone_probe=opt_in)
+                    self.assertEqual(run.flow.call_args.args[-1],
+                                     "ARGON_STANDALONE_PROBE=" + ("yes" if allowed else "no"))
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="isolated")
+    @patch.object(adapter.time, "sleep")
+    def test_pin_only_the_matching_local_app_and_require_its_own_window(self, sleep):
+        source = "https://argon-visual.example.com:4443/pwa/"
+        device = Mock(case="PWA-005")
+        device.matches.side_effect = lambda *args, **kw: Android.matches(device, *args, **kw)
+        def tree(*labels):
+            root = ET.Element("hierarchy")
+            for label in labels:
+                ET.SubElement(root, "node", text=label, package="com.android.launcher3",
+                              bounds="[10,10][100,100]")
+            return root
+        title = "Argon PWA abcdef"
+        device.tree.return_value = tree("Argon Test", "Other", "Add to home screen")
+        with self.assertRaises(Unavailable):
+            adapter.launcher_permission_app(device, title, source, pin=True)
+        device.tap_node.assert_not_called()
+        dialog = tree("Argon Test", "Add to home screen")
+        ET.SubElement(dialog, "node", package="com.android.launcher3", bounds="[10,10][100,100]",
+                      **{"resource-id": "com.android.launcher3:id/widget_cell"})
+        device.tree.side_effect = [dialog, tree(title)]
+        device.tabs.return_value = [{"url": source + "other", "id": "wrong"},
+                                    {"url": source, "id": "ordinary"}, {"url": source, "id": "app"}]
+        device.evaluate.side_effect = [False, True]
+        self.assertEqual(adapter.launcher_permission_app(device, title, source, pin=True), "app")
+        self.assertEqual(device.tap_node.call_count, 2)
+        self.assertEqual(device.evaluate.call_count, 2)
+        self.assertIn("display-mode", device.evaluate.call_args.args[0])
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="")
+    def test_launcher_is_not_used_outside_worker(self):
+        device = Mock(case="PWA-005")
+        with self.assertRaises(Unavailable):
+            adapter.launcher_permission_app(device, "Test", "https://example.org/", pin=True)
+        device.tree.assert_not_called()
+
+    def test_ordinary_tab_cannot_replace_standalone(self):
+        source = "https://example.org/pwa/"
+        device = Mock()
+        device.tabs.return_value = [{"url": source, "id": "ordinary"}]
+        device.evaluate.return_value = False
+        with patch.object(adapter.time, "monotonic", side_effect=[0, 1, 21]), patch.object(adapter.time, "sleep"):
+            with self.assertRaises(Unavailable) as error:
+                adapter.wait_webapp_window(device, source, local_launcher=True)
+        self.assertEqual(error.exception.reason, "DEPENDENCY")
+
+    @patch.object(adapter.time, "sleep")
+    def test_disappearing_webapp_target_is_reacquired_without_replaying_launch(self, sleep):
+        source = "https://example.org:4443/pwa/"
+        device = Mock()
+        stale = [{"url": source, "id": "stale"}]
+        fresh = [{"url": source + "other", "id": "other"}, {"url": source, "id": "ordinary"},
+                 {"url": source, "id": "app"}]
+        device.tabs.side_effect = [stale, fresh, fresh]
+        device.evaluate.side_effect = [Unavailable("target replaced"), False, True]
+        self.assertEqual(adapter.wait_webapp_window(device, source, local_launcher=True), "app")
+        self.assertEqual(device.evaluate.call_count, 3)
+        device.use_tab.assert_called_with("app")
+        self.assertIn('location.href === "' + source + '"', device.evaluate.call_args.args[0])
+        self.assertIn("display-mode", device.evaluate.call_args.args[0])
+        device.shell.assert_not_called()
+        sleep.assert_called_once()
+
+    def test_missing_target_can_reappear_before_list_refresh(self):
+        source = "https://example.org/pwa/"
+        with TemporaryDirectory() as work:
+            device = Android(Mock(dir=Path(work)), "PWA-004")
+            device.port = 1234
+            device.tabs = Mock(return_value=[{"url": source, "id": key}
+                                             for key in ("stale", "loading", "frozen", "ordinary", "app")])
+            missing = subprocess.CompletedProcess([], 1, "", "Error: No matching inspectable Android tab\n")
+            loading = subprocess.CompletedProcess([], 1, "", "Error: Cannot find default execution context\n")
+            frozen = subprocess.CompletedProcess([], 1, "", "CommandTimeout [Error]: DevTools Runtime.evaluate timed out\n")
+            def answer(value):
+                return subprocess.CompletedProcess([], 0, json.dumps({"result": {"value": value}}), "")
+            replies = [missing, loading, frozen, answer(False), answer(True)]
+            with patch.object(adapter.subprocess, "run", side_effect=replies) as run:
+                self.assertEqual(adapter.wait_webapp_window(device, source, local_launcher=True), "app")
+            requests = [json.loads(call.kwargs["input"]) for call in run.call_args_list]
+            self.assertEqual([r["target"] for r in requests], ["stale", "loading", "frozen", "ordinary", "app"])
+            self.assertTrue(all("display-mode" in r["params"]["expression"] for r in requests))
+
+    def test_persistent_window_timeout_remains_an_execution_error(self):
+        source = "https://example.org/pwa/"
+        device = Mock()
+        device.tabs.return_value = [{"url": source, "id": "stalled"}]
+        device.evaluate.side_effect = adapter.TargetNotReady("timeout")
+        with patch.object(adapter.time, "monotonic", side_effect=[0, 1, 21]):
+            with self.assertRaisesRegex(adapter.TargetNotReady, "timeout"):
+                adapter.wait_webapp_window(device, source, local_launcher=True)
+        device.use_tab.assert_called_with(None)
+        device.evaluate.assert_called_once()
+
+    def test_pwa_choices_returns_to_list_via_toolbar_after_picker_closes(self):
+        device = Mock(case="PWA-004")
+        apps = (("a", "https://example.org/", "First"), ("b", "https://example.com/", "Second"))
+        device.evaluate.side_effect = [{"ua": "Android Mobile", "dark": False}, {"ua": "X11", "dark": True}]
+        pair = nullcontext((apps, {"a": "package.a", "b": "package.b"}))
+        with (patch.object(adapter, "installed_pair", return_value=pair),
+              patch.object(adapter, "settings_page"), patch.object(adapter, "pwa_setting"),
+              patch.object(adapter, "launch_webapk", side_effect=["window-a", "window-b"])):
+            adapter.pwa_choices(device)
+        device.key.assert_not_called()
+        device.find.assert_called_once_with(adapter.PWA_VERSION)
+        up, second = device.tap.call_args_list[-2:]
+        self.assertIn("Navigate up", up.args[0])
+        self.assertEqual(up.kwargs["kind"], "ImageButton")
+        self.assertEqual(second.args, ("Second",))
+
+    def test_webapp_evaluation_failure_on_live_target_is_not_retried(self):
+        source = "https://example.org/pwa/"
+        device = Mock()
+        device.tabs.return_value = [{"url": source, "id": "live"}]
+        device.evaluate.side_effect = Unavailable("live evaluation failed")
+        with self.assertRaisesRegex(Unavailable, "live evaluation failed"):
+            adapter.wait_webapp_window(device, source)
+        device.evaluate.assert_called_once()
+        device.use_tab.assert_called_with(None)
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_pair_requires_two_verified_distinct_apps_on_separate_hosts(self):
+        for case in ("PWA-002", "PWA-004"):
+            for targets in (("app-a", "app-b"), ("same", "same")):
+                device = Mock(case=case)
+                device.run.install_pwa.side_effect = [
+                    adapter.WebApkServerUnavailable("no server"), None, None]
+                titles = []
+
+                def site(a, label, title, host):
+                    titles.append(title)
+                    return nullcontext(f"https://{host}:4443/pwa/")
+
+                with (patch.object(adapter, "pwa_site", side_effect=site),
+                      patch.object(adapter, "verify_https"),
+                      patch.object(adapter, "manifest_names", side_effect=lambda a: [titles[-1]]),
+                      patch.object(adapter, "launcher_permission_app", side_effect=targets) as launch):
+                    if targets[0] == targets[1]:
+                        with self.assertRaises(Unavailable), adapter.installed_pair(device):
+                            self.fail("duplicate window accepted")
+                    else:
+                        with adapter.installed_pair(device) as (apps, packages):
+                            self.assertEqual(len(set(titles)), 2)
+                            self.assertEqual(len({urlsplit(url).hostname for _, url, _ in apps}), 2)
+                            self.assertTrue(all(adapter.local_pair_site(case, key, url)
+                                                for key, url, _ in apps))
+                            self.assertEqual(list(packages.values()), [None, None])
+                    self.assertEqual(launch.call_count, 2)
+                    self.assertEqual(device.wait_web.call_count, 2)
+
+    def test_pair_never_substitutes_for_upgrade_or_unrelated_failure(self):
+        for case, worker, error in (
+                ("PWA-003", "worker", adapter.WebApkServerUnavailable("no server")),
+                ("PWA-002", "", adapter.WebApkServerUnavailable("no server")),
+                ("PWA-004", "worker", Unavailable("site down"))):
+            device = Mock(case=case)
+            device.run.install_pwa.side_effect = error
+            with (patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER=worker),
+                  patch.object(adapter, "pwa_site") as site,
+                  self.assertRaises(Unavailable), adapter.installed_pair(device)):
+                self.fail("external requirement lost")
+            site.assert_not_called()
+        for case, label, url in (
+                ("PWA-002", "local-first", "https://example.org:4443/pwa/"),
+                ("PWA-003", "local-first", "https://argon-visual.example.com:4443/pwa/"),
+                ("PWA-004", "local-second", "https://argon-visual.example.com:4443/pwa/")):
+            self.assertFalse(adapter.local_pair_site(case, label, url))
+
     def test_isolated_case_serves_installable_assets_over_trusted_tls(self):
         self.assertIn("PWA-005", HTTPS_CASES)
         with TemporaryDirectory() as work, patch.dict(os.environ, ARGON_VISUAL_TLS_DIR=work):
@@ -195,7 +413,7 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, fail=failure)
                 lines = result.stderr.splitlines()
                 self.assertEqual(lines[:2], [
-                    "shell settings put secure location_mode 3",
+                    "shell cmd location set-location-enabled true --user 0",
                     "shell cmd appops set --uid 2000 android:mock_location allow"])
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(len(lines), 2 if failure == "set" else 3)
@@ -207,13 +425,13 @@ adb() {
                 result = self.synthetic_location_setup(mode=mode, twice=True)
                 lines = result.stderr.splitlines()
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(len(lines), 18)
-                for provider in ("gps", "network"):
+                self.assertEqual(len(lines), 24)
+                for provider in ("gps", "network", "fused"):
                     self.assertEqual(sum(line.startswith(
                         f"shell cmd location providers add-test-provider {provider} ")
                                          for line in lines), 2)
                     self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-enabled {provider} true"), 2)
-                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0"), 2)
+                    self.assertEqual(lines.count(f"shell cmd location providers set-test-provider-location {provider} --location 0.0,0.0 --accuracy 5"), 2)
                 self.assertFalse(any("remove-test-provider" in line for line in lines))
 
     def test_synthetic_location_setup_propagates_provider_failures(self):
@@ -225,6 +443,7 @@ adb() {
                 self.assertEqual(len(lines), length)
                 self.assertFalse(any("location providers" in line and "network" in line for line in lines))
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="0")
     def test_geolocation_result_budget_extends_past_js_timeout_after_late_grant(self):
         device = Mock()
         device.evaluate.return_value = True
@@ -238,7 +457,8 @@ adb() {
             result = adapter.pwa_permission_requests(device, "https://example.org", "before", allow_prompt=True)
         self.assertEqual(result, {"geolocation": "allowed"})
         device.tap_node.assert_called_once_with(button)
-        self.assertIn("{timeout: 20000}", device.evaluate.call_args_list[1].args[0])
+        request = " ".join(device.evaluate.call_args_list[1].args[0].split())
+        self.assertIn("{timeout: 20000, maximumAge: 0, enableHighAccuracy: false}", request)
         device.wait_web.assert_called_once_with(
             '(isSecureContext && location.origin === new URL("https://example.org").origin) && window.argonPermissionResult',
             timeout=25)
@@ -287,6 +507,97 @@ adb() {
         adapter.require_ordinary_permissions(dict.fromkeys(adapter.PWA_PERMISSIONS, "allowed"))
 
 
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    def test_synthetic_fixes_do_not_override_unavailable_web_position(self):
+        device = Mock()
+        device.evaluate.return_value = True
+        device.wait_web.return_value = "error-2"
+        with patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"}):
+            result = adapter.pwa_permission_requests(device, "https://example.org", "after")
+            self.assertEqual(result, {"geolocation": "error-2"})
+            with self.assertRaises(Unavailable) as error:
+                adapter.require_ordinary_permissions(result)
+        self.assertEqual(error.exception.reason, "DEPENDENCY")
+        self.assertIn("enableHighAccuracy: true", device.evaluate.call_args_list[1].args[0])
+        self.assertEqual([cmd.args[4] for cmd in device.shell.call_args_list],
+                         ["gps", "network", "fused"] * 2)
+
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    @patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"})
+    def test_granted_but_unavailable_position_is_reacquired_once(self):
+        for final in ("allowed", "error-2", "denied", "error-3"):
+            with self.subTest(final=final):
+                device = Mock()
+                device.shell.return_value = ("android.permission.ACCESS_FINE_LOCATION: granted=true, flags=[]"
+                                             " private diagnostic text")
+                device.evaluate.side_effect = [True, True, ["granted", "provider"], True, ["granted", "empty"]]
+                device.wait_web.side_effect = ["error-2", final]
+                result = adapter.pwa_permission_requests(device, "https://example.org", "before")
+                self.assertEqual(result, {"geolocation": final})
+                self.assertEqual(device.wait_web.call_count, 2)
+                self.assertEqual(device.evaluate.call_args_list[1], device.evaluate.call_args_list[3])
+                device.observe.assert_any_call("pwa-before-location-unavailable-1", {
+                    "grant": "granted", "cause": "provider", "fine": "true", "coarse": "unknown"})
+                self.assertNotIn("private diagnostic text", str(device.observe.call_args_list))
+                device.tap_node.assert_not_called()
+
+    @unittest.skipUnless(shutil.which("node"), "requires Node.js")
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    @patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"})
+    def test_approximate_retry_needs_position_and_releases_watcher(self):
+        device = Mock()
+        device.shell.return_value = ""
+        device.evaluate.side_effect = [True, True, ["granted", "approximate"], True]
+        device.wait_web.side_effect = ["error-2", "allowed"]
+        adapter.pwa_permission_requests(device, "https://example.org", "before")
+        retry = device.evaluate.call_args_list[3].args[0]
+        subprocess.run(["node", "-e", """
+            const assert = require('assert');
+            const window = {}, location = {origin:'https://example.org'}, isSecureContext = true;
+            for (const expected of ['allowed', 'denied', 'error-2', 'error-3']) {
+                let success, failure, timeout, cleared = 0;
+                const navigator = {geolocation:{
+                    watchPosition(ok, fail, options) {
+                        assert(options.enableHighAccuracy);
+                        success = ok; failure = fail; return 7;
+                    },
+                    clearWatch(id) { assert.equal(id, 7); cleared++; }
+                }};
+                const setTimeout = fn => { timeout = fn; return 1; };
+                const clearTimeout = id => assert.equal(id, 1);
+                """ + retry + """;
+                failure({code:2, message:'Cannot generate approximate location.'});
+                assert.strictEqual(window.argonPermissionResult, null);
+                if (expected === 'allowed') success();
+                else if (expected === 'error-3') timeout();
+                else failure({code:expected === 'denied' ? 1 : 2});
+                success();
+                assert.equal(window.argonPermissionResult, expected);
+                assert.equal(cleared, 1);
+            }
+        """], check=True)
+
+    @patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION="1")
+    @patch.object(adapter, "PWA_PERMISSIONS", {"geolocation": "Location"})
+    def test_no_location_retry_without_an_unambiguous_ordinary_grant(self):
+        for phase, result, status in (
+                ("before", "error-2", ["prompt", "provider"]),
+                ("before", "error-2", ["denied", "provider"]),
+                ("after", "error-2", ["granted", "permission"]),
+                ("before", "denied", None), ("before", "error-3", None),
+                ("webapk", "error-2", None)):
+            with self.subTest(phase=phase, result=result, status=status):
+                device = Mock()
+                device.shell.return_value = ""
+                device.evaluate.side_effect = [True, True] + ([status] if status else [])
+                device.wait_web.return_value = result
+                self.assertEqual(adapter.pwa_permission_requests(device, "https://example.org", phase),
+                                 {"geolocation": result})
+                device.wait_web.assert_called_once()
+                device.tap_node.assert_not_called()
+                if phase == "webapk":
+                    device.shell.assert_not_called()
+
     def test_synthetic_location_refresh_is_worker_and_ordinary_phase_only(self):
         device = Mock()
         with patch.dict(os.environ, ARGON_VISUAL_SYNTHETIC_LOCATION=""):
@@ -296,7 +607,7 @@ adb() {
             adapter.refresh_pwa_location(device, "webapk")
             device.shell.assert_not_called()
             adapter.refresh_pwa_location(device, "before")
-        self.assertEqual(device.shell.call_count, 2)
-        for provider, call in zip(("gps", "network"), device.shell.call_args_list):
+        self.assertEqual(device.shell.call_count, 3)
+        for provider, call in zip(("gps", "network", "fused"), device.shell.call_args_list):
             self.assertEqual(call.args, ("cmd", "location", "providers", "set-test-provider-location",
-                                         provider, "--location", "0.0,0.0"))
+                                         provider, "--location", "0.0,0.0", "--accuracy", "5"))

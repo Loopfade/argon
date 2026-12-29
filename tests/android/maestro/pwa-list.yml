@@ -13,12 +13,26 @@ appId: ${ARGON_APP_ID}
           element: 'Web app settings'
           direction: DOWN
       - tapOn: 'Web app settings'
-- extendedWaitUntil:
-    visible: '(?i)^(the )?air ?horner$'
-    timeout: 30000
-- extendedWaitUntil:
-    visible: '(?i)^(What PWA Can Do Today|PWA Today)$'
-    timeout: 30000
+- runFlow:
+    when:
+      "true": ${typeof ARGON_PAIR_FIRST === 'undefined'}
+    commands:
+      - extendedWaitUntil:
+          visible: '^https://pwa\.alfastrah\.ru(?:/[^\s]*)?$'
+          timeout: 30000
+      - extendedWaitUntil:
+          visible: '(?i)^(What PWA Can Do Today|PWA Today)$'
+          timeout: 30000
+- runFlow:
+    when:
+      "true": ${typeof ARGON_PAIR_FIRST !== 'undefined'}
+    commands:
+      - extendedWaitUntil:
+          visible: '^${ARGON_PAIR_FIRST}$'
+          timeout: 30000
+      - extendedWaitUntil:
+          visible: '^${ARGON_PAIR_SECOND}$'
+          timeout: 30000
 - takeScreenshot:
     path: pwa-list
     cropOn:

@@ -19,6 +19,7 @@ NATIVE_HANDLER = Path('chrome/browser/android/ntp/new_tab_page_url_handler.cc')
 SESSION_BUILDER = Path('components/sessions/content/content_serialized_navigation_builder.cc')
 SESSION_CONTROLLER = Path('content/browser/renderer_host/navigation_controller_impl.cc')
 URL_RESOLVER_FACTORY = Path('chrome/browser/url_constants/android/java/src/org/chromium/chrome/browser/url_constants/UrlConstantResolverFactory.java')
+COMPOSITOR_HOLDER = Path('chrome/android/java/src/org/chromium/chrome/browser/compositor/CompositorViewHolder.java')
 TABBED_ACTIVITY = Path('chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java')
 TOOLBAR_MANAGER = Path('chrome/android/java/src/org/chromium/chrome/browser/toolbar/ToolbarManager.java')
 TOOLBAR_CONTAINER = Path('chrome/browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/top/ToolbarControlContainer.java')
@@ -35,7 +36,7 @@ ANDROID_RESOURCES = Path('chrome/android/chrome_java_resources.gni')
 SHORTCUT_RESOURCES = tuple(Path('chrome/android/java/res') / locale / 'argon_home_strings.xml'
                            for locale in ('values', 'values-ru'))
 INPUT_PATHS = (CONFIGS, GN, NATIVE_FACTORY, NATIVE_HANDLER, SESSION_BUILDER, SESSION_CONTROLLER,
-               URL_RESOLVER_FACTORY, TABBED_ACTIVITY,
+               URL_RESOLVER_FACTORY, TABBED_ACTIVITY, COMPOSITOR_HOLDER,
                TOOLBAR_MANAGER, TOOLBAR_CONTAINER, TOOLBAR_PHONE, NEW_TAB_BUTTON, ADAPTIVE_BUTTON, JAVA_CATALOG, JNI_CATALOG,
                APP_MENU, ANDROID_RESOURCES)
 
@@ -388,6 +389,36 @@ def patch_handler(text):
 def patch_resolver_factory(text):
     return reviewed_method(text, RESOLVER_SIGNATURE, RESOLVER_DIGEST,
                            RESOLVER_BEFORE, RESOLVER_AFTER)
+
+
+SWAP_BEFORE = '''    @Override
+    public void didSwapBuffers(boolean swappedCurrentSize, int framesUntilHideBackground) {
+        for (Runnable runnable : mDidSwapBuffersCallbacks) {
+            runnable.run();
+        }
+        mDidSwapBuffersCallbacks.clear();'''
+SWAP_AFTER = '''    private boolean mArgonHomeSwapReady;
+
+    /** Only valid during the current buffer swap, never a cached previous frame. */
+    public boolean isArgonHomeSwapReady() {
+        return mArgonHomeSwapReady;
+    }
+
+    @Override
+    public void didSwapBuffers(boolean swappedCurrentSize, int framesUntilHideBackground) {
+        mArgonHomeSwapReady = swappedCurrentSize && framesUntilHideBackground == 0;
+        try {
+            for (Runnable runnable : mDidSwapBuffersCallbacks) {
+                runnable.run();
+            }
+        } finally {
+            mArgonHomeSwapReady = false;
+        }
+        mDidSwapBuffersCallbacks.clear();'''
+
+
+def patch_swap_state(text):
+    return replace_once(text, SWAP_BEFORE, SWAP_AFTER)
 
 
 def patch_startup_draw(text):
@@ -746,6 +777,7 @@ def apply(src):
                   (SESSION_BUILDER, patch_session_restore),
                   (SESSION_CONTROLLER, patch_restored_home_load),
                   (URL_RESOLVER_FACTORY, patch_resolver_factory),
+                  (COMPOSITOR_HOLDER, patch_swap_state),
                   (TABBED_ACTIVITY, patch_activity), (APP_MENU, patch_app_menu),
                   (ANDROID_RESOURCES, patch_android_resources),
                   (TOOLBAR_MANAGER, patch_toolbar), (JAVA_CATALOG, patch_java_catalog),

@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,11 +14,57 @@ mod = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 
+class AndroidCatalogTests(unittest.TestCase):
+    def test_catalog_dispatch_matrix(self):
+        workflow = (ROOT / ".github/workflows/visual-regression.yml").read_text()
+        prepare, jobs = workflow.split("  android_workers:", 1)
+        self.assertLess(prepare.index("select_pr_apk.py"), prepare.index("id: catalog"))
+        self.assertIn("SOURCE: ${{ steps.select.outputs.sha }}", prepare)
+        self.assertIn("PINNED: ${{ steps.resume.outputs.catalog_sha }}", prepare)
+        self.assertIn("catalog_sha: ${{ steps.catalog.outputs.sha }}", prepare)
+        self.assertIn("ARGON_CATALOG_SHA: ${{ steps.catalog.outputs.sha }}", prepare)
+        self.assertNotIn("working-directory:", prepare)
+        script = prepare.split("id: catalog", 1)[1].split("run: |", 1)[1].split("\n      - name:", 1)[0]
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "outputs"
+            env = dict(GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=os.devnull,
+                       GITHUB_SHA="b"*40, SOURCE="a"*40, PINNED="")
+            for branch in ("main", "fix/test"):
+                env["GITHUB_REF"] = "refs/heads/" + branch
+                for mode in ("full", "p0", "targeted", "changed", "failed", "resume"):
+                    with self.subTest(branch=branch, mode=mode):
+                        output.write_text("")
+                        subprocess.run(["bash", "-c", script], check=True,
+                                       env=dict(env, MODE=mode, PINNED="c"*40 if mode == "resume" else ""))
+                        expected = "c" if mode == "resume" else "a" if branch == "main" else "b"
+                        self.assertEqual(output.read_text(), "sha=" + expected*40 + "\n")
+            for mode in ("resume", "full"):
+                bad = dict(env, GITHUB_REF="refs/heads/main", SOURCE="main", MODE=mode)
+                self.assertNotEqual(subprocess.run(["bash", "-c", script], env=bad).returncode, 0)
+        read, write = jobs.split("  publish:", 1)
+        self.assertEqual(read.count("ref: ${{ needs.prepare.outputs.catalog_sha }}"), 2)
+        self.assertNotIn("ref: ${{ needs.prepare.outputs.catalog_sha }}", write)
+        self.assertNotIn("_regression_catalog", write)
+
+
 class RegressionAfterBuildTests(unittest.TestCase):
     def setUp(self):
         self.data = {"schema": 1, "repository": "a/b", "build_run_id": 12,
                      "pr_number": 42, "source_sha": "a" * 40, "mode": "p0",
                      "case_ids": "", "baseline_run_id": "", "previous_reports": ""}
+
+    def test_manual_and_auto_dispatch_share_queue_and_active_run(self):
+        for workflow in ("quick-test", "regression-after-build"):
+            text = (ROOT / f".github/workflows/{workflow}.yml").read_text()
+            self.assertIn("group: argon-android-dispatch-main", text)
+        run = {"display_title": "Регрессия · PR №42 · APK 12 · p0", "status": "queued"}
+        with patch.object(mod, "api", return_value=[{"workflow_runs": [run]}]):
+            self.assertEqual(mod.existing(42, 12, 2, request_data=self.data), [run])
+            self.assertFalse(mod.existing(42, 12, 2, request_data=dict(self.data, mode="full")))
+            run["status"] = "completed"
+            self.assertFalse(mod.existing(42, 12, 2, request_data=self.data))
+            run["display_title"] = mod.title(42, 12, 2) + " · p0"
+            self.assertEqual(mod.existing(42, 12, 2), [run])
 
     def test_request_modes_and_invalid_inputs(self):
         self.assertEqual(mod.validate_request(self.data, "a/b", 12), self.data)

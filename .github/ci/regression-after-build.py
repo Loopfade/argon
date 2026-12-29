@@ -106,7 +106,7 @@ def title(pr, run_id, attempt):
     return f"Регрессия · PR №{pr} · авто APK {run_id}/{attempt}"
 
 
-def existing(pr, run_id, attempt, created_at=None):
+def existing(pr, run_id, attempt, created_at=None, request_data=None):
     # The unique title is generated only by the explicit auto-build inputs.
     query = "actions/workflows/visual-regression.yml/runs?branch=main&event=workflow_dispatch&per_page=100"
     if created_at:
@@ -115,8 +115,20 @@ def existing(pr, run_id, attempt, created_at=None):
     pages = api(query, True)
     if sum(len(p["workflow_runs"]) for p in pages) >= 1000:
         raise ValueError("Incomplete regression run inventory; verify manually before dispatch")
-    return [r for p in pages for r in p["workflow_runs"]
-            if r.get("display_title") == title(pr, run_id, attempt)]
+    auto = title(pr, run_id, attempt)
+    manual = None
+    if request_data and not request_data["baseline_run_id"] and not request_data["previous_reports"]:
+        manual = f"Регрессия · PR №{pr} · APK {run_id} · {request_data['mode']}"
+        if request_data["case_ids"]:
+            manual += " · " + ",".join(sorted(request_data["case_ids"].split(",")))
+    matches = []
+    for page in pages:
+        for run in page["workflow_runs"]:
+            name = run.get("display_title") or ""
+            if (name == auto or name.startswith(auto + " · ")
+                    or (name == manual and run["status"] != "completed")):
+                matches.append(run)
+    return matches
 
 
 def dispatch():
@@ -144,7 +156,7 @@ def dispatch():
         return
     if not re.search(r"PR[ №#]+" + str(data["pr_number"]) + r"\b", current.get("display_title", "")):
         raise ValueError("Build title and request PR disagree")
-    matches = existing(data["pr_number"], run_id, attempt, current["created_at"])
+    matches = existing(data["pr_number"], run_id, attempt, current["created_at"], data)
     if matches:
         print("Регрессия уже зарегистрирована: " + ", ".join(str(x["id"]) for x in matches))
         return
@@ -155,7 +167,7 @@ def dispatch():
     inputs = {"pr_number": str(data["pr_number"]), "build_run_id": str(run_id),
               "auto_build_attempt": str(attempt), "expected_source_sha": data["source_sha"],
               "mode": data["mode"], "scope": "android", "auto_baseline": "true",
-              "case_ids": data["case_ids"], "baseline_run_id": data["baseline_run_id"],
+              "case_ids": ",".join(sorted(data["case_ids"].split(","))), "baseline_run_id": data["baseline_run_id"],
               "previous_reports": data["previous_reports"]}
     # Only trusted main is executable here. Never checkout or dispatch PR code
     # with the write token. The regression worker re-verifies APK identity.

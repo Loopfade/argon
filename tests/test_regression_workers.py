@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tests/visual"))
 try:
     import regression_workers as workers
     from toolbar_matrix import aggregate
+    import select_cases
     from select_cases import select
 finally:
     sys.path.pop(0)
@@ -23,6 +24,25 @@ finally:
 CATALOG = json.loads((ROOT / "tests/visual/cases.json").read_text())
 PLAN = json.loads((ROOT / "tests/visual/plan.json").read_text())
 SHA = "a" * 40
+
+
+class CatalogSelectionTests(unittest.TestCase):
+    def test_controller_does_not_filter_remote_cases_by_local_registry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "identity.json").write_text('{"candidate": {}}')
+            env = {"ARGON_CATALOG_SHA": SHA, "GITHUB_SHA": "b"*40,
+                   "GITHUB_STEP_SUMMARY": str(root / "summary"), "GITHUB_OUTPUT": str(root / "output")}
+            with patch.dict(os.environ, env), patch.object(select_cases, "ADAPTERS", {}), \
+                    patch.object(select_cases, "catalog_inputs", return_value=(CATALOG, PLAN)) as inputs, \
+                    patch.object(sys, "argv", ["select_cases", "--root", tmp, "--mode", "full"]):
+                select_cases.main()
+            inputs.assert_called_once_with(SHA)
+            selection = workers.read(root / "selection.json")
+            self.assertNotIn("unsupported", selection)
+            self.assertIn("browser=true", (root / "output").read_text())
+            self.assertIn("android=true", (root / "output").read_text())
+            self.assertEqual(set(selection["case_ids"]), {row["id"] for row in CATALOG["cases"]})
 
 
 def verified(status="PASS"):

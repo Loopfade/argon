@@ -1,6 +1,6 @@
 """Adapters for APK behavior across Android, network and WebContents."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from itertools import groupby
 import json
 import os
@@ -11,13 +11,12 @@ import time
 from threading import Event
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
-from android_adapter import APP, ROOT, Unavailable, bounds, expect
+from android_adapter import APP, ROOT, TargetNotReady, Unavailable, bounds, expect
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
 from android_media import MEDIA_ELEMENT, check_deadline, media_state, moves, open_media, sample_background, wait_state
 from android_navigation import nav_modes
-from android_settings import (DESTINATIONS, NAMES, add_media, locale, remove_media, result_list, search,
-                              search_result, settings_page, start_search, switch, switch_control)
+from android_settings import add_media, remove_media, settings_page, switch, switch_control
 from android_theme import decode_frame, screen_color
 from https_fixture import CHILD_HOST, FIRST_HOST, SECOND_HOST
 from pwa_fixture import pwa_site
@@ -1466,9 +1465,66 @@ def pwa_setting(a, label, value, *, verify=False):
         a.tap(value)
 
 
-def install_webapk(a, label, url):
-    a.browser_toolbar()
-    return a.run.install_pwa(a.case, label, url)
+class WebApkServerUnavailable(Unavailable):
+    """The browser reported SERVER_URL_INVALID during native installation."""
+
+
+PAIR_HOSTS = {"local-first": FIRST_HOST, "local-second": SECOND_HOST}
+
+
+def local_pair_site(case, label, url):
+    if case not in ("PWA-002", "PWA-004") or label not in PAIR_HOSTS:
+        return False
+    parsed = urlsplit(url)
+    return bool(parsed.port and url == f"https://{PAIR_HOSTS[label]}:{parsed.port}/pwa/")
+
+
+@contextmanager
+def installed_pair(a):
+    first = ("airhorner", "https://pwa.alfastrah.ru/", r"https://pwa\.alfastrah\.ru(?:/[^\s]*)?")
+    second = ("pwa-today", "https://whatpwacando.today/", r"What PWA Can Do Today\??|PWA Today")
+    apps = (first, second)
+    packages = {}
+    try:
+        for label, url, _ in apps:
+            if a.case == "PWA-004":
+                a.browser_toolbar()
+            packages[label] = a.run.install_pwa(a.case, label, url)
+    except WebApkServerUnavailable:
+        # Never mix install modes or replace the migration scenario.
+        if (packages or a.case not in ("PWA-002", "PWA-004")
+                or not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER")):
+            raise
+    else:
+        yield apps, packages
+        return
+
+    with ExitStack() as sites:
+        apps = []
+        windows = {}
+        for label, host in PAIR_HOSTS.items():
+            title = "Argon " + os.urandom(4).hex()
+            url = sites.enter_context(pwa_site(a, label, title=title, host=host))
+            a.browser_toolbar()
+            verify_https(a, url)
+            a.wait_web(f"location.href === {json.dumps(url)} && window.argonPwaReady === true && "
+                       "!!navigator.serviceWorker.controller")
+            if title not in manifest_names(a):
+                raise Unavailable("Не подтверждено имя локального приложения.", reason="DEPENDENCY")
+            package = a.run.install_pwa(a.case, label, url, standalone_probe=True)
+            if package is not None:
+                raise Unavailable("Неожиданный WebAPK локального стенда.", reason="DEPENDENCY")
+            target = launcher_permission_app(a, title, url, pin=True)
+            if target in windows.values():
+                raise Unavailable("Два PWA используют одно окно.", reason="DEPENDENCY")
+            windows[label] = target
+            a.capture(label + "-standalone")
+            apps.append((label, url, title))
+            packages[label] = None
+            a.use_tab(None)
+            a.launch()
+        a.observe("local-pwa-windows", windows)
+        yield apps, packages
 
 
 def launch_webapk(a, package, url):
@@ -1478,27 +1534,60 @@ def launch_webapk(a, package, url):
     a.observe("launch-" + package, start)
     if "Error:" in start:
         raise Unavailable(f"Android не запустил отдельное окно {package}.")
+    return wait_webapp_window(a, url)
+
+
+def wait_webapp_window(a, url, *, local_launcher=False):
     origin = urlsplit(url)
     port = origin.port if origin.port is not None else 443
+    expected = json.dumps(url)
+    address = (f"location.href === {expected}" if local_launcher
+               else f"location.origin === new URL({expected}).origin")
+    ready = address + """ && document.visibilityState === 'visible' &&
+        document.readyState === 'complete' && isSecureContext &&
+        ['standalone', 'fullscreen', 'minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches)"""
     deadline = time.monotonic() + 20
+    stalled = set()
+    last_error = None
     while time.monotonic() < deadline:
-        for tab in a.tabs():
+        # A suspended browser tab can have the same URL as the foreground
+        # WebappActivity. Inspect other matching targets before retrying it.
+        for tab in sorted(a.tabs(), key=lambda page: page["id"] in stalled):
+            if local_launcher and tab["url"] != url:
+                continue
             current = urlsplit(tab["url"])
             if current.scheme != "https" or current.hostname != origin.hostname:
                 continue
             if (current.port if current.port is not None else 443) != port:
                 continue
             a.use_tab(tab["id"])
-            if a.evaluate("""document.visibilityState === 'visible' && document.readyState === 'complete' && isSecureContext &&
-                             ['standalone', 'fullscreen', 'minimal-ui'].some(mode => matchMedia(`(display-mode: ${mode})`).matches)"""):
-                return tab["id"]
+            try:
+                if a.evaluate(ready):
+                    return tab["id"]
+            except TargetNotReady as error:
+                a.use_tab(None)
+                stalled.add(tab["id"])
+                last_error = error
+                if time.monotonic() >= deadline:
+                    raise
+                continue
+            except Unavailable:
+                # WebappActivity may replace a target between /json/list and
+                # Runtime.evaluate. Only rescan if that target actually vanished.
+                a.use_tab(None)
+                if any(page["id"] == tab["id"] for page in a.tabs()):
+                    raise
+                break
+        a.use_tab(None)
         time.sleep(0.35)
+    if last_error is not None:
+        raise last_error
+    if local_launcher:
+        raise Unavailable("Launcher3 не открыл отдельное HTTPS-окно тестового PWA.", reason="DEPENDENCY")
     raise Unavailable(f"Не обнаружено отдельное HTTPS-окно WebAPK для {origin.hostname}.")
 
 
 def pwa_choices(a):
-    first = ("airhorner", "https://airhorner.com/", r"(?:The )?Air ?Horner")
-    second = ("pwa-today", "https://whatpwacando.today/", r"What PWA Can Do Today\??|PWA Today")
     dark = r"Dark|Тёмная"
     desktop_value = r"Desktop site|Desktop|Версия для ПК"
     light = r"Light|Светлая"
@@ -1512,48 +1601,69 @@ def pwa_choices(a):
         pwa_setting(a, PWA_VERSION, desktop_value)
         a.capture("pwa-defaults-set")
         a.step(2)
-        packages = {label: install_webapk(a, label, url) for label, url, _ in (first, second)}
-        a.observe("installed-webapks", packages)
-        settings_page(a, "pwa")
-        a.tap(first[2], scroll=True)
-        pwa_setting(a, PWA_THEME, light)
-        pwa_setting(a, PWA_VERSION, mobile)
-        a.capture("pwa-individual-values")
+        with installed_pair(a) as ((first, second), packages):
+            a.observe("pwa-packages", packages)
+            settings_page(a, "pwa")
+            a.tap(first[2], scroll=True)
+            pwa_setting(a, PWA_THEME, light)
+            pwa_setting(a, PWA_VERSION, mobile)
+            a.capture("pwa-individual-values")
 
-        a.browser_toolbar()
-        a.step(3)
-        windows = {}
-        for label, url, _ in (first, second):
-            target = launch_webapk(a, packages[label], url)
-            state = a.evaluate("""({ua:navigator.userAgent,dark:matchMedia('(prefers-color-scheme: dark)').matches,
-                                    href:location.href, viewport:innerWidth})""")
-            windows[label] = {"target": target, "package": packages[label], **state}
-            a.capture("pwa-window-" + label)
-        a.observe("pwa-windows", windows)
-        first_window, second_window = windows[first[0]], windows[second[0]]
-        expect(first_window["target"] != second_window["target"],
-               "Установленные PWA не открылись в отдельных самостоятельных окнах.")
-        expect(not first_window["dark"] and "Android" in first_window["ua"] and "Mobile" in first_window["ua"],
-               "Первое PWA не применило собственную светлую тему и мобильный UA.")
-        expect(second_window["dark"] and "Android" not in second_window["ua"] and "Mobile" not in second_window["ua"],
-               "Второе PWA не унаследовало тёмную тему и настольный UA.")
+            a.browser_toolbar()
+            a.step(3)
+            local_pair = not any(packages.values())
+            if local_pair:
+                # The verification launches must not reuse the activities
+                # opened before individual appearance settings were applied.
+                restart(a)
+            windows = {}
+            for label, url, title in (first, second):
+                target = (launch_webapk(a, packages[label], url) if packages[label] else
+                          launcher_permission_app(a, title, url))
+                probe = """({ua:navigator.userAgent,dark:matchMedia('(prefers-color-scheme: dark)').matches,
+                              href:location.href, viewport:innerWidth})"""
+                try:
+                    state = a.evaluate(probe)
+                except TargetNotReady:
+                    # Revalidate visibility, URL and display mode after replacement.
+                    a.use_tab(None)
+                    target = wait_webapp_window(a, url, local_launcher=local_pair)
+                    state = a.evaluate(probe)
+                windows[label] = {"target": target, "package": packages[label], **state}
+                a.capture("pwa-window-" + label)
+            a.observe("pwa-windows", windows)
+            first_window, second_window = windows[first[0]], windows[second[0]]
+            if local_pair:
+                targets = {page["id"] for page in a.tabs()}
+                expect(all(window["target"] in targets for window in windows.values()),
+                       "Не подтверждено одновременное наличие обоих окон PWA.")
+            expect(first_window["target"] != second_window["target"],
+                   "Установленные PWA не открылись в отдельных самостоятельных окнах.")
+            expect(not first_window["dark"] and "Android" in first_window["ua"] and "Mobile" in first_window["ua"],
+                   "Первое PWA не применило собственную светлую тему и мобильный UA.")
+            expect(second_window["dark"] and "Android" not in second_window["ua"] and "Mobile" not in second_window["ua"],
+                   "Второе PWA не унаследовало тёмную тему и настольный UA.")
 
-        a.use_tab(None)
-        a.launch()
-        settings_page(a, "pwa")
-        pwa_setting(a, PWA_THEME, dark, verify=True)
-        pwa_setting(a, PWA_VERSION, desktop_value, verify=True)
-        a.tap(first[2], scroll=True)
-        pwa_setting(a, PWA_THEME, light, verify=True)
-        pwa_setting(a, PWA_VERSION, mobile, verify=True)
-        a.key("KEYCODE_BACK")
-        a.tap(second[2], scroll=True)
-        pwa_setting(a, PWA_THEME, inherited, verify=True)
-        pwa_setting(a, PWA_VERSION, inherited, verify=True)
-        a.capture("pwa-reopened-settings")
+            a.use_tab(None)
+            a.launch()
+            settings_page(a, "pwa")
+            pwa_setting(a, PWA_THEME, dark, verify=True)
+            pwa_setting(a, PWA_VERSION, desktop_value, verify=True)
+            a.tap(first[2], scroll=True)
+            pwa_setting(a, PWA_THEME, light, verify=True)
+            pwa_setting(a, PWA_VERSION, mobile, verify=True)
+            # Wait for the version picker to close. Two consecutive Back
+            # events can both be consumed by the outgoing Android dialog.
+            a.find(PWA_VERSION)
+            a.tap(r"Navigate up|Перейти вверх|Назад", kind="ImageButton")
+            a.tap(second[2], scroll=True)
+            pwa_setting(a, PWA_THEME, inherited, verify=True)
+            pwa_setting(a, PWA_VERSION, inherited, verify=True)
+            a.capture("pwa-reopened-settings")
     finally:
         a.run.remove_new_webapks(a.case, original)
-    return "Оба PWA открылись в отдельных окнах. Измерены тема и UA, подтверждены индивидуальные настройки, наследование и сохранение после повторного входа."
+    mode = "Локальные standalone PWA (WebAPK SERVER_URL_INVALID). " if local_pair else "WebAPK. "
+    return mode + "Оба PWA открылись в отдельных окнах. Измерены тема и UA, подтверждены индивидуальные настройки, наследование и сохранение после повторного входа."
 
 
 PWA_PERMISSIONS = {"camera": r"Camera|Камера", "microphone": r"Microphone|Микрофон",
@@ -1621,14 +1731,41 @@ def refresh_pwa_location(a, phase):
     if phase not in {"before", "after"} or os.environ.get("ARGON_VISUAL_SYNTHETIC_LOCATION") != "1":
         return
     results = {}
-    for provider in ("gps", "network"):
+    for provider in ("gps", "network", "fused"):
         try:
             a.shell("cmd", "location", "providers", "set-test-provider-location",
-                    provider, "--location", "0.0,0.0", timeout=5)
+                    provider, "--location", "0.0,0.0", "--accuracy", "5", timeout=5)
             results[provider] = "submitted"
         except Unavailable:
             results[provider] = "unavailable"
     a.observe(f"pwa-{phase}-location-refresh", results)
+
+
+def pwa_location_failure(a, phase, origin, attempt):
+    # Report only fixed labels, never coordinates or arbitrary page/error text.
+    status = a.evaluate(f"""(async () => {{
+        if (!({origin}) || window.argonPermissionResult !== 'error-2') return null;
+        let grant = 'unknown';
+        try {{ grant = (await navigator.permissions.query({{name: 'geolocation'}})).state; }}
+        catch {{ /* No verified grant, so don't repeat the request. */ }}
+        return [grant, window.argonLocationFailure];
+    }})()""")
+    if not isinstance(status, list) or len(status) != 2:
+        return False
+    grant, reason = status
+    details = {
+        "grant": grant if grant in ("granted", "denied", "prompt") else "unknown",
+        "cause": reason if reason in ("permission", "provider", "network", "empty", "approximate") else "other",
+    }
+    try:
+        package = a.shell("dumpsys", "package", APP, timeout=5)
+        for level in ("FINE", "COARSE"):
+            match = re.search(rf"android\.permission\.ACCESS_{level}_LOCATION: granted=(true|false)", package)
+            details[level.lower()] = match.group(1) if match else "unknown"
+    except Unavailable:
+        details["package"] = "unavailable"
+    a.observe(f"pwa-{phase}-location-unavailable-{attempt}", details)
+    return details["cause"] if grant == "granted" and reason != "permission" else None
 
 
 def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
@@ -1638,21 +1775,40 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
         origin = f"isSecureContext && location.origin === new URL({json.dumps(source)}).origin"
         if not a.evaluate(origin):
             raise Unavailable("Не подтверждён HTTPS-источник запроса разрешения PWA.")
-        a.evaluate(f"""(() => {{
+        # Seed a fresh fix before starting the request, not only after it.
+        # Request GPS accuracy in the synthetic worker; never change site grants.
+        synthetic_location = (permission == "geolocation" and phase in {"before", "after"}
+                              and os.environ.get("ARGON_VISUAL_SYNTHETIC_LOCATION") == "1")
+        if synthetic_location:
+            refresh_pwa_location(a, phase)
+        high_accuracy = json.dumps(synthetic_location)
+        request = f"""(() => {{
+            if (!({origin})) return false;
             const name = {name};
             window.argonPermissionResult = null;
             const finish = result => {{ window.argonPermissionResult = result; }};
             if (name === 'geolocation') {{
                 navigator.geolocation.getCurrentPosition(() => finish('allowed'),
-                    error => finish(error.code === 1 ? 'denied' : 'error-' + error.code),
-                    {{timeout: {PWA_LOCATION_TIMEOUT * 1000}}});
+                    error => {{
+                        const message = error.message || '';
+                        window.argonLocationFailure = !message ? 'empty' :
+                            message === 'Cannot generate approximate location.' ? 'approximate' :
+                            /permission|denied/i.test(message) ? 'permission' :
+                            /network/i.test(message) ? 'network' :
+                            /provider|unavailable/i.test(message) ? 'provider' : 'other';
+                        finish(error.code === 1 ? 'denied' : 'error-' + error.code);
+                    }},
+                    {{timeout: {PWA_LOCATION_TIMEOUT * 1000}, maximumAge: 0,
+                      enableHighAccuracy: {high_accuracy}}});
             }} else {{
                 navigator.mediaDevices.getUserMedia({{[name === 'camera' ? 'video' : 'audio']: true}}).then(
                     stream => {{ stream.getTracks().forEach(track => track.stop()); finish('allowed'); }},
                     error => finish(error.name === 'NotAllowedError' ? 'denied' : error.name));
             }}
             return true;
-        }})()""")
+        }})()"""
+        if not a.evaluate(request):
+            raise Unavailable("Сменился источник запроса разрешения PWA.")
         if permission == "geolocation":
             refresh_pwa_location(a, phase)
         if allow_prompt:
@@ -1675,7 +1831,40 @@ def pwa_permission_requests(a, source, phase, *, allow_prompt=False):
         result_timeout = (PWA_LOCATION_RESULT_TIMEOUT if permission == "geolocation"
                           else PWA_PERMISSION_RESULT_TIMEOUT)
         try:
-            outcomes[permission] = a.wait_web(f"({origin}) && window.argonPermissionResult", timeout=result_timeout)
+            result = f"({origin}) && window.argonPermissionResult"
+            outcomes[permission] = a.wait_web(result, timeout=result_timeout)
+            # A position update issued at tap time may precede registration of
+            # the Android listener. Request one fresh sample after a confirmed
+            # site grant without touching the prompt or the WebAPK phase.
+            if (synthetic_location and outcomes[permission] == "error-2"
+                    and (cause := pwa_location_failure(a, phase, origin, 1))):
+                if cause == "approximate":
+                    # Keep the high-accuracy subscription alive across a coarse first fix.
+                    request = f"""(() => {{
+                        if (!({origin})) return false;
+                        window.argonPermissionResult = null;
+                        const geo = navigator.geolocation;
+                        const finish = result => {{
+                            if (window.argonPermissionResult !== null) return;
+                            clearTimeout(timer);
+                            geo.clearWatch(id);
+                            window.argonPermissionResult = result;
+                        }};
+                        const timer = setTimeout(() => finish('error-3'), {PWA_LOCATION_TIMEOUT * 1000});
+                        const id = geo.watchPosition(() => finish('allowed'), error => {{
+                            if (error.code === 2 &&
+                                error.message === 'Cannot generate approximate location.') return;
+                            window.argonLocationFailure = error.code === 1 ? 'permission' : 'other';
+                            finish(error.code === 1 ? 'denied' : 'error-' + error.code);
+                        }}, {{maximumAge: 0, enableHighAccuracy: true}});
+                        return true;
+                    }})()"""
+                if not a.evaluate(request):
+                    raise Unavailable("Сменился источник запроса геолокации PWA.")
+                refresh_pwa_location(a, phase)
+                outcomes[permission] = a.wait_web(result, timeout=result_timeout)
+                if outcomes[permission] == "error-2":
+                    pwa_location_failure(a, phase, origin, 2)
         except Unavailable as error:
             a.capture(f"pwa-{phase}-{permission}-unresolved")
             raise Unavailable(f"Не получен ответ на запрос {permission} ({phase}).",
@@ -1693,15 +1882,103 @@ def require_ordinary_permissions(outcomes):
                           reason="DEPENDENCY")
 
 
+@contextmanager
+def synthetic_pwa_media(a):
+    path = "/data/local/tmp/chrome-command-line"
+    backup = path + ".argon-pwa-backup"
+    absent = backup + ".absent"
+    restore = (f"if test -e {backup}; then mv {backup} {path}; "
+               f"elif test -e {absent}; then rm -f {path} && rm -f {absent}; fi")
+    a.disconnect_devtools()
+    a.shell("am", "force-stop", APP)
+    # Recover an interrupted previous invocation before taking a new snapshot.
+    a.shell("sh", "-c", restore)
+    a.shell("sh", "-c", f"if test -e {path}; then cp -p {path} {backup}.tmp && "
+            f"mv {backup}.tmp {backup}; else touch {absent}; fi")
+    failure = None
+    try:
+        a.shell("sh", "-c", f"if test -e {backup}; then "
+                f"line=$(tr -d '\\r\\n' < {backup}); else line=chrome; fi; "
+                f"printf '%s --use-fake-device-for-media-stream\\n' \"$line\" > {path} && chmod 644 {path}")
+        a.launch()
+        yield
+    except BaseException as exc:
+        failure = exc
+        raise
+    finally:
+        try:
+            a.disconnect_devtools()
+            a.shell("am", "force-stop", APP)
+            a.shell("sh", "-c", restore)
+            a.launch()
+        except Exception as cleanup:
+            if failure is None:
+                raise
+            failure.add_note(f"PWA media cleanup failed: {cleanup}")
+
+
 def pwa_permissions(a):
+    with synthetic_pwa_media(a):
+        return pwa_permissions_fixture(a)
+
+
+def launcher_permission_app(a, title, source, *, pin=False):
+    """Only for a locally hosted app on the disposable reDroid worker."""
+    launcher = "com.android.launcher3"
+    local = any(local_pair_site(a.case, key, source) for key in PAIR_HOSTS)
+    if not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER") or not (local or a.case == "PWA-005"):
+        raise Unavailable("Для установки требуется изолированный reDroid.", reason="DEPENDENCY")
+    if pin:
+        tree = a.tree()
+        def nodes(pattern):
+            return [n for n in a.matches(tree, pattern) if n.get("package") == launcher]
+        buttons = nodes("Add to home screen")
+        # The "Installing …" toast can disappear before UIAutomator runs.
+        cells = [n for n in a.matches(tree, resource="widget_cell") if n.get("package") == launcher]
+        if len(buttons) != 1 or len(cells) != 1 or not nodes("Argon Test"):
+            raise Unavailable("Не подтверждён запрос Launcher3 для тестового PWA.", reason="DEPENDENCY")
+        a.tap_node(buttons[0])
+        time.sleep(1)
+    a.use_tab(None)
+    a.key("KEYCODE_HOME")
+    for page in range(3):
+        time.sleep(.5)
+        tree = a.tree()
+        icons = [n for n in a.matches(tree, re.escape(title)) if n.get("package") == launcher]
+        if len(icons) == 1:
+            a.tap_node(icons[0])
+            return wait_webapp_window(a, source, local_launcher=True)
+        workspace = [n for n in a.matches(tree, resource="workspace") if n.get("package") == launcher]
+        if icons or not workspace or page == 2:
+            break
+        left, top, right, bottom = bounds(workspace[0])
+        y = (top + bottom) // 2
+        a.shell("input", "swipe", right - 60, y, left + 60, y, 350)
+    raise Unavailable("Нет однозначной иконки тестового PWA в Launcher3.", reason="DEPENDENCY")
+
+
+def pwa_permissions_fixture(a):
     configured = os.environ.get("ARGON_PWA_PERMISSIONS_FIXTURE", "")
     if configured:
         return check_pwa_permissions(a, configured)
-    with pwa_site(a) as source:
-        return check_pwa_permissions(a, source, local=True)
+    title = "Argon PWA " + os.urandom(3).hex()
+    with pwa_site(a, title=title) as source:
+        return check_pwa_permissions(a, source, local=True, title=title)
 
 
-def check_pwa_permissions(a, source, *, local=False):
+def manifest_names(a):
+    manifest = a.evaluate("""(async () => {
+        const link = document.querySelector('link[rel=manifest]');
+        if (!link) return null;
+        const {name, short_name} = await (await fetch(link.href)).json();
+        return [name, short_name].filter(Boolean);
+    })()""")
+    if not manifest:
+        raise Unavailable("Тестовый HTTPS-сайт не сообщил название устанавливаемого PWA.", reason="PRECONDITION")
+    return manifest
+
+
+def check_pwa_permissions(a, source, *, local=False, title=None):
     from android_theme import sample_rendered
 
     endpoint = urlsplit(source)
@@ -1720,14 +1997,7 @@ def check_pwa_permissions(a, source, *, local=False):
         if local:
             a.wait_web(f"location.href === {json.dumps(source)} && window.argonPwaReady === true && "
                        "!!navigator.serviceWorker.controller")
-        manifest = a.evaluate("""(async () => {
-            const link = document.querySelector('link[rel=manifest]');
-            if (!link) return null;
-            const {name, short_name} = await (await fetch(link.href)).json();
-            return [name, short_name].filter(Boolean);
-        })()""")
-        if not manifest:
-            raise Unavailable("Тестовый HTTPS-сайт не сообщил название устанавливаемого PWA.", reason="PRECONDITION")
+        manifest = manifest_names(a)
         normal_color = sample_rendered(a, "pwa-ordinary-color", {"site": None})["site"]
         if min(normal_color) < 225:
             raise Unavailable("Светлый контрольный фон PWA не подтверждён в обычной вкладке.", reason="PRECONDITION")
@@ -1740,7 +2010,18 @@ def check_pwa_permissions(a, source, *, local=False):
         pwa_setting(a, PWA_THEME, dark)
         a.capture("pwa-amoled")
         a.step(2)
-        package = install_webapk(a, "permission-fixture", source)
+        a.browser_toolbar()
+        probe = bool(local and title and title in manifest and os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER"))
+        package = a.run.install_pwa(a.case, "permission-fixture", source, standalone_probe=probe)
+        if package is None:
+            if not probe:
+                raise Unavailable("Не подтверждена установка WebAPK.", reason="DEPENDENCY")
+            launcher_permission_app(a, title, source, pin=True)
+            a.capture("pwa-standalone-before-settings")
+            a.use_tab(None)
+            a.launch()
+            a.browser_toolbar()
+        a.observe("permission-install-mode", {"mode": "webapk" if package else "launcher-standalone"})
         settings_page(a, "pwa")
         a.tap("|".join(re.escape(name) for name in manifest), scroll=True)
         for label in PWA_PERMISSIONS.values():
@@ -1749,7 +2030,10 @@ def check_pwa_permissions(a, source, *, local=False):
         a.browser_toolbar()
 
         a.step(3)
-        launch_webapk(a, package, source)
+        if package is None:
+            launcher_permission_app(a, title, source)
+        else:
+            launch_webapk(a, package, source)
         a.wait_web("matchMedia('(prefers-color-scheme: dark)').matches")
         pwa_color = sample_rendered(a, "pwa-amoled-color", {"site": None})["site"]
         a.observe("pwa-theme-colors", {"ordinary": normal_color, "webapp": pwa_color})
@@ -1774,88 +2058,9 @@ def check_pwa_permissions(a, source, *, local=False):
     return "После выбора AMOLED фон стал чёрным. Три отдельных запрета PWA сработали, запросы на том же HTTPS-сайте в обычной вкладке остались разрешены."
 
 
-def search_upgrade(a):
-    b = a.run.root / "baseline/test.apk"
-    c = a.run.root / "candidate/test.apk"
-    baseline = a.run.identity.get("baseline")
-    if not baseline and not a.run.identity.get("baseline_error"):
-        raise Unavailable("Не выбран baseline для проверки обновления индекса поиска.", reason="PRECONDITION")
-    if not baseline or not b.is_file() or not c.is_file():
-        raise Unavailable("Недоступна выбранная пара baseline и candidate APK.")
-    selection = json.loads((a.run.root / "selection.json").read_text())
-    index = selection.get("search_upgrade_index")
-    if index is None:
-        raise Unavailable("Не получено полное сравнение индексируемых названий двух подтверждённых APK.")
-    a.observe("upgrade-source-diff", {"baseline": baseline["source_sha"],
-                                     "candidate": a.run.identity["candidate"]["source_sha"], **index})
-    if index["unmapped"]:
-        raise Unavailable("Изменилась регистрация настроек. Сравнение не установило название и целевой экран каждого нового пункта.")
-    changes = [change for change in index["changes"] if any(change["after"].values())]
-    if not changes:
-        raise Unavailable("В исходниках этой пары APK нет нового или переименованного пункта глобального поиска.",
-                          reason="PRECONDITION")
-    if any(not all(change["after"].values()) for change in changes):
-        raise Unavailable("Не удалось определить обе локали нового или переименованного пункта.")
-    known_key = next((key for key in NAMES if all(key != change["key"] for change in changes)), None)
-
-    def check_candidate(language, phase):
-        start_search(a)
-        for change in changes:
-            key = change["key"]
-            old, new = change["before"][language], change["after"][language]
-            destination = re.escape(new) if key == "toolbar_pinning" else DESTINATIONS[key]
-            search_result(a, new, new, enter=True, destination=destination,
-                          evidence=f"upgrade-{phase}-{language}-{key}")
-            if old and old != new:
-                search(a, old)
-                expect(not result_list(a, re.escape(old)),
-                       f"После обновления поиск сохранил устаревшее название «{old}».", 1)
-        if known_key:
-            known = NAMES[known_key][int(language == "ru-RU")]
-            search_result(a, known, known)
-
-    a.step(1)
-    a.run.candidate_ready = False
-    try:
-        a.adb("uninstall", APP, timeout=90)
-        a.run.verify_install(b, baseline)
-        a.prepare()
-        locale(a, "en-US")
-        start_search(a)
-        if known_key:
-            known = NAMES[known_key][0]
-            search_result(a, known, known)
-        for change in changes:
-            old, new = change["before"]["en-US"], change["after"]["en-US"]
-            if old:
-                search_result(a, old, old)
-            else:
-                search(a, new)
-                expect(not result_list(a, re.escape(new)),
-                       f"Новый пункт «{new}» уже присутствует в исходной сборке.")
-        a.step(2)
-        a.adb("install", "-r", str(c), timeout=180)
-        a.run.verify_installed_bytes(a.run.identity["candidate"])
-        a.run.candidate_ready = True
-        a.launch()
-        a.browser_toolbar()
-        a.step(3)
-        check_candidate("en-US", "first")
-        a.step(4)
-        locale(a, "ru-RU")
-        check_candidate("ru-RU", "restarted")
-        actual = ", ".join(change["after"]["en-US"] for change in changes)
-        return f"Названия найдены уже при первом поиске после обновления и после смены языка: {actual}."
-    finally:
-        if not a.run.candidate_ready:
-            a.run.restore_candidate("SEARCH-003")
-        locale(a, "en-US")
-
-
 CASES = {
     "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-003": chrome_ua_viewport, "UA-004": user_agent_history,
     "NAV-001": nav_modes,
     "MEDIA-001": media_fixture_pages, "MEDIA-003": public_video_background,
-    "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "SEARCH-003": search_upgrade,
+    "PWA-004": pwa_choices, "PWA-005": pwa_permissions,
 }
-

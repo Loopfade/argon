@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
+    import android_site_search as site
     from android_dialogs import field_evidence_label
     from android_site_search import ink_height, layout_errors
     from android_native_fields import adb_text_chunks, field_value, field_render_errors, ink_metrics
@@ -16,6 +17,19 @@ finally:
 
 
 class SiteSearchTests(unittest.TestCase):
+    def test_only_prepare_profiles_that_will_be_measured(self):
+        device = Mock()
+        # A missing dialog must still be reported even on the last profile.
+        with (patch.object(site, "snapshot_display"), patch.object(site, "restore_display") as restore,
+              patch.object(site, "locale") as locale, patch.object(site, "configure_display"),
+              patch.object(site, "open_list", side_effect=Unavailable("missing dialog"))):
+            with self.assertRaisesRegex(Unavailable, "missing dialog"):
+                site.site_search_dialogs(device)
+        self.assertEqual(device.prepare.call_count, len(site.PROFILES) - 1)
+        self.assertEqual(restore.call_count, len(site.PROFILES))
+        locale.assert_called_once_with(device, "")
+        device.run.reset_test_profile.assert_called_once_with()
+
     def test_geometry_and_glyph_clipping(self):
         rows = [(0, 0, 240, 48), (0, 60, 240, 108), (0, 120, 240, 168)]
         self.assertEqual(layout_errors(rows, [16, 16, 16], 1), [])

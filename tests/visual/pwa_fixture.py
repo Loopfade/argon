@@ -22,10 +22,10 @@ WORKER = b"""self.addEventListener('activate', event => event.waitUntil(self.cli
 self.addEventListener('fetch', event => event.respondWith(fetch(event.request)));"""
 
 
-def pwa_resources():
+def pwa_resources(title="Argon Permissions"):
     resources = {"/pwa/": (PAGE, "text/html; charset=utf-8"),
                  "/pwa/sw.js": (WORKER, "text/javascript")}
-    manifest = {"name": "Argon Permissions", "short_name": "Argon Permissions",
+    manifest = {"name": title, "short_name": title,
                 "id": "/pwa/", "start_url": "/pwa/", "scope": "/pwa/", "display": "standalone",
                 "background_color": "#ffffff", "theme_color": "#ffffff", "icons": []}
     for size in (192, 512):
@@ -38,6 +38,6 @@ def pwa_resources():
 
 
 @contextmanager
-def pwa_site(a, name="pwa-permissions"):
-    with secure_fixture(a, name, resources=pwa_resources()) as (port, _):
-        yield f"https://{FIRST_HOST}:{port}/pwa/"
+def pwa_site(a, name="pwa-permissions", *, title="Argon Permissions", host=FIRST_HOST):
+    with secure_fixture(a, name, resources=pwa_resources(title)) as (port, _):
+        yield f"https://{host}:{port}/pwa/"

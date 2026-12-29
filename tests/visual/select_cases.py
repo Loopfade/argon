@@ -10,7 +10,6 @@ import subprocess
 
 from publish_dashboard import catalog_index, validate_report
 from android_cases import CASES as ANDROID_ADAPTERS
-from settings_search_index import resolve_search_upgrade
 from regression_resume import catalog_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -190,7 +189,7 @@ def paths_from_compare(files):
     return sorted({name for f in files for name in (f["filename"], f.get("previous_filename")) if name})
 
 
-def auto_previous(pr, catalog, scope):
+def auto_previous(pr, catalog, scope, *, before=None, required_ids=None):
     # Published report IDs are untrusted names, not executable paths.
     rows = api("contents/visual-reports?ref=dashboard")
     if not isinstance(rows, list) or len(rows) >= 1000:
@@ -203,9 +202,18 @@ def auto_previous(pr, catalog, scope):
             if scope == "all" or target == scope:
                 groups.setdefault((int(run), int(attempt)), []).append(row["name"][:-5])
     known = {c["id"]: c for c in catalog["cases"]}
+    inspected = 0
     for (run, attempt), ids in sorted(groups.items(), reverse=True):
+        if before and (run, attempt) >= before:
+            continue
+        # Bound optional PR comparisons without limiting failed-mode selection.
+        if before and inspected >= 20:
+            break
+        inspected += 1
         try:
             reports = load_previous(sorted(ids), pr)
+            if required_ids and not required_ids <= {row["case_id"] for report in reports for row in report["results"]}:
+                continue
             meta = api(f"actions/runs/{run}/attempts/{attempt}")
             if (meta["status"] != "completed"
                     or meta["path"].split("@", 1)[0] != ".github/workflows/visual-regression.yml"):
@@ -247,7 +255,9 @@ def main():
     a = parser.parse_args()
     identity = json.loads((a.root / "identity.json").read_text())
     candidate = identity["candidate"]
-    catalog, plan = catalog_inputs()
+    revision = os.environ.get("ARGON_CATALOG_SHA")
+    catalog, plan = catalog_inputs(revision)
+    remote = revision is not None and revision != os.environ.get("GITHUB_SHA")
     previous = []
     if a.mode == "failed":
         previous = (load_previous(tokens(a.previous), candidate["pr_number"]) if tokens(a.previous)
@@ -257,30 +267,26 @@ def main():
     changed = paths_from_compare(files) if a.mode == "changed" else []
     mode = "full" if fallback else a.mode
     selected = select(catalog, plan, mode, tokens(a.cases), previous, changed, a.scope)
+    if remote:
+        # The controller cannot infer adapter support from its own imports.
+        # Let the checked-out runner and its report classify unsupported IDs.
+        selected.pop("unsupported")
     if fallback:
         selected["fallback_reason"] = fallback
     fallback = selected.get("fallback_reason")
-    if "SEARCH-003" in selected["case_ids"] and baseline:
-        selected["search_upgrade_index"] = None
-        try:
-            if a.mode != "changed":
-                files = compare_files(candidate, baseline)
-            if files is not None:
-                selected["search_upgrade_index"] = resolve_search_upgrade(
-                    api, baseline["source_sha"], candidate["source_sha"], files)
-        except (ValueError, OSError, subprocess.SubprocessError, KeyError):
-            # APK selection and the other cases do not depend on the comparison.
-            pass
     (a.root / "selection.json").write_text(json.dumps(selected, ensure_ascii=False, indent=2) + "\n")
+    coverage = "Адаптеры проверит закреплённый раннер." if remote else f"Без адаптера — {len(selected['unsupported'])}."
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
-        out.write(f"\n## Профиль {selected['mode']} / {a.scope}\n\nВыбрано {len(selected['case_ids'])} кейсов; без адаптера: {len(selected['unsupported'])}.\n\n")
+        out.write(f"\n## Профиль {selected['mode']} / {a.scope}\n\nВыбрано {len(selected['case_ids'])} кейсов. {coverage}\n\n")
         if fallback:
             out.write(f"Причина изменения профиля changed: {fallback}.\n\n")
         if previous:
             out.write("Предыдущие отчёты: " + ", ".join(r["report_id"] for r in previous) + "\n\n")
         out.write(", ".join(selected["case_ids"]) + "\n")
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-        executable = set(selected["case_ids"]) & ADAPTERS.keys()
+        executable = set(selected["case_ids"])
+        if not remote:
+            executable.intersection_update(ADAPTERS)
         for target in ("android", "browser"):
             has_adapter = any(c["id"] in executable and c["target"] == target for c in catalog["cases"])
             out.write(f"{target}={'true' if has_adapter else 'false'}\n")

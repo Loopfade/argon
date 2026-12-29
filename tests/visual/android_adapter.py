@@ -27,6 +27,14 @@ class Unavailable(RuntimeError):
         self.passed_expectations = passed_expectations
 
 
+class TargetNotReady(Unavailable):
+    """Only read-only window probes may retry during an activity handoff."""
+
+
+class MissingTarget(TargetNotReady):
+    """The selected page disappeared before CDP opened its WebSocket."""
+
+
 class ExpectationFailed(AssertionError):
     def __init__(self, number, message):
         super().__init__(message)
@@ -540,6 +548,14 @@ class Android:
             raise Unavailable("Android DevTools не ответил на команду.") from error
         if result.returncode:
             error_log(result.stderr)
+            if (method == "Runtime.evaluate" and request["target"] and
+                    "Error: No matching inspectable Android tab" in result.stderr.splitlines()):
+                raise MissingTarget("Выбранное окно Android DevTools исчезло до подключения.")
+            if (method == "Runtime.evaluate" and request["target"] and
+                    {"Error: Cannot find default execution context",
+                     "CommandTimeout [Error]: DevTools Runtime.evaluate timed out"}
+                    .intersection(result.stderr.splitlines())):
+                raise TargetNotReady("Нет ответа от контекста выбранного окна DevTools.")
             raise Unavailable(f"Android DevTools не выполнил {method}.")
         return json.loads(result.stdout)
 

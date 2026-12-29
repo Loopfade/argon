@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import zipfile
 
 WORKFLOW = ".github/workflows/build-test-branch.yml"
@@ -18,11 +19,32 @@ SHA = re.compile(r"[0-9a-f]{40}")
 TITLE = re.compile(r"PR[ №#]+([1-9][0-9]*)\b")
 
 
+TRANSIENT = re.compile(
+    rb"HTTP (?:408|429|500|502|503|504)\b|timed? out|timeout|connection (?:reset|refused)|"
+    rb"temporary failure|unexpected EOF|network is unreachable", re.I)
+
+
+def github_get(cmd, stream=None):
+    """Retry only transient transport errors on these read-only GitHub requests."""
+    for attempt in range(3):
+        if stream is not None and attempt:
+            stream.seek(0)
+            stream.truncate()
+        try:
+            return subprocess.run(cmd, check=True, stdout=stream if stream is not None else subprocess.PIPE,
+                                  stderr=subprocess.PIPE).stdout
+        except subprocess.CalledProcessError as exc:
+            if attempt == 2 or not TRANSIENT.search(exc.stderr or b""):
+                raise
+            print(f"Transient GitHub read failure, retry {attempt + 1}/2", flush=True)
+            time.sleep(2 ** (attempt + 1))
+
+
 def api(path, paginate=False):
     cmd = ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"]
     if paginate:
         cmd.extend(["--paginate", "--slurp"])
-    return json.loads(subprocess.check_output(cmd, text=True))
+    return json.loads(github_get(cmd))
 
 
 def inventory(run_id):
@@ -55,8 +77,8 @@ def valid_source(data, run, repository, requested_pr=None):
 
 def download(artifact_id, path):
     with path.open("wb") as stream:
-        subprocess.run(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{artifact_id}/zip"],
-                       stdout=stream, check=True)
+        github_get(["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/artifacts/{artifact_id}/zip"],
+                   stream)
 
 
 def one_member(archive, name, optional=False):
@@ -127,43 +149,93 @@ def extract(run, artifact, artifacts, output, requested_pr):
 
 
 def matching_runs(pr):
-    pages = api("actions/workflows/build-test-branch.yml/runs?event=workflow_dispatch&status=completed&per_page=100", True)
+    pages = api("actions/workflows/build-test-branch.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=100", True)
     candidates = []
     for page in pages:
         for run in page["workflow_runs"]:
             title = TITLE.search(run.get("display_title") or "")
-            if title and int(title[1]) == pr:
+            if (title and int(title[1]) == pr and run["head_branch"] == "main"
+                    and run["conclusion"] == "success" and run["status"] == "completed"):
                 candidates.append(run)
-    return sorted(candidates, key=lambda r: (r["created_at"], r["id"]), reverse=True)
+    return sorted(candidates, key=lambda r: r["run_number"], reverse=True)
 
 
 def select(pr, run_id, output):
-    candidates = [api(f"actions/runs/{run_id}")] if run_id else matching_runs(pr)
-    failures = []
-    for run in candidates:
-        try:
-            artifacts = inventory(run["id"])
-            artifact = artifact_for_run(run, artifacts)
-            return extract(run, artifact, artifacts, output, pr)
-        except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile,
-                subprocess.CalledProcessError) as exc:
-            failures.append(f"run {run['id']}: {exc}")
-    raise ValueError("No available verifiable APK for requested PR/run. " + "; ".join(failures))
+    run = api(f"actions/runs/{run_id}")
+    artifacts = inventory(run["id"])
+    artifact = artifact_for_run(run, artifacts)
+    return extract(run, artifact, artifacts, output, pr)
 
 
-def auto_baseline(pr, candidate, output):
+def latest_run(pr):
+    runs = matching_runs(pr)
+    if not runs:
+        raise ValueError(f"No successful Argon Test build for PR #{pr}")
+    return runs[0]
+
+
+def select_candidate(pr, run_id, output, *, resume=False):
+    if not resume:
+        latest = latest_run(pr)["id"]
+        if run_id is not None and run_id != latest:
+            raise ValueError(f"Requested build {run_id} is stale. Latest successful PR #{pr} build is {latest}")
+        run_id = latest
+    candidate = select(pr, run_id, output)
+    if candidate["build_conclusion"] != "success":
+        raise ValueError(f"Build {run_id} is no longer successful")
+    return candidate
+
+
+def search_source_hint(pr, run):
+    artifacts = inventory(run["id"])
+    artifact = artifact_for_run(run, artifacts)
+    journals = [a for a in artifacts if a["name"] == "argon-test-source"]
+    if len(journals) != 1:
+        return None
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "source.zip"
+        download(journals[0]["id"], path)
+        with zipfile.ZipFile(path) as journal:
+            source = valid_source(read_metadata(journal, one_member(journal, "source.json")),
+                                  run, os.environ["GITHUB_REPOSITORY"], pr)
+    named = SIGNED.fullmatch(artifact["name"])
+    if named and named[1] != source["sha"]:
+        raise ValueError("Artifact name and journal disagree")
+    return source["sha"]
+
+
+def auto_baseline(pr, candidate, output, *, prefer_search=False):
+    from settings_search_index import resolve_search_upgrade
     current = api(f"actions/runs/{candidate['build_run_id']}")
-    for run in matching_runs(pr):
-        if (run["run_number"] >= current["run_number"]
-                or run.get("conclusion") != "success"):
-            continue
+    runs = [run for run in matching_runs(pr) if run["run_number"] < current["run_number"]
+            and run.get("conclusion") == "success"]
+    errors = (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError)
+    if prefer_search:
+        for run in runs:
+            try:
+                source = search_source_hint(pr, run)
+                if not source:
+                    continue
+                diff = api(f"compare/{source}...{candidate['source_sha']}")
+                files = diff.get("files", [])
+                if diff.get("status") not in {"ahead", "identical"} or len(files) >= 300:
+                    continue
+                index = resolve_search_upgrade(api, source, candidate["source_sha"], files)
+                if index["unmapped"] or not any(all(change["after"].values()) for change in index["changes"]):
+                    continue
+                baseline = select(pr, run["id"], output)
+                if baseline["source_sha"] == source and baseline["build_conclusion"] == "success":
+                    return baseline
+                output.unlink(missing_ok=True)
+            except errors:
+                continue
+    for run in runs:
         try:
             baseline = select(pr, run["id"], output)
             if baseline["build_conclusion"] == "success":
                 return baseline
             output.unlink(missing_ok=True)
-        except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile,
-                subprocess.CalledProcessError):
+        except errors:
             continue
     raise ValueError("No previous successful verifiable APK for this PR")
 
@@ -172,20 +244,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pr", type=int, required=True)
     parser.add_argument("--run-id", type=int)
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--baseline-run-id", type=int)
     parser.add_argument("--auto-baseline", action="store_true")
+    parser.add_argument("--prefer-search-baseline", action="store_true")
     parser.add_argument("--expected-attempt", type=int)
     parser.add_argument("--expected-sha")
     parser.add_argument("--root", type=Path, required=True)
     args = parser.parse_args()
     if args.pr < 1 or any(x is not None and x < 1 for x in (args.run_id, args.baseline_run_id)):
         raise ValueError("Expected positive PR/run IDs")
+    if args.resume and not (args.run_id and args.expected_attempt and args.expected_sha):
+        raise ValueError("Resume requires pinned run, attempt and SHA")
     pr = api(f"pulls/{args.pr}")
     if (pr["number"] != args.pr or pr["base"]["ref"] != "main"
             or pr["base"]["repo"]["full_name"] != os.environ["GITHUB_REPOSITORY"]):
         raise ValueError("Expected a PR into this repository's main")
     args.root.mkdir(parents=True, exist_ok=True)
-    candidate = select(args.pr, args.run_id, args.root / "candidate/test.apk")
+    candidate = select_candidate(args.pr, args.run_id, args.root / "candidate/test.apk", resume=args.resume)
     if args.expected_attempt is not None and (candidate["build_attempt"] != args.expected_attempt
             or candidate["build_conclusion"] != "success"):
         raise ValueError("Candidate attempt is not the expected successful build")
@@ -201,7 +277,8 @@ def main():
             identity["baseline_error"] = str(exc)
     elif args.auto_baseline:
         try:
-            identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk")
+            identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk",
+                                                 prefer_search=args.prefer_search_baseline)
         except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
             identity["baseline_error"] = str(exc)
     (args.root / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
@@ -214,6 +291,11 @@ def main():
                   f"- Исходный SHA: {candidate['source_sha']}\n"
                   f"- APK artifact {candidate['apk_artifact_id']}, SHA-256: {candidate['apk_sha256']}\n"
                   f"- Состояние исходной сборки: {candidate['build_conclusion']}\n")
+        head = pr["head"]["sha"]
+        if head != candidate["source_sha"]:
+            warning = f"HEAD PR ({head}) отличается от исходного SHA APK. Проверяется собранный APK."
+            print(f"::warning::{warning}")
+            out.write(f"- ⚠️ {warning}\n")
         if identity["baseline"]:
             old = identity["baseline"]
             out.write(f"- Baseline: Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")

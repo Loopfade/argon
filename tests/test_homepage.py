@@ -19,6 +19,7 @@ def input_tree(root):
         homepage.NATIVE_FACTORY: (FIXTURES / 'native_page_factory_method.java.in').read_text(),
         homepage.NATIVE_HANDLER: (FIXTURES / 'new_tab_page_url_handler.cc.in').read_text(),
         homepage.URL_RESOLVER_FACTORY: (FIXTURES / 'UrlConstantResolverFactory.java.in').read_text(),
+        homepage.COMPOSITOR_HOLDER: homepage.SWAP_BEFORE,
         homepage.TABBED_ACTIVITY: (FIXTURES / 'startup_draw_block.java.in').read_text()
             + '\n' + (FIXTURES / 'create_initial_tab.java.in').read_text()
             + '\n' + homepage.SHORTCUT_ACTION_BEFORE,

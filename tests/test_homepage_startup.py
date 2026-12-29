@@ -1,5 +1,6 @@
 """Exercise the production launch readiness helper with lifecycle adapters."""
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import tempfile
@@ -9,6 +10,14 @@ ROOT = Path(__file__).resolve().parents[1]
 PRODUCTION = ROOT / 'chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java'
 
 STUBS = {
+    'android/view/Choreographer.java': '''package android.view;
+public class Choreographer {
+ public interface FrameCallback { void doFrame(long frameTimeNanos); }
+ public static Choreographer getInstance() { return new Choreographer(); }
+ public void postFrameCallback(FrameCallback task) {
+  android.os.Handler.posted.add(() -> task.doFrame(0));
+ }
+}''',
     'android/os/Looper.java': '''package android.os;
 public class Looper { public static Looper getMainLooper() { return new Looper(); } }''',
     'android/os/Handler.java': '''package android.os;
@@ -16,6 +25,11 @@ import java.util.ArrayList;
 public class Handler {
  public static final ArrayList<Runnable> tasks = new ArrayList<>();
  public Handler(Looper looper) {}
+ public static final ArrayList<Runnable> posted = new ArrayList<>();
+ public boolean post(Runnable task) { posted.add(task); return true; }
+ public static void drain() {
+  for (var task : new ArrayList<>(posted)) if (posted.remove(task)) task.run();
+ }
  public boolean postDelayed(Runnable task, long delay) {
   if (delay == 1500) { redraws.add(task); return true; }
   if (delay != 3000) throw new AssertionError("failure deadline changed");
@@ -64,14 +78,21 @@ public class ArgonExitCoordinator {
 }''',
     'org/chromium/chrome/browser/compositor/CompositorViewHolder.java': '''package org.chromium.chrome.browser.compositor;
 import java.util.ArrayDeque;
-public class CompositorViewHolder {
+interface SwapHost { void didSwapBuffers(boolean currentSize, int remaining); }
+public class CompositorViewHolder implements SwapHost {
  private final ArrayDeque<Runnable> swaps = new ArrayDeque<>();
+ private final ArrayDeque<Runnable> mDidSwapBuffersCallbacks = new ArrayDeque<>();
  public void requestRender(Runnable afterSwap) { swaps.addLast(afterSwap); }
  public int pendingSwaps() { return swaps.size(); }
  public Runnable takeSwap() { return swaps.removeFirst(); }
- public void swap() {
-  int pending = swaps.size();
-  for (int i = 0; i < pending; i++) takeSwap().run();
+ public void swap() { swap(true, 0); }
+ public void swap(boolean currentSize, int remaining) {
+  mDidSwapBuffersCallbacks.addAll(swaps);
+  swaps.clear();
+  didSwapBuffers(currentSize, remaining);
+  if (isArgonHomeSwapReady()) throw new AssertionError("stale swap readiness");
+ }
+ SWAP_IMPLEMENTATION
  }
 }''',
     'org/chromium/chrome/browser/tab/TabObserver.java': '''package org.chromium.chrome.browser.tab;
@@ -122,6 +143,10 @@ public class ArgonHomeBridge {
 
 def run_startup_flow(tab_observer_source=None):
     sources = dict(STUBS)
+    patch = runpy.run_path(str(ROOT / 'scripts/apply_homepage.py'))
+    holder = 'org/chromium/chrome/browser/compositor/CompositorViewHolder.java'
+    sources[holder] = sources[holder].replace('SWAP_IMPLEMENTATION',
+                                              patch['patch_swap_state'](patch['SWAP_BEFORE']))
     if tab_observer_source is not None:
         # Compile the complete pinned interface, not a replacement that can
         # accidentally invent an obsolete superclass such as EmptyTabObserver.

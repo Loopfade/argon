@@ -4,15 +4,18 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 from uuid import uuid4
 
 from android_adapter import APP, Unavailable, bounds, expect
 from android_settings import switch_control
-from android_fixture import secure_fixture
+from ua_fixture import Fixture
 from https_fixture import FIRST_HOST
 
 
 AUTOFILL = r"Autofill and passwords|Автозаполнение и пароли"
+AUTOFILL_OPTIONS = r"Autofill services|Autofill settings|Сервисы автозаполнения|Настройки автозаполнения|Службы автозаполнения"
+RESTART_AUTOFILL = r"(?:Restart|Перезапустить)(?: (?:Argon(?: Test)?|Chromium|Chrome|Titanium|браузер))?"
 ADDRESSES = r"Contact info|Contact information|Addresses and more|Контактные данные|Адреса и другие данные"
 ADD_ADDRESS = r"Add address|Добавить адрес"
 MANAGER = r"Password Manager|Менеджер паролей"
@@ -46,6 +49,57 @@ def open_profile_page(a, category):
     a.tap_node(row)
 
 
+def read_autofill_provider(a):
+    open_profile_page(a, AUTOFILL_OPTIONS)
+    for _ in range(3):
+        tree = a.tree()
+        options = []
+        for suffix in ("default", "opt_in"):
+            rows = owned(a, tree, resource="autofill_third_party_filling_" + suffix)
+            if len(rows) != 1:
+                break
+            row = rows[0]
+            radios = owned(a, row, resource="radio_button")
+            if not radios and row.get("checkable") == "true":
+                radios = [row]
+            if len(radios) != 1 or radios[0].get("checkable") != "true":
+                break
+            checked = radios[0].get("checked")
+            if checked not in ("true", "false"):
+                break
+            options.append((row, checked == "true"))
+        if len(options) == 2 and options[0][1] != options[1][1]:
+            return options[0]
+        time.sleep(.35)
+    raise Unavailable("Не подтверждён однозначный выбор провайдера автозаполнения Argon.")
+
+
+def select_local_autofill(a):
+    # Vanadium defaults to the Android framework. EXIT exercises Argon's
+    # local password store, not an installed system credential provider.
+    row, local = read_autofill_provider(a)
+    a.observe("exit-autofill-provider-initial", {"local": local})
+    if not local:
+        if row.get("enabled") != "true":
+            raise Unavailable("Встроенное автозаполнение недоступно.")
+        previous = a.process_id()
+        if not re.fullmatch(r"[1-9][0-9]*", previous):
+            raise Unavailable("Перед сменой провайдера не подтверждён процесс Argon.")
+        a.tap_node(row)
+        confirm = a.find(RESTART_AUTOFILL, resource="positive_button")
+        if confirm.get("package") != APP or confirm.get("enabled") != "true":
+            raise Unavailable("Не подтверждена кнопка перезапуска Argon.")
+        a.tap_node(confirm)
+        a.disconnect_devtools()
+        a.wait_process_replaced(previous)
+        a.browser_toolbar()
+        _, local = read_autofill_provider(a)
+        a.observe("exit-autofill-provider-restored", {"local": local})
+        if not local:
+            raise Unavailable("Встроенное автозаполнение не выбрано после перезапуска Argon.")
+    a.browser_toolbar()
+
+
 def read_profile(a, key):
     """Only acknowledge absence on a loaded list, never on a missing screen."""
     password = key == "password"
@@ -69,21 +123,22 @@ def read_profile(a, key):
     raise Unavailable("Нет двух согласованных наблюдений локального списка профиля.")
 
 
-def seed_password(a, url):
-    if not re.fullmatch(r"http://127\.0\.0\.1:\d+/", url):
-        raise Unavailable("Для тестового входа нужен локальный сайт фикстуры.")
+def seed_password(a):
+    tls_value = os.environ.get("ARGON_VISUAL_TLS_DIR")
+    if not tls_value:
+        raise Unavailable("Для тестового входа требуется локальная HTTPS-фикстура.")
+    tls_dir = Path(tls_value)
     row, toggle = switch_control(a, SAVE_PASSWORDS)
     if toggle.get("checked") != "true":
         a.tap_node(toggle if toggle.get("clickable") == "true" else row)
         if switch_control(a, SAVE_PASSWORDS)[1].get("checked") != "true":
             raise Unavailable("Локальное сохранение паролей выключено.")
     a.browser_toolbar()
-    if os.environ.get("ARGON_VISUAL_TLS_DIR"):
-        resources = {"/login": (LOGIN_FORM, "text/html"),
-                     "/login-complete": (b"<!doctype html><title>Signed in</title>Signed in", "text/html")}
-        with secure_fixture(a, "exit-password", resources=resources) as (port, _):
-            return submit_local_login(a, f"https://{FIRST_HOST}:{port}/")
-    return submit_local_login(a, url)
+    password = uuid4().hex
+    resources = {"/login": (LOGIN_FORM, "text/html; charset=utf-8")}
+    with Fixture(a.folder / "exit-password-traffic.jsonl", tls_dir=tls_dir,
+                 resources=resources, login=(LOGIN, password)) as port, a.reverse(port):
+        return submit_local_login(a, f"https://{FIRST_HOST}:{port}/", password)
 
 
 def tap_login_control(a, selector):
@@ -142,12 +197,21 @@ def password_save_action(a, tree):
     return None, observed
 
 
-def submit_local_login(a, url):
+def enter_test_password(a, password):
+    try:
+        a.text(password)
+    except Unavailable:
+        # A chained ADB timeout can include the command and its text argument.
+        raise Unavailable("Не удалось ввести синтетический пароль.") from None
+
+
+def submit_local_login(a, url, password):
     login_url = url + "login"
     if a.navigate(login_url):
         raise Unavailable("Не открыт сайт тестового входа.")
     a.wait_web(f"location.href === {json.dumps(login_url)} && document.readyState === 'complete' && "
                "document.visibilityState === 'visible' && isSecureContext && !!document.querySelector('#secret')")
+    a.observe('exit-password-form-ready', {'ready': True})
     # The previous JS focus/click plus Input.insertText produced a real POST,
     # but no native password prompt on either toolbar. Feed Android key events
     # into actually tapped fields and submit via a trusted browser input event.
@@ -157,7 +221,7 @@ def submit_local_login(a, url):
     a.text(LOGIN)
     tap_login_control(a, "#secret")
     a.wait_web("document.activeElement === document.querySelector('#secret')")
-    a.text(uuid4().hex)
+    enter_test_password(a, password)
     a.wait_web(f"document.querySelector('#login').value === {json.dumps(LOGIN)} && "
                "document.querySelector('#secret').value.length === 32")
     # Blur the focused web input; BACK could instead navigate away if
@@ -167,20 +231,35 @@ def submit_local_login(a, url):
     a.wait_web(f"location.href === {json.dumps(login_url)} && "
                f"document.querySelector('#login')?.value === {json.dumps(LOGIN)} && "
                "document.querySelector('#secret')?.value.length === 32")
+    a.observe("exit-password-input-ready", {"ready": True})
     tap_login_control(a, "#sign-in")
-    a.wait_web(f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/login-complete'")
+    # The transient Save banner can disappear while CDP waits for page load.
     # Keep only structural observations. Native prompts can contain account data.
+    saved, observations = await_password_prompt(a)
+    account = (f"location.origin === {json.dumps(url.rstrip('/'))} && location.pathname === '/account' && "
+               "isSecureContext && window.top === window && document.visibilityState === 'visible' && "
+               f"document.readyState === 'complete' && document.querySelector('#account')?.textContent === {json.dumps(LOGIN)}")
+    a.wait_web(account)
+    a.observe("exit-password-login-complete", {"account_loaded": True})
+    if not saved:
+        a.observe("exit-password-prompt-unresolved", observations)
+        raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+
+
+def await_password_prompt(a):
     observations = []
-    for _ in range(10):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
         tree = a.tree()
         button, observation = password_save_action(a, tree)
-        if button is not None:
-            a.tap_node(button)
-            return
         observations.append(observation)
+        if button is not None:
+            a.observe('exit-password-prompt-found', observations)
+            a.tap_node(button)
+            a.observe('exit-password-save-action', {'tapped': True})
+            return True, observations
         time.sleep(.4)
-    a.observe("exit-password-prompt-unresolved", observations)
-    raise Unavailable("Не подтверждена единственная кнопка сохранения пароля синтетического сайта.")
+    return False, observations
 
 
 def address_fields(a, tree):
@@ -268,10 +347,12 @@ def seed_exit_profile(a, url, *, full):
     seeded = set()
     for key in (("password", "autofill") if full else ("password",)):
         try:
+            if key == "password":
+                select_local_autofill(a)
             if read_profile(a, key):
                 raise Unavailable("Синтетическая запись уже существовала до подготовки.")
             if key == "password":
-                seed_password(a, url)
+                seed_password(a)
             else:
                 seed_autofill(a)
             a.browser_toolbar()
@@ -300,4 +381,3 @@ def check_exit_profile(a, seeded, *, full):
         verified.add(key)
         a.browser_toolbar()
     return verified
-

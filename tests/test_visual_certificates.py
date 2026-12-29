@@ -18,6 +18,50 @@ finally:
 
 
 class CertificateTests(unittest.TestCase):
+    def test_mode_reload_precedes_each_independent_certificate_navigation(self):
+        device = Mock()
+        events = []
+        def navigate(a, url, label, **kwargs):
+            events.append(label)
+            self.assertEqual(kwargs["target"], "active")
+            return {"timeOrigin": len(events), "ua": "Desktop" if label == "desktop" else "Android"}
+
+        def wait(expression, timeout):
+            self.assertIn(f"performance.timeOrigin > {len(events)} ", expression)
+            self.assertIn("document.visibilityState === 'visible'", expression)
+            self.assertIn("['interactive', 'complete'].includes(document.readyState)", expression)
+            events.append("native-reload")
+            return len(events)
+
+        device.wait_web.side_effect = wait
+        with (patch.object(certificates, "configure_zones"),
+              patch.object(certificates, "native_new_tab", return_value="active"),
+              patch.object(certificates, "desktop", return_value=True),
+              patch.object(certificates, "connection_panel"),
+              patch.object(certificates, "chrome_navigation", side_effect=navigate),
+              patch.object(certificates, "require_ministry_connection") as verify):
+            certificates.live_certificate(device, "https://example.ru/", "ru")
+        self.assertEqual(events, ["mobile-initial", "native-reload", "desktop", "native-reload", "mobile-return"])
+        self.assertEqual(verify.call_count, 3)
+
+    def test_unconfirmed_mode_reload_blocks_independent_navigation(self):
+        device = Mock()
+        device.wait_web.side_effect = Unavailable("reload timeout")
+        with (patch.object(certificates, "configure_zones"),
+              patch.object(certificates, "native_new_tab", return_value="active"),
+              patch.object(certificates, "desktop", return_value=True),
+              patch.object(certificates, "connection_panel"),
+              patch.object(certificates, "chrome_navigation", return_value={"timeOrigin": 1}) as navigate,
+              patch.object(certificates, "require_ministry_connection") as verify):
+            with self.assertRaisesRegex(Unavailable, "reload timeout"):
+                certificates.live_certificate(device, "https://example.ru/", "ru")
+        navigate.assert_called_once_with(device, "https://example.ru/", "mobile-initial", target="active")
+        verify.assert_called_once()
+
+    def test_aborted_navigation_is_not_a_valid_tls_observation(self):
+        with self.assertRaisesRegex(Unavailable, "ERR_ABORTED"):
+            certificates.require_ministry_connection(Mock(), {"errorText": "net::ERR_ABORTED"}, "https://example.ru/")
+
     def test_primary_live_ministry_endpoint_is_exact_and_https(self):
         self.assertEqual(certificates.MINISTRY_CHECK_RU, "https://check.russian-trusted.ru/")
         self.assertTrue(certificates.known_ministry_endpoint(certificates.MINISTRY_CHECK_RU))

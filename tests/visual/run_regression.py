@@ -13,11 +13,12 @@ import time
 import traceback
 from xml.etree import ElementTree
 
-from pwa_readiness import prepare_install
+from pwa_readiness import prepare_install, record_install_failure, shortcut_diagnostic
 from android_adapter import Android, ExpectationFailed, Unavailable
 from android_omnibox import select_position
 from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 from android_evidence import AndroidEvidence, recorded_transitions
+from android_platform import WebApkServerUnavailable, installed_pair, local_pair_site
 from android_cases import CASES as ANDROID_ADAPTERS, run_adapter
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -318,17 +319,24 @@ class Run:
         finally:
             device.close()
 
-    def install_pwa(self, case, label, url):
+    def install_pwa(self, case, label, url, *, standalone_probe=False):
         before = self.webapks()
         launch = shlex.join(["am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", url, "-p", APP])
         if execute(["adb", "shell", launch], self.dir / case / f"{label}-open.log", timeout=40):
             raise Unavailable(f"Не удалось открыть {url} для установки PWA.")
         prepare_install(self, case, label, url)
-        if self.flow(case, label, "install-pwa"):
+        probe = (standalone_probe and ((case == "PWA-005" and label == "permission-fixture")
+                                       or local_pair_site(case, label, url))
+                 and os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER"))
+        if self.flow(case, label, "install-pwa", "-e", "ARGON_STANDALONE_PROBE=" + ("yes" if probe else "no")):
             raise Unavailable(f"Maestro не завершил установку PWA для {url}.")
         if any((self.dir / case / label).rglob("pwa-shortcut-fallback.png")):
-            raise Unavailable(f"Для {url} Android предложил только ярлык на домашнем экране. Нужен устанавливаемый WebAPK.",
-                              reason="DEPENDENCY")
+            if probe:
+                # The adapter must verify the Launcher3 prompt and the resulting window.
+                return None
+            code = record_install_failure(self, case, label)
+            failure = WebApkServerUnavailable if code == "SERVER_URL_INVALID" else Unavailable
+            raise failure(shortcut_diagnostic(self.dir / case / label, url), reason="DEPENDENCY")
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
             added = self.webapks() - before
@@ -372,24 +380,31 @@ class Run:
         (self.flows / "pwa-reference.png").unlink(missing_ok=True)
         first = second = 125
         setup_error = None
+        mode = ""
         not_run_reason = None
         try:
             self.reset_test_profile()
             self.prepare_browser(case, "prepare-browser")
             self.prepare_toolbar(case)
-            for label, url in (("airhorner", "https://airhorner.com/"),
-                               ("pwa-today", "https://whatpwacando.today/")):
-                self.install_pwa(case, label, url)
-            self.marker(case, "STEP", 1)
-            self.marker(case, "STEP", 2)
-            first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
-                              "-e", "REOPEN_PWA_LIST=false")
-            images = list((self.dir / case / "first").rglob("pwa-list.png"))
-            if first == 0 and len(images) == 1:
-                shutil.copyfile(images[0], self.flows / "pwa-reference.png")
-                self.marker(case, "STEP", 3)
-                second = self.flow(case, "reopen", "pwa-list", "-e", "CHECK_REFERENCE=true",
-                                   "-e", "REOPEN_PWA_LIST=true")
+            device = Android(self, case)
+            try:
+                with installed_pair(device) as (apps, packages):
+                    names = []
+                    if not any(packages.values()):
+                        mode = "Локальные standalone PWA (WebAPK SERVER_URL_INVALID). "
+                        names = ["-e", "ARGON_PAIR_FIRST=" + apps[0][2], "-e", "ARGON_PAIR_SECOND=" + apps[1][2]]
+                    self.marker(case, "STEP", 1)
+                    self.marker(case, "STEP", 2)
+                    first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
+                                      "-e", "REOPEN_PWA_LIST=false", *names)
+                    images = list((self.dir / case / "first").rglob("pwa-list.png"))
+                    if first == 0 and len(images) == 1:
+                        shutil.copyfile(images[0], self.flows / "pwa-reference.png")
+                        self.marker(case, "STEP", 3)
+                        second = self.flow(case, "reopen", "pwa-list", "-e", "CHECK_REFERENCE=true",
+                                           "-e", "REOPEN_PWA_LIST=true", *names)
+            finally:
+                device.close()
         except Unavailable as error:
             setup_error = str(error)
             not_run_reason = error.reason
@@ -405,7 +420,7 @@ class Run:
             not_run_reason = "MISSING_RESULT" if cleanup_error else "MANUAL_REVIEW"
         if cleanup_error:
             actual += "\n" + cleanup_error
-        self.record(case, "NOT_RUN", actual,
+        self.record(case, "NOT_RUN", mode + actual,
             (1, 2, 3) if second == 0 else (1, 2) if first == 0 else (),
             not_run_reason=not_run_reason)
 
@@ -470,7 +485,8 @@ class Run:
                 actual = "Сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
             elif shortcut_fallback.is_file():
                 url = shortcut_fallback.read_text(encoding="utf-8").strip()
-                actual = f"На baseline Android предложил только ярлык для {url}. Для обновления нужен WebAPK."
+                details = shortcut_diagnostic(work / "reports", url, baseline=True)
+                actual = f"{details} Проверка обновления с базовой сборки не началась."
                 not_run_reason = "DEPENDENCY"
             elif pending_webapk.is_file():
                 url = pending_webapk.read_text(encoding="utf-8").strip()

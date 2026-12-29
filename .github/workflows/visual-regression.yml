@@ -1,6 +1,6 @@
 name: Полная визуальная регрессия Argon по PR
 
-run-name: Регрессия · PR №${{ inputs.pr_number }} · ${{ inputs.mode == 'resume' && format('продолжение {0}', inputs.previous_reports) || inputs.auto_build_attempt != '' && format('авто APK {0}/{1}', inputs.build_run_id, inputs.auto_build_attempt) || format('запуск №{0}', github.run_number) }}
+run-name: Регрессия · PR №${{ inputs.pr_number }} · ${{ inputs.mode == 'resume' && format('продолжение {0}', inputs.previous_reports) || inputs.auto_build_attempt != '' && format('авто APK {0}/{1}', inputs.build_run_id, inputs.auto_build_attempt) || inputs.build_run_id != '' && format('APK {0}', inputs.build_run_id) || format('запуск №{0}', github.run_number) }}${{ inputs.mode != 'resume' && format(' · {0}', inputs.mode) || '' }}${{ inputs.mode == 'targeted' && format(' · {0}', inputs.case_ids) || '' }}
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ on:
         type: string
         required: true
       build_run_id:
-        description: ID сборки APK (пусто — последняя доступная проверяемая сборка PR)
+        description: Проверка ID последней успешной сборки (служебное поле)
         type: string
         required: false
       baseline_run_id:
@@ -69,7 +69,7 @@ jobs:
     outputs:
       source_sha: ${{ steps.resume.outputs.source_sha || steps.select.outputs.sha }}
       build_run_id: ${{ steps.resume.outputs.run_id || steps.select.outputs.run_id }}
-      catalog_sha: ${{ steps.resume.outputs.catalog_sha || github.sha }}
+      catalog_sha: ${{ steps.catalog.outputs.sha }}
       browser: ${{ steps.selection.outputs.browser }}
       has_workers: ${{ steps.shards.outputs.has_workers }}
       matrix: ${{ steps.shards.outputs.matrix }}
@@ -94,23 +94,8 @@ jobs:
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: python3 tests/visual/regression_resume.py prepare --root "$ARGON_UI_DIR" --parent "$PARENT" --pr "$PR"
 
-      - name: Получить исторический каталог и раннер из проверенной контрольной точки
-        if: inputs.mode == 'resume'
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: ${{ steps.resume.outputs.catalog_sha }}
-          path: _regression_catalog
-          persist-credentials: false
-
-      - name: Подтвердить точный SHA исторического раннера
-        if: inputs.mode == 'resume'
-        env:
-          CATALOG_SHA: ${{ steps.resume.outputs.catalog_sha }}
-        run: test "$(git -C _regression_catalog rev-parse HEAD)" = "$CATALOG_SHA"
-
       - name: Найти APK и подтвердить PR, исходный SHA и контрольную сумму
         id: select
-        working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.pr_number }}
@@ -134,6 +119,7 @@ jobs:
             EXPECTED_SHA="$PINNED_SHA"
           fi
           args=(--pr "$PR" --root "$ARGON_UI_DIR")
+          if [[ "$MODE" == resume ]]; then args+=(--resume); fi
           if [[ -n "$RUN_ID" ]]; then args+=(--run-id "$RUN_ID"); fi
           if [[ -n "$BASELINE_ID" ]]; then args+=(--baseline-run-id "$BASELINE_ID"); fi
           if [[ "$AUTO_BASELINE" == true ]]; then args+=(--auto-baseline); fi
@@ -144,15 +130,48 @@ jobs:
             python3 "$GITHUB_WORKSPACE"/tests/visual/regression_resume.py verify --root "$ARGON_UI_DIR"
           fi
 
+      - name: Закрепить каталог после проверки APK
+        id: catalog
+        env:
+          MODE: ${{ inputs.mode }}
+          PINNED: ${{ steps.resume.outputs.catalog_sha }}
+          SOURCE: ${{ steps.select.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == resume ]]; then
+            catalog="$PINNED"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            catalog="$SOURCE"
+          else
+            catalog="$GITHUB_SHA"
+          fi
+          [[ "$catalog" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$catalog" >> "$GITHUB_OUTPUT"
+          echo "APK: $SOURCE · Тесты: $catalog · Workflow: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Получить каталог и раннер по закреплённому SHA
+        if: steps.catalog.outputs.sha != github.sha
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ steps.catalog.outputs.sha }}
+          path: _regression_catalog
+          persist-credentials: false
+
+      - name: Подтвердить точный SHA раннера
+        if: steps.catalog.outputs.sha != github.sha
+        env:
+          CATALOG_SHA: ${{ steps.catalog.outputs.sha }}
+        run: test "$(git -C _regression_catalog rev-parse HEAD)" = "$CATALOG_SHA"
+
       - name: Выбрать кейсы по профилю
         id: selection
-        working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
         env:
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode }}
           CASE_IDS: ${{ inputs.case_ids }}
           PREVIOUS: ${{ inputs.previous_reports }}
           SCOPE: ${{ inputs.scope }}
+          ARGON_CATALOG_SHA: ${{ steps.catalog.outputs.sha }}
           RESUME_CASES: ${{ steps.resume.outputs.case_ids }}
           RESUME_SCOPE: ${{ steps.resume.outputs.scope }}
         run: |
@@ -168,8 +187,8 @@ jobs:
       - name: Разделить Android-кейсы между независимыми воркерами
         id: shards
         env:
-          CATALOG_ROOT: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
-          CATALOG_SHA: ${{ steps.resume.outputs.catalog_sha || github.sha }}
+          CATALOG_ROOT: ${{ steps.catalog.outputs.sha != github.sha && '_regression_catalog' || '.' }}
+          CATALOG_SHA: ${{ steps.catalog.outputs.sha }}
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: python3 tests/visual/regression_workers.py plan --root "$ARGON_UI_DIR" --catalog-root "$CATALOG_ROOT" --catalog-sha "$CATALOG_SHA"
 
@@ -219,8 +238,8 @@ jobs:
       - name: Подготовить изолированный каталог проверки
         run: printf 'ARGON_UI_DIR=%s/argon-full-regression\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - name: Получить закреплённый исторический раннер
-        if: inputs.mode == 'resume'
+      - name: Получить закреплённый раннер
+        if: needs.prepare.outputs.catalog_sha != github.sha
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ needs.prepare.outputs.catalog_sha }}
@@ -229,7 +248,7 @@ jobs:
 
       - name: Подтвердить точный SHA каталога
         env:
-          CATALOG_ROOT: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+          CATALOG_ROOT: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
           CATALOG_SHA: ${{ needs.prepare.outputs.catalog_sha }}
         run: test "$(git -C "$CATALOG_ROOT" rev-parse HEAD)" = "$CATALOG_SHA"
 
@@ -242,7 +261,7 @@ jobs:
       - name: Проверить SHA и выбрать только назначенные кейсы
         id: worker_input
         env:
-          CATALOG_ROOT: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+          CATALOG_ROOT: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
           CATALOG_SHA: ${{ needs.prepare.outputs.catalog_sha }}
           MANIFEST_SHA: ${{ needs.prepare.outputs.manifest_sha }}
           WORKER_ID: ${{ matrix.id }}
@@ -259,40 +278,6 @@ jobs:
           path: _regression_source
           persist-credentials: false
         continue-on-error: true
-
-      - name: Подтвердить обязательные C++ проверки точного SHA
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
-        run: |
-          python3 - <<'PY'
-          import json, os, subprocess
-          sha = os.environ["SOURCE_SHA"]
-          repo = os.environ["GITHUB_REPOSITORY"]
-          def pages(path, key):
-              data = json.loads(subprocess.check_output(
-                  ["gh", "api", "--paginate", "--slurp", path], text=True, timeout=60))
-              return [item for page in data for item in page[key]]
-          try:
-              runs = pages(f"repos/{repo}/actions/workflows/validate.yml/runs?head_sha={sha}&status=success&per_page=100", "workflow_runs")
-              for run in runs:
-                  if run["head_sha"] != sha or run["event"] not in ("push", "workflow_dispatch") or run["conclusion"] != "success":
-                      continue
-                  jobs = pages(f"repos/{repo}/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100", "jobs")
-                  steps = {step["name"] for job in jobs if job["conclusion"] == "success"
-                           for step in job.get("steps", []) if step["conclusion"] == "success"}
-                  if "Проверить рабочие ограничения DNS и IP" in steps and steps.intersection({
-                      "Подготовить исходники и проверить доменную политику в BuildKit",
-                      "Собрать и выполнить тесты доменной политики Chromium"}):
-                      evidence = json.dumps({"source_sha": sha, "run_id": run["id"], "attempt": run["run_attempt"]})
-                      with open(os.environ["GITHUB_ENV"], "a") as out:
-                          out.write("ARGON_CA_CPP_EVIDENCE=" + evidence + "\n")
-                      break
-              else:
-                  print("::warning::Нет успешных обязательных C++ проверок точного SHA; CA-005 останется NOT_RUN.")
-          except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-              print(f"::warning::Не удалось подтвердить C++ проверки: {error}")
-          PY
 
       - name: Настроить Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -317,7 +302,7 @@ jobs:
 
       - name: Выполнить Android-сценарии на ARM64 с выбранным APK
         id: android
-        working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+        working-directory: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
         if: steps.maestro.outcome == 'success'
         continue-on-error: true
         timeout-minutes: ${{ (inputs.mode == 'full' || inputs.mode == 'resume') && 275 || 300 }}
@@ -376,8 +361,8 @@ jobs:
       - name: Подготовить изолированный каталог проверки
         run: printf 'ARGON_UI_DIR=%s/argon-full-regression\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
 
-      - name: Получить закреплённый исторический раннер
-        if: inputs.mode == 'resume'
+      - name: Получить закреплённый раннер
+        if: needs.prepare.outputs.catalog_sha != github.sha
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: ${{ needs.prepare.outputs.catalog_sha }}
@@ -386,7 +371,7 @@ jobs:
 
       - name: Подтвердить точный SHA каталога
         env:
-          CATALOG_ROOT: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+          CATALOG_ROOT: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
           CATALOG_SHA: ${{ needs.prepare.outputs.catalog_sha }}
         run: test "$(git -C "$CATALOG_ROOT" rev-parse HEAD)" = "$CATALOG_SHA"
 
@@ -408,7 +393,7 @@ jobs:
       - name: Проверить назначения и объединить Android-результаты
         id: merge
         env:
-          CATALOG_ROOT: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+          CATALOG_ROOT: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
           CATALOG_SHA: ${{ needs.prepare.outputs.catalog_sha }}
           MANIFEST_SHA: ${{ needs.prepare.outputs.manifest_sha }}
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
@@ -444,14 +429,14 @@ jobs:
           printf 'ARGON_PLAYWRIGHT_MODULE=%s/argon-browser-ui/node_modules/playwright/index.mjs\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
 
       - name: Выполнить браузерные кейсы
-        working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+        working-directory: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
         if: steps.browser_setup.outcome == 'success'
         continue-on-error: true
         run: python3 tests/visual/run_regression.py browser --root "$ARGON_UI_DIR" --source "$GITHUB_WORKSPACE/_regression_source"
 
       - name: Сформировать полный отчёт и выделить события логов
         id: report
-        working-directory: ${{ inputs.mode == 'resume' && '_regression_catalog' || '.' }}
+        working-directory: ${{ needs.prepare.outputs.catalog_sha != github.sha && '_regression_catalog' || '.' }}
         if: always() && steps.merge.outcome == 'success'
         run: python3 tests/visual/regression_report.py generate --root "$ARGON_UI_DIR" --output "$RUNNER_TEMP/regression-publish"
 
@@ -579,6 +564,7 @@ jobs:
         if: success() && steps.report.outputs.ready == 'true' && (inputs.mode == 'full' || inputs.mode == 'resume')
         env:
           GH_TOKEN: ${{ github.token }}
+          ARGON_CATALOG_SHA: ${{ needs.prepare.outputs.catalog_sha }}
           ANDROID_OUTCOME: ${{ steps.merge.outputs.android_outcome }}
           ARGON_PWA_PERMISSIONS_FIXTURE: ${{ vars.ARGON_PWA_PERMISSIONS_FIXTURE }}
         run: |
@@ -614,6 +600,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pull-requests: write
       actions: write
     steps:
       - name: Получить доверенные инструменты публикации
@@ -635,7 +622,7 @@ jobs:
           PR: ${{ inputs.pr_number }}
         run: |
           python3 tests/visual/regression_report.py publish --folder "$RUNNER_TEMP/regression-json" \
-            --source-sha "$SOURCE_SHA" --build-run-id "$BUILD_RUN_ID" --pr "$PR" --catalog-sha "$CATALOG_SHA"
+            --source-sha "$SOURCE_SHA" --build-run-id "$BUILD_RUN_ID" --pr "$PR" --catalog-sha "$CATALOG_SHA" --comment-pr
 
   continue_regression:
     name: Запустить только незавершённые сценарии

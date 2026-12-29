@@ -1,0 +1,42 @@
+name: Собрать APK
+run-name: Собрать APK · ${{ inputs.mode }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: После сборки (none — только APK, p0 — быстрые, full — все, failed — проблемные)
+        type: choice
+        options: [none, p0, full, failed]
+        default: p0
+        required: true
+
+permissions:
+  contents: read
+  actions: write
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  queue: max
+
+jobs:
+  launch:
+    name: Запустить сборку APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Проверить ветку
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::Выберите main. Рабочая ветка определяется по PR." && exit 1
+      - name: Получить инструменты запуска из main
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Определить PR и запустить workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: python3 .github/ci/quick_launch.py build | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

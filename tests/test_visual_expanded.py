@@ -30,6 +30,29 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ExpandedTests(unittest.TestCase):
+    def test_amoled_reference_requires_two_consecutive_rendered_frames(self):
+        from android_expanded import settled_amoled_reference
+        from startup_frames import SIZE
+        light = bytes([247]) * SIZE
+        dark = bytearray(SIZE)
+        dark[1000:1100] = bytes([180]) * 100
+        with tempfile.TemporaryDirectory() as root, patch("android_expanded.time.sleep"):
+            device = Mock(folder=Path(root))
+            folder = device.folder / "evidence"
+            folder.mkdir()
+            frames = iter([light, dark, light, dark, dark])
+
+            def sample(label):
+                (folder / (label + ".png")).write_bytes(label.encode())
+                return next(frames), 0
+
+            self.assertEqual(settled_amoled_reference(device, sample), dark)
+            device.run.capture.snapshot.assert_called_once_with("restored-amoled", png=b"amoled-probe-4")
+            for frames in (iter([light] * 6), iter([bytes(SIZE)] * 6), iter([dark, light] * 3)):
+                with self.assertRaises(Unavailable):
+                    settled_amoled_reference(device, sample)
+            self.assertEqual(device.run.capture.snapshot.call_count, 1)
+
     def test_startup_home_requires_the_same_bookmark_after_exit(self):
         url = "http://127.0.0.1:12345/?restore=control"
         original = {"id": "42", "url": url}
