@@ -117,8 +117,13 @@ install_pwa() {
     if [[ -n "${ARGON_VISUAL_REPORT_ID:-}" ]]; then
         python3 "$flow_source/../../visual/pwa_readiness.py" "$reports" "$label" "$url"
     fi
-    run_flow "install-$label" install-pwa
-    if [[ -n "$(find "$reports/install-$label" -type f -name pwa-shortcut-fallback.png -print -quit)" ]]; then
+    local flow_status=0
+    local output="$reports/install-$label"
+    mkdir -p -- "$output"
+    find "$output" -type f -name pwa-shortcut-fallback.png -delete
+    # Maestro may fail after taking the shortcut screenshot.
+    run_flow "install-$label" install-pwa || flow_status=$?
+    if [[ -n "$(find "$output" -type f -name pwa-shortcut-fallback.png -size +0c -print -quit)" ]]; then
         printf '%s\n' "$url" > "$shortcut_fallback"
         if [[ -n "${ARGON_VISUAL_REPORT_ID:-}" ]]; then
             python3 "$flow_source/../../visual/pwa_readiness.py" "$reports" "$label" "$url" --shortcut
@@ -126,6 +131,7 @@ install_pwa() {
         echo "Android offered a launcher shortcut in place of a WebAPK for $url" >&2
         return 1
     fi
+    if (( flow_status != 0 )); then return "$flow_status"; fi
     local deadline=$((SECONDS + 120))
     local current added
     while (( SECONDS < deadline )); do
@@ -147,6 +153,21 @@ install_pwa() {
     return 1
 }
 
+verify_webapks() {
+    local installed package
+    installed="$(webapk_packages)" || return 1
+    if (( ${#demo_packages[@]} != 2 )) || [[ "${demo_packages[0]}" == "${demo_packages[1]}" ]]; then
+        echo "Expected two distinct baseline WebAPKs" >&2
+        return 1
+    fi
+    for package in "${demo_packages[@]}"; do
+        if ! grep -Fxq -- "$package" <<< "$installed"; then
+            echo "Missing baseline WebAPK: $package" >&2
+            return 1
+        fi
+    done
+}
+
 stage baseline-install "Прежний Argon Test установлен"
 adb install "${baseline[0]}" 2>&1 | tee "$reports/baseline-install.log"
 run_flow start-baseline start-browser
@@ -157,6 +178,7 @@ stage baseline-empty "При первом показе без WebAPK отобр�
 run_flow baseline-empty pwa-empty
 install_pwa airhorner https://pwa.alfastrah.ru/
 install_pwa pwa-today https://whatpwacando.today/
+verify_webapks
 stage baseline-pwa-list "Обе PWA на месте; второй вход даёт эталон оформления"
 run_flow baseline-pwa-list pwa-list -e CHECK_REFERENCE=false -e REOPEN_PWA_LIST=true
 mapfile -t references < <(find "$reports/baseline-pwa-list" -type f -name pwa-list.png)
@@ -170,6 +192,7 @@ cp -- "${references[0]}" "$reports/pwa-reference.png"
 stage candidate-install "Обновление на том же устройстве сохраняет данные Argon Test"
 adb install -r "${candidate[0]}" 2>&1 | tee "$reports/candidate-install.log"
 
+verify_webapks
 result=0
 stage candidate-first-open "Обе PWA видны с первого входа, оформление совпадает с эталоном"
 run_flow candidate-first-open pwa-list -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=false || result=1

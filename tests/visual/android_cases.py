@@ -97,12 +97,15 @@ def run_adapter(run, case):
             run.note_isolation_error(device.folder / "adapter-error.log",
                 "Не удалось завершить адаптер: " + type(error).__name__,
                 details=traceback.format_exc())
+    issues = []
     # Only a completed functional case awaiting its video can be promoted.
     if (status == "NOT_RUN" and not_run_reason == "MANUAL_REVIEW" and case in REFERENCES
-            and not run.isolation_error and verify_startup(device.folder / "evidence", case)):
+            and not run.isolation_error and verify_startup(device.folder / "evidence", case, issues=issues)):
         device.finish_step()
         status, not_run_reason, passed_expectations = "PASS", None, ()
         actual = "Функциональные проверки завершены. Переходы к эталонным экранам подтверждены по видео."
+    elif issues and case in ("HOME-008", "THEME-001"):
+        actual += "\nПереходы для проверки — " + ", ".join(issues)
     elif case == "HOME-013" and not_run_reason == "MANUAL_REVIEW":
         # Targeted runs exempt manual review. This automated case requires video.
         not_run_reason = "MISSING_RESULT"

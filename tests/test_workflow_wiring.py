@@ -29,8 +29,8 @@ class WorkflowWiringTests(unittest.TestCase):
             self.assertIn("'" + name + "'", subscriptions)
         self.assertIn("types: [requested, in_progress, completed]", updater)
         self.assertIn("cron: '*/15 * * * *'", updater)
-        self.assertNotIn("'Обновление данных панели Argon'", subscriptions)
-        self.assertNotIn("'Публикация панели Argon'", subscriptions)
+        self.assertNotIn("'Система · Обновление дашборда'", subscriptions)
+        self.assertNotIn("'Система · Публикация дашборда'", subscriptions)
 
     def test_required_checks_are_manual_and_mandatory_on_topic_branches(self):
         validation = (ROOT / ".github/workflows/validate.yml").read_text()

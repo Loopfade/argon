@@ -189,6 +189,25 @@ class FirstFramesTests(unittest.TestCase):
         self.assertEqual(missing["segments"], [])
 
 class StartupFrameTests(unittest.TestCase):
+    def test_light_launch_requires_icon_and_preserves_flash(self):
+        target = bytearray([240])*SIZE
+        target[16*WIDTH:18*WIDTH] = bytes([60])*(2*WIDTH)
+        blank = bytes([250])*SIZE
+        splash = bytearray(blank)
+        for y in range(45, 51):
+            splash[y*WIDTH+24:y*WIDTH+30] = bytes([80])*6
+        for case in ("HOME-008", "THEME-001"):
+            item = {"label": "cold-light", "request_in_recording_window": True,
+                    "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+            for prefix, expected in (([blank], "incomplete-transition"), ([splash]*2, "matched"),
+                                     ([splash, blank], "unexpected-layout"),
+                                     ([splash, target, target, target, bytes(SIZE)], "opposite-background"),
+                                     ([splash, bytes(SIZE)], "opposite-background"),
+                                     ([splash, target, splash], "splash-returned")):
+                with self.subTest(case=case, expected=expected), patch(
+                        "startup_frames.decode", side_effect=[[target], prefix + [target]*3]):
+                    self.assertEqual(inspect_transition(Path("."), case, "cold-light", item), expected)
+
     def test_strict_transition(self):
         target = bytearray([20]) * SIZE
         target[16*WIDTH:18*WIDTH] = bytes([180]) * (2*WIDTH)
@@ -315,7 +334,9 @@ class StartupFrameTests(unittest.TestCase):
                  patch.dict("startup_frames.REFERENCES", {"HOME-008": (name,)}), \
                  patch("startup_frames.decode", side_effect=[[bytes(SIZE)], [bytes(SIZE)]*3, error]), \
                  patch("startup_frames.decode_anchors") as fallback:
-                self.assertFalse(verify_startup(folder, "HOME-008"))
+                issues = []
+                self.assertFalse(verify_startup(folder, "HOME-008", issues=issues))
+                self.assertEqual(issues, [name + ": transition-error"])
                 fallback.assert_not_called()
             self.assertEqual(json.loads((folder / "startup-analysis.json").read_text())[0], {
                 "reference": name, "result": "transition-error", "error": type(error).__name__})
@@ -417,3 +438,24 @@ class StartupBlackoutTests(unittest.TestCase):
             with patch("startup_frames.decode", side_effect=[[target], frames]):
                 result = inspect_transition(Path("."), "HOME-008", "cold-light", item)
             self.assertEqual(result, "black-after-content" if count in (1, 2) else "opposite-background")
+        for case in ("HOME-008", "THEME-001"):
+            for count in (0, 1, 3):
+                frames = [target, splash, black] + [target]*count + [bytes([120])*SIZE, black] + [target]*3
+                with self.subTest(case=case, count=count), patch("startup_frames.decode", side_effect=[[target], frames]):
+                    result = inspect_transition(Path("."), case, "cold-light", item)
+                self.assertEqual(result, "black-after-content" if count == 1 else "opposite-background")
+
+    def test_limit_review_to_current_launch(self):
+        folder = Path(self.enterContext(TemporaryDirectory())) / "evidence"
+        folder.mkdir()
+        state = folder.parent / "cold-light.json"
+        item = {"label": "cold-light", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        for seconds in (2, 9):
+            state.write_text(json.dumps({"launch_requested_at_ns": 10, "page_ready_at_ns": 10+seconds*10**9}))
+            with patch("startup_frames.decode", side_effect=[[bytes(SIZE)], []]) as decode_mock:
+                result = inspect_transition(folder, "THEME-001", "cold-light", item)
+                if seconds == 2:
+                    self.assertEqual(decode_mock.call_args.args[2], 2.5)
+                else:
+                    self.assertEqual(result, "launch-window-too-long")

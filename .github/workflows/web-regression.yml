@@ -1,4 +1,4 @@
-name: Независимая браузерная регрессия Argon
+name: 03 · Тестировать WebUI
 run-name: Браузерная регрессия · ${{ inputs.scope }}
 
 on:
@@ -47,9 +47,14 @@ jobs:
           ARGON_RECORD_EVIDENCE: '1'
         run: |
           set -euo pipefail
+          failed=0
           for width in 320 620 621 1200; do
-            ARGON_DASHBOARD_WIDTH="$width" ARGON_DASHBOARD_ARTIFACTS="$RUNNER_TEMP/dashboard/$width" node tests/dashboard/ui-check.mjs
+            if ! ARGON_DASHBOARD_WIDTH="$width" ARGON_DASHBOARD_ARTIFACTS="$RUNNER_TEMP/dashboard/$width" node tests/dashboard/ui-check.mjs; then
+              echo "::error::Dashboard check failed at width $width"
+              failed=1
+            fi
           done
+          exit "$failed"
       - name: Сохранить браузерные материалы без привязки к APK
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

@@ -24,7 +24,8 @@ try:
     from android_adapter import Unavailable
     from android_platform import youtube_player_state
     from regression_report import check_failures, generate, publish, evidence_index, EVIDENCE_GROUPS
-    from run_regression import Run
+    from run_regression import Run, pwa_list_capture, pwa_cards
+    from android_theme import frame_png
     from settings_search_index import resolve_search_upgrade
 finally:
     sys.path.pop(0)
@@ -449,7 +450,7 @@ class RegressionSelectionTests(unittest.TestCase):
                 run.flows = root
                 image = run.dir / "PWA-002" / "first" / "pwa-list.png"
                 image.parent.mkdir(parents=True)
-                image.touch()
+                image.write_bytes(b"first")
                 created = "org.chromium.webapk.created"
                 with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
                         patch.object(run, "begin_case"), patch.object(run, "end_case"), \
@@ -739,3 +740,83 @@ class RegressionSelectionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     publish(output, candidate["source_sha"], 12, 42, "e"*40)
                 send.assert_not_called()
+
+
+class PwaEvidenceTests(unittest.TestCase):
+    def test_only_one_nonempty_capture_is_usable(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        image = folder / "pwa-list.png"
+        self.assertIsNone(pwa_list_capture(folder))
+        image.touch()
+        self.assertIsNone(pwa_list_capture(folder))
+        image.write_bytes(b"capture")
+        self.assertEqual(pwa_list_capture(folder), image)
+        (folder / "extra").mkdir()
+        (folder / "extra" / image.name).write_bytes(b"other")
+        self.assertIsNone(pwa_list_capture(folder))
+
+    def test_failed_install_keeps_only_current_shortcut_evidence(self):
+        script = (ROOT / "tests/android/run-pwa-upgrade.sh").read_text()
+        install = script[script.index("install_pwa() {"):script.index("stage baseline-install ")]
+        for captured in (False, True):
+            with self.subTest(captured=captured), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp) / "install-demo"
+                folder.mkdir()
+                (folder / "pwa-shortcut-fallback.png").write_bytes(b"old")
+                result = subprocess.run(["bash", "-ec", install + """
+                    reports=$PWD
+                    pending_webapk=$PWD/pending
+                    shortcut_fallback=$PWD/shortcut
+                    ARGON_VISUAL_REPORT_ID=
+                    stage() { :; }
+                    adb() { :; }
+                    webapk_packages() { :; }
+                    run_flow() {
+                        if [[ $CAPTURE == yes ]]; then echo new > "$reports/$1/pwa-shortcut-fallback.png"; fi
+                        return 17
+                    }
+                    install_pwa demo https://example.org/
+                """], cwd=tmp, env={**os.environ, "CAPTURE": "yes" if captured else "no"}, capture_output=True)
+                self.assertEqual(result.returncode, 1 if captured else 17, result.stderr)
+                self.assertEqual((Path(tmp) / "shortcut").exists(), captured)
+
+    def test_upgrade_requires_both_original_packages(self):
+        script = (ROOT / "tests/android/run-pwa-upgrade.sh").read_text()
+        verify = script[script.index("verify_webapks() {"):script.index("stage baseline-install ")]
+        for installed, success in (("app.a\napp.b", True), ("app.a\napp.b2", False), ("app.a", False)):
+            result = subprocess.run(["bash", "-ec", verify + """
+                demo_packages=(app.a app.b)
+                webapk_packages() { echo "$PACKAGES"; }
+                verify_webapks
+            """], env={**os.environ, "PACKAGES": installed}, capture_output=True)
+            self.assertEqual(result.returncode == 0, success, result.stderr)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg")
+    def test_measure_both_pwa_cards_in_the_actual_crop(self):
+        image = Path(self.enterContext(tempfile.TemporaryDirectory())) / "pwa-list.png"
+        device = Mock()
+        device.shell.return_value = "Physical density: 160"
+        from xml.etree import ElementTree
+        device.tree.return_value = ElementTree.fromstring("""
+            <node resource-id="app:id/recycler_view" bounds="[0,50][180,210]">
+              <node bounds="[16,60][164,124]"><node text="A" bounds="[32,80][95,99]"/></node>
+              <node bounds="[16,126][164,190]"><node text="B" bounds="[32,143][95,163]"/></node>
+            </node>""")
+        pixels = bytearray([255]) * (180*160*4)
+        for top in (10, 76):
+            for y in range(top, top+64):
+                inset = 12 if y in (10, 139) else 1 if y in (73, 76) else 0
+                for x in range(16+inset, 164-inset):
+                    if x in (16, 163) and (y < 22 or y > 127):
+                        continue
+                    offset = (y*180+x)*4
+                    pixels[offset:offset+3] = bytes([210])*3
+        for broken in ("missing-text", "", "corner"):
+            if broken != "missing-text":
+                for y in (35, 100):
+                    pixels[(y*180+35)*4:(y*180+55)*4] = bytes([20, 20, 20, 255])*20
+            if broken == "corner":
+                pixels[(139*180+16)*4:(139*180+16)*4+3] = bytes([210])*3
+            image.write_bytes(frame_png((180, 160, pixels)))
+            metrics = pwa_cards(device, image, [("", "", "A"), ("", "", "B")])
+            self.assertEqual(bool(metrics["failures"]), bool(broken), metrics)

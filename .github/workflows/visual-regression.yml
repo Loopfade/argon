@@ -1,4 +1,4 @@
-name: Полная визуальная регрессия Argon по PR
+name: Тесты · Исполнитель Android-регрессии
 
 run-name: Регрессия · PR №${{ inputs.pr_number }} · ${{ inputs.mode == 'resume' && format('продолжение {0}', inputs.previous_reports) || inputs.auto_build_attempt != '' && format('авто APK {0}/{1}', inputs.build_run_id, inputs.auto_build_attempt) || inputs.build_run_id != '' && format('APK {0}', inputs.build_run_id) || format('запуск №{0}', github.run_number) }}${{ inputs.mode != 'resume' && format(' · {0}', inputs.mode) || '' }}${{ inputs.mode == 'targeted' && format(' · {0}', inputs.case_ids) || '' }}
 

@@ -55,7 +55,7 @@ def near(value, color, tolerance=3):
     return delta(value, color) <= tolerance
 
 
-def card_metrics(frame, view, rows, dp):
+def card_metrics(frame, view, rows, dp, *, app_pair=False):
     # The pinned Chromium containment contract uses 16dp horizontal outer
     # and inner margins, a 2dp inter-row gap and 4dp internal corners.
     # An unchanged Add row supplies a same-frame palette reference. The
@@ -69,7 +69,7 @@ def card_metrics(frame, view, rows, dp):
     gutter = screen_color(frame, (l - px(8), t + px(8), l - px(4), b - px(8)))
     records, failures = [], []
     if delta(reference, gutter) < 10:
-        failures.append("Фон карточки Add не отличается от фона списка.")
+        failures.append("Фон первой карточки не отличается от фона списка.")
     previous = None
     for index, (row, label) in enumerate(rows):
         l, t, r, b = row
@@ -87,10 +87,10 @@ def card_metrics(frame, view, rows, dp):
             failures.append(f"Карточка {index}: неверный внешний отступ.")
         if gap is not None and abs(gap/dp-2) > 1:
             failures.append(f"Карточка {index}: неверный промежуток.")
-        if index and abs((x-l)/dp-16) > 1:
+        if (index or app_pair) and abs((x-l)/dp-16) > 1:
             failures.append(f"Карточка {index}: неверный отступ текста.")
         if not (near(fill_left, reference) and near(fill_right, reference)):
-            failures.append(f"Карточка {index}: фон отличается от Add.")
+            failures.append(f"Карточка {index}: фон отличается от первой карточки.")
         # The Add row has large outside top corners. Its bottom
         # corners border the inserted rows. Other rows here are internal
         # (each list has an explanation following the individual entries).
@@ -102,7 +102,8 @@ def card_metrics(frame, view, rows, dp):
             horizontal = pixel(frame, cx+dx*px(5), cy)
             vertical = pixel(frame, cx, cy+dy*px(5))
             record["corners"][name] = [corner, horizontal, vertical]
-            if outer_top:
+            outer_bottom = app_pair and index == len(rows)-1 and name.startswith("bottom")
+            if outer_top or outer_bottom:
                 far_horizontal = pixel(frame, cx+dx*px(28), cy)
                 far_vertical = pixel(frame, cx, cy+dy*px(28))
                 record["corners"][name] += [far_horizontal, far_vertical]

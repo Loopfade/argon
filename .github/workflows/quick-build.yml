@@ -1,4 +1,4 @@
-name: Собрать APK
+name: 01 · Собрать Argon Test
 run-name: Собрать APK · ${{ inputs.mode }}
 
 on:

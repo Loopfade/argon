@@ -1,4 +1,4 @@
-name: Подготовка образа Chromium
+name: Сборка · Подготовка Docker-образа
 
 on:
   workflow_call:
