@@ -1,4 +1,4 @@
-name: Запустить тесты
+name: 02 · Тестировать Argon Test
 run-name: Запустить тесты · ${{ inputs.mode }}
 
 on:

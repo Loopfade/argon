@@ -1,4 +1,4 @@
-name: Проверка обновления Argon Test на Android
+name: Тесты · Проверка обновления APK
 
 run-name: Проверка PWA · сборки ${{ inputs.baseline_run_id }} и ${{ inputs.candidate_run_id }}
 

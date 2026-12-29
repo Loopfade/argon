@@ -1,4 +1,4 @@
-name: Продолжение сборки Argon
+name: Сборка · Продолжение сборки
 run-name: Продолжение сборки Argon №${{ inputs.resume_run }}, попытка ${{ inputs.resume_attempt }}
 
 on:

@@ -149,7 +149,16 @@ def scrollbar_pixels(target, base):
     return stripe if base <= target[stripe[-1]] <= target[stripe[0]] + 4 else []
 
 
-def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=False):
+def light_launch_icon(pixels):
+    # A light Android launch surface must have a distinct, centered icon.
+    # Uniform white frames and pages with content outside the icon are not anchors.
+    icon = [i for i, value in enumerate(pixels) if value < 170]
+    return (len(icon) > 20 and all(28 <= i // WIDTH < 42 and 19 <= i % WIDTH < 35 for i in icon)
+            and min(i % WIDTH for i in icon) < WIDTH//2 < max(i % WIDTH for i in icon)
+            and min(pixels[:10*WIDTH]) > 220 and min(pixels[-10*WIDTH:]) > 220)
+
+
+def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=False, cold_launch=False):
     # Ignore status/navigation bars. The center and outer bands distinguish
     # Android's dark launch screen with a centered icon from a blank WebUI.
     body = slice(13 * WIDTH, 83 * WIDTH)
@@ -170,6 +179,7 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
     stripe = scrollbar_pixels(target, base) if restored_exit else []
     content = [i for i in features if i not in stripe]
     started = False
+    light_launch = False
     entered = False
     fade = []
     unexpected = False
@@ -184,12 +194,19 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
                 return "missing-anchor"
             started = True
         if not started:
+            if cold_launch and base >= 165 and light_launch_icon(pixels) and not light_launch_icon(target):
+                started = light_launch = True
+                continue
             center = frame[41 * WIDTH:55 * WIDTH]
             if (max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40
                     and sum(x > 130 for x in center) > 20):
                 started = True
             continue
-        if not new_tab and max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40:
+        if light_launch and light_launch_icon(pixels):
+            if entered:
+                return "splash-returned"
+            continue
+        if not new_tab and not light_launch and max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40:
             if sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20:
                 if settled or fade or awaiting_scrollbar:
                     return "splash-returned"
@@ -223,13 +240,21 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
                 continue
             settled += 1
             if settled >= 3:
+                if cold_launch:
+                    # Layout can keep changing while bookmarks load. A later
+                    # opposite surface still invalidates the first paint.
+                    for later in frames[index+1:]:
+                        area = later[body]
+                        if ((base <= 100 and sum(x > 190 for x in area) > len(area)*.65)
+                                or (base >= 165 and sum(x < 65 for x in area) > len(area)*.65)):
+                            return "opposite-background"
                 return "unexpected-layout" if unexpected else "matched"
         elif awaiting_scrollbar:
             unexpected = True
             settled = 0
         elif exit_pts is not None and not settled and not unexpected and len(fade) < 3:
             fade.append((exit_pts[index], pixels))
-        elif fade or settled or new_tab or close < .94 or max(pixels) - min(pixels) > 35:
+        elif light_launch or fade or settled or new_tab or close < .94 or max(pixels) - min(pixels) > 35:
             # Keep looking for a flash without forgiving the earlier layout error.
             unexpected = True
             settled = 0
@@ -283,8 +308,24 @@ def inspect_transition(folder, case, name, item):
         samples = decode_anchors(path, request, timed=True)
         return assess([f for _, f in samples], reference, exit_pts=[t for t, _ in samples],
                       restored_exit=case == "EXIT-005")
-    frames = decode(path, request)
     new_tab = name.startswith("cold-new-tab-")
+    cold_launch = not new_tab and case in ("HOME-008", "THEME-001")
+    observation = folder.parent / (name + ".json")
+    if cold_launch and observation.is_file():
+        state = json.loads(observation.read_text())
+        if not isinstance(state, dict):
+            return "invalid-launch-window"
+        start = state.get("launch_requested_at_ns", state.get("requested_at_ns"))
+        end = state.get("page_ready_at_ns", state.get("ready_at_ns"))
+        if not isinstance(start, int) or not isinstance(end, int) or end <= start:
+            return "invalid-launch-window"
+        # Include a short settling interval, without following the next action.
+        duration = (end-start)/1e9 + .5
+        if duration > 8:
+            return "launch-window-too-long"
+        frames = decode(path, request, duration)
+    else:
+        frames = decode(path, request)
     if new_tab:
         # Only the previous screen may come from the pre-request interval.
         # All three matching frames must follow the actual request.
@@ -301,7 +342,7 @@ def inspect_transition(folder, case, name, item):
         if len(before) < 2:
             return "missing-anchor"
         frames = before[-2:] + frames
-    result = assess(frames, reference, new_tab)
+    result = assess(frames, reference, new_tab, cold_launch=cold_launch)
     if result == "opposite-background" and case in ("HOME-008", "THEME-001") and not new_tab:
         # A dark splash can mask a later blackout in the first-error report.
         # Only refine an existing rejection, never turn it into a match.
@@ -309,6 +350,7 @@ def inspect_transition(folder, case, name, item):
         target = reference[body]
         if sum(x > 190 for x in target) > len(target) * .65:
             painted = 0
+            seen_content = False
             launched = False
             base = sorted(target)[len(target) // 2]
             features = [i for i, pixel in enumerate(target) if abs(pixel - base) > 24]
@@ -318,10 +360,11 @@ def inspect_transition(folder, case, name, item):
                     launched = (max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40
                                 and sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20)
                     continue
-                if painted and sum(x < 32 for x in pixels) > len(target) * .9:
+                if seen_content and sum(x < 32 for x in pixels) > len(target) * .9:
                     return "black-after-content"
                 if (sum(abs(x - y) <= 16 for x, y in zip(target, pixels)) >= len(target) * .96
                         and sum(abs(target[i] - pixels[i]) <= 26 for i in features) >= len(features) * .82):
+                    seen_content = True
                     painted += 1
                     if painted == 3:
                         break
@@ -333,7 +376,7 @@ def inspect_transition(folder, case, name, item):
 ANALYSIS_ERRORS = (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError)
 
 
-def verify_startup(folder, case):
+def verify_startup(folder, case, *, issues=None):
     results = []
     try:
         index = json.loads((folder / "first-frames.json").read_text())
@@ -352,6 +395,9 @@ def verify_startup(folder, case):
                 results.append(row)
     except ANALYSIS_ERRORS as error:
         results.append({"result": "index-error", "error": type(error).__name__})
+    if issues is not None:
+        issues.extend(f"{row.get('reference', 'index')}: {row['result']}"
+                      for row in results if row["result"] != "matched")
     try:
         (folder / "startup-analysis.json").write_text(json.dumps(results, indent=2) + "\n")
     except OSError:

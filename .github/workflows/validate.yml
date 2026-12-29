@@ -1,4 +1,4 @@
-name: Проверка Argon и правил доверия сертификатам
+name: 04 · Проверить код (CI)
 on:
   pull_request:
     branches: [main]

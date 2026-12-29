@@ -1,4 +1,4 @@
-name: Очистка кешей закрытого PR
+name: Система · Очистка кешей PR
 on:
   pull_request:
     branches: [main]

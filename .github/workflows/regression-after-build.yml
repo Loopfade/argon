@@ -1,9 +1,9 @@
-name: Запуск регрессии после тестовой сборки
+name: Тесты · Автозапуск после сборки
 run-name: Запуск регрессии сборки №${{ github.event.workflow_run.run_number }}
 
 on:
   workflow_run:
-    workflows: ['Сборка Argon test из PR (без публикации)']
+    workflows: ['Сборка · Исполнитель Test APK']
     types: [completed]
     branches: [main]
 

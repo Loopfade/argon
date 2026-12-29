@@ -1,4 +1,4 @@
-name: Обновление данных панели Argon
+name: Система · Обновление дашборда
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
       - '.github/workflows/update-dashboard.yml'
       - '.github/ci/update-dashboard.py'
   workflow_run:
-    workflows: [Build Argon, 'Сборка Argon (полный цикл)', 'Сборка Argon test из PR (без публикации)', 'Исполнитель тестовой сборки с кешем main', 'Проверка Argon и правил доверия сертификатам']
+    workflows: ['05 · Собрать и опубликовать релиз', 'Сборка · Исполнитель Test APK', '04 · Проверить код (CI)']
     types: [requested, in_progress, completed]
   schedule:
     - cron: '*/15 * * * *'

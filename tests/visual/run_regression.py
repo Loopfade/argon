@@ -15,6 +15,7 @@ from xml.etree import ElementTree
 
 from pwa_readiness import prepare_install, record_install_failure, shortcut_diagnostic
 from android_adapter import Android, ExpectationFailed, Unavailable
+from android_list_visual import card_metrics, delta, density, pixel, visible_rows, unclipped
 from android_omnibox import select_position
 from toolbar_matrix import POSITIONS, aggregate, missing_variant, checked_observation
 from android_evidence import AndroidEvidence, recorded_transitions
@@ -89,6 +90,51 @@ def check_empty_pwa_list(path):
         if len(installed_rows) == 1 and "No installed web apps" in installed_rows[0]:
             return "PASS", "Общие настройки темы и версии сайта открываются. В разделе установленных PWA показано только пустое состояние."
     return "FAIL", "В разделе установленных PWA должен быть только текст пустого состояния."
+
+
+def pwa_list_capture(folder):
+    images = list(folder.rglob("pwa-list.png"))
+    if len(images) == 1 and images[0].is_file() and images[0].stat().st_size:
+        return images[0]
+    return None
+
+
+def pwa_cards(device, image, apps):
+    """Measure the Maestro crop itself, using accessibility coordinates relative to the list."""
+    try:
+        dp = density(device)
+        view, rows = visible_rows(device.tree(), [app[2] for app in apps])
+        if not view or len(rows) != 2 or not unclipped(view, rows) or dp <= 0:
+            return None
+        x, y, right, bottom = view
+        width, height = right-x, bottom-y
+        def local(rect):
+            return rect[0]-x, rect[1]-y, rect[2]-x, rect[3]-y
+        rows = sorted((local(row), local(label)) for row, label in rows)
+        if rows[0][0][3] >= rows[1][0][1]:
+            return None
+        header = image.read_bytes()[:24]
+        if (not header.startswith(b"\x89PNG\r\n\x1a\n") or int.from_bytes(header[16:20], "big") != width
+                or int.from_bytes(header[20:24], "big") != height):
+            return None
+        pixels = subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-i", str(image),
+                                          "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgba", "-"], timeout=15)
+        if len(pixels) != width*height*4:
+            return None
+        frame = (width, height, pixels)
+        metrics = card_metrics(frame, local(view), rows, dp, app_pair=True)
+        for (l, t, r, b), (left, top, right, bottom) in rows:
+            if not (l <= left < right <= r and t <= top < bottom <= b):
+                return None
+            # A label in a later UI dump cannot prove that the cropped frame had text.
+            ink = sum(delta(pixel(frame, i, j), metrics["reference"]) >= 40
+                      for j in range(top, bottom) for i in range(left, right))
+            if ink < 12*dp*dp:
+                metrics["failures"].append("На снимке не подтверждён текст записи PWA.")
+        image.with_suffix(".json").write_text(json.dumps(metrics, indent=2) + "\n")
+        return metrics
+    except (OSError, Unavailable, subprocess.SubprocessError):
+        return None
 
 
 class Run:
@@ -213,6 +259,9 @@ class Run:
     def flow(self, case, label, name, *args):
         path = self.dir / case / label
         path.mkdir(parents=True, exist_ok=True)
+        if case == "PWA-002" and name == "pwa-list":
+            for previous in path.rglob("pwa-list.png"):
+                previous.unlink()
         code = execute(["maestro", "test", "-e", f"ARGON_APP_ID={APP}", *args,
                         "--format", "junit", "--output", str(path / "junit.xml"),
                         "--test-output-dir", str(path), str(self.flows / (name + ".yml"))],
@@ -374,6 +423,7 @@ class Run:
 
     def pwa_002(self):
         case = "PWA-002"
+        verified = False
         original = self.webapks()
         self.begin_case(case)
         # Shared flows are used sequentially on this worker; never reuse an old reference.
@@ -397,12 +447,20 @@ class Run:
                     self.marker(case, "STEP", 2)
                     first = self.flow(case, "first", "pwa-list", "-e", "CHECK_REFERENCE=false",
                                       "-e", "REOPEN_PWA_LIST=false", *names)
-                    images = list((self.dir / case / "first").rglob("pwa-list.png"))
-                    if first == 0 and len(images) == 1:
-                        shutil.copyfile(images[0], self.flows / "pwa-reference.png")
+                    image = pwa_list_capture(self.dir / case / "first")
+                    if first == 0 and image is None:
+                        raise Unavailable("Нет однозначного первого снимка списка PWA.", reason="MISSING_RESULT")
+                    if first == 0:
+                        initial = pwa_cards(device, image, apps)
+                        shutil.copyfile(image, self.flows / "pwa-reference.png")
                         self.marker(case, "STEP", 3)
                         second = self.flow(case, "reopen", "pwa-list", "-e", "CHECK_REFERENCE=true",
                                            "-e", "REOPEN_PWA_LIST=true", *names)
+                        if second == 0:
+                            reopened = pwa_list_capture(self.dir / case / "reopen")
+                            repeat = pwa_cards(device, reopened, apps) if reopened else None
+                            verified = bool(initial and not initial["failures"] and initial == repeat
+                                            and image.read_bytes() == reopened.read_bytes())
             finally:
                 device.close()
         except Unavailable as error:
@@ -417,7 +475,17 @@ class Run:
             "Maestro нашёл оба PWA и сравнил первый/повторный кадры; абсолютная корректность фона, отступов и скруглений требует визуального анализа."
             if second == 0 else setup_error or "Сравнение кадров списка PWA не завершилось. См. отчёты Maestro.")
         if second == 0:
-            not_run_reason = "MISSING_RESULT" if cleanup_error else "MANUAL_REVIEW"
+            if verified and not cleanup_error and not self.isolation_error:
+                self.record(case, "PASS", mode + "Обе записи видны. Фон, отступы и скругления проверены "
+                            "на обоих снимках списка. Снимки совпадают.", (1, 2, 3))
+                return
+            if reopened is None:
+                actual = "Нет однозначного повторного снимка списка PWA."
+                not_run_reason = "MISSING_RESULT"
+            else:
+                identical = image.read_bytes() == reopened.read_bytes()
+                actual += " Файлы PNG побайтно совпадают." if identical else " Файлы PNG различаются."
+                not_run_reason = "MISSING_RESULT" if cleanup_error else "MANUAL_REVIEW"
         if cleanup_error:
             actual += "\n" + cleanup_error
         self.record(case, "NOT_RUN", mode + actual,
