@@ -61,13 +61,14 @@ jobs:
           set -euo pipefail
           python3 .github/ci/update-dashboard.py --publish
 
-      - name: Проверить хранение служебных запусков
-        if: success() && github.event_name == 'schedule'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: python3 .github/ci/cleanup-dashboard-runs.py
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/cleanup-dashboard-runs.yml
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      pull-requests: read
 
   audit-regression:
     name: Проверить запуск регрессии последнего APK открытого PR
