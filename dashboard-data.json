@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-30T17:49:19Z",
+  "generated_at": "2026-12-30T17:49:59Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -29,8 +29,8 @@
         "run_attempt": 1,
         "first_started_at": "2026-12-30T17:48:29Z",
         "completed_at": null,
-        "duration_ms": 50000,
-        "runner_ms": 44000
+        "duration_ms": 90000,
+        "runner_ms": 84000
       },
       "jobs": [
         {
@@ -128228,8 +128228,8 @@
     "run_attempt": 1,
     "first_started_at": "2026-12-30T17:48:29Z",
     "completed_at": null,
-    "duration_ms": 50000,
-    "runner_ms": 44000
+    "duration_ms": 90000,
+    "runner_ms": 84000
   },
   "runs": [
     {
@@ -128249,8 +128249,8 @@
       "run_attempt": 1,
       "first_started_at": "2026-12-30T17:48:29Z",
       "completed_at": null,
-      "duration_ms": 50000,
-      "runner_ms": 44000
+      "duration_ms": 90000,
+      "runner_ms": 84000
     },
     {
       "id": 52763415000,
