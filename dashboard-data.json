@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-31T05:22:40Z",
+  "generated_at": "2026-12-31T06:01:37Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -10,6 +10,1145 @@
     "partial": false
   },
   "builds": [
+    {
+      "kind": "test",
+      "run": {
+        "id": 52912667050,
+        "run_number": 68,
+        "event": "workflow_dispatch",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_branch": "main",
+        "path": ".github/workflows/build-test-branch.yml",
+        "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116116 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211668 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f targeted",
+        "head_sha": "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
+        "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050",
+        "created_at": "2026-12-31T06:01:28Z",
+        "updated_at": "2026-12-31T06:01:33Z",
+        "run_started_at": "2026-12-31T06:01:28Z",
+        "run_attempt": 1,
+        "first_started_at": "2026-12-31T06:01:28Z",
+        "completed_at": null,
+        "duration_ms": 9000,
+        "runner_ms": 5000
+      },
+      "jobs": [
+        {
+          "id": 163813598981,
+          "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+          "status": "in_progress",
+          "conclusion": null,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050/job/163813598981",
+          "started_at": "2026-12-31T06:01:32Z",
+          "completed_at": null,
+          "run_attempt": 1,
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-31T06:01:33Z",
+              "completed_at": "2026-12-31T06:01:34Z"
+            },
+            {
+              "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-31T06:01:34Z",
+              "completed_at": "2026-12-31T06:01:35Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-31T06:01:35Z",
+              "completed_at": "2026-12-31T06:01:38Z"
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 4,
+              "started_at": "2026-12-31T06:01:38Z",
+              "completed_at": "2026-12-31T06:01:40Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 5,
+              "started_at": "2026-12-31T06:01:40Z",
+              "completed_at": "2026-12-31T06:01:42Z"
+            },
+            {
+              "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 6,
+              "started_at": "2026-12-31T06:01:42Z",
+              "completed_at": "2026-12-31T06:01:42Z"
+            },
+            {
+              "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 7,
+              "started_at": "2026-12-31T06:01:42Z",
+              "completed_at": "2026-12-31T06:01:44Z"
+            },
+            {
+              "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 8,
+              "started_at": "2026-12-31T06:01:44Z",
+              "completed_at": null
+            },
+            {
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+              "status": "pending",
+              "conclusion": null,
+              "number": 9,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+              "status": "pending",
+              "conclusion": null,
+              "number": 17,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+              "status": "pending",
+              "conclusion": null,
+              "number": 18,
+              "started_at": null,
+              "completed_at": null
+            }
+          ],
+          "duration_ms": 0,
+          "attempts": [
+            {
+              "id": 163813598981,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050/job/163813598981",
+              "started_at": "2026-12-31T06:01:32Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-31T06:01:33Z",
+                  "completed_at": "2026-12-31T06:01:34Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-31T06:01:34Z",
+                  "completed_at": "2026-12-31T06:01:35Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-31T06:01:35Z",
+                  "completed_at": "2026-12-31T06:01:38Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-31T06:01:38Z",
+                  "completed_at": "2026-12-31T06:01:40Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-31T06:01:40Z",
+                  "completed_at": "2026-12-31T06:01:42Z"
+                },
+                {
+                  "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-31T06:01:42Z",
+                  "completed_at": "2026-12-31T06:01:42Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-31T06:01:42Z",
+                  "completed_at": "2026-12-31T06:01:44Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 8,
+                  "started_at": "2026-12-31T06:01:44Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 9,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 17,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 18,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "number": 1,
+          "run_started_at": "2026-12-31T06:01:28Z",
+          "conclusion": null,
+          "jobs": [
+            {
+              "id": 163813598981,
+              "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u0437\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0438\u0441\u0445\u043e\u0434\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442",
+              "status": "in_progress",
+              "conclusion": null,
+              "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050/job/163813598981",
+              "started_at": "2026-12-31T06:01:32Z",
+              "completed_at": null,
+              "run_attempt": 1,
+              "steps": [
+                {
+                  "name": "Set up job",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 1,
+                  "started_at": "2026-12-31T06:01:33Z",
+                  "completed_at": "2026-12-31T06:01:34Z"
+                },
+                {
+                  "name": "\u041e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0432\u043d\u0435 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 2,
+                  "started_at": "2026-12-31T06:01:34Z",
+                  "completed_at": "2026-12-31T06:01:35Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 3,
+                  "started_at": "2026-12-31T06:01:35Z",
+                  "completed_at": "2026-12-31T06:01:38Z"
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c PR \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0435\u0433\u043e \u0442\u043e\u0447\u043d\u044b\u0439 SHA",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 4,
+                  "started_at": "2026-12-31T06:01:38Z",
+                  "completed_at": "2026-12-31T06:01:40Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0434\u043b\u044f \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u044b\u0445 \u043f\u043e\u043f\u044b\u0442\u043e\u043a",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 5,
+                  "started_at": "2026-12-31T06:01:40Z",
+                  "completed_at": "2026-12-31T06:01:42Z"
+                },
+                {
+                  "name": "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 6,
+                  "started_at": "2026-12-31T06:01:42Z",
+                  "completed_at": "2026-12-31T06:01:42Z"
+                },
+                {
+                  "name": "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b \u0434\u043b\u044f \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043d\u043d\u043e\u0439 \u0441\u0431\u043e\u0440\u043a\u0438",
+                  "status": "completed",
+                  "conclusion": "success",
+                  "number": 7,
+                  "started_at": "2026-12-31T06:01:42Z",
+                  "completed_at": "2026-12-31T06:01:44Z"
+                },
+                {
+                  "name": "\u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "in_progress",
+                  "conclusion": null,
+                  "number": 8,
+                  "started_at": "2026-12-31T06:01:44Z",
+                  "completed_at": null
+                },
+                {
+                  "name": "\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0432\u0445\u043e\u0434\u043d\u044b\u0435 \u0434\u0430\u043d\u043d\u044b\u0435 \u0438 \u0441\u043e\u0441\u0442\u0430\u0432\u0438\u0442\u044c \u0442\u0435\u0441\u0442\u043e\u0432\u044b\u0439 \u043f\u043b\u0430\u043d",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 9,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0437\u0430\u043a\u0440\u0435\u043f\u043b\u0451\u043d\u043d\u044b\u0439 \u043a\u043e\u043c\u043c\u0438\u0442 \u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0439 \u0432\u0435\u0442\u043a\u0438",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 17,
+                  "started_at": null,
+                  "completed_at": null
+                },
+                {
+                  "name": "Post \u041f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043c\u0435\u043d\u0442\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 PR \u0438\u0437 main",
+                  "status": "pending",
+                  "conclusion": null,
+                  "number": 18,
+                  "started_at": null,
+                  "completed_at": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 18308371428,
+          "name": "argon-test-source",
+          "size_in_bytes": 330,
+          "expired": false,
+          "created_at": "2026-12-31T06:01:42Z",
+          "expires_at": "2027-01-30T06:01:41Z"
+        },
+        {
+          "id": 18307848556,
+          "name": "argon-regression-request",
+          "size_in_bytes": 329,
+          "expired": false,
+          "created_at": "2026-12-31T06:01:43Z",
+          "expires_at": "2027-01-30T06:01:42Z"
+        }
+      ],
+      "source_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+      "pr_number": 116,
+      "source_verified": true,
+      "release": null,
+      "pr_count": null,
+      "included_prs": [],
+      "comparison": {
+        "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
+        "head_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+        "status": "ahead",
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+        "commits": 31,
+        "commits_complete": true,
+        "files_complete": true,
+        "changed_files": 109,
+        "additions": 5722,
+        "deletions": 851,
+        "files": [
+          {
+            "filename": ".github/ci/cleanup-dashboard-runs.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 53,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/continue-build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 49,
+            "deletions": 18
+          },
+          {
+            "filename": ".github/ci/dispatch_workflow.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 21,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/quick_launch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 73,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/ci/regression-after-build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 88,
+            "deletions": 19
+          },
+          {
+            "filename": ".github/ci/select-apk-upgrade-artifacts.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 5
+          },
+          {
+            "filename": ".github/ci/update-dashboard.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 55,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/ci/validation-scope.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/build-all.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 11,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/build-chromium-image.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/build-test-branch.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 33,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/build-unified-arch.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 10
+          },
+          {
+            "filename": ".github/workflows/cleanup-dashboard-runs.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 32,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/cleanup-pr-cache.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 39,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/continue-build.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 28,
+            "deletions": 5
+          },
+          {
+            "filename": ".github/workflows/deploy-dashboard.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 30,
+            "deletions": 4
+          },
+          {
+            "filename": ".github/workflows/publish-release.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/quick-build.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 42,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/quick-test.yml",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 47,
+            "deletions": 0
+          },
+          {
+            "filename": ".github/workflows/regression-after-build.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
+            "deletions": 6
+          },
+          {
+            "filename": ".github/workflows/test-apk-upgrade.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": ".github/workflows/update-dashboard.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 36,
+            "deletions": 4
+          },
+          {
+            "filename": ".github/workflows/validate.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 28,
+            "deletions": 68
+          },
+          {
+            "filename": ".github/workflows/visual-regression.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 55,
+            "deletions": 68
+          },
+          {
+            "filename": ".github/workflows/web-regression.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 2
+          },
+          {
+            "filename": "AGENTS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 2
+          },
+          {
+            "filename": "VALIDATION.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 28,
+            "deletions": 19
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 1
+          },
+          {
+            "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 121,
+            "deletions": 6
+          },
+          {
+            "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.css",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 2,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/features/homepage.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/full-regression-followup.md",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "docs/operations/agent-orchestration.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 27,
+            "deletions": 2
+          },
+          {
+            "filename": "docs/operations/build-pipeline.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 49,
+            "deletions": 36
+          },
+          {
+            "filename": "docs/operations/dashboard-maintenance.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 31,
+            "deletions": 1
+          },
+          {
+            "filename": "docs/operations/github-mcp-operations.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 26,
+            "deletions": 15
+          },
+          {
+            "filename": "patches/argon-android-ui.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 166,
+            "deletions": 0
+          },
+          {
+            "filename": "patches/titanium-android-extensions.patch",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 5
+          },
+          {
+            "filename": "scripts/apply_homepage.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 59,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/android/maestro/install-pwa.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/android/maestro/pwa-list.yml",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/android/run-on-arm64.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 16,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/android/run-pwa-upgrade.sh",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 29,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 60,
+            "deletions": 15
+          },
+          {
+            "filename": "tests/homepage/startup.test.mjs",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_apk_upgrade_artifacts.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 24,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_build_continuation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 88,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_dashboard_retention.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 22,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_dashboard_snapshot.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 61,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/test_exit_login_fixture.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 69,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage_native.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage_startup.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 182,
+            "deletions": 4
+          },
+          {
+            "filename": "tests/test_latest_apk.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 76,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_pwa_media_scope.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 57,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_quick_launch.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 81,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_after_build.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 120,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_regression_resume.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 21,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/test_regression_workers.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 20,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_release_publishing.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 7,
+            "deletions": 7
+          },
+          {
+            "filename": "tests/test_report_delta.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 53,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_search_baseline_preference.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 38,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_toolbar_fixtures.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/test_visual_android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 35,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_visual_certificates.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 44,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_dialog_measurement.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 49,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 107,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_visual_exit_profile.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 102,
+            "deletions": 17
+          },
+          {
+            "filename": "tests/test_visual_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 23,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_first_frames.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 388,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/test_visual_pwa_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 319,
+            "deletions": 8
+          },
+          {
+            "filename": "tests/test_visual_pwa_readiness.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 55,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_visual_regression.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 88,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/test_visual_settings_search.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 30,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/test_visual_site_search.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 83,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/test_workflow_execution.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 73,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/test_workflow_wiring.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 48,
+            "deletions": 25
+          },
+          {
+            "filename": "tests/visual/DIAGNOSTICS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/README.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 121,
+            "deletions": 23
+          },
+          {
+            "filename": "tests/visual/REPORTS.md",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/android_adapter.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 16,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_cases.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 36,
+            "deletions": 3
+          },
+          {
+            "filename": "tests/visual/android_certificates.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 15,
+            "deletions": 20
+          },
+          {
+            "filename": "tests/visual/android_evidence.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/android_exit.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 123,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_exit_profile.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 100,
+            "deletions": 20
+          },
+          {
+            "filename": "tests/visual/android_expanded.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 27,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_extension_toolbar.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 37,
+            "deletions": 12
+          },
+          {
+            "filename": "tests/visual/android_home.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 38,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_list_visual.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 6,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_native_fields.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 45,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/android_navigation.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 12,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/android_platform.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 356,
+            "deletions": 151
+          },
+          {
+            "filename": "tests/visual/android_settings.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 8,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/android_site_search.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 17,
+            "deletions": 7
+          },
+          {
+            "filename": "tests/visual/android_theme.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/cases.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 18,
+            "deletions": 34
+          },
+          {
+            "filename": "tests/visual/https_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/plan.json",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/pwa_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 5
+          },
+          {
+            "filename": "tests/visual/pwa_readiness.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 96,
+            "deletions": 1
+          },
+          {
+            "filename": "tests/visual/regression_report.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 58,
+            "deletions": 6
+          },
+          {
+            "filename": "tests/visual/regression_resume.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 18
+          },
+          {
+            "filename": "tests/visual/run_regression.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 105,
+            "deletions": 21
+          },
+          {
+            "filename": "tests/visual/select_cases.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 22,
+            "deletions": 16
+          },
+          {
+            "filename": "tests/visual/select_pr_apk.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 108,
+            "deletions": 26
+          },
+          {
+            "filename": "tests/visual/startup_frames.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 333,
+            "deletions": 17
+          },
+          {
+            "filename": "tests/visual/ua_fixture.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 34,
+            "deletions": 2
+          }
+        ]
+      },
+      "baseline_tag": "v159.0.8154.112-1"
+    },
     {
       "kind": "test",
       "run": {
@@ -138049,26 +139188,46 @@
     ]
   },
   "latest": {
-    "id": 52894161173,
-    "run_number": 67,
+    "id": 52912667050,
+    "run_number": 68,
     "event": "workflow_dispatch",
-    "status": "completed",
-    "conclusion": "success",
+    "status": "in_progress",
+    "conclusion": null,
     "head_branch": "main",
     "path": ".github/workflows/build-test-branch.yml",
-    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116116 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211667 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f targeted",
+    "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116116 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211668 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f targeted",
     "head_sha": "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
-    "html_url": "https://github.com/Loopfade/argon/actions/runs/52894161173",
-    "created_at": "2026-12-31T03:29:11Z",
-    "updated_at": "2026-12-31T05:22:29Z",
-    "run_started_at": "2026-12-31T03:29:11Z",
+    "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050",
+    "created_at": "2026-12-31T06:01:28Z",
+    "updated_at": "2026-12-31T06:01:33Z",
+    "run_started_at": "2026-12-31T06:01:28Z",
     "run_attempt": 1,
-    "first_started_at": "2026-12-31T03:29:11Z",
-    "completed_at": "2026-12-31T05:22:29Z",
-    "duration_ms": 6798000,
-    "runner_ms": 10896000
+    "first_started_at": "2026-12-31T06:01:28Z",
+    "completed_at": null,
+    "duration_ms": 9000,
+    "runner_ms": 5000
   },
   "runs": [
+    {
+      "id": 52912667050,
+      "run_number": 68,
+      "event": "workflow_dispatch",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_branch": "main",
+      "path": ".github/workflows/build-test-branch.yml",
+      "display_title": "\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u0441\u0431\u043e\u0440\u043a\u0430 Argon \u2014 PR \u2116116 \u00b7 \u0437\u0430\u043f\u0443\u0441\u043a \u211668 \u00b7 \u0440\u0435\u0433\u0440\u0435\u0441\u0441\u0438\u044f targeted",
+      "head_sha": "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
+      "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050",
+      "created_at": "2026-12-31T06:01:28Z",
+      "updated_at": "2026-12-31T06:01:33Z",
+      "run_started_at": "2026-12-31T06:01:28Z",
+      "run_attempt": 1,
+      "first_started_at": "2026-12-31T06:01:28Z",
+      "completed_at": null,
+      "duration_ms": 9000,
+      "runner_ms": 5000
+    },
     {
       "id": 52894161173,
       "run_number": 67,
@@ -138938,25 +140097,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2026-12-29T10:21:54Z",
-      "updated_at": "2026-12-31T03:28:41Z",
+      "updated_at": "2026-12-31T06:01:39Z",
       "merged_at": null,
-      "head_sha": "affc67e7cb217b2594eed9319f98bbed5381221f",
-      "merge_commit_sha": "9123a16896b114c7793c00588f8aa1e9f66e01e9",
+      "head_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+      "merge_commit_sha": "fdbd75aa02cf6ad1e8a9fe65a6293ada5392c21a",
       "author": "Loopfade",
-      "additions": 1227,
+      "additions": 1262,
       "deletions": 68,
-      "changed_files": 31,
-      "commits": 20,
+      "changed_files": 33,
+      "commits": 21,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "affc67e7cb217b2594eed9319f98bbed5381221f",
+        "head_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...affc67e7cb217b2594eed9319f98bbed5381221f",
-        "commits": 30,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+        "commits": 31,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 107,
-        "additions": 5687,
+        "changed_files": 109,
+        "additions": 5722,
         "deletions": 851,
         "files": [
           {
@@ -139152,7 +140311,7 @@
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
             "previous_filename": null,
             "status": "modified",
-            "additions": 1,
+            "additions": 20,
             "deletions": 1
           },
           {
@@ -139215,7 +140374,7 @@
             "filename": "patches/argon-android-ui.patch",
             "previous_filename": null,
             "status": "modified",
-            "additions": 163,
+            "additions": 166,
             "deletions": 0
           },
           {
@@ -139259,6 +140418,13 @@
             "status": "modified",
             "additions": 29,
             "deletions": 3
+          },
+          {
+            "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 9,
+            "deletions": 0
           },
           {
             "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
@@ -139314,6 +140480,13 @@
             "previous_filename": null,
             "status": "modified",
             "additions": 11,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_homepage_native.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 3,
             "deletions": 0
           },
           {
@@ -139439,7 +140612,7 @@
             "filename": "tests/test_visual_first_frames.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 387,
+            "additions": 388,
             "deletions": 6
           },
           {
@@ -139712,12 +140885,20 @@
       },
       "test_runs": [
         {
+          "id": 52912667050,
+          "html_url": "https://github.com/Loopfade/argon/actions/runs/52912667050",
+          "status": "in_progress",
+          "conclusion": null,
+          "source_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+          "current": true
+        },
+        {
           "id": 52894161173,
           "html_url": "https://github.com/Loopfade/argon/actions/runs/52894161173",
           "status": "completed",
           "conclusion": "success",
           "source_sha": "affc67e7cb217b2594eed9319f98bbed5381221f",
-          "current": true
+          "current": false
         },
         {
           "id": 52889355602,
@@ -140776,10 +141957,10 @@
     {
       "date": "2026-12-31",
       "release": 0,
-      "test": 4,
+      "test": 5,
       "legacy": 0,
       "failed": 1,
-      "builds": 4
+      "builds": 5
     }
   ],
   "comparison_cache": {
@@ -144235,6 +145416,816 @@
       "additions": null,
       "deletions": null,
       "files": []
+    },
+    "5185e26cbe25213133f65bab77d30210e135322d...847cab5d4f9ffdc5f4d2610451ad472b7d254384": {
+      "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
+      "head_sha": "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+      "status": "ahead",
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+      "commits": 31,
+      "commit_shas": [
+        "031b98e2afee359a3cb91d552d5c78b24d5e953f",
+        "04982f16d99b7625c382ab5335845b5e5a67d336",
+        "0562370b1cf75d43446dbd3c327076ff306097a1",
+        "05ed0bd8ad6bae2a914e9f70253026e767fffd83",
+        "224dc73a53cea7617be3682af983e90ceb82d2db",
+        "2800536a71e3886cdbeb7a2e0c243ebe1bfcf273",
+        "2891c214eff5b39f73cce98627373148d5f2d6ce",
+        "36e22b5158dd1342a5761e48e699fcaff08ec0e7",
+        "6e2aca2b0527f7080741b4cdad42cd3848001778",
+        "7f1b4416788f3b4e236d12b7e1b4a26846e7e1c6",
+        "83e252bd61297f36af63b40bb73fcf17cd8733de",
+        "847cab5d4f9ffdc5f4d2610451ad472b7d254384",
+        "859330567b46dcceab94a5cd4342e8bee385f5f1",
+        "96eaa57d121366ffe944f8fed97077872ec41f04",
+        "9a3848ea1866206a415b7caa3b5c4f70ca2cf209",
+        "9c74390bd56f52ae0cb31ec7de3f78353282e71a",
+        "a17342760e3bc531ef85bd189a13cf8e7f786fd1",
+        "a6ae4754dafdd8ce29c6305086266717a98f2f72",
+        "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
+        "affc67e7cb217b2594eed9319f98bbed5381221f",
+        "c4373f44ddffb0603a4e3a1e41f77478f84822d2",
+        "c86beb4927eec1674e6970a13d4c66e78d13f838",
+        "d18fcfea0da2d63ee64281a775258a5a546ac63e",
+        "d81aa6627983aa72d9213d5e886ac306753decf1",
+        "da89a1f3e8a527dda71bce6118424926462b1cee",
+        "e2122f11f5f08843a8a519ace15a1cf339d75d0a",
+        "e854d3b6df9e66a82eca1821de88ef50796d2592",
+        "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
+        "ece899ff18b9d9f6988a77355557726d76242692",
+        "f1d5879566a17064def722eab6dae3b492dd267e",
+        "fa7f04dbabfe0ac4b970a496b3791c7b8314b671"
+      ],
+      "commits_complete": true,
+      "files_complete": true,
+      "changed_files": 109,
+      "additions": 5722,
+      "deletions": 851,
+      "files": [
+        {
+          "filename": ".github/ci/cleanup-dashboard-runs.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 53,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/continue-build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 49,
+          "deletions": 18
+        },
+        {
+          "filename": ".github/ci/dispatch_workflow.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 21,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/quick_launch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 73,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/ci/regression-after-build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 88,
+          "deletions": 19
+        },
+        {
+          "filename": ".github/ci/select-apk-upgrade-artifacts.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 5
+        },
+        {
+          "filename": ".github/ci/update-dashboard.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 55,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/ci/validation-scope.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/build-all.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 11,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/build-chromium-image.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/build-test-branch.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 33,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/build-unified-arch.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 10
+        },
+        {
+          "filename": ".github/workflows/cleanup-dashboard-runs.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 32,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/cleanup-pr-cache.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 39,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/continue-build.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 28,
+          "deletions": 5
+        },
+        {
+          "filename": ".github/workflows/deploy-dashboard.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 30,
+          "deletions": 4
+        },
+        {
+          "filename": ".github/workflows/publish-release.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/quick-build.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 42,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/quick-test.yml",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 47,
+          "deletions": 0
+        },
+        {
+          "filename": ".github/workflows/regression-after-build.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
+          "deletions": 6
+        },
+        {
+          "filename": ".github/workflows/test-apk-upgrade.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": ".github/workflows/update-dashboard.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 36,
+          "deletions": 4
+        },
+        {
+          "filename": ".github/workflows/validate.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 28,
+          "deletions": 68
+        },
+        {
+          "filename": ".github/workflows/visual-regression.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 55,
+          "deletions": 68
+        },
+        {
+          "filename": ".github/workflows/web-regression.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 2
+        },
+        {
+          "filename": "AGENTS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 2
+        },
+        {
+          "filename": "VALIDATION.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 28,
+          "deletions": 19
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 1
+        },
+        {
+          "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 121,
+          "deletions": 6
+        },
+        {
+          "filename": "chromium_overlay/chrome/browser/resources/argon_home/app.css",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/features/homepage.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/full-regression-followup.md",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "docs/operations/agent-orchestration.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 27,
+          "deletions": 2
+        },
+        {
+          "filename": "docs/operations/build-pipeline.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 49,
+          "deletions": 36
+        },
+        {
+          "filename": "docs/operations/dashboard-maintenance.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 31,
+          "deletions": 1
+        },
+        {
+          "filename": "docs/operations/github-mcp-operations.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 26,
+          "deletions": 15
+        },
+        {
+          "filename": "patches/argon-android-ui.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 166,
+          "deletions": 0
+        },
+        {
+          "filename": "patches/titanium-android-extensions.patch",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 5
+        },
+        {
+          "filename": "scripts/apply_homepage.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 59,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/android/maestro/install-pwa.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/android/maestro/pwa-list.yml",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/android/run-on-arm64.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 16,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/android/run-pwa-upgrade.sh",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 29,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/fixtures/homepage/HomeStartupFlow.java.in",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 60,
+          "deletions": 15
+        },
+        {
+          "filename": "tests/homepage/startup.test.mjs",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_apk_upgrade_artifacts.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 24,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_build_continuation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 88,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_dashboard_retention.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 22,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_dashboard_snapshot.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 61,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/test_exit_login_fixture.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 69,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 11,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage_native.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_homepage_startup.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 182,
+          "deletions": 4
+        },
+        {
+          "filename": "tests/test_latest_apk.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 76,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_pwa_media_scope.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 57,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_quick_launch.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 81,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_after_build.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 120,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_regression_resume.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 21,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_regression_workers.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 20,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_release_publishing.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 7,
+          "deletions": 7
+        },
+        {
+          "filename": "tests/test_report_delta.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 53,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_search_baseline_preference.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 38,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_toolbar_fixtures.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 9,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_visual_android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 35,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_visual_certificates.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 44,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_dialog_measurement.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 49,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 107,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_visual_exit_profile.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 102,
+          "deletions": 17
+        },
+        {
+          "filename": "tests/test_visual_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 23,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_first_frames.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 388,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/test_visual_pwa_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 319,
+          "deletions": 8
+        },
+        {
+          "filename": "tests/test_visual_pwa_readiness.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 55,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_visual_regression.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 88,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_visual_settings_search.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 30,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/test_visual_site_search.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 83,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/test_workflow_execution.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 73,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/test_workflow_wiring.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 48,
+          "deletions": 25
+        },
+        {
+          "filename": "tests/visual/DIAGNOSTICS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/README.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 121,
+          "deletions": 23
+        },
+        {
+          "filename": "tests/visual/REPORTS.md",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/android_adapter.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 16,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_cases.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 36,
+          "deletions": 3
+        },
+        {
+          "filename": "tests/visual/android_certificates.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 15,
+          "deletions": 20
+        },
+        {
+          "filename": "tests/visual/android_evidence.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/android_exit.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 123,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_exit_profile.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 100,
+          "deletions": 20
+        },
+        {
+          "filename": "tests/visual/android_expanded.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 27,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_extension_toolbar.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 37,
+          "deletions": 12
+        },
+        {
+          "filename": "tests/visual/android_home.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 38,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_list_visual.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 6,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_native_fields.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 45,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/android_navigation.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 12,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/android_platform.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 356,
+          "deletions": 151
+        },
+        {
+          "filename": "tests/visual/android_settings.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 8,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/android_site_search.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 17,
+          "deletions": 7
+        },
+        {
+          "filename": "tests/visual/android_theme.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/cases.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 18,
+          "deletions": 34
+        },
+        {
+          "filename": "tests/visual/https_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/plan.json",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/pwa_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 5
+        },
+        {
+          "filename": "tests/visual/pwa_readiness.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 96,
+          "deletions": 1
+        },
+        {
+          "filename": "tests/visual/regression_report.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 58,
+          "deletions": 6
+        },
+        {
+          "filename": "tests/visual/regression_resume.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 18
+        },
+        {
+          "filename": "tests/visual/run_regression.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 105,
+          "deletions": 21
+        },
+        {
+          "filename": "tests/visual/select_cases.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 22,
+          "deletions": 16
+        },
+        {
+          "filename": "tests/visual/select_pr_apk.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 108,
+          "deletions": 26
+        },
+        {
+          "filename": "tests/visual/startup_frames.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 333,
+          "deletions": 17
+        },
+        {
+          "filename": "tests/visual/ua_fixture.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 34,
+          "deletions": 2
+        }
+      ]
     },
     "5185e26cbe25213133f65bab77d30210e135322d...affc67e7cb217b2594eed9319f98bbed5381221f": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
