@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 package org.chromium.chrome.browser.ntp;
 
+import android.app.Activity;
+import android.app.Application.ActivityLifecycleCallbacks;
+import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Choreographer;
@@ -60,6 +65,93 @@ public final class ArgonHomeStartup {
                 contents == null ? "none" : contents.isDestroyed() ? "destroyed" : "attached",
                 contents == null ? 0 : System.identityHashCode(contents),
                 ArgonExitCoordinator.isBlockingPages());
+    }
+
+    /** Subscribe on this instance only, before the first window can be drawn. */
+    public static void registerSplashExit(
+            Activity activity, Supplier<@Nullable Tab> currentTab,
+            Supplier<@Nullable CompositorViewHolder> compositor) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        activity.registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityPreCreated(Activity owner, @Nullable Bundle state) {
+                owner.unregisterActivityLifecycleCallbacks(this);
+                // Android transfers a copy of the splash into the Activity for a
+                // custom exit. Do not put that copy over an already visible URL.
+                var intent = owner.getIntent();
+                if (state == null && intent != null && !Intent.ACTION_VIEW.equals(intent.getAction())) {
+                    prepareSplashExit(owner, currentTab, compositor);
+                }
+            }
+
+            @Override public void onActivityCreated(Activity owner, @Nullable Bundle state) {}
+            @Override public void onActivityStarted(Activity owner) {}
+            @Override public void onActivityResumed(Activity owner) {}
+            @Override public void onActivityPaused(Activity owner) {}
+            @Override public void onActivityStopped(Activity owner) {}
+            @Override public void onActivitySaveInstanceState(Activity owner, Bundle state) {}
+            @Override public void onActivityDestroyed(Activity owner) {}
+        });
+    }
+
+    private static void prepareSplashExit(
+            Activity activity, Supplier<@Nullable Tab> currentTab,
+            Supplier<@Nullable CompositorViewHolder> compositor) {
+        Log.i(TAG, "event=launchSurface reason=listener-installed");
+        activity.getSplashScreen().setOnExitAnimationListener(view -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                view.remove();
+                return;
+            }
+            var tab = currentTab.get();
+            var holder = compositor.get();
+            if (tab == null || holder == null || !ArgonHomeBridge.isHomeStartup(tab)
+                    || ArgonExitCoordinator.isBlockingPages()) {
+                view.remove();
+                return;
+            }
+            // Pre-draw swaps can precede the first presented window surface.
+            // Keep the existing cover until a fresh swap, with a bounded exit
+            // for static surfaces that don't produce another buffer.
+            var release = new SplashRelease(view::remove);
+            MAIN.postDelayed(release, 1500);
+            release.awaitSwap(holder);
+        });
+    }
+
+    private static final class SplashRelease implements Runnable {
+        private @Nullable Runnable mRemove;
+
+        SplashRelease(Runnable remove) {
+            mRemove = remove;
+        }
+
+        void awaitSwap(CompositorViewHolder holder) {
+            if (mRemove == null) return;
+            holder.requestRender(() -> {
+                if (mRemove == null) return;
+                // Never modify the callback list or hierarchy during didSwapBuffers.
+                if (holder.isArgonHomeSwapReady()) {
+                    MAIN.post(() -> release("current-size-swap"));
+                } else {
+                    Choreographer.getInstance().postFrameCallback(time -> awaitSwap(holder));
+                }
+            });
+        }
+
+        @Override
+        public void run() {
+            release("splash-timeout");
+        }
+
+        private void release(String reason) {
+            var remove = mRemove;
+            if (remove == null) return;
+            mRemove = null;
+            MAIN.removeCallbacks(this);
+            remove.run();
+            Log.i(TAG, "event=launchSurface reason=%s", reason);
+        }
     }
 
     public static void waitForFirstFrame(

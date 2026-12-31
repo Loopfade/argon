@@ -127,15 +127,16 @@ def site_search_dialogs(a):
     errors, unavailable, matrix = [], [], []
     original = snapshot_display(a)
     def cleanup():
-        # Clear the last disposable profile without launching a seventh setup.
+        # Locale recreation and profile reset can change the applied rotation.
+        # Verify the display only after the final activity has been stopped.
         try:
-            restore_display(a, original)
-        finally:
             try:
-                locale(a, "")
+                locale(a, "", relaunch=False)
             finally:
                 a.disconnect_devtools()
                 a.run.reset_test_profile()
+        finally:
+            restore_display(a, original)
 
     with preserving_cleanup(a, "site-search", cleanup):
         for index, profile in enumerate(PROFILES):

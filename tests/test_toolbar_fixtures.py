@@ -157,9 +157,15 @@ class ToolbarFixtures(unittest.TestCase):
                          "ui:id/extensions_menu_item_context_menu")
 
     def test_restore_stress_display_requires_original_physical_frame(self):
-        original = ({("system", "accelerometer_rotation"): "0",
-                     ("system", "user_rotation"): "0",
-                     ("system", "font_scale"): "1.0"}, None)
+        # Exercise the actual snapshot contract shared with SEARCH-004.
+        source = Mock()
+        source.shell.side_effect = lambda *args: {
+            ("wm", "size"): "Physical size: 720x1280",
+            ("wm", "user-rotation"): "lock 0",
+            ("settings", "get", "system", "font_scale"): "1.0",
+        }.get(args, "0")
+        with patch("android_native_fields.decode_frame", return_value=(720, 1280, b"")):
+            original = extensions.snapshot_display(source)
         for succeeds in (True, False):
             with self.subTest(succeeds=succeeds):
                 clock = 0.

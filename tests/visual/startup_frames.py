@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import time
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
 
@@ -158,10 +159,107 @@ def light_launch_icon(pixels):
             and min(pixels[:10*WIDTH]) > 220 and min(pixels[-10*WIDTH:]) > 220)
 
 
-def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=False, cold_launch=False):
+def content_end(folder):
+    """Exclude only rows intersecting a measured bottom toolbar."""
+    try:
+        edge = json.loads((folder.parent / "toolbar-edge-bottom.json").read_text())
+        width, height = edge["screen"]
+        left, top, right, bottom = edge["menu"]
+        if (edge["matches"] is True and edge["position"] == "bottom"
+                and all(type(v) is int for v in (width, height, left, top, right, bottom))
+                and 0 <= left < right <= width and 0 < top < bottom <= height):
+            return max(80, min(83, top * HEIGHT // height))
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return 83
+
+
+def light_site_reveal(frames, pts, index, body):
+    """Android's top-down wipe into a light URL, immediately after the launch icon."""
+    if index < 1 or index + 2 >= len(frames):
+        return False
+    # The first frame has a lit upper edge and a still dark lower edge.
+    # A uniform blackout, a pause, or any regression in luminance is invalid.
+    first = frames[index][body]
+    if min(first[:10*WIDTH]) < 40 or max(first) > 85 or max(first[-10*WIDTH:]) > 12:
+        return False
+    previous = first
+    for step, (lo, hi) in enumerate(((95, 155), (165, 215), (225, 255)), 1):
+        end = index + step
+        if end >= len(frames) or pts[end] <= pts[end - 1] or not (
+                0 < pts[index] - pts[index - 1] < pts[end] - pts[index - 1] <= Fraction(1, 3)):
+            return False
+        pixels = frames[end][body]
+        # VFR may go directly from the second band to the fully lit surface.
+        if step == 2 and min(pixels) >= 225:
+            return end
+        # Only the trailing edge may still be dark in the second frame.
+        lit = pixels[:len(pixels) * 3 // 4] if step == 1 else pixels
+        if min(lit) < lo or max(pixels) > hi:
+            return False
+        if any(x <= y for x, y in zip(pixels, previous)):
+            return False
+        previous = pixels
+    return end
+
+
+def cover_duration(events):
+    if (not isinstance(events, list) or len(events) != 2
+            or not all(isinstance(e, list) and len(e) == 3 and all(isinstance(v, str) for v in e)
+                       for e in events)):
+        return None
+    start, end = events
+    if (start[1] != "draw" or end[1] != "presented" or start[2] != end[2]
+            or not start[2].isdigit()
+            or not all(re.fullmatch(r"\d+\.\d+", e[0]) for e in events)):
+        return None
+    elapsed = Fraction(end[0]) - Fraction(start[0])
+    return elapsed if 0 < elapsed <= Fraction(3, 4) else None
+
+
+def menu_press(anchor, pixels):
+    """Only the pressed row may darken, with the old page and menu still visible."""
+    changed = [i for i, (a, b) in enumerate(zip(anchor, pixels)) if abs(a - b) > 15]
+    if not 200 <= len(changed) <= 320:
+        return False
+    rows = [i // WIDTH for i in changed]
+    return (max(rows) - min(rows) <= 7 and max(rows) < 18
+            and all(i % WIDTH >= 14 and 16 <= anchor[i] - pixels[i] <= 35 for i in changed))
+
+
+def closing_menu(anchor, pixels):
+    """Match the original popup over the dark cover, excluding its rounded edges."""
+    rows = len(pixels) // WIDTH
+    if any(not 20 <= pixel <= 24 for i, pixel in enumerate(pixels) if i % WIDTH < 14):
+        return False
+    core = [i for i in range(len(pixels))
+            if 16 <= i % WIDTH <= 51 and 4 <= i // WIDTH < rows - 4]
+    # Require the menu text itself, not just a bright rectangle.
+    if sum(60 < pixels[i] < 215 and abs(anchor[i] - pixels[i]) <= 10 for i in core) < 100:
+        return False
+    changed = [i for i in core if abs(anchor[i] - pixels[i]) > 15]
+    return not changed or (max(changed) // WIDTH < 18
+                           and max(changed) // WIDTH - min(changed) // WIDTH <= 7
+                           and all(16 <= anchor[i] - pixels[i] <= 35 for i in changed))
+
+
+def pending_icon(pixels, target):
+    """One small unpainted tile on an otherwise matching Home."""
+    missing = [i for i, (x, y) in enumerate(zip(pixels, target)) if abs(x - y) > 16]
+    if not missing:
+        return False
+    xs = [i % WIDTH for i in missing]
+    ys = [i // WIDTH for i in missing]
+    return (max(xs) - min(xs) < 6 and max(ys) - min(ys) < 6
+            and min(ys) >= len(pixels) // WIDTH // 2
+            and all(35 <= pixels[i] <= 43 and pixels[i] < target[i] for i in missing))
+
+
+def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=False,
+           cold_launch=False, end_row=83, site_pts=None, restored_home=False, menu_control=None, tab_pts=None, cover_time=None):
     # Ignore status/navigation bars. The center and outer bands distinguish
     # Android's dark launch screen with a centered icon from a blank WebUI.
-    body = slice(13 * WIDTH, 83 * WIDTH)
+    body = slice(13 * WIDTH, end_row * WIDTH)
     target = reference[body]
     base = sorted(target)[len(target) // 2]
     features = [i for i, pixel in enumerate(target) if abs(pixel - base) > 24]
@@ -176,11 +274,17 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
         if (max(anchor) - min(anchor) < 50
                 or sum(abs(x - y) > 24 for x, y in zip(anchor, target)) <= len(target) // 6):
             return "missing-anchor"
-    stripe = scrollbar_pixels(target, base) if restored_exit else []
+    stripe = scrollbar_pixels(target, base) if restored_exit or restored_home else []
     content = [i for i in features if i not in stripe]
     started = False
     light_launch = False
     entered = False
+    cover_start = None
+    popup = None
+    popup_faded = False
+    solid_cover = False
+    icon_pending = False
+    reveal_end = -1
     fade = []
     unexpected = False
     awaiting_scrollbar = False
@@ -190,6 +294,16 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
         if new_tab and not started:
             if sum(abs(x - y) > 15 for x, y in zip(anchor, pixels)) < len(target) // 100:
                 continue
+            if menu_control is not None:
+                if menu_press(anchor, pixels):
+                    continue
+                # Dismissing the menu can briefly expose the original fixture.
+                # Require its actual text, never just a bright background.
+                control = menu_control[body]
+                if (index >= 2 and max(control) - min(control) >= 50
+                        and sum(value < 210 for value in control) >= 100
+                        and sum(abs(x - y) > 15 for x, y in zip(control, pixels)) < len(target) // 100):
+                    continue
             if index < 2:
                 return "missing-anchor"
             started = True
@@ -208,20 +322,60 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
             continue
         if not new_tab and not light_launch and max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40:
             if sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20:
-                if settled or fade or awaiting_scrollbar:
+                if entered:
                     return "splash-returned"
                 continue
+        if not entered and site_pts is not None and not light_launch and base >= 225:
+            end = light_site_reveal(frames, site_pts, index, body)
+            if end:
+                reveal_end = end
+                entered = True
+        if index < reveal_end:
+            continue
         # A uniform dark surface before the first painted content is
         # compatible only with a dark reference.
+        # A native dark Home cover (#141715) can precede WebUI for up to
+        # 750 ms. Never accept a blackout, a return to the source, or a
+        # cover after content. Require the actual layout on three later frames.
+        verified_cover = (new_tab and tab_pts is not None and cover_time is not None
+                          and not entered and base <= 100)
+        if verified_cover and menu_control is not None and not solid_cover and not popup_faded:
+            if closing_menu(anchor, pixels):
+                if cover_start is None:
+                    cover_start = tab_pts[index]
+                if tab_pts[index] - cover_start > Fraction(1, 6):
+                    return "unexpected-layout"
+                popup = pixels
+                continue
+            if (popup is not None and 20 <= min(pixels) <= 24 < max(pixels) <= 40
+                    and tab_pts[index] - cover_start <= Fraction(1, 6)
+                    and all(x <= 24 or y > 60 for x, y in zip(pixels, popup))):
+                popup_faded = True
+                continue
+        if verified_cover and 20 <= min(pixels) <= max(pixels) <= 24:
+            solid_cover = True
+            if cover_start is None:
+                cover_start = tab_pts[index]
+            continue
+        if cover_start is not None:
+            # Allow one recording interval for display/encoder quantization.
+            if not solid_cover or tab_pts[index] - cover_start > min(Fraction(3, 4), cover_time + Fraction(1, 12)):
+                unexpected = True
+            cover_start = None
         if not entered and not new_tab and base <= 100 and max(pixels) < 40:
             continue
         entered = True
         if ((base <= 100 and sum(x > 190 for x in pixels) > len(pixels) * .65)
                 or (base >= 165 and sum(x < 65 for x in pixels) > len(pixels) * .65)):
             return "opposite-background"
+        # A same-colour blank canvas before the site's first text is not
+        # proof of content. Still require three consecutive actual matches.
+        if (reveal_end >= 0 and not settled and min(pixels) >= 225
+                and max(pixels) - min(pixels) <= 12):
+            continue
         close = sum(abs(x - y) <= 16 for x, y in zip(target, pixels)) / len(target)
         layout = sum(abs(target[i] - pixels[i]) <= 26 for i in features) / len(features)
-        # EXIT-005 can paint the scroll thumb after the restored Home.
+        # EXIT-005 and HOME-008 can paint the scroll thumb after the restored Home.
         # Verify the reveal against content only while the whole stripe
         # is still background. Never count that state as a settled frame.
         pending = (stripe and not settled and len(content) >= 12
@@ -240,15 +394,23 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
                 continue
             settled += 1
             if settled >= 3:
-                if cold_launch:
+                if cold_launch or new_tab:
                     # Layout can keep changing while bookmarks load. A later
                     # opposite surface still invalidates the first paint.
                     for later in frames[index+1:]:
                         area = later[body]
+                        if new_tab and max(area) - min(area) <= 5:
+                            return "blank-after-content"
                         if ((base <= 100 and sum(x > 190 for x in area) > len(area)*.65)
                                 or (base >= 165 and sum(x < 65 for x in area) > len(area)*.65)):
                             return "opposite-background"
                 return "unexpected-layout" if unexpected else "matched"
+        elif (solid_cover and not settled and not icon_pending and not unexpected
+              and close >= .99 and layout >= .75 and pending_icon(pixels, target)
+              and index + 1 < len(frames)
+              and 0 < tab_pts[index + 1] - tab_pts[index] <= Fraction(1, 12)):
+            # Do not count this frame towards the three settled frames.
+            icon_pending = True
         elif awaiting_scrollbar:
             unexpected = True
             settled = 0
@@ -281,6 +443,21 @@ def restored_content(frame, reference):
     return "matched" if same >= .82 * len(features) and close >= .96 * len(target) else "different"
 
 
+def observe_launch(device, label, state):
+    """Keep screencap, UIAutomator and the next action outside the video window."""
+    start = state.get("launch_requested_at_ns", state.get("requested_at_ns"))
+    # Static VFR recordings may have too few clock ticks after DOM readiness.
+    # Keep the entire bounded interval, including every pre-content frame.
+    until = start + 8_000_000_000
+    if not label.startswith("cold-new-tab-"):
+        state = {**state, "quiet_until_ns": until}
+    # Segment offsets are approximate. Leave a guard before the ADB dump.
+    delay = (until - time.time_ns()) / 1e9 + .5
+    if delay > 0:
+        time.sleep(delay)
+    device.observe(label, state)
+
+
 def inspect_transition(folder, case, name, item):
     label = "after-exit" if case.startswith("EXIT-") else name
     if item["label"] != label:
@@ -310,6 +487,7 @@ def inspect_transition(folder, case, name, item):
                       restored_exit=case == "EXIT-005")
     new_tab = name.startswith("cold-new-tab-")
     cold_launch = not new_tab and case in ("HOME-008", "THEME-001")
+    site_pts = None
     observation = folder.parent / (name + ".json")
     if cold_launch and observation.is_file():
         state = json.loads(observation.read_text())
@@ -319,11 +497,20 @@ def inspect_transition(folder, case, name, item):
         end = state.get("page_ready_at_ns", state.get("ready_at_ns"))
         if not isinstance(start, int) or not isinstance(end, int) or end <= start:
             return "invalid-launch-window"
-        # Include a short settling interval, without following the next action.
-        duration = (end-start)/1e9 + .5
-        if duration > 8:
+        # Legacy recordings have no deliberate quiet period. Never shorten
+        # their readiness + 0.5 s window or move the original launch cutoff.
+        minimum = end + 500_000_000
+        if minimum > start + 8_000_000_000:
             return "launch-window-too-long"
-        frames = decode(path, request, duration)
+        until = state.get("quiet_until_ns", minimum)
+        if type(until) is not int or not minimum <= until <= start + 8_000_000_000:
+            return "invalid-launch-window"
+        if case == "THEME-001" and name == "cold-light" and until - start == 8_000_000_000:
+            samples = decode_anchors(path, request, timed=True)
+            frames = [frame for _, frame in samples]
+            site_pts = [stamp for stamp, _ in samples]
+        else:
+            frames = decode(path, request, (until - start) / 1e9)
     else:
         frames = decode(path, request)
     if new_tab:
@@ -342,14 +529,31 @@ def inspect_transition(folder, case, name, item):
         if len(before) < 2:
             return "missing-anchor"
         frames = before[-2:] + frames
-    result = assess(frames, reference, new_tab, cold_launch=cold_launch)
+    menu_control = tab_pts = cover_time = None
+    control_path = folder / "cold-new-tab-control.png"
+    if new_tab and control_path.is_file():
+        if name == "cold-new-tab-menu":
+            menu_control, = decode(control_path)
+        state = json.loads(observation.read_text()) if observation.is_file() else {}
+        if (isinstance(state, dict) and state.get("theme") == "dark"
+                and state.get("background") == "rgb(20, 23, 21)"):
+            cover_time = cover_duration(state.get("cover_events"))
+            samples = decode_anchors(path, request, timed=True, lookback="2.5")
+            if [frame for _, frame in samples] == frames[2:]:
+                tab_pts = [None, None] + [stamp for stamp, _ in samples]
+    end_row = content_end(folder) if cold_launch or new_tab else 83
+    result = assess(frames, reference, new_tab, cold_launch=cold_launch, end_row=end_row,
+                    menu_control=menu_control, tab_pts=tab_pts, cover_time=cover_time,
+                    site_pts=site_pts, restored_home=case == "HOME-008" and name == "cold-restored-background")
     if result == "opposite-background" and case in ("HOME-008", "THEME-001") and not new_tab:
         # A dark splash can mask a later blackout in the first-error report.
         # Only refine an existing rejection, never turn it into a match.
-        body = slice(13 * WIDTH, 83 * WIDTH)
+        body = slice(13 * WIDTH, end_row * WIDTH)
         target = reference[body]
-        if sum(x > 190 for x in target) > len(target) * .65:
+        light = sum(x > 190 for x in target) > len(target) * .65
+        if light or sum(x < 65 for x in target) > len(target) * .65:
             painted = 0
+            split_surface = False
             seen_content = False
             launched = False
             base = sorted(target)[len(target) // 2]
@@ -360,8 +564,17 @@ def inspect_transition(folder, case, name, item):
                     launched = (max(pixels[:10 * WIDTH]) < 40 and max(pixels[-10 * WIDTH:]) < 40
                                 and sum(x > 130 for x in frame[41 * WIDTH:55 * WIDTH]) > 20)
                     continue
-                if seen_content and sum(x < 32 for x in pixels) > len(target) * .9:
-                    return "black-after-content"
+                if seen_content and not light and sum(x > 223 for x in pixels) > len(target) * .9:
+                    return "white-after-content"
+                if light and sum(x < 32 for x in pixels) > len(target) * .9:
+                    if seen_content:
+                        return "black-after-content"
+                    # Distinguish the launch icon from an empty black body
+                    # with a light top or bottom band before Home is drawn.
+                    if case == "HOME-008" and max(frame[16*WIDTH:79*WIDTH]) < 40:
+                        for band in (slice(4*WIDTH, 12*WIDTH), slice(84*WIDTH, 92*WIDTH)):
+                            if sum(x > 220 and y > 220 for x, y in zip(frame[band], reference[band])) > 6*WIDTH:
+                                split_surface = True
                 if (sum(abs(x - y) <= 16 for x, y in zip(target, pixels)) >= len(target) * .96
                         and sum(abs(target[i] - pixels[i]) <= 26 for i in features) >= len(features) * .82):
                     seen_content = True
@@ -370,6 +583,8 @@ def inspect_transition(folder, case, name, item):
                         break
                 else:
                     painted = 0
+            if split_surface and seen_content:
+                return "black-body-before-content"
     return result
 
 

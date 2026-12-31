@@ -111,9 +111,38 @@ public final class ArgonHomeBridge {
         return window != null && DeviceFormFactor.isWindowOnTablet(window);
     }
 
+    // A site may replace the only Home before the next menu action.
+    private static final WeakHashMap<ChromeTabbedActivity, Boolean> DARK_HOME =
+            new WeakHashMap<>();
+
+    // A restored wallpaper can leave a different compositor background.
+    // Prefer Home's explicit theme-color, including light and AMOLED.
+    public static boolean hasDarkHomeTheme(WebContents contents) {
+        int theme = contents.getThemeColor();
+        return theme == 0xff141715 || (theme == 0 && contents.getBackgroundColor() == 0xff141715);
+    }
+
+    public static boolean hadDarkHome(@Nullable Tab source) {
+        if (source == null || source.isIncognito() || source.isDestroyed()) return false;
+        var owner = activity(source.getWebContents());
+        return owner != null && owner.getActivityTab() == source && DARK_HOME.containsKey(owner);
+    }
+
     @CalledByNative
     private void onFirstFrameReady() {
+        rememberActiveTheme();
         ArgonHomeStartup.onFirstFrameReady(mContents);
+    }
+
+    private void rememberActiveTheme() {
+        var owner = activity();
+        if (owner != null && isActive(owner)) {
+            if (hasDarkHomeTheme(mContents)) {
+                DARK_HOME.put(owner, true);
+            } else {
+                DARK_HOME.remove(owner);
+            }
+        }
     }
 
     @CalledByNative
@@ -257,7 +286,7 @@ public final class ArgonHomeBridge {
 
     // Launch readiness must also cover the interval before WebContents has
     // acquired its Activity. Toolbar availability is not a first-frame signal.
-    static boolean isHomeStartup(@Nullable Tab tab) {
+    public static boolean isHomeStartup(@Nullable Tab tab) {
         return isHomeActive(tab, false);
     }
 
@@ -303,6 +332,8 @@ public final class ArgonHomeBridge {
             EARLY_NAVIGATIONS.put(tab, true);
         }
         if (page != null) {
+            // A theme change on Home need not produce another first-frame notification.
+            if (leaving && wasHome) page.rememberActiveTheme();
             page.mNavigatingAway = leaving;
             page.mHomeNavigation = leaving ? null : new WeakReference<>(tab);
         }

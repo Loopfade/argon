@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
     import android_site_search as site
+    import android_native_fields as fields
     from android_dialogs import field_evidence_label
     from android_site_search import ink_height, layout_errors
     from android_native_fields import adb_text_chunks, field_value, field_render_errors, ink_metrics
@@ -17,17 +18,84 @@ finally:
 
 
 class SiteSearchTests(unittest.TestCase):
+    def test_restore_rotation_and_wait_for_stable_original_frame(self):
+        for mode in ("free", "lock 0", "lock 3"):
+            with self.subTest(mode=mode):
+                device = Mock()
+                device.shell.side_effect = lambda *args: {
+                    ("wm", "size"): "Physical size: 720x1280",
+                    ("wm", "user-rotation"): mode,
+                }.get(args, "null")
+                frame = (1280, 720, None) if mode == "lock 3" else (720, 1280, None)
+                wrong = (frame[1], frame[0], None)
+                with (patch.object(fields, "decode_frame",
+                                   side_effect=[frame, wrong, frame, wrong, frame, frame]) as capture,
+                      patch.object(fields.time, "sleep")):
+                    original = fields.snapshot_display(device)
+                    fields.restore_display(device, original)
+                device.shell.assert_any_call("wm", "user-rotation", *mode.split())
+                if mode == "free":
+                    calls = device.shell.call_args_list
+                    self.assertLess(calls.index(call("wm", "user-rotation", "lock", "0")),
+                                    calls.index(call("wm", "user-rotation", "free")))
+                self.assertEqual(capture.call_count, 6)
+
+    def test_restore_reapplies_lock_after_delayed_landscape_override(self):
+        device = Mock()
+        locks = 0
+
+        def shell(*args):
+            nonlocal locks
+            if args == ("wm", "user-rotation", "lock", "0"):
+                locks += 1
+            if args == ("wm", "user-rotation"):
+                return "lock 0" if locks >= 2 else "lock 1"
+            return ""
+
+        device.shell.side_effect = shell
+        with (patch.object(fields, "decode_frame",
+                           side_effect=lambda _: (720, 1280, None) if locks >= 2 else (1280, 720, None)),
+              patch.object(fields.time, "sleep"),
+              patch.object(fields.time, "monotonic", side_effect=[0, 1, 2, 3, 4, 5, 6, 7, 20])):
+            fields.restore_display(device, ({}, None, "lock 0", (720, 1280)))
+        self.assertEqual(locks, 2)
+
+    def test_restore_rejects_stuck_landscape_or_wrong_lock(self):
+        for mode, frame in (("lock 0", (1280, 720, None)), ("lock 1", (720, 1280, None))):
+            with self.subTest(mode=mode):
+                device = Mock()
+                device.shell.return_value = mode
+                with (patch.object(fields, "decode_frame", return_value=frame),
+                      patch.object(fields.time, "sleep"),
+                      patch.object(fields.time, "monotonic", side_effect=[0, 1, 2, 20])):
+                    with self.assertRaises(Unavailable):
+                        fields.restore_display(device, ({}, None, "lock 0", (720, 1280)))
+
+    def test_reset_locale_does_not_reopen_landscape_before_restoration(self):
+        device = Mock()
+        site.locale(device, "", relaunch=False)
+        device.launch.assert_not_called()
+        device.browser_toolbar.assert_not_called()
+        device.disconnect_devtools.assert_called_once_with()
+        site.locale(device, "en")
+        device.launch.assert_called_once_with()
+        device.browser_toolbar.assert_called_once_with()
+
     def test_only_prepare_profiles_that_will_be_measured(self):
         device = Mock()
         # A missing dialog must still be reported even on the last profile.
         with (patch.object(site, "snapshot_display"), patch.object(site, "restore_display") as restore,
               patch.object(site, "locale") as locale, patch.object(site, "configure_display"),
               patch.object(site, "open_list", side_effect=Unavailable("missing dialog"))):
+            events = Mock()
+            events.attach_mock(restore, "restore")
+            events.attach_mock(device.run.reset_test_profile, "reset")
             with self.assertRaisesRegex(Unavailable, "missing dialog"):
                 site.site_search_dialogs(device)
         self.assertEqual(device.prepare.call_count, len(site.PROFILES) - 1)
         self.assertEqual(restore.call_count, len(site.PROFILES))
-        locale.assert_called_once_with(device, "")
+        self.assertEqual([event[0] for event in events.mock_calls[-2:]], ["reset", "restore"])
+        locale.assert_called_once_with(device, "", relaunch=False)
         device.run.reset_test_profile.assert_called_once_with()
 
     def test_geometry_and_glyph_clipping(self):

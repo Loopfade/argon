@@ -9,6 +9,7 @@ import zlib
 
 from android_adapter import Unavailable, bounds, expect
 from android_home import restart, wait_foreground_document
+from startup_frames import observe_launch
 from ua_fixture import Fixture
 
 
@@ -203,8 +204,8 @@ def theme_native(a, *, settled_only=False):
                 wait_foreground_document(a, cold_url, "document.readyState === 'complete'"
                                          " && document.title === 'Argon rendered theme fixture'",
                                          label="cold-" + expected)
-                a.observe("cold-" + expected, {"launch_requested_at_ns": requested_at,
-                                              "page_ready_at_ns": time.time_ns()})
+                observe_launch(a, "cold-" + expected, {"launch_requested_at_ns": requested_at,
+                                                       "page_ready_at_ns": time.time_ns()})
                 a.capture("cold-" + expected)
             a.finish_step()
         finally:

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 import time
 from types import SimpleNamespace
@@ -9,6 +10,8 @@ from urllib.parse import urlsplit
 
 from android_adapter import Android, Unavailable
 
+
+INSTALL_LABELS = ("airhorner", "squoosh", "pwa-today")
 
 # Chromium components/webapps/browser/android/webapk/webapk_types.h
 INSTALL_HISTOGRAM = "WebApk.Install.InstallResult"
@@ -69,21 +72,40 @@ def shortcut_diagnostic(folder, url, *, baseline=False):
     # Read only this Maestro install attempt. An older worker log may include
     # unrelated sites or the same site under another toolbar configuration.
     message = f"Failed to install WebAPK for '{url}'"
+    site = urlsplit(url)
+    root_url = site._replace(path="/", query="", fragment="").geturl()
     prefix = "install-*/" if baseline else ""
     for path in folder.glob(prefix + "*/install-pwa/logs/device-logcat.txt"):
+        attempt = path.parents[3]
+        label = attempt.name.removeprefix("install-") if baseline else attempt.name
+        root = folder / "baseline" if baseline else folder.parent
+        try:
+            evidence = json.loads((root / f"{label}-installability.json").read_text())
+        except (OSError, ValueError):
+            evidence = {}
+        code = evidence.get("webapk_error") if isinstance(evidence, dict) else None
+        reason = f" ({code})" if code in INSTALL_ERRORS.values() else ""
+        # Chromium may log the manifest start URL with a launch query instead of the entry
+        # path. Require the same browser PID, site and a confirmed UMA error.
+        after = evidence.get("webapk_after") if isinstance(evidence, dict) else None
+        pid = after.get("pid") if isinstance(after, dict) else None
         try:
             with path.open(encoding="utf-8", errors="replace") as log:
-                if any("chromium" in line and "INFO:CONSOLE" in line and message in line for line in log):
-                    attempt = path.parents[3]
-                    label = attempt.name.removeprefix("install-") if baseline else attempt.name
-                    root = folder / "baseline" if baseline else folder.parent
-                    try:
-                        evidence = json.loads((root / f"{label}-installability.json").read_text())
-                        code = evidence.get("webapk_error") if isinstance(evidence, dict) else None
-                    except (OSError, ValueError):
-                        code = None
-                    reason = f" ({code})" if code in INSTALL_ERRORS.values() else ""
-                    return f"Chromium сообщил об ошибке установки WebAPK для {url}{reason}. Android предложил ярлык."
+                for line in log:
+                    if "chromium" not in line or "INFO:CONSOLE" not in line:
+                        continue
+                    if message not in line:
+                        if not (baseline and reason and isinstance(pid, str) and pid.isdigit()
+                                and re.search(r"I/chromium\(\s*" + pid + r"\)", line)
+                                and re.search(
+                                    r"Failed to install WebAPK for '" + re.escape(root_url)
+                                    + r"""(?:\?[^'\s]*)?'", source: """ + re.escape(root_url),
+                                    line)):
+                            continue
+                    detail = f"Chromium сообщил об ошибке установки WebAPK для {url}{reason}. Android предложил ярлык."
+                    if baseline and code == "SERVER_URL_INVALID":
+                        detail += " У базовой сборки нет корректного адреса службы выпуска WebAPK."
+                    return detail
         except OSError:
             continue
     return f"Для {url} Android предложил ярлык. Установка WebAPK не подтверждена."
@@ -146,7 +168,7 @@ def prepare_install(run, case, label, url):
         except Unavailable:
             evidence["packages_unavailable"] = True
         evidence["ready"] = inspect_site(device, url, evidence)
-        if label in ("airhorner", "pwa-today"):
+        if label in INSTALL_LABELS:
             evidence["webapk_before"] = install_snapshot(device)
     except (Unavailable, ValueError, KeyError, TypeError, OSError) as exc:
         evidence["probe_error"] = type(exc).__name__
@@ -162,7 +184,7 @@ def prepare_install(run, case, label, url):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path)
-    parser.add_argument("label", choices=("airhorner", "pwa-today"))
+    parser.add_argument("label", choices=INSTALL_LABELS)
     parser.add_argument("url")
     parser.add_argument("--shortcut", action="store_true")
     args = parser.parse_args()

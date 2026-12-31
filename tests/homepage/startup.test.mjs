@@ -30,3 +30,9 @@ test('failed application module cannot leave an invisible homepage; late native 
   b.api.finish(()=>ready++);
   b.frame();assert.equal(ready,0);b.frame();assert.equal(ready,1);
 });
+
+test('the document paints its theme while the starting body is hidden', async () => {
+  const css = readFileSync(new URL('../../chromium_overlay/chrome/browser/resources/argon_home/app.css', import.meta.url), 'utf8');
+  assert.ok(css.includes(':root.argon-home-starting{background-color:var(--bg)}'));
+  assert.ok(css.includes('.argon-home-starting body{transition:none!important}'));
+});

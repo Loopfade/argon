@@ -51,12 +51,13 @@ def settings_page(a, key):
     a.tap(names, scroll=True)
 
 
-def locale(a, value):
+def locale(a, value, *, relaunch=True):
     a.shell("cmd", "locale", "set-app-locales", APP, "--user", "current", "--locales", value)
     a.shell("am", "force-stop", APP)
     a.disconnect_devtools()
-    a.launch()
-    a.browser_toolbar()
+    if relaunch:
+        a.launch()
+        a.browser_toolbar()
 
 
 def start_search(a):

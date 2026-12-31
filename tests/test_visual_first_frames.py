@@ -10,11 +10,12 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "visual"))
 try:
-    from startup_frames import (assess, decode, decode_anchors, EmptyFrameWindow,
-                                inspect_transition, verify_startup, SIZE, WIDTH)
+    from startup_frames import (assess, cover_duration, decode, decode_anchors, EmptyFrameWindow,
+                                inspect_transition, observe_launch, verify_startup, SIZE, WIDTH)
     from android_adapter import Android, APP, ExpectationFailed, Unavailable
     import android_expanded as expanded
     import android_cases
+    import android_home
     from startup_frames import restored_content
     from android_evidence import AndroidEvidence, recorded_transitions
 finally:
@@ -189,6 +190,19 @@ class FirstFramesTests(unittest.TestCase):
         self.assertEqual(missing["segments"], [])
 
 class StartupFrameTests(unittest.TestCase):
+    def test_returning_dark_splash_after_light_surface_is_not_a_pass(self):
+        target = bytearray([248])*SIZE
+        target[23*WIDTH:24*WIDTH] = bytes([20])*WIDTH
+        icon = bytearray(SIZE)
+        icon[44*WIDTH:46*WIDTH] = bytes([230])*(2*WIDTH)
+        blank = bytes([248])*SIZE
+        for edge in (80, 83):
+            frames = [icon, icon, blank, icon, blank] + [target]*3
+            self.assertEqual(assess(frames, target, cold_launch=True, end_row=edge), "splash-returned")
+            self.assertEqual(assess([icon, icon, blank] + [target]*3, target,
+                                    cold_launch=True, end_row=edge), "matched")
+
+
     def test_light_launch_requires_icon_and_preserves_flash(self):
         target = bytearray([240])*SIZE
         target[16*WIDTH:18*WIDTH] = bytes([60])*(2*WIDTH)
@@ -232,6 +246,16 @@ class StartupFrameTests(unittest.TestCase):
         final = home.copy()
         for row in range(13, 65):
             final[(row + 1)*WIDTH - 1] = 52
+        def cold(sequence):
+            return assess([splash, *sequence], final, cold_launch=True, restored_home=True)
+        self.assertEqual(cold([home]*5 + [final]*3), "matched")
+        self.assertNotEqual(cold([home]*5 + [final]*2), "matched")
+        self.assertEqual(cold([home, bytes([255])*SIZE] + [final]*3), "opposite-background")
+        shifted = home.copy()
+        shifted[23*WIDTH:24*WIDTH] = bytes([20])*WIDTH
+        shifted[26*WIDTH:27*WIDTH] = bytes([180])*WIDTH
+        self.assertNotEqual(cold([shifted] + [final]*3), "matched")
+
         def review(sequence, restored=True):
             frames = [splash, *sequence]
             return assess(frames, final, exit_pts=[i * .06 for i in range(len(frames))],
@@ -279,6 +303,85 @@ class StartupFrameTests(unittest.TestCase):
                 index.write_text(json.dumps(data))
             self.assertFalse(verify_startup(folder, "EXIT-004"))
             self.assertEqual(json.loads((folder / "startup-analysis.json").read_text())[0]["result"], reason)
+
+    def test_native_cover_events_are_scoped_to_action_process_and_tab(self):
+        logs = """1.000 42 42 I cr_ArgonHomeCover: draw tab=1
+1.100 10 10 I ArgonCoverCheck: 123
+1.200 42 42 I cr_ArgonHomeCover: draw tab=2
+1.210 99 99 I cr_ArgonHomeCover: cancel tab=2
+1.325 42 42 I cr_ArgonHomeCover: presented tab=2
+1.600 10 10 I ArgonCoverCheck: 124
+1.700 42 42 I cr_ArgonHomeCover: draw tab=3"""
+        def duration(text):
+            return cover_duration(android_home.cover_events(text, 123, "42"))
+        self.assertEqual(duration(logs), .125)
+        self.assertEqual(duration(logs.replace("1.325", "1.825")), .625)
+        for old, new in (("123", "125"), ("presented", "cancel"), ("1.325", "1.951"),
+                         ("presented tab=2", "presented tab=3"), ("99 99", "42 42")):
+            self.assertIsNone(duration(logs.replace(old, new)))
+
+    def test_menu_press_and_dark_cover_require_continuous_evidence(self):
+        menu = bytearray([248])*SIZE
+        menu[34*WIDTH:37*WIDTH] = bytes([90])*(3*WIDTH)
+        pressed = menu.copy()
+        for row in range(14, 21):
+            pressed[row*WIDTH+15:row*WIDTH+53] = bytes([221])*38
+        page = bytearray([254])*SIZE
+        page[40*WIDTH:44*WIDTH] = bytes([132])*(4*WIDTH)
+        home = bytearray([34])*SIZE
+        home[23*WIDTH:26*WIDTH] = bytes([160])*(3*WIDTH)
+        cover = bytes([22])*SIZE
+        def review(sequence, interval=.066, proof=.125):
+            frames = [menu, pressed, *sequence, home, home, home]
+            return assess(frames, home, True, menu_control=page, cover_time=proof,
+                          tab_pts=[i*interval for i in range(len(frames))])
+        self.assertEqual(review([pressed, page, cover, cover]), "matched")
+        self.assertEqual(review([pressed, page, bytes([248])*SIZE]), "opposite-background")
+        self.assertEqual(review([cover, page]), "opposite-background")
+        self.assertNotEqual(review([cover, cover], .3), "matched")
+        self.assertNotEqual(review([bytes(SIZE)]), "matched")
+        self.assertNotEqual(review([home, cover]), "matched")
+        self.assertNotEqual(review([cover], proof=None), "matched")
+        self.assertNotEqual(review([cover]*7), "matched")
+        self.assertNotEqual(review([home]*3 + [cover]), "matched")
+        popup = pressed.copy()
+        fade = bytearray(cover)
+        for row in range(SIZE // WIDTH):
+            popup[row*WIDTH:row*WIDTH+14] = bytes([22])*14
+            fade[row*WIDTH+22:row*WIDTH+40] = bytes([38])*18
+        self.assertEqual(review([popup, fade, cover]), "matched")
+        for seq in ([popup, fade, popup, cover], [popup, fade, home],
+                    [cover, popup], [popup, bytes([248])*SIZE, cover],
+                    [popup]*5 + [cover], [popup, page, cover]):
+            self.assertNotEqual(review(seq, proof=.6), "matched")
+        self.assertNotEqual(review([popup, cover], proof=None), "matched")
+        changed = popup.copy()
+        changed[34*WIDTH:37*WIDTH] = bytes([248])*(3*WIDTH)
+        self.assertNotEqual(review([changed, cover]), "matched")
+
+        self.assertNotEqual(review([home]*3 + [page]), "matched")
+        pressed[50*WIDTH] = 50
+        self.assertEqual(review([home]), "missing-anchor")
+
+    def test_icon_must_finish_painting_on_the_next_frame(self):
+        page = bytearray([254])*SIZE
+        page[40*WIDTH:44*WIDTH] = bytes([132])*(4*WIDTH)
+        cover = bytes([22])*SIZE
+        home = bytearray([39])*SIZE
+        home[23*WIDTH:24*WIDTH] = bytes([160])*WIDTH
+        pending = home.copy()
+        for row in range(60, 63):
+            home[row*WIDTH+10:row*WIDTH+16] = bytes([87])*6
+        def review(sequence, interval=.066):
+            frames = [page, page, cover, *sequence, home, home, home]
+            return assess(frames, home, True, cover_time=.1,
+                          tab_pts=[i*interval for i in range(len(frames))])
+        self.assertEqual(review([pending]), "matched")
+        self.assertNotEqual(review([pending, pending]), "matched")
+        self.assertNotEqual(review([pending], .1), "matched")
+        self.assertNotEqual(review([pending, page]), "matched")
+        pending[64*WIDTH] = 170
+        self.assertNotEqual(review([pending]), "matched")
 
     def test_pre_request_frames_can_only_supply_the_anchor(self):
         name = "cold-new-tab-plus"
@@ -445,6 +548,62 @@ class StartupBlackoutTests(unittest.TestCase):
                     result = inspect_transition(Path("."), case, "cold-light", item)
                 self.assertEqual(result, "black-after-content" if count == 1 else "opposite-background")
 
+    def test_black_body_with_light_band_before_home_needs_confirmed_content(self):
+        target = bytearray([240]) * SIZE
+        target[23*WIDTH:25*WIDTH] = bytes([50]) * (2*WIDTH)
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        item = {"label": "cold-light", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        for start in (4, 84):
+            blank = bytearray(SIZE)
+            band = slice(start*WIDTH, (start+8)*WIDTH)
+            blank[band] = target[band]
+            if start == 84:
+                blank[81*WIDTH:84*WIDTH] = target[81*WIDTH:84*WIDTH]
+            for count, expected in ((0, "opposite-background"), (3, "black-body-before-content")):
+                frames = [splash, blank] + [target]*count
+                with self.subTest(start=start, count=count), patch("startup_frames.decode", side_effect=[[target], frames]):
+                    self.assertEqual(inspect_transition(Path("."), "HOME-008", "cold-light", item), expected)
+
+    def test_quiet_recording_precedes_capture_and_preserves_real_readiness(self):
+        for label, ready, limit in (("cold-light", 2, 8), ("cold-dark", 6, 8), ("cold-new-tab-menu", 2, 8)):
+            state = {"launch_requested_at_ns": 10, "page_ready_at_ns": 10 + ready * 10**9}
+            device = Mock()
+            with patch("startup_frames.time.time_ns", return_value=state["page_ready_at_ns"]), \
+                    patch("startup_frames.time.sleep") as sleep:
+                sleep.side_effect = lambda _: device.observe.assert_not_called()
+                observe_launch(device, label, state)
+            self.assertAlmostEqual(sleep.call_args.args[0], limit - ready + .5)
+            expected = dict(state)
+            if not label.startswith("cold-new-tab-"):
+                expected["quiet_until_ns"] = 10 + int(limit * 1e9)
+            device.observe.assert_called_once_with(label, expected)
+
+    def test_cold_review_covers_quiet_period_without_shifting_request(self):
+        folder = Path(self.enterContext(TemporaryDirectory())) / "evidence"
+        folder.mkdir()
+        state = folder.parent / "cold-light.json"
+        item = {"label": "cold-light", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        target = bytearray([240]) * SIZE
+        target[16*WIDTH:18*WIDTH] = bytes([60]) * (2*WIDTH)
+        splash = bytearray([250]) * SIZE
+        for y in range(45, 51):
+            splash[y*WIDTH+24:y*WIDTH+30] = bytes([80])*6
+        for seconds, duration in ((2, 5.2), (6, 8), (7.5, 8)):
+            state.write_text(json.dumps({"requested_at_ns": 0, "ready_at_ns": int(seconds*1e9),
+                                         "quiet_until_ns": int(duration*1e9)}))
+            with patch("startup_frames.decode", side_effect=[
+                    [target], [splash, target, target, target, bytes(SIZE)]]) as decode_mock:
+                self.assertEqual(inspect_transition(folder, "HOME-008", "cold-light", item), "opposite-background")
+                self.assertEqual(decode_mock.call_args.args[1:], (1, duration))
+        for end in (2_499_999_999, 8_000_000_001, None):
+            state.write_text(json.dumps({"requested_at_ns": 0, "ready_at_ns": 2_000_000_000,
+                                         "quiet_until_ns": end}))
+            with patch("startup_frames.decode", return_value=[target]):
+                self.assertEqual(inspect_transition(folder, "HOME-008", "cold-light", item), "invalid-launch-window")
+
     def test_limit_review_to_current_launch(self):
         folder = Path(self.enterContext(TemporaryDirectory())) / "evidence"
         folder.mkdir()
@@ -459,3 +618,91 @@ class StartupBlackoutTests(unittest.TestCase):
                     self.assertEqual(decode_mock.call_args.args[2], 2.5)
                 else:
                     self.assertEqual(result, "launch-window-too-long")
+
+
+class StartupWhiteFlashTests(unittest.TestCase):
+    def test_only_early_return_to_white_after_dark_content_is_classified(self):
+        target = bytearray([20]) * SIZE
+        target[23*WIDTH:25*WIDTH] = bytes([190]) * (2*WIDTH)
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        item = {"label": "cold-dark", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        for count, expected in enumerate(("opposite-background", "white-after-content",
+                                          "white-after-content", "opposite-background")):
+            frames = [target, splash] + [target]*count + [bytes([255])*SIZE] + [target]*3
+            with self.subTest(count=count), patch("startup_frames.decode", side_effect=[[target], frames]):
+                self.assertEqual(inspect_transition(Path("."), "THEME-001", "cold-dark", item), expected)
+
+
+class BottomToolbarTests(unittest.TestCase):
+    def test_only_confirmed_toolbar_is_excluded_and_flash_still_fails(self):
+        folder = Path(self.enterContext(TemporaryDirectory())) / "evidence"
+        folder.mkdir()
+        edge = folder.parent / "toolbar-edge-bottom.json"
+        item = {"label": "cold-dark", "request_in_recording_window": True,
+                "segments": [{"contains_request": True, "file": "test.mp4", "request_seconds": 1}]}
+        target = bytearray([20]) * SIZE
+        target[23*WIDTH:25*WIDTH] = bytes([190]) * (2*WIDTH)
+        splash = bytearray(SIZE)
+        splash[44*WIDTH:46*WIDTH] = bytes([230]) * (2*WIDTH)
+        panel = bytearray(SIZE)
+        panel[80*WIDTH:] = bytes([240]) * (16*WIDTH)
+        for confirmed, expected in ((False, "unexpected-layout"), (True, "matched")):
+            edge.write_text(json.dumps(dict(position="bottom", menu=[624,1072,720,1184],
+                                            screen=[720,1280], matches=confirmed)))
+            frames = [splash, panel, target, target, target]
+            with patch("startup_frames.decode", side_effect=[[target], frames]):
+                self.assertEqual(inspect_transition(folder, "HOME-008", "cold-dark", item), expected)
+        for row in (79, 13):
+            wrong = bytearray(panel)
+            wrong[row*WIDTH:80*WIDTH] = bytes([245]) * ((80-row)*WIDTH)
+            with patch("startup_frames.decode", side_effect=[[target], [splash, wrong] + [target]*3]):
+                self.assertNotEqual(inspect_transition(folder, "HOME-008", "cold-dark", item), "matched")
+
+
+class NewTabAnchorTests(unittest.TestCase):
+    def test_measurement_waits_after_last_target_lookup_before_tap(self):
+        for action in ("menu", "plus"):
+            a = Mock()
+            a.tabs.return_value = []
+            events = []
+            a.find.side_effect = lambda *args, **kwargs: events.append('lookup') or Mock()
+            a.tap_node.side_effect = lambda button: events.append('tap')
+            with patch.object(android_home, 'wait_new_tab'), patch.object(
+                    android_home.time, 'sleep', side_effect=lambda delay: events.append(delay)):
+                android_home.open_home_tab(a, action, measured=True)
+            self.assertEqual(events, ['lookup', 3.5, 'tap'])
+
+
+class SiteLaunchTests(unittest.TestCase):
+    def test_only_short_ordered_wipe_after_icon_is_recognized(self):
+        target = bytearray([248])*SIZE
+        target[20*WIDTH:25*WIDTH] = bytes([40])*(5*WIDTH)
+        icon = bytearray(SIZE)
+        icon[44*WIDTH:46*WIDTH] = bytes([230])*(2*WIDTH)
+        edge = bytearray(SIZE)
+        edge[:36*WIDTH] = bytes([57])*(36*WIDTH)
+        white = bytes([244])*SIZE
+        wipe = [edge, bytes([128])*SIZE, bytes([194])*SIZE, white]
+
+        def check(sequence, step=.066):
+            return assess(sequence, target, cold_launch=True,
+                          site_pts=[i*step for i in range(len(sequence))])
+
+        frames = [icon] + wipe + [white] + [target]*3
+        self.assertEqual(check(frames), "matched")
+        short = frames[:3] + frames[4:]
+        self.assertEqual(check(short), "matched")
+        self.assertNotEqual(check(short, .12), "matched")
+        self.assertNotEqual(check(short[:3] + [bytes(SIZE)] + short[3:]), "matched")
+        strip = [bytes([v])*(23*WIDTH) + bytes([i])*(SIZE-23*WIDTH)
+                 for i, v in enumerate((57, 128, 194))]
+        self.assertNotEqual(check([icon] + strip + [white] + [target]*3), "matched")
+        self.assertNotEqual(check(frames, .18), "matched")
+        self.assertNotEqual(check(frames[:-1]), "matched")
+        for bad in (bytes(SIZE), bytes([55])*SIZE, target):
+            self.assertNotEqual(check([icon, bad] + frames[2:]), "matched")
+        for bad in (icon, bytes(SIZE), bytes([110])*SIZE):
+            for i in range(2, 7):
+                self.assertNotEqual(check(frames[:i] + [bad] + frames[i:]), "matched")

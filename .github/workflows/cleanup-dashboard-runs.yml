@@ -1,0 +1,32 @@
+name: Система · Очистка истории дашборда
+
+on:
+  workflow_call:
+
+permissions:
+  actions: write
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  cleanup:
+    name: Очистить историю запусков дашборда
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: argon-dashboard-retention
+      queue: max
+      cancel-in-progress: false
+    steps:
+      - name: Получить доверенные исходники
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Очистить историю служебных запусков
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 .github/ci/cleanup-dashboard-runs.py

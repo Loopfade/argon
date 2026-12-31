@@ -758,3 +758,183 @@ diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/va
      <item type="id" name="manage_all_windows_menu_id" />
      <item type="id" name="manage_extensions_menu_id" />
      <item type="id" name="managed_by_divider_line_id" />
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java
+index f181be75bf621694bd5c05061d0fedf1b3ba647d..507bc08e3cd05d0d1cd413b636a8ed35bc4b9b98 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerImpl.java
+@@ -222,6 +222,11 @@ public class LayoutManagerImpl
+                 return;
+             }
+ 
++            if (willAddedTabBeSelected(type, tab.isIncognito())
++                    && shouldKeepBrowsingForNewTab(tab)) {
++                return;
++            }
++
+             tabCreating(getTabModelSelector().getCurrentTabId(), tab.isIncognito());
+         }
+ 
+@@ -905,6 +910,10 @@ public class LayoutManagerImpl
+         return new LayoutManagerTabModelObserver();
+     }
+ 
++    protected boolean shouldKeepBrowsingForNewTab(Tab tab) {
++        return false;
++    }
++
+     /**
+      * Should be called when a tab creating event is triggered (called before the tab is done being
+      * created).
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
+index 0e91b2d646ff0c5fb9389e2723f2cbd70e258610..ac6ec578d29d6c546fed658a808941c9a7d3b687 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/compositor/layouts/LayoutManagerChromePhone.java
+@@ -38,6 +38,7 @@ import java.util.function.Supplier;
+  */
+ @NullMarked
+ public class LayoutManagerChromePhone extends LayoutManagerChrome {
++    private @Nullable Runnable mArgonCoverCleanup;
+     private final Supplier<@Nullable CompositorViewHolder> mCompositorViewHolderSupplier;
+     private final TopInsetProvider mTopInsetProvider;
+     private final MonotonicObservableSupplier<EdgeToEdgeController> mEdgeToEdgeControllerSupplier;
+@@ -97,6 +98,7 @@ public class LayoutManagerChromePhone extends LayoutManagerChrome {
+ 
+     @Override
+     public void destroy() {
++        if (mArgonCoverCleanup != null) mArgonCoverCleanup.run();
+         super.destroy();
+         mNewTabAnimationLayout.destroy();
+     }
+@@ -165,6 +167,132 @@ public class LayoutManagerChromePhone extends LayoutManagerChrome {
+         }
+     }
+ 
++    @Override
++    protected boolean shouldKeepBrowsingForNewTab(Tab tab) {
++        // ARGON: entering the animation layout can flash a blank surface and
++        // replay the old tab even if the expansion is cancelled in onTabCreated.
++        boolean keep = isLayoutVisible(LayoutType.BROWSING)
++                && !isLayoutStartingToHide(LayoutType.BROWSING)
++                && !isLayoutStartingToShow(LayoutType.BROWSING)
++                && !tab.isIncognito()
++                && !getTabModelSelector().isIncognitoSelected()
++                && org.chromium.chrome.browser.ntp.ArgonHomeBridge.isHomeStartup(tab);
++        if (mArgonCoverCleanup != null) mArgonCoverCleanup.run();
++        if (keep) {
++            coverArgonHomeTransition(tab);
++        } else if (!tab.isIncognito() && !getTabModelSelector().isIncognitoSelected()) {
++            org.chromium.base.Log.i("ArgonHomeCover", "skip layout or destination");
++        }
++        return keep;
++    }
++
++    private void coverArgonHomeTransition(Tab destination) {
++        var holder = mCompositorViewHolderSupplier.get();
++        if (holder == null || !holder.isAttachedToWindow()) {
++            org.chromium.base.Log.i("ArgonHomeCover", "skip detached");
++            return;
++        }
++        // Prefer a live regular Home over the window fallback. Never copy page pixels.
++        var model = getTabModelSelector().getModel(false);
++        long latest = Long.MIN_VALUE;
++        @Nullable Tab recent = null;
++        for (int i = model.getCount() - 1; i >= 0; --i) {
++            Tab prior = model.getTabAt(i);
++            if (prior == null || prior == destination || prior.getWebContents() == null
++                    || !org.chromium.chrome.browser.ntp.ArgonHomeBridge.isRegistered(prior)
++                    || !org.chromium.chrome.browser.ntp.ArgonHomeBridge.isHomeStartup(prior)) {
++                continue;
++            }
++            if (prior.getTimestampMillis() > latest) {
++                latest = prior.getTimestampMillis();
++                recent = prior;
++            }
++        }
++        // Only the known dark Home surface is eligible for this transition.
++        if (recent == null) {
++            if (!org.chromium.chrome.browser.ntp.ArgonHomeBridge.hadDarkHome(
++                    getTabModelSelector().getCurrentTab())) {
++                org.chromium.base.Log.i("ArgonHomeCover", "skip window theme");
++                return;
++            }
++        } else {
++            var contents = recent.getWebContents();
++            if (contents == null || contents.isDestroyed()) return;
++            if (!org.chromium.chrome.browser.ntp.ArgonHomeBridge.hasDarkHomeTheme(contents)) {
++                org.chromium.base.Log.i("ArgonHomeCover", "skip live theme");
++                return;
++            }
++        }
++        var viewport = new android.graphics.RectF();
++        holder.getVisibleViewport(viewport);
++        if (viewport.isEmpty()) {
++            org.chromium.base.Log.i("ArgonHomeCover", "skip empty viewport");
++            return;
++        }
++        var bounds = new android.graphics.Rect();
++        viewport.roundOut(bounds);
++        int tabId = destination.getId();
++        var fill = new android.graphics.drawable.ColorDrawable(0xff141715) {
++            private boolean mDrawn;
++
++            @Override
++            public void draw(android.graphics.Canvas canvas) {
++                super.draw(canvas);
++                if (mDrawn) return;
++                mDrawn = true;
++                org.chromium.base.Log.i("ArgonHomeCover", "draw tab=%d", tabId);
++            }
++        };
++        fill.setBounds(bounds);
++        class Cover implements org.chromium.chrome.browser.tab.TabObserver, Runnable {
++            private boolean mRemoved;
++            private boolean mPresented;
++
++            @Override
++            public void run() {
++                if (mRemoved) return;
++                mRemoved = true;
++                org.chromium.base.Log.i(
++                        "ArgonHomeCover", "%s tab=%d", mPresented ? "presented" : "cancel", tabId);
++                mArgonCoverCleanup = null;
++                holder.removeCallbacks(this);
++                holder.getOverlay().remove(fill);
++                destination.removeObserver(this);
++            }
++            @Override
++            public void didFirstVisuallyNonEmptyPaint(Tab tab) {
++                // Let the compositor present the new surface before uncovering it.
++                holder.requestRender(() -> holder.postOnAnimation(() -> {
++                    if (mRemoved) return;
++                    mPresented = true;
++                    run();
++                }));
++            }
++            @Override
++            public void onHidden(Tab tab, int type) { run(); }
++            @Override
++            public void onDestroyed(Tab tab) { run(); }
++            @Override
++            public void onCrash(Tab tab) { run(); }
++            @Override
++            public void onPageLoadFailed(Tab tab, int errorCode) { run(); }
++            @Override
++            public void onDidChangeThemeColor(Tab tab, int color) {
++                if (color != 0 && color != 0xff141715) run();
++            }
++
++            @Override
++            public void onUrlUpdated(Tab tab) {
++                if (!org.chromium.chrome.browser.ntp.ArgonHomeBridge.isHomeStartup(tab)) run();
++            }
++        }
++        var cover = new Cover();
++        mArgonCoverCleanup = cover;
++        holder.getOverlay().add(fill);
++        destination.addObserver(cover);
++        holder.postDelayed(cover, 750);
++    }
++
+     @Override
+     protected void tabCreating(int sourceId, boolean isIncognito) {
+         if (getActiveLayout() != null
