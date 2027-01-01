@@ -270,7 +270,7 @@ class Run:
             self.capture.snapshot("failure-" + label, dump=True)
         return code
 
-    def verify_install(self, apk, identity):
+    def verify_install(self, apk, identity, *, replace=False):
         sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
         tools = sorted((sdk / "build-tools").glob("*/aapt2"))
         if not tools:
@@ -280,7 +280,10 @@ class Run:
         if f"package: name='{APP}'" not in badging or "'arm64-v8a'" not in badging:
             raise RuntimeError("Unexpected APK package or ABI")
         subprocess.run([str(aapt.with_name("apksigner")), "verify", str(apk)], check=True)
-        if execute(["adb", "install", str(apk)], self.dir / "install.log", timeout=180):
+        args = ["adb", "install"]
+        if replace:
+            args.append("-r")
+        if execute([*args, str(apk)], self.dir / ("update.log" if replace else "install.log"), timeout=180):
             raise RuntimeError("APK installation failed")
         self.verify_installed_bytes(identity)
         if identity == self.identity["candidate"]:

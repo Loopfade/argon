@@ -30,6 +30,67 @@ finally:
 
 
 class PwaFixtureTests(unittest.TestCase):
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_local_upgrade_survives_replace_only_with_both_markers(self):
+        apps = (("local-first", "https://a.test/pwa/", "First"),
+                ("local-second", "https://b.test/pwa/", "Second"))
+        for lost in (None, 0, 1):
+            device = Mock(case="PWA-006")
+            run = device.run
+            run.root = Path("apk")
+            run.identity = {"baseline": {"build_run_id": 72}, "candidate": {"build_run_id": 73}}
+            run.webapks.return_value = set()
+            run.toolbar_position = None
+            def install(path, identity, *, replace=False):
+                self.assertEqual(replace, identity == run.identity["candidate"])
+                run.candidate_ready = replace
+            run.verify_install.side_effect = install
+            device.tabs.return_value = [{"id": "a"}, {"id": "b"}]
+            markers = []
+            def evaluate(expr):
+                if "setItem" in expr:
+                    value = expr.split('"')[1]
+                    markers.append(value)
+                    return value
+                index = 2 - len(markers)
+                if "getItem" in expr:
+                    value = markers.pop(0)
+                    return None if index == lost else value
+                return dict(href=apps[index][1], dark=bool(index),
+                            ua="Android Mobile" if not index else "X11")
+            device.evaluate.side_effect = evaluate
+            pair = nullcontext((apps, {item[0]: None for item in apps}))
+            with (patch.object(adapter, "local_installed_pair", return_value=pair),
+                  patch.object(adapter, "settings_page"), patch.object(adapter, "pwa_setting") as settings,
+                  patch.object(adapter, "launcher_permission_app", side_effect=["x", "y", "a", "b"])):
+                if lost is None:
+                    self.assertIn("без очистки", adapter.pwa_local_upgrade(device))
+                    self.assertEqual(sum(bool(c.kwargs.get("verify")) for c in settings.call_args_list), 12)
+                else:
+                    with self.assertRaisesRegex(runner.ExpectationFailed, "маркер"):
+                        adapter.pwa_local_upgrade(device)
+            self.assertEqual([c.args[0] for c in device.step.call_args_list], [1, 2, 3, 4])
+            device.prepare.assert_called_once()
+            self.assertEqual(run.verify_install.call_count, 2)
+            run.restore_candidate.assert_not_called()
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_local_upgrade_requires_baseline_and_restores_after_interruption(self):
+        self.assertIn("PWA-006", HTTPS_CASES)
+        device = Mock(case="PWA-006")
+        run = device.run
+        run.root = Path("apk")
+        run.webapks.return_value = set()
+        run.identity = {"candidate": {"build_run_id": 3}}
+        with self.assertRaises(Unavailable):
+            adapter.pwa_local_upgrade(device)
+        device.adb.assert_not_called()
+        run.identity["baseline"] = {"build_run_id": 2}
+        run.verify_install.side_effect = RuntimeError("installation failed")
+        with self.assertRaisesRegex(RuntimeError, "installation failed"):
+            adapter.pwa_local_upgrade(device)
+        run.restore_candidate.assert_called_once_with("PWA-006")
+
     def test_shortcut_diagnosis_is_scoped_to_native_install_log_and_site(self):
         source = "https://example.org/"
         with TemporaryDirectory() as work:
