@@ -232,6 +232,22 @@ def ink_metrics(frame, rect):
             for y in range(t, b)]
     background = Counter(color for row in rows for color in row).most_common(1)[0][0]
     width = r-l
+    # In a focused Android editor the cursor can share the accent of the
+    # bottom rule. Four blinking pixels can join sparse descenders to the
+    # main band. Exclude only the matching tall, narrow stroke, never a
+    # full column or all pixels of the accent color.
+    for row in reversed(rows[len(rows)//2:]):
+        accent, count = Counter(row).most_common(1)[0]
+        if accent == background or count < .90 * width or max(accent)-min(accent) < 30:
+            continue
+        stroke = [x for x in range(width)
+                  if sum(line[x] == accent for line in rows) >= .45 * len(rows)]
+        if stroke and stroke[-1] - stroke[0] + 1 <= max(4, width//35):
+            for line in rows:
+                for x in stroke:
+                    if line[x] == accent:
+                        line[x] = background
+        break
     bands, band = [], []
     gap = 0
     for row in rows:
@@ -351,17 +367,44 @@ def snapshot_display(a):
     override = re.search(r"Override size: (\d+x\d+)", size)
     if not physical:
         raise Unavailable("Не подтверждён исходный размер дисплея.")
-    return values, override[1] if override else None
+    rotation = a.shell("wm", "user-rotation").strip()
+    if not re.fullmatch(r"free|lock [0-3]", rotation):
+        raise Unavailable("Не подтверждён исходный режим поворота дисплея.")
+    frame = decode_frame(a.adb("exec-out", "screencap"))[:2]
+    return values, override[1] if override else None, rotation, frame
 
 
 def restore_display(a, original):
-    values, override = original
+    values, override, rotation, frame = original
+    # Redroid can retain the final landscape lock after settings writes.
+    # Return to the saved angle before releasing a free rotation on a device
+    # without a physical orientation sensor.
+    if rotation == "free":
+        angle = values[("system", "user_rotation")]
+        a.shell("wm", "user-rotation", "lock", "0" if angle == "null" else angle)
     a.shell("wm", "size", override or "reset")
     for (namespace, key), value in values.items():
         if value == "null":
             a.shell("settings", "delete", namespace, key)
         else:
             a.shell("settings", "put", namespace, key, value)
+    a.shell("wm", "user-rotation", *rotation.split())
+    deadline = time.monotonic() + 15
+    stable = 0
+    samples = 0
+    while time.monotonic() < deadline:
+        # A late activity rotation can override the first lock (run 115).
+        # Reapply only on mismatch, with the same bound as configure_display.
+        if samples in (4, 12) and not stable:
+            a.shell("wm", "user-rotation", *rotation.split())
+        samples += 1
+        actual = decode_frame(a.adb("exec-out", "screencap"))[:2]
+        mode = a.shell("wm", "user-rotation").strip()
+        stable = stable + 1 if actual == frame and mode == rotation else 0
+        if stable == 2:
+            return
+        time.sleep(.5)
+    raise Unavailable(f"Не восстановлен дисплей: ожидалось {rotation} {frame}, получено {mode} {actual}.")
 
 
 def configure_display(a, profile):

@@ -13,6 +13,7 @@ from android_adapter import (APP, Unavailable, bounds, expect, preserving_cleanu
                              require_no_browser_prompt)
 from android_omnibox import MissingScrollMenu, calibrate, check_hidden, check_scrolled, select_position
 from android_settings import switch
+from startup_frames import observe_launch
 from ua_fixture import Fixture
 
 
@@ -551,16 +552,27 @@ def configure_home_plus(a):
     a.browser_toolbar()
 
 
+def cover_events(logs, requested, pid):
+    """Keep only this tap's draw/removal events from the current browser process."""
+    events = []
+    active = False
+    for line in logs.splitlines():
+        if "ArgonCoverCheck:" in line:
+            if active:
+                break
+            active = line.split("ArgonCoverCheck:", 1)[1].strip() == str(requested)
+        if active:
+            match = re.fullmatch(
+                r"\s*(\d+\.\d+)\s+(\d+)\s+\d+ I cr_ArgonHomeCover:\s+(draw|presented|cancel) tab=(\d+)\s*", line)
+            if match and match[2] == pid:
+                events.append([match[1], match[3], match[4]])
+    return events
+
+
 def open_home_tab(a, action, *, measured=False):
     before = {tab["id"] for tab in a.tabs()}
     if action == "menu":
         a.open_menu()
-    if measured:
-        # After menu animation, capture two SystemUI ticks on the old
-        # screen. Resolve the actual tap target only after this wait.
-        a.run.capture.wait_for_transition()
-        time.sleep(2.5)
-    if action == "menu":
         button = a.find(NEW_TAB, scroll=True)
     elif action == "overview":
         a.tap(resource="tab_switcher_button")
@@ -570,7 +582,14 @@ def open_home_tab(a, action, *, measured=False):
     else:
         button = a.find(NEW_TAB, resource="optional_toolbar_button", required=False)
         expect(button is not None, "Настроенная кнопка + недоступна на панели телефона.")
+    if measured:
+        # Resolving the button can scroll or open the menu. Leave the entire
+        # 2.5 s anchor interval after that interaction and before the tap.
+        a.run.capture.wait_for_transition()
+        time.sleep(3.5)
     requested = time.time_ns()
+    if measured:
+        a.shell("log", "-t", "ArgonCoverCheck", str(requested))
     a.tap_node(button)
     wait_new_tab(a, before)
     try:
@@ -687,7 +706,14 @@ def home_cold(a):
             a.wait_web(HOME_READY)
         palette = a.evaluate("""({theme: document.documentElement.dataset.theme,
                                   background: getComputedStyle(document.body).backgroundColor})""")
-        a.observe(label, {**palette, "requested_at_ns": requested_at, "ready_at_ns": time.time_ns()})
+        state = {**palette, "requested_at_ns": requested_at, "ready_at_ns": time.time_ns()}
+        if label.startswith("cold-new-tab-"):
+            pid = a.shell("pidof", APP).strip()
+            if pid.isdigit():
+                logs = a.shell("logcat", "-d", "-v", "epoch", "-s",
+                               "ArgonCoverCheck:I", "cr_ArgonHomeCover:I")
+                state["cover_events"] = cover_events(logs, requested_at, pid)
+        observe_launch(a, label, state)
         expect(palette["theme"] == effective and palette["background"] == HOME_BACKGROUNDS[effective],
                f"Главная после запуска применила другую тему или фон: {palette}.")
         a.capture(label)

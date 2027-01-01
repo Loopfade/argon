@@ -176,11 +176,13 @@ if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
 fi
 stage baseline-empty "При первом показе без WebAPK отображается пустой список"
 run_flow baseline-empty pwa-empty
-install_pwa airhorner https://pwa.alfastrah.ru/
+install_pwa squoosh https://squoosh.app/
 install_pwa pwa-today https://whatpwacando.today/
 verify_webapks
+# Use the same names at all three checkpoints, independently of PWA-002.
+pair_names=(-e 'ARGON_PAIR_FIRST=Squoosh' -e 'ARGON_PAIR_SECOND=(?i:What PWA Can Do Today[?]?|PWA Today)')
 stage baseline-pwa-list "Обе PWA на месте; второй вход даёт эталон оформления"
-run_flow baseline-pwa-list pwa-list -e CHECK_REFERENCE=false -e REOPEN_PWA_LIST=true
+run_flow baseline-pwa-list pwa-list "${pair_names[@]}" -e CHECK_REFERENCE=false -e REOPEN_PWA_LIST=true
 mapfile -t references < <(find "$reports/baseline-pwa-list" -type f -name pwa-list.png)
 if (( ${#references[@]} != 1 )); then
     echo "Expected one reference screenshot from the baseline's second opening" >&2
@@ -195,9 +197,9 @@ adb install -r "${candidate[0]}" 2>&1 | tee "$reports/candidate-install.log"
 verify_webapks
 result=0
 stage candidate-first-open "Обе PWA видны с первого входа, оформление совпадает с эталоном"
-run_flow candidate-first-open pwa-list -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=false || result=1
+run_flow candidate-first-open pwa-list "${pair_names[@]}" -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=false || result=1
 stage candidate-reopen "При повторном входе те же PWA и оформление совпадает с эталоном"
-run_flow candidate-reopen pwa-list -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=true || result=1
+run_flow candidate-reopen pwa-list "${pair_names[@]}" -e CHECK_REFERENCE=true -e REOPEN_PWA_LIST=true || result=1
 if [[ -n "${ARGON_TOOLBAR_POSITION:-}" ]]; then
     python3 "$flow_source/../../visual/verify_toolbar_position.py" "$ARGON_TOOLBAR_POSITION" "$reports/toolbar-candidate.json" --verify-only || result=1
 fi

@@ -1,3 +1,5 @@
+:root.argon-home-starting{background-color:var(--bg)}
+.argon-home-starting body{transition:none!important}
 .argon-home-starting body{visibility:hidden}
 .argon-search-loading #search-form,.argon-search-loading #settings-button,
 .argon-bookmarks-loading .bookmark-actions,.argon-bookmarks-loading #settings-button{visibility:hidden}

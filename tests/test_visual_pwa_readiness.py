@@ -43,6 +43,17 @@ class PwaReadinessTests(unittest.TestCase):
                 self.assertIn("serviceWorker.ready", self.device.evaluate.call_args.args[0])
                 self.device.navigate.assert_not_called()
 
+    def test_squoosh_upgrade_records_baseline_histogram(self):
+        self.assertIn("squoosh", pwa.INSTALL_LABELS)
+        snapshot = {"pid": "321", "count": 0, "sum": 0}
+        with patch.object(pwa, "Android", return_value=self.device), \
+                patch.object(pwa, "inspect_site", return_value=True) as inspect, \
+                patch.object(pwa, "install_snapshot", return_value=snapshot):
+            pwa.prepare_install(Mock(), "baseline", "squoosh", "https://squoosh.app/")
+        inspect.assert_called_once_with(self.device, "https://squoosh.app/", unittest.mock.ANY)
+        evidence = json.loads((self.device.folder / "squoosh-installability.json").read_text())
+        self.assertEqual(evidence["webapk_before"], snapshot)
+
     def test_unavailable_devtools_does_not_replace_native_installation(self):
         self.device.tabs.side_effect = pwa.Unavailable("missing")
         with patch.object(pwa, "Android", return_value=self.device):
@@ -90,3 +101,34 @@ class PwaReadinessTests(unittest.TestCase):
             self.device.cdp.side_effect = pwa.Unavailable("no connection")
             pwa.record_install_failure(run, "PWA-002", "airhorner")
             self.assertNotIn("webapk_error", json.loads(path.read_text()))
+
+    def test_baseline_redirect_requires_same_process_source_and_uma_error(self):
+        folder = self.device.folder
+        log = folder / "install-demo/run/install-pwa/logs/device-logcat.txt"
+        log.parent.mkdir(parents=True)
+        evidence = folder / "baseline/demo-installability.json"
+        evidence.parent.mkdir()
+        url = "https://example.org/auth/entry"
+        line = ('I/chromium( 4660): [INFO:CONSOLE:0] "Failed to install WebAPK for '
+                "'https://example.org/'\", source: https://example.org/auth/onboard (0)")
+        for record, code, expected in (
+                (line, "SERVER_URL_INVALID", True),
+                (line.replace("org/'", "org/?utm_medium=PWA&utm_source=launcher'"), "SERVER_URL_INVALID", True),
+                (line.replace("org/'", "org.evil/?x=1'"), "SERVER_URL_INVALID", False),
+                (line.replace("org/'", "org/?x=1'").replace("4660", "4661"), "SERVER_URL_INVALID", False),
+                (line.replace("org/'", "org/?x=1'"), None, False),
+                (line.replace("4660", "4661"), "SERVER_URL_INVALID", False),
+                (line.replace("org/auth", "org.evil/auth"), "SERVER_URL_INVALID", False),
+                (line.replace("org/'", "org/other'"), "SERVER_URL_INVALID", False),
+                (line, None, False)):
+            with self.subTest(record=record, code=code):
+                log.write_text(record)
+                evidence.write_text(json.dumps({"webapk_after": {"pid": "4660"}, "webapk_error": code}))
+                detail = pwa.shortcut_diagnostic(folder, url, baseline=True)
+                self.assertEqual("Chromium" in detail, expected)
+                self.assertEqual("SERVER_URL_INVALID" in detail, expected)
+                self.assertNotIn("onboard", detail)
+                self.assertNotIn("utm_", detail)
+                self.assertEqual("службы выпуска" in detail, expected)
+        log.write_text(line)
+        self.assertIn("Chromium", pwa.shortcut_diagnostic(folder, "https://example.org/", baseline=True))

@@ -126,3 +126,13 @@ jobs:
       - name: Опубликовать GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  cleanup:
+    name: Очистить историю запусков дашборда
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/cleanup-dashboard-runs.yml
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      pull-requests: read

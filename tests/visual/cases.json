@@ -54,7 +54,7 @@
       "priority": "P0",
       "area": "PWA",
       "title": "Обновление APK без потери PWA",
-      "preconditions": "Совместимо подписанные baseline и candidate Argon Test; https://pwa.alfastrah.ru/ и What PWA Can Do Today; доступная сеть",
+      "preconditions": "Совместимо подписанные baseline и candidate Argon Test; https://squoosh.app/ и What PWA Can Do Today; доступная сеть",
       "steps": [
         "Установить baseline и два PWA",
         "Сохранить эталон списка после повторного входа",

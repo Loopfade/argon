@@ -283,6 +283,10 @@ public class WindowAndroid {
 package org.chromium.content_public.browser;
 import org.chromium.ui.base.WindowAndroid;
 public class WebContents {
+    public int color;
+    public int getThemeColor() { return color; }
+    public int background;
+    public int getBackgroundColor() { return background; }
     public WindowAndroid window;
     public boolean destroyed;
     public WindowAndroid getTopLevelNativeWindow() { return window; }

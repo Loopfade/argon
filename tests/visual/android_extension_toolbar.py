@@ -517,7 +517,7 @@ def restore_stress_display(a, original, original_screen):
     restore_display(a, original)
     a.disconnect_devtools()
     a.browser_toolbar()
-    values, _ = original
+    values = original[0]
     automatic = values[("system", "accelerometer_rotation")]
     rotation = values[("system", "user_rotation")]
     font = values[("system", "font_scale")]

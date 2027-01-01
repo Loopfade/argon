@@ -391,6 +391,10 @@ def patch_resolver_factory(text):
                            RESOLVER_BEFORE, RESOLVER_AFTER)
 
 
+TEMP_BEFORE = '        requestRender(this::runSetBackgroundRunnable);'
+TEMP_AFTER = '        requestRender(mHasDrawnOnce ? this::runSetBackgroundRunnable : this::onArgonInitialSwap);'
+
+
 SWAP_BEFORE = '''    @Override
     public void didSwapBuffers(boolean swappedCurrentSize, int framesUntilHideBackground) {
         for (Runnable runnable : mDidSwapBuffersCallbacks) {
@@ -399,6 +403,30 @@ SWAP_BEFORE = '''    @Override
         mDidSwapBuffersCallbacks.clear();'''
 SWAP_AFTER = '''    private boolean mArgonHomeSwapReady;
 
+    // ACTION_VIEW uses the system splash. Keep the existing temporary background
+    // until the new surface has a current-size buffer and Android can present it.
+    // The original timeout still consumes the same runnable if rendering stalls.
+    private void onArgonInitialSwap() {
+        var pending = mSetBackgroundRunnable;
+        if (pending == null) return;
+        var intent = mActivity == null ? null : mActivity.getIntent();
+        if (intent == null || !android.content.Intent.ACTION_VIEW.equals(intent.getAction())) {
+            runSetBackgroundRunnable();
+            return;
+        }
+        boolean ready = mArgonHomeSwapReady;
+        postOnAnimation(() -> {
+            if (mSetBackgroundRunnable != pending) return;
+            if (ready) {
+                org.chromium.base.Log.i("ArgonHomeStartup", "event=launchSurface reason=url-current-size");
+                runSetBackgroundRunnable();
+            } else if (isAttachedToWindow()) {
+                // Register outside the swap callback list currently being drained.
+                requestRender(this::onArgonInitialSwap);
+            }
+        });
+    }
+
     /** Only valid during the current buffer swap, never a cached previous frame. */
     public boolean isArgonHomeSwapReady() {
         return mArgonHomeSwapReady;
@@ -406,6 +434,19 @@ SWAP_AFTER = '''    private boolean mArgonHomeSwapReady;
 
     @Override
     public void didSwapBuffers(boolean swappedCurrentSize, int framesUntilHideBackground) {
+        // Cold starts can skip prepareForTabReparenting(). Correct only the
+        // existing opaque placeholder before the first draw. Chromium owns
+        // removal and must never get a new cover after the surface is ready.
+        if (!mHasDrawnOnce
+                && mCompositorView.getBackground() instanceof android.graphics.drawable.ColorDrawable fill
+                && android.graphics.Color.alpha(fill.getColor()) == 255) {
+            int surface = org.chromium.components.browser_ui.styles.ChromeColors
+                    .getPrimaryBackgroundColor(getContext(), false);
+            if (fill.getColor() != surface) {
+                mCompositorView.setBackgroundColor(surface);
+                org.chromium.base.Log.i("ArgonHomeStartup", "event=launchSurface reason=theme-corrected");
+            }
+        }
         mArgonHomeSwapReady = swappedCurrentSize && framesUntilHideBackground == 0;
         try {
             for (Runnable runnable : mDidSwapBuffersCallbacks) {
@@ -418,6 +459,7 @@ SWAP_AFTER = '''    private boolean mArgonHomeSwapReady;
 
 
 def patch_swap_state(text):
+    text = replace_once(text, TEMP_BEFORE, TEMP_AFTER)
     return replace_once(text, SWAP_BEFORE, SWAP_AFTER)
 
 
@@ -430,10 +472,22 @@ def patch_startup_draw(text):
     return replace_once(text, original, patched)
 
 
+# The Activity must subscribe before Android dispatches pre-create. Neither
+# restored-tab selection nor native startup is guaranteed to precede first draw.
+SPLASH_INIT = '''
+
+    {
+        org.chromium.chrome.browser.ntp.ArgonHomeStartup.registerSplashExit(
+                this, () -> getActivityTab(), () -> getCompositorViewHolderSupplier().get());
+    }'''
+
+
 def patch_activity_startup(text):
     text = patch_startup_draw(text)
-    return reviewed_method(text, INITIAL_TAB_SIGNATURE, INITIAL_TAB_DIGEST,
+    text = reviewed_method(text, INITIAL_TAB_SIGNATURE, INITIAL_TAB_DIGEST,
                            INITIAL_TAB_BEFORE, INITIAL_TAB_AFTER)
+    method = method_source(text, INITIAL_TAB_SIGNATURE)
+    return replace_once(text, method, method + SPLASH_INIT)
 
 
 def patch_activity(text):

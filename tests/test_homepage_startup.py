@@ -10,6 +10,63 @@ ROOT = Path(__file__).resolve().parents[1]
 PRODUCTION = ROOT / 'chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeStartup.java'
 
 STUBS = {
+    'android/os/Build.java': '''package android.os;
+public class Build {
+ public static class VERSION { public static int SDK_INT; }
+ public static class VERSION_CODES { public static final int S = 31; }
+}''',
+    'android/os/Bundle.java': 'package android.os; public class Bundle {}',
+    'android/app/Application.java': '''package android.app;
+import android.os.Bundle;
+public class Application {
+ public interface ActivityLifecycleCallbacks {
+  void onActivityPreCreated(Activity a, Bundle b);
+  void onActivityCreated(Activity a, Bundle b);
+  void onActivityStarted(Activity a);
+  void onActivityResumed(Activity a);
+  void onActivityPaused(Activity a);
+  void onActivityStopped(Activity a);
+  void onActivitySaveInstanceState(Activity a, Bundle b);
+  void onActivityDestroyed(Activity a);
+ }
+}''',
+    'android/content/Intent.java': '''package android.content;
+public class Intent {
+ public static final String ACTION_VIEW = "android.intent.action.VIEW";
+ public String action;
+ public String getAction() { return action; }
+}''',
+    'android/app/Activity.java': '''package android.app;
+public class Activity {
+ public Application.ActivityLifecycleCallbacks callback;
+ public void registerActivityLifecycleCallbacks(Application.ActivityLifecycleCallbacks cb) { callback = cb; }
+ public void unregisterActivityLifecycleCallbacks(Application.ActivityLifecycleCallbacks cb) {
+  if (callback != cb) throw new AssertionError("incorrect owner");
+  callback = null;
+ }
+ public android.content.Intent intent = new android.content.Intent();
+ public android.content.Intent getIntent() { return intent; }
+ public boolean destroyed, removed;
+ public Runnable exit;
+ public boolean isDestroyed() { return destroyed; }
+ public boolean isFinishing() { return false; }
+ public Activity getSplashScreen() { return this; }
+ public void setOnExitAnimationListener(java.util.function.Consumer<Activity> listener) {
+  exit = () -> listener.accept(this);
+ }
+ public void remove() { if (removed) throw new AssertionError("double removal"); removed = true; }
+}''',
+    'android/graphics/Color.java': '''package android.graphics;
+public class Color { public static int alpha(int color) { return color >>> 24; } }''',
+    'android/graphics/drawable/ColorDrawable.java': '''package android.graphics.drawable;
+public record ColorDrawable(int getColor) {}''',
+    'org/chromium/components/browser_ui/styles/ChromeColors.java': '''package org.chromium.components.browser_ui.styles;
+public class ChromeColors {
+ public static int getPrimaryBackgroundColor(int context, boolean incognito) {
+  if (incognito) throw new AssertionError("incorrect launch palette");
+  return context;
+ }
+}''',
     'android/view/Choreographer.java': '''package android.view;
 public class Choreographer {
  public interface FrameCallback { void doFrame(long frameTimeNanos); }
@@ -80,6 +137,135 @@ public class ArgonExitCoordinator {
 import java.util.ArrayDeque;
 interface SwapHost { void didSwapBuffers(boolean currentSize, int remaining); }
 public class CompositorViewHolder implements SwapHost {
+ private boolean mHasDrawnOnce;
+ private final CompositorViewHolder mCompositorView = this;
+ private Object background;
+ private int writes;
+ private int surface;
+ private int getContext() { return surface; }
+ private Object getBackground() { return background; }
+ private void setBackgroundColor(int color) {
+  writes++;
+  background = new android.graphics.drawable.ColorDrawable(color);
+ }
+ private final android.app.Activity mActivity = new android.app.Activity();
+ private Runnable mSetBackgroundRunnable;
+ private final ArrayDeque<Runnable> animations = new ArrayDeque<>();
+ private void postOnAnimation(Runnable task) { animations.addLast(task); }
+ private boolean isAttachedToWindow() { return true; }
+ private void runSetBackgroundRunnable() { mSetBackgroundRunnable = null; }
+ public static void verifyLaunchColors() {
+  var normal = new CompositorViewHolder();
+  normal.mSetBackgroundRunnable = () -> {};
+  normal.schedule();
+  normal.swap(false, 1);
+  if (normal.mSetBackgroundRunnable != null) throw new AssertionError("delayed ordinary launch");
+  var view = new CompositorViewHolder();
+  view.mActivity.intent.action = android.content.Intent.ACTION_VIEW;
+  view.mSetBackgroundRunnable = () -> {};
+  view.schedule();
+  for (int remaining : new int[]{1, 0}) {
+   view.swap(remaining != 0, remaining);
+   view.animations.removeFirst().run();
+   if (view.mSetBackgroundRunnable == null || view.pendingSwaps() != 1)
+    throw new AssertionError("exposed incomplete URL surface");
+  }
+  view.swap();
+  if (view.mSetBackgroundRunnable == null) throw new AssertionError("removed before presentation");
+  view.animations.removeFirst().run();
+  if (view.mSetBackgroundRunnable != null) throw new AssertionError("URL background retained");
+  view.mSetBackgroundRunnable = () -> {};
+  view.schedule();
+  view.swap();
+  view.runSetBackgroundRunnable(); // original timeout
+  view.mSetBackgroundRunnable = () -> {};
+  view.animations.removeFirst().run();
+  if (view.mSetBackgroundRunnable == null) throw new AssertionError("stale removal");
+  view.mHasDrawnOnce = true;
+  view.schedule();
+  view.swap(false, 1);
+  if (view.mSetBackgroundRunnable != null) throw new AssertionError("delayed reparenting");
+  for (int api : new int[]{30,31}) {
+   for (boolean destroyed : new boolean[]{true,false}) {
+    var activity = new android.app.Activity();
+    activity.destroyed = destroyed;
+    android.os.Build.VERSION.SDK_INT = api;
+    var holder = new CompositorViewHolder();
+    var tab = new org.chromium.chrome.browser.tab.Tab();
+    org.chromium.chrome.browser.ntp.ArgonHomeStartup.registerSplashExit(activity, () -> tab, () -> holder);
+    if (activity.exit != null || (activity.callback != null) != (api >= 31))
+     throw new AssertionError("accessed splash before activity attachment");
+    if (activity.callback != null) activity.callback.onActivityPreCreated(activity, null);
+    if (activity.callback != null) throw new AssertionError("retained listener");
+    var restored = new android.app.Activity();
+    org.chromium.chrome.browser.ntp.ArgonHomeStartup.registerSplashExit(restored, () -> tab, () -> holder);
+    if (restored.callback != null) restored.callback.onActivityPreCreated(restored, new android.os.Bundle());
+    if (restored.exit != null || restored.callback != null) throw new AssertionError("recreation");
+    if ((activity.exit != null) != (api >= 31)) throw new AssertionError("incorrect splash API");
+    if (activity.exit != null) activity.exit.run();
+    if (activity.removed != (api >= 31 && destroyed)) throw new AssertionError("premature removal");
+    if (holder.pendingSwaps() != (api >= 31 && !destroyed ? 1 : 0))
+     throw new AssertionError("unexpected redraw");
+    if (api >= 31 && !destroyed) {
+     holder.swap();
+     if (activity.removed) throw new AssertionError("removed inside swap");
+     android.os.Handler.drain();
+     if (!activity.removed || !android.os.Handler.redraws.isEmpty()) throw new AssertionError("missing release");
+    }
+   }
+  }
+  for (String mode : new String[]{"view", "site", "timeout", "wrong-size"}) {
+   var activity = new android.app.Activity();
+   var holder = new CompositorViewHolder();
+   var tab = new org.chromium.chrome.browser.tab.Tab();
+   tab.home = !mode.equals("site");
+   if (mode.equals("view")) activity.intent.action = android.content.Intent.ACTION_VIEW;
+   org.chromium.chrome.browser.ntp.ArgonHomeStartup.registerSplashExit(activity, () -> tab, () -> holder);
+   activity.callback.onActivityPreCreated(activity, null);
+   if (mode.equals("view")) {
+    if (activity.exit != null) throw new AssertionError("replayed splash over URL");
+    continue;
+   }
+   activity.exit.run();
+   if (mode.equals("site")) {
+    if (!activity.removed || holder.pendingSwaps() != 0) throw new AssertionError("blocked ordinary tab");
+    continue;
+   }
+   if (mode.equals("wrong-size")) holder.swap(false, 0);
+   android.os.Handler.drain();
+   if (activity.removed) throw new AssertionError("invalid swap released cover");
+   if (mode.equals("wrong-size")) {
+    if (holder.pendingSwaps() != 1) throw new AssertionError("no second swap request");
+    holder.swap();
+    android.os.Handler.drain();
+    if (!activity.removed) throw new AssertionError("valid swap did not release cover");
+   }
+   android.os.Handler.halfway();
+   if (!activity.removed) throw new AssertionError("timeout left splash visible");
+   if (holder.pendingSwaps() > 0) holder.swap();
+   android.os.Handler.drain();
+  }
+  for (int color : new int[]{0xfff7f7f4, 0xff141715, 0xff000000}) {
+   var holder = new CompositorViewHolder();
+   holder.surface = color;
+   holder.swap(false, 2);
+   if (holder.background != null) throw new AssertionError("recreated removed cover");
+   for (Object preserved : new Object[]{new Object(), new android.graphics.drawable.ColorDrawable(0)}) {
+    holder.background = preserved;
+    holder.swap(false, 1);
+    if (holder.background != preserved) throw new AssertionError("replaced non-opaque cover");
+   }
+   holder.background = new android.graphics.drawable.ColorDrawable(color ^ 0x00ffffff);
+   holder.swap(true, 1);
+   holder.swap(true, 0);
+   if (holder.writes != 1 || ((android.graphics.drawable.ColorDrawable) holder.background).getColor() != color)
+    throw new AssertionError("incorrect initial surface");
+   holder.mHasDrawnOnce = true;
+   holder.surface = 0xffffffff;
+   holder.swap();
+   if (holder.writes != 1) throw new AssertionError("changed content after first draw");
+  }
+ }
  private final ArrayDeque<Runnable> swaps = new ArrayDeque<>();
  private final ArrayDeque<Runnable> mDidSwapBuffersCallbacks = new ArrayDeque<>();
  public void requestRender(Runnable afterSwap) { swaps.addLast(afterSwap); }
@@ -146,7 +332,10 @@ def run_startup_flow(tab_observer_source=None):
     patch = runpy.run_path(str(ROOT / 'scripts/apply_homepage.py'))
     holder = 'org/chromium/chrome/browser/compositor/CompositorViewHolder.java'
     sources[holder] = sources[holder].replace('SWAP_IMPLEMENTATION',
-                                              patch['patch_swap_state'](patch['SWAP_BEFORE']))
+                                              patch['patch_swap_state'](
+                                                  'void schedule() {\n' + patch['TEMP_BEFORE']
+                                                  + '\n}\n' + patch['SWAP_BEFORE']))
+    sources[holder] += '\nclass LaunchColors { public static void main(String[] args) { CompositorViewHolder.verifyLaunchColors(); } }'
     if tab_observer_source is not None:
         # Compile the complete pinned interface, not a replacement that can
         # accidentally invent an obsolete superclass such as EmptyTabObserver.
@@ -188,6 +377,8 @@ public class VirtualKeyboardMode { public @interface EnumType {} }'''
                                    *map(str, root.rglob('*.java'))], capture_output=True, text=True)
         if compiled.returncode:
             raise ValueError('Homepage startup compilation failed:\n' + compiled.stderr)
+        subprocess.run(['java', '-ea', '-cp', directory,
+                        'org.chromium.chrome.browser.compositor.LaunchColors'], check=True)
         result = subprocess.run(['java', '-ea', '-cp', directory,
                                  'org.chromium.chrome.browser.ntp.HomeStartupFlow'],
                                 capture_output=True, text=True)

@@ -19,7 +19,7 @@ def input_tree(root):
         homepage.NATIVE_FACTORY: (FIXTURES / 'native_page_factory_method.java.in').read_text(),
         homepage.NATIVE_HANDLER: (FIXTURES / 'new_tab_page_url_handler.cc.in').read_text(),
         homepage.URL_RESOLVER_FACTORY: (FIXTURES / 'UrlConstantResolverFactory.java.in').read_text(),
-        homepage.COMPOSITOR_HOLDER: homepage.SWAP_BEFORE,
+        homepage.COMPOSITOR_HOLDER: homepage.TEMP_BEFORE + '\n' + homepage.SWAP_BEFORE,
         homepage.TABBED_ACTIVITY: (FIXTURES / 'startup_draw_block.java.in').read_text()
             + '\n' + (FIXTURES / 'create_initial_tab.java.in').read_text()
             + '\n' + homepage.SHORTCUT_ACTION_BEFORE,
@@ -61,6 +61,16 @@ def snapshot(root):
 
 
 class HomepageTests(unittest.TestCase):
+    def test_splash_registration_precedes_both_tab_paths(self):
+        source = (FIXTURES / 'startup_draw_block.java.in').read_text() + '\n' + (
+            FIXTURES / 'create_initial_tab.java.in').read_text()
+        result = homepage.patch_activity_startup(source)
+        self.assertEqual(result, homepage.patch_activity_startup(result))
+        self.assertEqual(result.count("ArgonHomeStartup.registerSplashExit("), 1)
+        for signature in (homepage.STARTUP_SIGNATURE, homepage.INITIAL_TAB_SIGNATURE):
+            self.assertNotIn("SplashExit", homepage.method_source(result, signature))
+
+
     def test_m158_toolbar_capture_is_reviewed_and_idempotent(self):
         # Chromium 158 moved the capture guard into the private two-arg
         # helper. The public isDirty() no longer owns the constraint.

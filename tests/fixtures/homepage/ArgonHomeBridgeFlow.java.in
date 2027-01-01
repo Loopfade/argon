@@ -126,6 +126,23 @@ public class ArgonHomeBridgeFlow {
         ArgonHomeBridge.onNavigationFinished(tab, false);
         check(delegate.isLocationBarShown(), "Cancelling an early navigation must restore home state");
         Object page = create(contents, 7);
+        contents.background = 0xff141715;
+        check(ArgonHomeBridge.hasDarkHomeTheme(contents), "Fallback without theme color");
+        contents.color = 0xff000000;
+        check(!ArgonHomeBridge.hasDarkHomeTheme(contents), "AMOLED overrides dark background");
+        contents.background = 0xff583827;
+        contents.color = 0xff141715;
+        invoke(page, "onFirstFrameReady", new Class<?>[] {});
+        check(ArgonHomeBridge.hadDarkHome(tab), "Remember visible dark Home");
+        tab.incognito = true;
+        check(!ArgonHomeBridge.hadDarkHome(tab), "Never reuse a regular colour in private mode");
+        tab.incognito = false;
+        contents.background = 0xff141715;
+        contents.color = 0xfff7f7f4;
+        // Switching theme on a live Home does not send a second first-frame signal.
+        ArgonHomeBridge.onNavigationStarted(tab, "https://example.com/");
+        check(!ArgonHomeBridge.hadDarkHome(tab), "Do not cover the next Home with a stale theme");
+        ArgonHomeBridge.onNavigationFinished(tab, false);
         check(delegate.isLocationBarShown() && !delegate.hasCompletedFirstLayout(),
                 "Registration must keep the omnibox hidden without inventing fakebox geometry");
         ToolbarCaptureFlow capture = new ToolbarCaptureFlow(tab, delegate, () -> activity.toolbar.focused);
