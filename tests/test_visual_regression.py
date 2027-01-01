@@ -466,6 +466,26 @@ class RegressionSelectionTests(unittest.TestCase):
                 self.assertIn(created, result["actual"])
                 self.assertIsNotNone(run.isolation_error)
 
+    def test_pwa_003_first_build_requires_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
+            root = Path(tmp)
+            with patch.object(mod, "api", return_value=self.run), \
+                    patch.object(mod, "matching_runs", return_value=[self.run]), \
+                    patch.object(mod, "select") as select:
+                with self.assertRaises(mod.NoPreviousBuild):
+                    mod.auto_baseline(42, {"build_run_id": 12}, root / "test.apk")
+                select.assert_not_called()
+            (root / "identity.json").write_text(json.dumps({
+                "baseline": None, "candidate": {"id": 12}, "baseline_missing_previous": True,
+                "baseline_error": "No earlier successful build for this PR"}))
+            run = Run(root, "android")
+            run.pwa_003()
+            result = run.progress["PWA-003"]
+            self.assertEqual(result["status"], "NOT_RUN")
+            self.assertEqual(result["not_run_reason"], "PRECONDITION")
+            self.assertIn("baseline_run_id", result["actual"])
+
     def test_pwa_003_cleanup_keeps_upgrade_dependency(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
                 "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):

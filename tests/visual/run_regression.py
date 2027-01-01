@@ -570,7 +570,12 @@ class Run:
                         actual,
                         (1, 2, 3, 4, 5) if status == 0 else (), not_run_reason=not_run_reason)
         else:
-            if self.identity.get("baseline_error"):
+            if self.identity.get("baseline_missing_previous"):
+                self.record("PWA-003", "NOT_RUN",
+                            "Нет предыдущей успешной сборки этого PR. Для проверки обновления укажите "
+                            "baseline_run_id или запустите следующую сборку этого PR.",
+                            not_run_reason="PRECONDITION")
+            elif self.identity.get("baseline_error"):
                 self.record("PWA-003", "NOT_RUN", "Выбранную baseline-сборку не удалось подтвердить.")
             else:
                 self.record("PWA-003", "NOT_RUN", "Не указан baseline_run_id.",

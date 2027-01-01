@@ -204,12 +204,18 @@ def search_source_hint(pr, run):
     return source["sha"]
 
 
+class NoPreviousBuild(ValueError):
+    """No earlier green build exists. No APK verification was attempted."""
+
+
 def auto_baseline(pr, candidate, output, *, prefer_search=False):
     from settings_search_index import resolve_search_upgrade
     current = api(f"actions/runs/{candidate['build_run_id']}")
     runs = [run for run in matching_runs(pr) if run["run_number"] < current["run_number"]
             and run.get("conclusion") == "success"]
     errors = (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError)
+    if not runs:
+        raise NoPreviousBuild("No earlier successful build for this PR")
     if prefer_search:
         for run in runs:
             try:
@@ -279,6 +285,9 @@ def main():
         try:
             identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk",
                                                  prefer_search=args.prefer_search_baseline)
+        except NoPreviousBuild as exc:
+            identity["baseline_error"] = str(exc)
+            identity["baseline_missing_previous"] = True
         except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
             identity["baseline_error"] = str(exc)
     (args.root / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
@@ -299,7 +308,9 @@ def main():
         if identity["baseline"]:
             old = identity["baseline"]
             out.write(f"- Baseline: Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")
-        if identity.get("baseline_error"):
+        if identity.get("baseline_missing_previous"):
+            out.write("- В этом PR нет предыдущей успешной сборки. Для PWA-003 укажите проверенный baseline_run_id или соберите следующий APK.\n")
+        elif identity.get("baseline_error"):
             out.write("- Baseline недоступен; кейс обновления будет отмечен NOT_RUN.\n")
 
 
