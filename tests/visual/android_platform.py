@@ -1621,6 +1621,26 @@ def pwa_local_upgrade(a):
         return pwa_choices(a, upgrade=True)
 
 
+def check_upgrade_marker(a, label, url, token, *, before, window_url=None):
+    # Read both values from the same document. Never log the storage value.
+    state = a.evaluate("({href: location.href, marker: localStorage.getItem('argon-upgrade')})")
+    phase = "baseline" if before else "candidate"
+    address = state["href"] == url and (window_url is None or window_url == url)
+    marker = state["marker"]
+    result = "missing" if marker is None else "matched" if marker == token else "different"
+    a.observe(f"upgrade-{phase}-{label}", {"url_matches": address, "marker": result})
+    problem = None
+    if not address:
+        problem = "изменился адрес"
+    elif result != "matched":
+        problem = "маркер отсутствует" if marker is None else "маркер изменился"
+    if problem:
+        if before:
+            raise Unavailable(f"После перезапуска базовой сборки {label}: {problem}. "
+                              "Обновление не начиналось.", reason="PRECONDITION")
+        expect(False, f"После обновления {label}: {problem}.")
+
+
 def upgrade_local_pair(a, apps):
     from android_omnibox import select_position
 
@@ -1633,6 +1653,15 @@ def upgrade_local_pair(a, apps):
                            "localStorage.getItem('argon-upgrade')")
         if value != token:
             raise Unavailable("Не подтверждена запись маркера PWA.", reason="PRECONDITION")
+    # An immediate read only confirms the in-memory write. Background the
+    # last standalone window and exit normally before testing durable state.
+    a.use_tab(None)
+    a.launch()
+    a.browser_toolbar()
+    a.exit_app()
+    for label, url, title in apps:
+        launcher_permission_app(a, title, url)
+        check_upgrade_marker(a, label, url, markers[label], before=True)
     a.step(3)
     a.disconnect_devtools()
     a.shell("am", "force-stop", APP)
@@ -1726,9 +1755,7 @@ def pwa_choices(a, *, upgrade=False):
                     target = wait_webapp_window(a, url, local_launcher=local_pair)
                     state = a.evaluate(probe)
                 if upgrade:
-                    expect(state["href"] == url and
-                           a.evaluate("localStorage.getItem('argon-upgrade')") == markers[label],
-                           f"После обновления изменился адрес или потерян маркер {label}.")
+                    check_upgrade_marker(a, label, url, markers[label], before=False, window_url=state["href"])
                 windows[label] = {"target": target, "package": packages[label], **state}
                 a.capture("pwa-window-" + label)
             a.observe("pwa-windows", windows)

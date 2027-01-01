@@ -47,6 +47,7 @@ class PwaFixtureTests(unittest.TestCase):
             run.verify_install.side_effect = install
             device.tabs.return_value = [{"id": "a"}, {"id": "b"}]
             markers = []
+            baseline_reads = []
             def evaluate(expr):
                 if "setItem" in expr:
                     value = expr.split('"')[1]
@@ -54,15 +55,21 @@ class PwaFixtureTests(unittest.TestCase):
                     return value
                 index = 2 - len(markers)
                 if "getItem" in expr:
+                    if len(baseline_reads) < 2:
+                        pos = len(baseline_reads)
+                        baseline_reads.append(pos)
+                        self.assertEqual(run.verify_install.call_count, 1)
+                        device.exit_app.assert_called_once()
+                        return dict(href=apps[pos][1], marker=markers[pos])
                     value = markers.pop(0)
-                    return None if index == lost else value
+                    return dict(href=apps[index][1], marker=None if index == lost else value)
                 return dict(href=apps[index][1], dark=bool(index),
                             ua="Android Mobile" if not index else "X11")
             device.evaluate.side_effect = evaluate
             pair = nullcontext((apps, {item[0]: None for item in apps}))
             with (patch.object(adapter, "local_installed_pair", return_value=pair),
                   patch.object(adapter, "settings_page"), patch.object(adapter, "pwa_setting") as settings,
-                  patch.object(adapter, "launcher_permission_app", side_effect=["x", "y", "a", "b"])):
+                  patch.object(adapter, "launcher_permission_app", side_effect=["x", "y", "cold-a", "cold-b", "a", "b"])):
                 if lost is None:
                     self.assertIn("без очистки", adapter.pwa_local_upgrade(device))
                     self.assertEqual(sum(bool(c.kwargs.get("verify")) for c in settings.call_args_list), 12)
@@ -90,6 +97,27 @@ class PwaFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "installation failed"):
             adapter.pwa_local_upgrade(device)
         run.restore_candidate.assert_called_once_with("PWA-006")
+
+    def test_missing_cold_marker_blocks_update(self):
+        apps = [("first", "https://a.test/", "A"), ("second", "https://b.test/", "B")]
+        a = Mock()
+        a.evaluate.side_effect = ["01", "02", dict(href=apps[0][1], marker="01"),
+                                  dict(href=apps[1][1], marker=None)]
+        with patch.object(adapter, "launcher_permission_app"), patch.object(
+                adapter.os, "urandom", side_effect=[bytes([1]), bytes([2])]):
+            with self.assertRaisesRegex(Unavailable, "second: маркер отсутствует") as exc:
+                adapter.upgrade_local_pair(a, apps)
+        self.assertEqual(exc.exception.reason, "PRECONDITION")
+        a.run.verify_install.assert_not_called()
+        a.observe.assert_called_with("upgrade-baseline-second", {"url_matches": True, "marker": "missing"})
+
+    def test_candidate_address_and_marker_fail_separately(self):
+        a = Mock()
+        for href, marker, reason in (("other", "same", "адрес"), ("url", "other", "маркер изменился"),
+                                     ("url", None, "маркер отсутствует")):
+            a.evaluate.return_value = dict(href=href, marker=marker)
+            with self.assertRaisesRegex(runner.ExpectationFailed, reason):
+                adapter.check_upgrade_marker(a, "second", "url", "same", before=False)
 
     def test_shortcut_diagnosis_is_scoped_to_native_install_log_and_site(self):
         source = "https://example.org/"
