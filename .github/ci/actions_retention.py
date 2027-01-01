@@ -66,6 +66,31 @@ def merged(rid, attempt):
                for j in jobs)
 
 
+def previous_apks(runs, live, pulls):
+    """Reserve a usable ARM64 build for each open PR and the next PR."""
+    pending = {n for n, p in pulls.items() if p["state"] == "open"}
+    pending.add(max(pulls, default=0) + 1)
+    builds = (r for r in runs if r["path"] == f".github/workflows/{APK}.yml"
+              and r["status"] == "completed" and r["conclusion"] == "success"
+              and r["head_branch"] == "main" and r["event"] == "workflow_dispatch")
+    for run in sorted(builds, key=lambda r: r["run_number"], reverse=True):
+        match = re.search(r"PR[ №#]+([1-9][0-9]*)\b", run["display_title"])
+        if not match or int(match[1]) not in pulls:
+            continue
+        eligible = {n for n in pending if n > int(match[1])}
+        if not eligible:
+            continue
+        names = [a["name"] for a in live.get(run["id"], ())]
+        final = names.count("Argon-Test-arm64-v8a")
+        signed = sum(bool(re.fullmatch(r"Argon-arm64-[0-9a-f]{40}-[0-9a-f]{64}", name))
+                     for name in names)
+        if (final or signed) == 1 and names.count("argon-test-source") <= 1:
+            yield run["id"]
+            pending -= eligible
+            if not pending:
+                break
+
+
 def plan(now, runs, artifacts, pulls, protected, summaries):
     active = {p["head"]["ref"] for p in pulls.values() if p["state"] == "open"}
     live = {}
@@ -73,6 +98,7 @@ def plan(now, runs, artifacts, pulls, protected, summaries):
         if not item["expired"] and item.get("workflow_run"):
             live.setdefault(item["workflow_run"]["id"], []).append(item)
     protected = set(protected)
+    protected.update(previous_apks(runs, live, pulls))
     full = []
     for run in runs:
         if run["path"] != f".github/workflows/{REG}.yml":

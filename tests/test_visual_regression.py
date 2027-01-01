@@ -77,6 +77,28 @@ class RegressionSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.artifact_for_run({**self.run, "status": "in_progress"}, [final])
 
+    def test_auto_baseline_prefers_previous_pr_then_checks_older_artifacts(self):
+        def build(number, pr, conclusion="success"):
+            return dict(self.run, id=number, run_number=number, conclusion=conclusion,
+                        display_title=f"Тестовая сборка Argon — PR №{pr} · запуск №{number}")
+
+        runs = [build(1, 38), build(2, 40), build(3, 42), build(4, 41, "failure"),
+                build(5, 43), build(6, 42), build(7, 40)]
+        def api(path, *args):
+            return runs[5] if path == "actions/runs/6" else [{"workflow_runs": runs}]
+
+        for chosen, expected in ((2, [(40, 2)]), (1, [(40, 2), (38, 1)]),
+                                 (3, [(40, 2), (38, 1), (42, 3)])):
+            def select(pr, run_id, output):
+                if run_id != chosen:
+                    raise ValueError("Expired or unverified")
+                return dict(build_conclusion="success", build_run_id=run_id)
+            with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "api", side_effect=api), \
+                    patch.object(mod, "select", side_effect=select) as pick:
+                result = mod.auto_baseline(42, {"build_run_id": 6}, Path(tmp) / "old.apk")
+                self.assertEqual(result["build_run_id"], chosen)
+                self.assertEqual([call.args[:2] for call in pick.call_args_list], expected)
+
     def test_auto_baseline_uses_only_earlier_successful_same_pr(self):
         runs = [{"id": 16, "run_number": 5, "conclusion": "success"},
                 {"id": 12, "run_number": 3, "conclusion": "success"},
@@ -87,7 +109,7 @@ class RegressionSelectionTests(unittest.TestCase):
                 patch.object(mod, "matching_runs", return_value=runs), \
                 patch.object(mod, "select", return_value={"build_run_id": 10, "build_conclusion": "success"}) as choose:
             output = Path(tmp) / "baseline.apk"
-            self.assertEqual(mod.auto_baseline(42, {"build_run_id": 12}, output)["build_run_id"], 10)
+            self.assertEqual(mod.auto_baseline(42, {"build_run_id": 12}, output, same_pr_only=True)["build_run_id"], 10)
             choose.assert_called_once_with(42, 10, output)
 
     def test_web_regression_dashboard_requires_browser_setup_not_webui_success(self):

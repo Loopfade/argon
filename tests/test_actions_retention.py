@@ -17,7 +17,7 @@ class Retention(unittest.TestCase):
         self.merged = patch.object(ret, "merged", return_value=True).start()
         self.addCleanup(patch.stopall)
         self.pull = dict(state="closed", closed_at=OLD, head=dict(ref="topic"))
-        self.run = dict(id=1, run_attempt=1, created_at=OLD, updated_at=OLD, status="completed",
+        self.run = dict(id=1, run_attempt=1, run_number=1, event="workflow_dispatch", created_at=OLD, updated_at=OLD, status="completed",
                         conclusion="success", head_branch="main", pull_requests=[],
                         display_title="Регрессия · PR №8 · targeted",
                         path=".github/workflows/visual-regression.yml")
@@ -68,11 +68,28 @@ class Retention(unittest.TestCase):
 
     def test_closed_pr_apk(self):
         self.run["path"] = ".github/workflows/build-test-branch.yml"
-        self.names = ["Argon-arm64-" + "a"*40 + "-" + "b"*64, "argon-test-source"]
+        self.names = ["Argon-arm-" + "a"*40 + "-" + "b"*64, "argon-test-source"]
         self.pull["closed_at"] = "2027-01-14T00:00:01Z"
         self.assertFalse(self.actions())
         self.pull["closed_at"] = "2027-01-14T00:00:00Z"
         self.assertEqual(self.actions(), [(1, "artifacts", 10)])
+
+    def test_reserve_previous_arm64_before_and_after_pr_closure(self):
+        pulls = {8: self.pull, 9: dict(self.pull, state="open", closed_at=None)}
+        runs = [dict(self.run, id=i, run_number=i, path=".github/workflows/build-test-branch.yml",
+                     display_title=f"Тестовая сборка Argon — PR №{9 if i == 6 else 8}")
+                for i in range(1, 7)]
+        runs[3]["conclusion"] = "failure"
+        items = [dict(id=i+10, expired=i == 5, workflow_run={"id": i},
+                      name=("Argon-arm-" if i == 3 else "Argon-arm64-") + "a"*40 + "-" + "b"*64)
+                 for i in range(1, 7)]
+        def deleted():
+            return {rid for rid, _, _ in ret.plan(NOW, runs, items, pulls, set(), {})}
+        self.assertEqual(deleted(), {1, 3, 4})
+        pulls[9] = self.pull
+        self.assertEqual(deleted(), {1, 2, 3, 4})
+        items[-1]["expired"] = True
+        self.assertEqual(deleted(), {1, 3, 4})
 
     def test_history_limits_and_cascade(self):
         self.pull["closed_at"] = "2026-09-01T00:00:00Z"

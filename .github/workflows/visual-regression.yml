@@ -122,6 +122,7 @@ jobs:
           if [[ "$MODE" == resume ]]; then args+=(--resume); fi
           if [[ -n "$RUN_ID" ]]; then args+=(--run-id "$RUN_ID"); fi
           if [[ -n "$BASELINE_ID" ]]; then args+=(--baseline-run-id "$BASELINE_ID"); fi
+          if [[ "$MODE" == changed ]]; then args+=(--same-pr-only); fi
           if [[ "$AUTO_BASELINE" == true ]]; then args+=(--auto-baseline); fi
           if [[ -n "$EXPECTED_ATTEMPT" ]]; then args+=(--expected-attempt "$EXPECTED_ATTEMPT"); fi
           if [[ -n "$EXPECTED_SHA" ]]; then args+=(--expected-sha "$EXPECTED_SHA"); fi
