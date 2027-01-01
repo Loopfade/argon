@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2027-01-01T18:28:15Z",
+  "generated_at": "2027-01-01T23:41:37Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
-    "start": "2026-12-03",
-    "end": "2027-01-01",
+    "start": "2026-12-04",
+    "end": "2027-01-02",
     "timezone": "Europe/Moscow",
     "partial": false
   },
@@ -160296,25 +160296,25 @@
       "state": "open",
       "draft": false,
       "created_at": "2027-01-01T10:48:17Z",
-      "updated_at": "2027-01-01T18:27:58Z",
+      "updated_at": "2027-01-01T23:41:24Z",
       "merged_at": null,
-      "head_sha": "b0e48c54305b1bc6f7389178c52362c20fd593d2",
-      "merge_commit_sha": "82ec0b404e493b525599f61b1005c75f709d13d2",
+      "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
+      "merge_commit_sha": "d144228f35ac15778db8948ca2d336316ac7db65",
       "author": "Loopfade",
-      "additions": 817,
+      "additions": 878,
       "deletions": 49,
       "changed_files": 17,
-      "commits": 4,
+      "commits": 5,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "b0e48c54305b1bc6f7389178c52362c20fd593d2",
+        "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...b0e48c54305b1bc6f7389178c52362c20fd593d2",
-        "commits": 16,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7",
+        "commits": 17,
         "commits_complete": true,
         "files_complete": true,
         "changed_files": 113,
-        "additions": 6831,
+        "additions": 6892,
         "deletions": 883,
         "files": [
           {
@@ -160846,7 +160846,7 @@
             "filename": "tests/test_visual_pwa_fixture.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 380,
+            "additions": 408,
             "deletions": 8
           },
           {
@@ -160902,7 +160902,7 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 161,
+            "additions": 167,
             "deletions": 24
           },
           {
@@ -161000,7 +161000,7 @@
             "filename": "tests/visual/android_platform.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 448,
+            "additions": 475,
             "deletions": 152
           },
           {
@@ -161967,14 +161967,6 @@
   },
   "days": [
     {
-      "date": "2026-12-03",
-      "release": 0,
-      "test": 0,
-      "legacy": 0,
-      "failed": 0,
-      "builds": 0
-    },
-    {
       "date": "2026-12-04",
       "release": 0,
       "test": 0,
@@ -162205,6 +162197,14 @@
       "legacy": 0,
       "failed": 0,
       "builds": 2
+    },
+    {
+      "date": "2027-01-02",
+      "release": 0,
+      "test": 0,
+      "legacy": 0,
+      "failed": 0,
+      "builds": 0
     }
   ],
   "comparison_cache": {
@@ -188010,12 +188010,12 @@
       "deletions": 0,
       "files": []
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...b0e48c54305b1bc6f7389178c52362c20fd593d2": {
+    "5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "b0e48c54305b1bc6f7389178c52362c20fd593d2",
+      "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...b0e48c54305b1bc6f7389178c52362c20fd593d2",
-      "commits": 16,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7",
+      "commits": 17,
       "commit_shas": [
         "04982f16d99b7625c382ab5335845b5e5a67d336",
         "0562370b1cf75d43446dbd3c327076ff306097a1",
@@ -188029,6 +188029,7 @@
         "ae150ecaeb054b7933070d5ee65e46f331c3ddb2",
         "b0e48c54305b1bc6f7389178c52362c20fd593d2",
         "c5e1fc8a12864f40c8cb815eaefda3876757e1c6",
+        "c918851088f0a1a143bd1814146de952418da3c7",
         "d81aa6627983aa72d9213d5e886ac306753decf1",
         "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
         "f99a3740ec322e9b2e79d5967cacc0354fd5da4d",
@@ -188037,7 +188038,7 @@
       "commits_complete": true,
       "files_complete": true,
       "changed_files": 113,
-      "additions": 6831,
+      "additions": 6892,
       "deletions": 883,
       "files": [
         {
@@ -188569,7 +188570,7 @@
           "filename": "tests/test_visual_pwa_fixture.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 380,
+          "additions": 408,
           "deletions": 8
         },
         {
@@ -188625,7 +188626,7 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 161,
+          "additions": 167,
           "deletions": 24
         },
         {
@@ -188723,7 +188724,7 @@
           "filename": "tests/visual/android_platform.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 448,
+          "additions": 475,
           "deletions": 152
         },
         {
