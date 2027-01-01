@@ -557,7 +557,7 @@ jobs:
             ${{ runner.temp }}/regression-publish/regression-*.json
             ${{ runner.temp }}/regression-publish/analysis-summary.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
       - name: Сформировать контрольную точку полного регресса
         id: checkpoint
