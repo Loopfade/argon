@@ -11,7 +11,7 @@ import time
 from threading import Event
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
-from android_adapter import APP, ROOT, TargetNotReady, Unavailable, bounds, expect
+from android_adapter import APP, ROOT, TargetNotReady, Unavailable, bounds, expect, preserving_cleanup
 from android_fixture import open_fixture, requests, secure_fixture
 from android_home import native_new_tab, restart, wait_new_tab
 from android_media import MEDIA_ELEMENT, check_deadline, media_state, moves, open_media, sample_background, wait_state
@@ -1473,7 +1473,7 @@ PAIR_HOSTS = {"local-first": FIRST_HOST, "local-second": SECOND_HOST}
 
 
 def local_pair_site(case, label, url):
-    if case not in ("PWA-002", "PWA-004") or label not in PAIR_HOSTS:
+    if case not in ("PWA-002", "PWA-004", "PWA-006") or label not in PAIR_HOSTS:
         return False
     parsed = urlsplit(url)
     return bool(parsed.port and url == f"https://{PAIR_HOSTS[label]}:{parsed.port}/pwa/")
@@ -1499,6 +1499,15 @@ def installed_pair(a):
         yield apps, packages
         return
 
+    with local_installed_pair(a) as pair:
+        yield pair
+
+
+@contextmanager
+def local_installed_pair(a):
+    packages = {}
+    if not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER"):
+        raise Unavailable("Нужен изолированный reDroid.", reason="PRECONDITION")
     with ExitStack() as sites:
         apps = []
         windows = {}
@@ -1587,21 +1596,131 @@ def wait_webapp_window(a, url, *, local_launcher=False):
     raise Unavailable(f"Не обнаружено отдельное HTTPS-окно WebAPK для {origin.hostname}.")
 
 
-def pwa_choices(a):
+def pwa_local_upgrade(a):
+    run = a.run
+    baseline = run.identity.get("baseline")
+    candidate = run.identity["candidate"]
+    if not os.environ.get("ARGON_VISUAL_REDRIOD_CONTAINER") or not baseline:
+        raise Unavailable("Нужны reDroid и подтверждённая предыдущая сборка Argon Test.",
+                          reason="PRECONDITION")
+    if baseline["build_run_id"] == candidate["build_run_id"] or run.webapks():
+        raise Unavailable("Нужны разные сборки и профиль без WebAPK.", reason="PRECONDITION")
+
+    def restore():
+        if not run.candidate_ready:
+            a.disconnect_devtools()
+            run.restore_candidate(a.case)
+
+    with preserving_cleanup(a, "upgrade-apk", restore):
+        a.step(1)
+        a.disconnect_devtools()
+        run.candidate_ready = False
+        a.adb("uninstall", APP, timeout=60)
+        run.verify_install(run.root / "baseline/test.apk", baseline)
+        a.prepare()
+        return pwa_choices(a, upgrade=True)
+
+
+def check_upgrade_marker(a, label, url, token, *, before, window_url=None):
+    # Read both values from the same document. Never log the storage value.
+    state = a.evaluate("({href: location.href, marker: localStorage.getItem('argon-upgrade')})")
+    phase = "baseline" if before else "candidate"
+    address = state["href"] == url and (window_url is None or window_url == url)
+    marker = state["marker"]
+    result = "missing" if marker is None else "matched" if marker == token else "different"
+    a.observe(f"upgrade-{phase}-{label}", {"url_matches": address, "marker": result})
+    problem = None
+    if not address:
+        problem = "изменился адрес"
+    elif result != "matched":
+        problem = "маркер отсутствует" if marker is None else "маркер изменился"
+    if problem:
+        if before:
+            raise Unavailable(f"После перезапуска базовой сборки {label}: {problem}. "
+                              "Обновление не начиналось.", reason="PRECONDITION")
+        expect(False, f"После обновления {label}: {problem}.")
+
+
+def upgrade_local_pair(a, apps):
+    from android_omnibox import select_position
+
+    markers = {}
+    for label, url, title in apps:
+        launcher_permission_app(a, title, url)
+        token = os.urandom(16).hex()
+        markers[label] = token
+        value = a.evaluate(f"localStorage.setItem('argon-upgrade', {json.dumps(token)}); "
+                           "localStorage.getItem('argon-upgrade')")
+        if value != token:
+            raise Unavailable("Не подтверждена запись маркера PWA.", reason="PRECONDITION")
+    # An immediate read only confirms the in-memory write. Background the
+    # last standalone window and exit normally before testing durable state.
+    a.use_tab(None)
+    a.launch()
+    a.browser_toolbar()
+    a.exit_app()
+    for label, url, title in apps:
+        launcher_permission_app(a, title, url)
+        check_upgrade_marker(a, label, url, markers[label], before=True)
+    a.step(3)
+    a.disconnect_devtools()
+    a.shell("am", "force-stop", APP)
+    run = a.run
+    run.verify_install(run.root / "candidate/test.apk", run.identity["candidate"], replace=True)
+    # prepare() clears the profile. Never call it after the in-place update.
+    a.launch()
+    a.browser_toolbar()
+    if run.toolbar_position:
+        run.position_verified = False
+        select_position(a, run.toolbar_position, select=False)
+        run.position_verified = True
+    a.observe("upgrade-builds", {role: run.identity[role]["build_run_id"]
+                                 for role in ("baseline", "candidate")})
+    a.step(4)
+    return markers
+
+
+def pwa_choices(a, *, upgrade=False):
     dark = r"Dark|Тёмная"
     desktop_value = r"Desktop site|Desktop|Версия для ПК"
     light = r"Light|Светлая"
     mobile = r"Mobile|Мобильная"
     inherited = r"Use web app default|Как в общих настройках"
-    original = a.run.webapks()
-    try:
-        a.step(1)
+
+    def check_settings():
+        settings_page(a, "pwa")
+        pwa_setting(a, PWA_THEME, dark, verify=True)
+        pwa_setting(a, PWA_VERSION, desktop_value, verify=True)
+        a.tap(first[2], scroll=True)
+        pwa_setting(a, PWA_THEME, light, verify=True)
+        pwa_setting(a, PWA_VERSION, mobile, verify=True)
+        # Wait for the version picker to close. Two consecutive Back
+        # events can both be consumed by the outgoing Android dialog.
+        a.find(PWA_VERSION)
+        a.tap(r"Navigate up|Перейти вверх|Назад", kind="ImageButton")
+        a.tap(second[2], scroll=True)
+        pwa_setting(a, PWA_THEME, inherited, verify=True)
+        pwa_setting(a, PWA_VERSION, inherited, verify=True)
+
+    def set_defaults():
         settings_page(a, "pwa")
         pwa_setting(a, PWA_THEME, dark)
         pwa_setting(a, PWA_VERSION, desktop_value)
         a.capture("pwa-defaults-set")
-        a.step(2)
-        with installed_pair(a) as ((first, second), packages):
+        if upgrade:
+            a.browser_toolbar()
+
+    original = a.run.webapks()
+    try:
+        pair = local_installed_pair if upgrade else installed_pair
+        if not upgrade:
+            a.step(1)
+            set_defaults()
+            a.step(2)
+        with pair(a) as ((first, second), packages):
+            if upgrade:
+                a.step(2)
+                set_defaults()
             a.observe("pwa-packages", packages)
             settings_page(a, "pwa")
             a.tap(first[2], scroll=True)
@@ -1610,9 +1729,15 @@ def pwa_choices(a):
             a.capture("pwa-individual-values")
 
             a.browser_toolbar()
-            a.step(3)
             local_pair = not any(packages.values())
-            if local_pair:
+            if upgrade:
+                check_settings()
+                a.capture("pwa-baseline-settings")
+                a.browser_toolbar()
+                markers = upgrade_local_pair(a, (first, second))
+            else:
+                a.step(3)
+            if local_pair and not upgrade:
                 # The verification launches must not reuse the activities
                 # opened before individual appearance settings were applied.
                 restart(a)
@@ -1629,6 +1754,8 @@ def pwa_choices(a):
                     a.use_tab(None)
                     target = wait_webapp_window(a, url, local_launcher=local_pair)
                     state = a.evaluate(probe)
+                if upgrade:
+                    check_upgrade_marker(a, label, url, markers[label], before=False, window_url=state["href"])
                 windows[label] = {"target": target, "package": packages[label], **state}
                 a.capture("pwa-window-" + label)
             a.observe("pwa-windows", windows)
@@ -1646,22 +1773,13 @@ def pwa_choices(a):
 
             a.use_tab(None)
             a.launch()
-            settings_page(a, "pwa")
-            pwa_setting(a, PWA_THEME, dark, verify=True)
-            pwa_setting(a, PWA_VERSION, desktop_value, verify=True)
-            a.tap(first[2], scroll=True)
-            pwa_setting(a, PWA_THEME, light, verify=True)
-            pwa_setting(a, PWA_VERSION, mobile, verify=True)
-            # Wait for the version picker to close. Two consecutive Back
-            # events can both be consumed by the outgoing Android dialog.
-            a.find(PWA_VERSION)
-            a.tap(r"Navigate up|Перейти вверх|Назад", kind="ImageButton")
-            a.tap(second[2], scroll=True)
-            pwa_setting(a, PWA_THEME, inherited, verify=True)
-            pwa_setting(a, PWA_VERSION, inherited, verify=True)
+            check_settings()
             a.capture("pwa-reopened-settings")
     finally:
         a.run.remove_new_webapks(a.case, original)
+    if upgrade:
+        return ("После обновления Argon Test без очистки оба локальных PWA сохранили "
+                "адреса, данные, тему и UA в отдельных окнах. Выпуск WebAPK проверяется отдельно.")
     mode = "Локальные standalone PWA (WebAPK SERVER_URL_INVALID). " if local_pair else "WebAPK. "
     return mode + "Оба PWA открылись в отдельных окнах. Измерены тема и UA, подтверждены индивидуальные настройки, наследование и сохранение после повторного входа."
 
@@ -2062,5 +2180,5 @@ CASES = {
     "UA-001": user_agent_families, "UA-002": user_agent_tab, "UA-003": chrome_ua_viewport, "UA-004": user_agent_history,
     "NAV-001": nav_modes,
     "MEDIA-001": media_fixture_pages, "MEDIA-003": public_video_background,
-    "PWA-004": pwa_choices, "PWA-005": pwa_permissions,
+    "PWA-004": pwa_choices, "PWA-005": pwa_permissions, "PWA-006": pwa_local_upgrade,
 }

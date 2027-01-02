@@ -77,6 +77,28 @@ class RegressionSelectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.artifact_for_run({**self.run, "status": "in_progress"}, [final])
 
+    def test_auto_baseline_prefers_previous_pr_then_checks_older_artifacts(self):
+        def build(number, pr, conclusion="success"):
+            return dict(self.run, id=number, run_number=number, conclusion=conclusion,
+                        display_title=f"Тестовая сборка Argon — PR №{pr} · запуск №{number}")
+
+        runs = [build(1, 38), build(2, 40), build(3, 42), build(4, 41, "failure"),
+                build(5, 43), build(6, 42), build(7, 40)]
+        def api(path, *args):
+            return runs[5] if path == "actions/runs/6" else [{"workflow_runs": runs}]
+
+        for chosen, expected in ((2, [(40, 2)]), (1, [(40, 2), (38, 1)]),
+                                 (3, [(40, 2), (38, 1), (42, 3)])):
+            def select(pr, run_id, output):
+                if run_id != chosen:
+                    raise ValueError("Expired or unverified")
+                return dict(build_conclusion="success", build_run_id=run_id)
+            with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "api", side_effect=api), \
+                    patch.object(mod, "select", side_effect=select) as pick:
+                result = mod.auto_baseline(42, {"build_run_id": 6}, Path(tmp) / "old.apk")
+                self.assertEqual(result["build_run_id"], chosen)
+                self.assertEqual([call.args[:2] for call in pick.call_args_list], expected)
+
     def test_auto_baseline_uses_only_earlier_successful_same_pr(self):
         runs = [{"id": 16, "run_number": 5, "conclusion": "success"},
                 {"id": 12, "run_number": 3, "conclusion": "success"},
@@ -87,7 +109,7 @@ class RegressionSelectionTests(unittest.TestCase):
                 patch.object(mod, "matching_runs", return_value=runs), \
                 patch.object(mod, "select", return_value={"build_run_id": 10, "build_conclusion": "success"}) as choose:
             output = Path(tmp) / "baseline.apk"
-            self.assertEqual(mod.auto_baseline(42, {"build_run_id": 12}, output)["build_run_id"], 10)
+            self.assertEqual(mod.auto_baseline(42, {"build_run_id": 12}, output, same_pr_only=True)["build_run_id"], 10)
             choose.assert_called_once_with(42, 10, output)
 
     def test_web_regression_dashboard_requires_browser_setup_not_webui_success(self):
@@ -136,10 +158,10 @@ class RegressionSelectionTests(unittest.TestCase):
 
     def test_gate_requires_observations_and_preserves_conditional_android_cases(self):
         summary = {
-            "selected_ids": ["PWA-003", "HOME-001", "CA-002", "WEB-001", "WEB-002"],
+            "selected_ids": ["PWA-006", "HOME-001", "CA-002", "WEB-001", "WEB-002"],
             "targets": [
                 {"target": "android", "cases": [
-                    {"case_id": "PWA-003", "status": "NOT_RUN", "not_run_reason": "PRECONDITION"},
+                    {"case_id": "PWA-006", "status": "NOT_RUN", "not_run_reason": "PRECONDITION"},
                     {"case_id": "HOME-001", "status": "NOT_RUN", "not_run_reason": "MISSING_RESULT"},
                     {"case_id": "CA-002", "status": "NOT_RUN", "not_run_reason": "MANUAL_REVIEW"},
                 ]},
@@ -160,10 +182,10 @@ class RegressionSelectionTests(unittest.TestCase):
         self.assertEqual(check_failures(summary), [])
         summary["targets"].pop()
         self.assertEqual(check_failures(summary), ["WEB-001 (NOT_RUN)", "WEB-002 (NOT_RUN)"])
-        summary["selected_ids"] = ["PWA-003"]
+        summary["selected_ids"] = ["PWA-006"]
         self.assertEqual(check_failures(summary), [])
-        summary["targets"][0]["cases"][0] = {"case_id": "PWA-003", "status": "FAIL"}
-        self.assertEqual(check_failures(summary), ["PWA-003 (FAIL)"])
+        summary["targets"][0]["cases"][0] = {"case_id": "PWA-006", "status": "FAIL"}
+        self.assertEqual(check_failures(summary), ["PWA-006 (FAIL)"])
 
     def test_android_time_budget_stops_between_cases_and_preserves_checkpoint(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
@@ -466,81 +488,6 @@ class RegressionSelectionTests(unittest.TestCase):
                 self.assertIn(created, result["actual"])
                 self.assertIsNotNone(run.isolation_error)
 
-    def test_pwa_003_cleanup_keeps_upgrade_dependency(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
-            root = Path(tmp)
-            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
-            for role in ("baseline", "candidate"):
-                (root / role).mkdir()
-                (root / role / "test.apk").touch()
-            run = Run(root, "android")
-            reports = run.dir / "upgrade" / "reports"
-            reports.mkdir(parents=True)
-            (reports / "shortcut-fallback.txt").write_text("https://example.org/")
-            created = "org.chromium.webapk.created"
-            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
-                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
-                    patch.object(run, "restore_candidate") as restore, \
-                    patch("run_regression.execute", side_effect=[0, 1, 1]):
-                run.run_android_case("PWA-003", run.pwa_003)
-            result = run.progress["PWA-003"]
-            self.assertEqual(result["not_run_reason"], "DEPENDENCY")
-            self.assertIn("https://example.org/", result["actual"])
-            self.assertIn(created, result["actual"])
-            self.assertIsNotNone(run.isolation_error)
-            restore.assert_called_once_with("PWA-003")
-
-    def test_pwa_003_restore_failure_keeps_dependency_and_cleanup_diagnostics(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
-            root = Path(tmp)
-            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
-            for role in ("baseline", "candidate"):
-                (root / role).mkdir()
-                (root / role / "test.apk").touch()
-            run = Run(root, "android")
-            reports = run.dir / "upgrade" / "reports"
-            reports.mkdir(parents=True)
-            (reports / "shortcut-fallback.txt").write_text("https://example.org/")
-            created = "org.chromium.webapk.created"
-            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
-                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
-                    patch.object(run, "restore_candidate", side_effect=RuntimeError("restore failed")), \
-                    patch("run_regression.execute", side_effect=[0, 1, 1]):
-                run.run_android_case("PWA-003", run.pwa_003)
-            result = run.progress["PWA-003"]
-            self.assertEqual(result["not_run_reason"], "DEPENDENCY")
-            self.assertIn("https://example.org/", result["actual"])
-            self.assertIn(created, result["actual"])
-            self.assertIn("RuntimeError", result["actual"])
-            self.assertIn(created, run.isolation_error)
-            self.assertIn("RuntimeError", run.isolation_error)
-            self.assertFalse(run.candidate_ready)
-            self.assertIn("restore failed", (run.dir / "PWA-003/restore-error.log").read_text())
-
-    def test_pwa_003_success_with_cleanup_failure_is_not_pass(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
-                "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1"}):
-            root = Path(tmp)
-            (root / "identity.json").write_text('{"baseline": {"id": 1}, "candidate": {"id": 2}}')
-            for role in ("baseline", "candidate"):
-                (root / role).mkdir()
-                (root / role / "test.apk").touch()
-            run = Run(root, "android")
-            created = "org.chromium.webapk.created"
-            with patch.object(run, "webapks", side_effect=[set(), {created}, {created}]), \
-                    patch.object(run, "begin_case"), patch.object(run, "end_case"), \
-                    patch.object(run, "verify_installed_bytes"), patch.object(run, "restore_candidate") as restore, \
-                    patch("run_regression.execute", side_effect=[0, 0, 1]):
-                run.run_android_case("PWA-003", run.pwa_003)
-            result = run.progress["PWA-003"]
-            self.assertEqual(result["status"], "NOT_RUN")
-            self.assertEqual(result["not_run_reason"], "MISSING_RESULT")
-            self.assertEqual(result["steps"], [1, 2, 3, 4, 5])
-            self.assertIn(created, result["actual"])
-            restore.assert_not_called()
-
     def test_android_isolation_failure_saves_pair_and_stops_before_next_case(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
                 "GITHUB_RUN_ID": "10", "GITHUB_RUN_ATTEMPT": "1",
@@ -758,42 +705,6 @@ class PwaEvidenceTests(unittest.TestCase):
         (folder / "extra").mkdir()
         (folder / "extra" / image.name).write_bytes(b"other")
         self.assertIsNone(pwa_list_capture(folder))
-
-    def test_failed_install_keeps_only_current_shortcut_evidence(self):
-        script = (ROOT / "tests/android/run-pwa-upgrade.sh").read_text()
-        install = script[script.index("install_pwa() {"):script.index("stage baseline-install ")]
-        for captured in (False, True):
-            with self.subTest(captured=captured), tempfile.TemporaryDirectory() as tmp:
-                folder = Path(tmp) / "install-demo"
-                folder.mkdir()
-                (folder / "pwa-shortcut-fallback.png").write_bytes(b"old")
-                result = subprocess.run(["bash", "-ec", install + """
-                    reports=$PWD
-                    pending_webapk=$PWD/pending
-                    shortcut_fallback=$PWD/shortcut
-                    ARGON_VISUAL_REPORT_ID=
-                    stage() { :; }
-                    adb() { :; }
-                    webapk_packages() { :; }
-                    run_flow() {
-                        if [[ $CAPTURE == yes ]]; then echo new > "$reports/$1/pwa-shortcut-fallback.png"; fi
-                        return 17
-                    }
-                    install_pwa demo https://example.org/
-                """], cwd=tmp, env={**os.environ, "CAPTURE": "yes" if captured else "no"}, capture_output=True)
-                self.assertEqual(result.returncode, 1 if captured else 17, result.stderr)
-                self.assertEqual((Path(tmp) / "shortcut").exists(), captured)
-
-    def test_upgrade_requires_both_original_packages(self):
-        script = (ROOT / "tests/android/run-pwa-upgrade.sh").read_text()
-        verify = script[script.index("verify_webapks() {"):script.index("stage baseline-install ")]
-        for installed, success in (("app.a\napp.b", True), ("app.a\napp.b2", False), ("app.a", False)):
-            result = subprocess.run(["bash", "-ec", verify + """
-                demo_packages=(app.a app.b)
-                webapk_packages() { echo "$PACKAGES"; }
-                verify_webapks
-            """], env={**os.environ, "PACKAGES": installed}, capture_output=True)
-            self.assertEqual(result.returncode == 0, success, result.stderr)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg")
     def test_measure_both_pwa_cards_in_the_actual_crop(self):

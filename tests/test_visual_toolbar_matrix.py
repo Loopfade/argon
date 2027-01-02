@@ -153,7 +153,7 @@ class ToolbarMatrixTests(unittest.TestCase):
         self.assertEqual(plan["android_toolbar_positions"], list(POSITIONS))
         android = {c["id"] for c in catalog["cases"] if c["target"] == "android"}
         self.assertIn("EXT-005", android)
-        pwa = {"PWA-001": "pwa_001", "PWA-002": "pwa_002", "PWA-003": "pwa_003"}
+        pwa = {"PWA-001": "pwa_001", "PWA-002": "pwa_002"}
         self.assertEqual(android, set(ANDROID_ADAPTERS) | set(pwa))
         full = select(catalog, plan, "full", scope="android")["case_ids"]
         self.assertEqual(set(full), android)

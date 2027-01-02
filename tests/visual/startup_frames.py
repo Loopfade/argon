@@ -174,6 +174,38 @@ def content_end(folder):
     return 83
 
 
+def graded_site_reveal(frames, pts, index, body):
+    """Recognize a spatial sweep with one repeated encoded sample."""
+    end = index + 5
+    if end >= len(frames) or pts[end] - pts[index] > Fraction(1, 3):
+        return False
+    # Bound the icon-to-edge gap separately. Never skip an intervening frame.
+    if not 0 < pts[index] - pts[index - 1] <= Fraction(1, 3):
+        return False
+    if any(not 0 < pts[k] - pts[k-1] <= Fraction(1, 12) for k in range(index+1, end+1)):
+        return False
+    first, mid, duplicate, high, pale, final = [f[body] for f in frames[index:end+1]]
+    if any(abs(x-y) > 1 for x, y in zip(mid, duplicate)):
+        return False
+    # Both edges must follow the sweep. Each column darkens towards the
+    # bottom. A solid dark frame or a uniform intermediate pause cannot pass.
+    for pixels, top, bottom in ((first, (40, 85), (0, 12)),
+                                (mid, (95, 155), (1, 65)),
+                                (high, (165, 215), (90, 155)),
+                                (pale, (225, 245), (210, 235))):
+        if not (top[0] <= min(pixels[:10*WIDTH]) <= max(pixels[:10*WIDTH]) <= top[1]
+                and bottom[0] <= min(pixels[-WIDTH:]) <= max(pixels[-WIDTH:]) <= bottom[1]):
+            return False
+        if any(not -12 <= b - a <= 2 for a, b in zip(pixels, pixels[WIDTH:])):
+            return False
+    if min(final) < 225 or max(final) - min(final) > 12:
+        return False
+    if not all(a < min(b, c) <= max(b, c) < d < e < f
+               for a, b, c, d, e, f in zip(first, mid, duplicate, high, pale, final)):
+        return False
+    return end
+
+
 def light_site_reveal(frames, pts, index, body):
     """Android's top-down wipe into a light URL, immediately after the launch icon."""
     if index < 1 or index + 2 >= len(frames):
@@ -327,6 +359,8 @@ def assess(frames, reference, new_tab=False, *, exit_pts=None, restored_exit=Fal
                 continue
         if not entered and site_pts is not None and not light_launch and base >= 225:
             end = light_site_reveal(frames, site_pts, index, body)
+            if not end and index > 0:
+                end = graded_site_reveal(frames, site_pts, index, body)
             if end:
                 reveal_end = end
                 entered = True

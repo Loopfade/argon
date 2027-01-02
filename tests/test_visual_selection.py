@@ -31,6 +31,33 @@ class SelectCasesTests(unittest.TestCase):
         p0 = select(self.catalog, self.plan, "p0")
         self.assertEqual(set(p0["case_ids"]), {c["id"] for c in self.catalog["cases"] if c["priority"] == "P0"})
 
+    def test_webapk_upgrade_is_excluded_even_for_pinned_catalogs_and_retries(self):
+        from copy import deepcopy
+        from regression_resume import inventory
+        old, active = "PWA-003", "PWA-006"
+        self.assertNotIn(old, ADAPTERS)
+        self.assertNotIn(old, {case["id"] for case in self.catalog["cases"]})
+        catalog, plan = deepcopy((self.catalog, self.plan))
+        local = next(case for case in catalog["cases"] if case["id"] == active)
+        catalog["cases"].append(dict(local, id=old, priority="P0"))
+        next(s for s in plan["stages"] if active in s["case_ids"])["case_ids"].insert(0, old)
+        with patch("regression_resume.catalog_inputs", return_value=(catalog, plan)):
+            ordered, _ = inventory("android")
+        self.assertNotIn(old, ordered)
+        for mode in ("full", "p0", "changed"):
+            result = select(catalog, plan, mode, changed=["pwa.java"], scope="android")
+            self.assertNotIn(old, result["case_ids"])
+            self.assertIn(active, result["case_ids"])
+            self.assertEqual(result["profile"], "targeted")
+            if mode == "full":
+                self.assertEqual(result["case_ids"], ordered)
+        previous = [{"report_id": "old", "results": [
+            {"case_id": old, "status": "NOT_RUN"}, {"case_id": active, "status": "FAIL"}]}]
+        for c, p in ((catalog, plan), (self.catalog, self.plan)):
+            self.assertEqual(select(c, p, "failed", previous=previous)["case_ids"], [active])
+            with self.assertRaises(ValueError):
+                select(c, p, "targeted", [old])
+
     def test_all_android_catalog_cases_have_an_adapter(self):
         android = {case["id"] for case in self.catalog["cases"] if case["target"] == "android"}
         selected = select(self.catalog, self.plan, "targeted", android)

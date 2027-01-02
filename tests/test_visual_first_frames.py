@@ -676,6 +676,39 @@ class NewTabAnchorTests(unittest.TestCase):
 
 
 class SiteLaunchTests(unittest.TestCase):
+    def test_spatial_wipe_with_one_encoded_duplicate(self):
+        def gradient(top, bottom):
+            return bytes(max(bottom, top - max(0, y-60)*(top-bottom)//22)
+                         for y in range(SIZE//WIDTH) for _ in range(WIDTH))
+
+        target = bytearray([248])*SIZE
+        target[20*WIDTH:25*WIDTH] = bytes([40])*(5*WIDTH)
+        icon = bytearray(SIZE)
+        icon[44*WIDTH:46*WIDTH] = bytes([230])*(2*WIDTH)
+        edge = bytes(max(0, 57 - max(0, y-32)*6) for y in range(SIZE//WIDTH) for _ in range(WIDTH))
+        mid = gradient(128, 9)
+        duplicate = bytearray(mid)
+        duplicate[82*WIDTH] -= 1
+        white = bytes([248])*SIZE
+        frames = [icon, edge, mid, duplicate, gradient(181, 113),
+                  gradient(234, 221), white] + [target]*3
+
+        def check(seq, step=.066):
+            return assess(seq, target, cold_launch=True,
+                          site_pts=[i*step for i in range(len(seq))])
+
+        self.assertEqual(check(frames), "matched")
+        self.assertNotEqual(check(frames, .067), "matched")
+        step_edge = bytes([57])*(36*WIDTH) + bytes(SIZE-36*WIDTH)
+        self.assertNotEqual(check([icon, step_edge] + frames[2:]), "matched")
+        self.assertNotEqual(check(frames[:-1]), "matched")
+        self.assertNotEqual(check(frames[:4] + [mid] + frames[4:]), "matched")
+        for i in range(1, 8):
+            self.assertNotEqual(check(frames[:i] + [bytes(SIZE)] + frames[i:]), "matched")
+        self.assertNotEqual(check(frames[:2] + [bytes([128])*SIZE]*2 + frames[4:]), "matched")
+        duplicate[82*WIDTH] -= 1
+        self.assertNotEqual(check(frames), "matched")
+
     def test_only_short_ordered_wipe_after_icon_is_recognized(self):
         target = bytearray([248])*SIZE
         target[20*WIDTH:25*WIDTH] = bytes([40])*(5*WIDTH)

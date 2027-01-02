@@ -81,7 +81,7 @@ def save_case_log_windows(folder, log, candidates):
 
 # These groups mirror the thematic upload paths in visual-regression.yml.
 EVIDENCE_GROUPS = {
-    "home-theme": ("HOME", "THEME"),
+    "home-theme": ("HOME", "THEME", "START"),
     "settings-bookmarks": ("SEARCH", "DIALOG", "LIST", "BM", "CLEAR"),
     "navigation-ua": ("SITE", "UA", "NAV", "EXT"),
     "cert-media-pwa": ("CA", "MEDIA", "PWA"),

@@ -8,6 +8,8 @@ from startup_frames import REFERENCES, verify_startup
 
 from android_adapter import Android, ExpectationFailed, Unavailable, preserving_cleanup
 from android_certificates import CASES as CERTIFICATE_CASES
+from android_start import CASES as START_CASES
+from start_session import CASES as SESSION_CASES
 from android_home import CASES as HOME_CASES
 from android_platform import CASES as PLATFORM_CASES
 from android_settings import CASES as SETTINGS_CASES
@@ -20,7 +22,7 @@ from android_dialogs import editor_case
 from android_extension_toolbar import extension_toolbar_stress
 
 
-CASES = {**HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **SITE_CASES, **EXIT_CASES, **CERTIFICATE_CASES,
+CASES = {**START_CASES, **SESSION_CASES, **HOME_CASES, **SETTINGS_CASES, **PLATFORM_CASES, **SITE_CASES, **EXIT_CASES, **CERTIFICATE_CASES,
          "THEME-001": theme_native, "SEARCH-004": site_search_dialogs, "DIALOG-001": editor_case, "EXT-005": extension_toolbar_stress, **EXPANDED_CASES}
 
 

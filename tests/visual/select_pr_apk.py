@@ -148,13 +148,14 @@ def extract(run, artifact, artifacts, output, requested_pr):
             "build_conclusion": run.get("conclusion")}
 
 
-def matching_runs(pr):
+def matching_runs(pr, *, previous=False):
     pages = api("actions/workflows/build-test-branch.yml/runs?event=workflow_dispatch&branch=main&status=success&per_page=100", True)
     candidates = []
     for page in pages:
         for run in page["workflow_runs"]:
             title = TITLE.search(run.get("display_title") or "")
-            if (title and int(title[1]) == pr and run["head_branch"] == "main"
+            if (title and (int(title[1]) < pr if previous else int(title[1]) == pr)
+                    and run["head_branch"] == "main"
                     and run["conclusion"] == "success" and run["status"] == "completed"):
                 candidates.append(run)
     return sorted(candidates, key=lambda r: r["run_number"], reverse=True)
@@ -204,12 +205,22 @@ def search_source_hint(pr, run):
     return source["sha"]
 
 
-def auto_baseline(pr, candidate, output, *, prefer_search=False):
+class NoPreviousBuild(ValueError):
+    """No earlier green build exists. No APK verification was attempted."""
+
+
+def auto_baseline(pr, candidate, output, *, prefer_search=False, same_pr_only=False):
     from settings_search_index import resolve_search_upgrade
     current = api(f"actions/runs/{candidate['build_run_id']}")
     runs = [run for run in matching_runs(pr) if run["run_number"] < current["run_number"]
             and run.get("conclusion") == "success"]
     errors = (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError)
+    previous = []
+    if not same_pr_only and not prefer_search:
+        previous = [r for r in matching_runs(pr, previous=True)
+                    if r["run_number"] < current["run_number"]]
+    if not runs and not previous:
+        raise NoPreviousBuild("No earlier successful build in eligible PRs")
     if prefer_search:
         for run in runs:
             try:
@@ -229,15 +240,17 @@ def auto_baseline(pr, candidate, output, *, prefer_search=False):
                 output.unlink(missing_ok=True)
             except errors:
                 continue
-    for run in runs:
+    choices = [(int(TITLE.search(r["display_title"])[1]), r) for r in previous]
+    choices.extend((pr, r) for r in runs)
+    for source_pr, run in choices:
         try:
-            baseline = select(pr, run["id"], output)
+            baseline = select(source_pr, run["id"], output)
             if baseline["build_conclusion"] == "success":
                 return baseline
-            output.unlink(missing_ok=True)
         except errors:
-            continue
-    raise ValueError("No previous successful verifiable APK for this PR")
+            pass
+        output.unlink(missing_ok=True)
+    raise ValueError("No previous successful verifiable APK in eligible PRs")
 
 
 def main():
@@ -247,6 +260,7 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--baseline-run-id", type=int)
     parser.add_argument("--auto-baseline", action="store_true")
+    parser.add_argument("--same-pr-only", action="store_true")
     parser.add_argument("--prefer-search-baseline", action="store_true")
     parser.add_argument("--expected-attempt", type=int)
     parser.add_argument("--expected-sha")
@@ -278,7 +292,11 @@ def main():
     elif args.auto_baseline:
         try:
             identity["baseline"] = auto_baseline(args.pr, candidate, args.root / "baseline/test.apk",
-                                                 prefer_search=args.prefer_search_baseline)
+                                                 prefer_search=args.prefer_search_baseline,
+                                                 same_pr_only=args.same_pr_only)
+        except NoPreviousBuild as exc:
+            identity["baseline_error"] = str(exc)
+            identity["baseline_missing_previous"] = True
         except (ValueError, KeyError, OSError, IndexError, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
             identity["baseline_error"] = str(exc)
     (args.root / "identity.json").write_text(json.dumps(identity, indent=2) + "\n")
@@ -298,8 +316,10 @@ def main():
             out.write(f"- ⚠️ {warning}\n")
         if identity["baseline"]:
             old = identity["baseline"]
-            out.write(f"- Baseline: Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")
-        if identity.get("baseline_error"):
+            out.write(f"- Baseline: PR #{old['pr_number']}, Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")
+        if identity.get("baseline_missing_previous"):
+            out.write("- Не найдена предыдущая успешная сборка в доступных PR. Для PWA-006 и START-004 укажите проверенный baseline_run_id или соберите следующий APK.\n")
+        elif identity.get("baseline_error"):
             out.write("- Baseline недоступен; кейс обновления будет отмечен NOT_RUN.\n")
 
 

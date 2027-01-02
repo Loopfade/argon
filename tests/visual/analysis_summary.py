@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from publish_dashboard import NOT_RUN_REASONS
+from regression_resume import DISCONTINUED
 
 CATEGORIES = {"CRASH", "ANR", "RENDERER", "TLS", "MEDIA", "WEB", "EXCEPTION", "GAP", "LEVEL"}
 HIGH = {"CRASH", "ANR", "RENDERER", "GAP"}
@@ -129,9 +130,10 @@ def validate_summary(summary, reports, catalog, *, run_id, attempt, pr, source_s
     require(scope in {"all", "android"}, "Invalid scope")
     require(scope == "all" or all(known[key]["target"] == scope for key in ids), "Selection outside scope")
     if summary["mode"] in {"full", "p0"}:
-        require(set(ids) == {c["id"] for c in catalog["cases"]
+        expected = {c["id"] for c in catalog["cases"]
                             if (scope == "all" or c["target"] == scope)
-                            and (summary["mode"] == "full" or c["priority"] == "P0")}, "Incomplete profile")
+                            and (summary["mode"] == "full" or c["priority"] == "P0")}
+        require(set(ids) in (expected, expected - DISCONTINUED), "Incomplete profile")
     report_map = {r["report_id"]: r for r in reports}
     found, seen, targets = set(), set(), set()
 

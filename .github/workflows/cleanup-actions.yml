@@ -1,0 +1,32 @@
+name: Система · Очистка истории CI и тестовых артефактов
+
+on:
+  schedule:
+    - cron: '43 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: argon-actions-retention
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Проверить сроки хранения и зависимости
+    if: github.repository == 'Loopfade/argon' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Получить проверенные исходники
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Проверить план и применить только по расписанию
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/ci/actions_retention.py

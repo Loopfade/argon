@@ -30,6 +30,95 @@ finally:
 
 
 class PwaFixtureTests(unittest.TestCase):
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_local_upgrade_survives_replace_only_with_both_markers(self):
+        apps = (("local-first", "https://a.test/pwa/", "First"),
+                ("local-second", "https://b.test/pwa/", "Second"))
+        for lost in (None, 0, 1):
+            device = Mock(case="PWA-006")
+            run = device.run
+            run.root = Path("apk")
+            run.identity = {"baseline": {"build_run_id": 72}, "candidate": {"build_run_id": 73}}
+            run.webapks.return_value = set()
+            run.toolbar_position = None
+            def install(path, identity, *, replace=False):
+                self.assertEqual(replace, identity == run.identity["candidate"])
+                run.candidate_ready = replace
+            run.verify_install.side_effect = install
+            device.tabs.return_value = [{"id": "a"}, {"id": "b"}]
+            markers = []
+            baseline_reads = []
+            def evaluate(expr):
+                if "setItem" in expr:
+                    value = expr.split('"')[1]
+                    markers.append(value)
+                    return value
+                index = 2 - len(markers)
+                if "getItem" in expr:
+                    if len(baseline_reads) < 2:
+                        pos = len(baseline_reads)
+                        baseline_reads.append(pos)
+                        self.assertEqual(run.verify_install.call_count, 1)
+                        device.exit_app.assert_called_once()
+                        return dict(href=apps[pos][1], marker=markers[pos])
+                    value = markers.pop(0)
+                    return dict(href=apps[index][1], marker=None if index == lost else value)
+                return dict(href=apps[index][1], dark=bool(index),
+                            ua="Android Mobile" if not index else "X11")
+            device.evaluate.side_effect = evaluate
+            pair = nullcontext((apps, {item[0]: None for item in apps}))
+            with (patch.object(adapter, "local_installed_pair", return_value=pair),
+                  patch.object(adapter, "settings_page"), patch.object(adapter, "pwa_setting") as settings,
+                  patch.object(adapter, "launcher_permission_app", side_effect=["x", "y", "cold-a", "cold-b", "a", "b"])):
+                if lost is None:
+                    self.assertIn("без очистки", adapter.pwa_local_upgrade(device))
+                    self.assertEqual(sum(bool(c.kwargs.get("verify")) for c in settings.call_args_list), 12)
+                else:
+                    with self.assertRaisesRegex(runner.ExpectationFailed, "маркер"):
+                        adapter.pwa_local_upgrade(device)
+            self.assertEqual([c.args[0] for c in device.step.call_args_list], [1, 2, 3, 4])
+            device.prepare.assert_called_once()
+            self.assertEqual(run.verify_install.call_count, 2)
+            run.restore_candidate.assert_not_called()
+
+    @patch.dict(os.environ, ARGON_VISUAL_REDRIOD_CONTAINER="worker")
+    def test_local_upgrade_requires_baseline_and_restores_after_interruption(self):
+        self.assertIn("PWA-006", HTTPS_CASES)
+        device = Mock(case="PWA-006")
+        run = device.run
+        run.root = Path("apk")
+        run.webapks.return_value = set()
+        run.identity = {"candidate": {"build_run_id": 3}}
+        with self.assertRaises(Unavailable):
+            adapter.pwa_local_upgrade(device)
+        device.adb.assert_not_called()
+        run.identity["baseline"] = {"build_run_id": 2}
+        run.verify_install.side_effect = RuntimeError("installation failed")
+        with self.assertRaisesRegex(RuntimeError, "installation failed"):
+            adapter.pwa_local_upgrade(device)
+        run.restore_candidate.assert_called_once_with("PWA-006")
+
+    def test_missing_cold_marker_blocks_update(self):
+        apps = [("first", "https://a.test/", "A"), ("second", "https://b.test/", "B")]
+        a = Mock()
+        a.evaluate.side_effect = ["01", "02", dict(href=apps[0][1], marker="01"),
+                                  dict(href=apps[1][1], marker=None)]
+        with patch.object(adapter, "launcher_permission_app"), patch.object(
+                adapter.os, "urandom", side_effect=[bytes([1]), bytes([2])]):
+            with self.assertRaisesRegex(Unavailable, "second: маркер отсутствует") as exc:
+                adapter.upgrade_local_pair(a, apps)
+        self.assertEqual(exc.exception.reason, "PRECONDITION")
+        a.run.verify_install.assert_not_called()
+        a.observe.assert_called_with("upgrade-baseline-second", {"url_matches": True, "marker": "missing"})
+
+    def test_candidate_address_and_marker_fail_separately(self):
+        a = Mock()
+        for href, marker, reason in (("other", "same", "адрес"), ("url", "other", "маркер изменился"),
+                                     ("url", None, "маркер отсутствует")):
+            a.evaluate.return_value = dict(href=href, marker=marker)
+            with self.assertRaisesRegex(runner.ExpectationFailed, reason):
+                adapter.check_upgrade_marker(a, "second", "url", "same", before=False)
+
     def test_shortcut_diagnosis_is_scoped_to_native_install_log_and_site(self):
         source = "https://example.org/"
         with TemporaryDirectory() as work:
@@ -39,20 +128,16 @@ class PwaFixtureTests(unittest.TestCase):
             self.assertIn("не подтверждена", runner.shortcut_diagnostic(flow, source))
             log.parent.mkdir(parents=True)
             log.write_text(f"I chromium: [INFO:CONSOLE:0] Failed to install WebAPK for '{source}' private text")
-            for folder, baseline in ((reports, True), (flow, False)):
-                details = runner.shortcut_diagnostic(folder, source, baseline=baseline)
-                self.assertIn("ошибке установки", details)
-                self.assertNotIn("private text", details)
-                root = reports / "baseline" if baseline else reports
-                root.mkdir(exist_ok=True)
-                name = "demo" if baseline else "install-demo"
-                evidence = root / f"{name}-installability.json"
-                evidence.write_text('{"webapk_error":"SERVER_URL_INVALID"}')
-                self.assertIn("SERVER_URL_INVALID", runner.shortcut_diagnostic(folder, source, baseline=baseline))
-                evidence.write_text('{"webapk_error":"private text"}')
-                self.assertEqual(details, runner.shortcut_diagnostic(folder, source, baseline=baseline))
-                other = runner.shortcut_diagnostic(folder, source + "other", baseline=baseline)
-                self.assertIn("не подтверждена", other)
+            details = runner.shortcut_diagnostic(flow, source)
+            self.assertIn("ошибке установки", details)
+            self.assertNotIn("private text", details)
+            evidence = reports / "install-demo-installability.json"
+            evidence.write_text('{"webapk_error":"SERVER_URL_INVALID"}')
+            self.assertIn("SERVER_URL_INVALID", runner.shortcut_diagnostic(flow, source))
+            evidence.write_text('{"webapk_error":"private text"}')
+            self.assertEqual(details, runner.shortcut_diagnostic(flow, source))
+            other = runner.shortcut_diagnostic(flow, source + "other")
+            self.assertIn("не подтверждена", other)
 
     @patch.object(runner, "prepare_install")
     @patch.object(runner, "execute", return_value=0)

@@ -122,6 +122,7 @@ jobs:
           if [[ "$MODE" == resume ]]; then args+=(--resume); fi
           if [[ -n "$RUN_ID" ]]; then args+=(--run-id "$RUN_ID"); fi
           if [[ -n "$BASELINE_ID" ]]; then args+=(--baseline-run-id "$BASELINE_ID"); fi
+          if [[ "$MODE" == changed ]]; then args+=(--same-pr-only); fi
           if [[ "$AUTO_BASELINE" == true ]]; then args+=(--auto-baseline); fi
           if [[ -n "$EXPECTED_ATTEMPT" ]]; then args+=(--expected-attempt "$EXPECTED_ATTEMPT"); fi
           if [[ -n "$EXPECTED_SHA" ]]; then args+=(--expected-sha "$EXPECTED_SHA"); fi
@@ -466,6 +467,8 @@ jobs:
           name: Argon-regression-diagnostics-home-theme-${{ github.run_attempt }}
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/START-*/
+            ${{ env.ARGON_UI_DIR }}/android/START-*.log
             ${{ env.ARGON_UI_DIR }}/android/HOME-*/
             ${{ env.ARGON_UI_DIR }}/android/HOME-*.log
             ${{ env.ARGON_UI_DIR }}/android/THEME-*/
@@ -557,7 +560,7 @@ jobs:
             ${{ runner.temp }}/regression-publish/regression-*.json
             ${{ runner.temp }}/regression-publish/analysis-summary.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
       - name: Сформировать контрольную точку полного регресса
         id: checkpoint
