@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2027-01-01T23:42:15Z",
+  "generated_at": "2027-01-02T05:54:08Z",
   "repository": "Loopfade/argon",
   "window": {
     "days": 30,
@@ -160296,26 +160296,26 @@
       "state": "open",
       "draft": false,
       "created_at": "2027-01-01T10:48:17Z",
-      "updated_at": "2027-01-01T23:42:31Z",
+      "updated_at": "2027-01-02T04:17:52Z",
       "merged_at": null,
-      "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
-      "merge_commit_sha": "d144228f35ac15778db8948ca2d336316ac7db65",
+      "head_sha": "e70bf33f4b23770854b11edb71f8cece81133381",
+      "merge_commit_sha": "448dda8c90145ac9f5c9eb4aa16754f27504c6c1",
       "author": "Loopfade",
-      "additions": 878,
-      "deletions": 49,
-      "changed_files": 17,
-      "commits": 5,
+      "additions": 1902,
+      "deletions": 974,
+      "changed_files": 41,
+      "commits": 7,
       "comparison": {
         "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-        "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
+        "head_sha": "e70bf33f4b23770854b11edb71f8cece81133381",
         "status": "ahead",
-        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7",
-        "commits": 17,
+        "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...e70bf33f4b23770854b11edb71f8cece81133381",
+        "commits": 19,
         "commits_complete": true,
         "files_complete": true,
-        "changed_files": 113,
-        "additions": 6892,
-        "deletions": 883,
+        "changed_files": 124,
+        "additions": 7699,
+        "deletions": 1591,
         "files": [
           {
             "filename": ".github/ci/actions_retention.py",
@@ -160362,9 +160362,9 @@
           {
             "filename": ".github/ci/select-apk-upgrade-artifacts.py",
             "previous_filename": null,
-            "status": "modified",
-            "additions": 22,
-            "deletions": 5
+            "status": "removed",
+            "additions": 0,
+            "deletions": 79
           },
           {
             "filename": ".github/ci/update-dashboard.py",
@@ -160474,9 +160474,9 @@
           {
             "filename": ".github/workflows/test-apk-upgrade.yml",
             "previous_filename": null,
-            "status": "modified",
-            "additions": 1,
-            "deletions": 1
+            "status": "removed",
+            "additions": 0,
+            "deletions": 99
           },
           {
             "filename": ".github/workflows/update-dashboard.yml",
@@ -160489,14 +160489,14 @@
             "filename": ".github/workflows/validate.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 28,
-            "deletions": 68
+            "additions": 25,
+            "deletions": 86
           },
           {
             "filename": ".github/workflows/visual-regression.yml",
             "previous_filename": null,
             "status": "modified",
-            "additions": 57,
+            "additions": 59,
             "deletions": 69
           },
           {
@@ -160517,8 +160517,8 @@
             "filename": "VALIDATION.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 68,
-            "deletions": 28
+            "additions": 66,
+            "deletions": 31
           },
           {
             "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
@@ -160573,8 +160573,8 @@
             "filename": "docs/operations/build-pipeline.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 60,
-            "deletions": 41
+            "additions": 55,
+            "deletions": 61
           },
           {
             "filename": "docs/operations/dashboard-maintenance.md",
@@ -160635,9 +160635,9 @@
           {
             "filename": "tests/android/run-pwa-upgrade.sh",
             "previous_filename": null,
-            "status": "modified",
-            "additions": 34,
-            "deletions": 6
+            "status": "removed",
+            "additions": 0,
+            "deletions": 184
           },
           {
             "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
@@ -160668,11 +160668,18 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_android_start.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 133,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_apk_upgrade_artifacts.py",
             "previous_filename": null,
-            "status": "modified",
-            "additions": 24,
-            "deletions": 1
+            "status": "removed",
+            "additions": 0,
+            "deletions": 61
           },
           {
             "filename": "tests/test_build_continuation.py",
@@ -160787,11 +160794,32 @@
             "deletions": 0
           },
           {
+            "filename": "tests/test_start_boot.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 100,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/test_start_session.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 100,
+            "deletions": 0
+          },
+          {
             "filename": "tests/test_toolbar_fixtures.py",
             "previous_filename": null,
             "status": "modified",
             "additions": 9,
             "deletions": 3
+          },
+          {
+            "filename": "tests/test_visual_analysis_summary.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 5,
+            "deletions": 0
           },
           {
             "filename": "tests/test_visual_android_navigation.py",
@@ -160846,22 +160874,29 @@
             "filename": "tests/test_visual_pwa_fixture.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 408,
+            "additions": 404,
             "deletions": 8
           },
           {
             "filename": "tests/test_visual_pwa_readiness.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 72,
+            "additions": 41,
             "deletions": 0
           },
           {
             "filename": "tests/test_visual_regression.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 131,
-            "deletions": 4
+            "additions": 80,
+            "deletions": 84
+          },
+          {
+            "filename": "tests/test_visual_selection.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 27,
+            "deletions": 0
           },
           {
             "filename": "tests/test_visual_settings_search.py",
@@ -160878,6 +160913,13 @@
             "deletions": 1
           },
           {
+            "filename": "tests/test_visual_toolbar_matrix.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 1,
+            "deletions": 1
+          },
+          {
             "filename": "tests/test_workflow_execution.py",
             "previous_filename": null,
             "status": "modified",
@@ -160888,8 +160930,8 @@
             "filename": "tests/test_workflow_wiring.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 48,
-            "deletions": 25
+            "additions": 52,
+            "deletions": 31
           },
           {
             "filename": "tests/visual/DIAGNOSTICS.md",
@@ -160902,14 +160944,21 @@
             "filename": "tests/visual/README.md",
             "previous_filename": null,
             "status": "modified",
-            "additions": 167,
-            "deletions": 24
+            "additions": 191,
+            "deletions": 33
           },
           {
             "filename": "tests/visual/REPORTS.md",
             "previous_filename": null,
             "status": "modified",
             "additions": 6,
+            "deletions": 2
+          },
+          {
+            "filename": "tests/visual/analysis_summary.py",
+            "previous_filename": null,
+            "status": "modified",
+            "additions": 4,
             "deletions": 2
           },
           {
@@ -160923,8 +160972,8 @@
             "filename": "tests/visual/android_cases.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 36,
-            "deletions": 3
+            "additions": 39,
+            "deletions": 4
           },
           {
             "filename": "tests/visual/android_certificates.py",
@@ -161018,6 +161067,13 @@
             "deletions": 7
           },
           {
+            "filename": "tests/visual/android_start.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 170,
+            "deletions": 0
+          },
+          {
             "filename": "tests/visual/android_theme.py",
             "previous_filename": null,
             "status": "modified",
@@ -161028,8 +161084,8 @@
             "filename": "tests/visual/cases.json",
             "previous_filename": null,
             "status": "modified",
-            "additions": 40,
-            "deletions": 34
+            "additions": 137,
+            "deletions": 56
           },
           {
             "filename": "tests/visual/https_fixture.py",
@@ -161042,8 +161098,8 @@
             "filename": "tests/visual/plan.json",
             "previous_filename": null,
             "status": "modified",
-            "additions": 4,
-            "deletions": 4
+            "additions": 29,
+            "deletions": 9
           },
           {
             "filename": "tests/visual/pwa_fixture.py",
@@ -161056,36 +161112,36 @@
             "filename": "tests/visual/pwa_readiness.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 105,
-            "deletions": 2
+            "additions": 81,
+            "deletions": 12
           },
           {
             "filename": "tests/visual/regression_report.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 58,
-            "deletions": 6
+            "additions": 59,
+            "deletions": 7
           },
           {
             "filename": "tests/visual/regression_resume.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 22,
-            "deletions": 18
+            "additions": 27,
+            "deletions": 19
           },
           {
             "filename": "tests/visual/run_regression.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 116,
-            "deletions": 24
+            "additions": 114,
+            "deletions": 108
           },
           {
             "filename": "tests/visual/select_cases.py",
             "previous_filename": null,
             "status": "modified",
-            "additions": 22,
-            "deletions": 16
+            "additions": 35,
+            "deletions": 20
           },
           {
             "filename": "tests/visual/select_pr_apk.py",
@@ -161093,6 +161149,20 @@
             "status": "modified",
             "additions": 135,
             "deletions": 33
+          },
+          {
+            "filename": "tests/visual/start_boot.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 167,
+            "deletions": 0
+          },
+          {
+            "filename": "tests/visual/start_session.py",
+            "previous_filename": null,
+            "status": "added",
+            "additions": 129,
+            "deletions": 0
           },
           {
             "filename": "tests/visual/startup_frames.py",
@@ -161107,6 +161177,13 @@
             "status": "modified",
             "additions": 34,
             "deletions": 2
+          },
+          {
+            "filename": "tests/visual/verify_toolbar_position.py",
+            "previous_filename": null,
+            "status": "removed",
+            "additions": 0,
+            "deletions": 31
           }
         ]
       },
@@ -188010,12 +188087,12 @@
       "deletions": 0,
       "files": []
     },
-    "5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7": {
+    "5185e26cbe25213133f65bab77d30210e135322d...e70bf33f4b23770854b11edb71f8cece81133381": {
       "base_sha": "5185e26cbe25213133f65bab77d30210e135322d",
-      "head_sha": "c918851088f0a1a143bd1814146de952418da3c7",
+      "head_sha": "e70bf33f4b23770854b11edb71f8cece81133381",
       "status": "ahead",
-      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...c918851088f0a1a143bd1814146de952418da3c7",
-      "commits": 17,
+      "html_url": "https://github.com/Loopfade/argon/compare/5185e26cbe25213133f65bab77d30210e135322d...e70bf33f4b23770854b11edb71f8cece81133381",
+      "commits": 19,
       "commit_shas": [
         "04982f16d99b7625c382ab5335845b5e5a67d336",
         "0562370b1cf75d43446dbd3c327076ff306097a1",
@@ -188023,6 +188100,7 @@
         "6e2aca2b0527f7080741b4cdad42cd3848001778",
         "716a8f99d372648befebc4f5d743164315fba28c",
         "7d9261fc7af5953bc1e392db6b9fc98413e0e5da",
+        "7fc5af198adc0b851fbb249fda4ff9d6bf83a1a6",
         "96eaa57d121366ffe944f8fed97077872ec41f04",
         "a0958d1c8ab4ecb1f79669b9ffac0d8254b764a6",
         "a17342760e3bc531ef85bd189a13cf8e7f786fd1",
@@ -188031,15 +188109,16 @@
         "c5e1fc8a12864f40c8cb815eaefda3876757e1c6",
         "c918851088f0a1a143bd1814146de952418da3c7",
         "d81aa6627983aa72d9213d5e886ac306753decf1",
+        "e70bf33f4b23770854b11edb71f8cece81133381",
         "ebf2f11a7648365b16778b5cd9e62d7dfc2eebf0",
         "f99a3740ec322e9b2e79d5967cacc0354fd5da4d",
         "fa7f04dbabfe0ac4b970a496b3791c7b8314b671"
       ],
       "commits_complete": true,
       "files_complete": true,
-      "changed_files": 113,
-      "additions": 6892,
-      "deletions": 883,
+      "changed_files": 124,
+      "additions": 7699,
+      "deletions": 1591,
       "files": [
         {
           "filename": ".github/ci/actions_retention.py",
@@ -188086,9 +188165,9 @@
         {
           "filename": ".github/ci/select-apk-upgrade-artifacts.py",
           "previous_filename": null,
-          "status": "modified",
-          "additions": 22,
-          "deletions": 5
+          "status": "removed",
+          "additions": 0,
+          "deletions": 79
         },
         {
           "filename": ".github/ci/update-dashboard.py",
@@ -188198,9 +188277,9 @@
         {
           "filename": ".github/workflows/test-apk-upgrade.yml",
           "previous_filename": null,
-          "status": "modified",
-          "additions": 1,
-          "deletions": 1
+          "status": "removed",
+          "additions": 0,
+          "deletions": 99
         },
         {
           "filename": ".github/workflows/update-dashboard.yml",
@@ -188213,14 +188292,14 @@
           "filename": ".github/workflows/validate.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 28,
-          "deletions": 68
+          "additions": 25,
+          "deletions": 86
         },
         {
           "filename": ".github/workflows/visual-regression.yml",
           "previous_filename": null,
           "status": "modified",
-          "additions": 57,
+          "additions": 59,
           "deletions": 69
         },
         {
@@ -188241,8 +188320,8 @@
           "filename": "VALIDATION.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 68,
-          "deletions": 28
+          "additions": 66,
+          "deletions": 31
         },
         {
           "filename": "chromium_overlay/chrome/android/java/src/org/chromium/chrome/browser/ntp/ArgonHomeBridge.java",
@@ -188297,8 +188376,8 @@
           "filename": "docs/operations/build-pipeline.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 60,
-          "deletions": 41
+          "additions": 55,
+          "deletions": 61
         },
         {
           "filename": "docs/operations/dashboard-maintenance.md",
@@ -188359,9 +188438,9 @@
         {
           "filename": "tests/android/run-pwa-upgrade.sh",
           "previous_filename": null,
-          "status": "modified",
-          "additions": 34,
-          "deletions": 6
+          "status": "removed",
+          "additions": 0,
+          "deletions": 184
         },
         {
           "filename": "tests/fixtures/homepage/ArgonHomeBridgeFlow.java.in",
@@ -188392,11 +188471,18 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_android_start.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 133,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_apk_upgrade_artifacts.py",
           "previous_filename": null,
-          "status": "modified",
-          "additions": 24,
-          "deletions": 1
+          "status": "removed",
+          "additions": 0,
+          "deletions": 61
         },
         {
           "filename": "tests/test_build_continuation.py",
@@ -188511,11 +188597,32 @@
           "deletions": 0
         },
         {
+          "filename": "tests/test_start_boot.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 100,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/test_start_session.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 100,
+          "deletions": 0
+        },
+        {
           "filename": "tests/test_toolbar_fixtures.py",
           "previous_filename": null,
           "status": "modified",
           "additions": 9,
           "deletions": 3
+        },
+        {
+          "filename": "tests/test_visual_analysis_summary.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 5,
+          "deletions": 0
         },
         {
           "filename": "tests/test_visual_android_navigation.py",
@@ -188570,22 +188677,29 @@
           "filename": "tests/test_visual_pwa_fixture.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 408,
+          "additions": 404,
           "deletions": 8
         },
         {
           "filename": "tests/test_visual_pwa_readiness.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 72,
+          "additions": 41,
           "deletions": 0
         },
         {
           "filename": "tests/test_visual_regression.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 131,
-          "deletions": 4
+          "additions": 80,
+          "deletions": 84
+        },
+        {
+          "filename": "tests/test_visual_selection.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 27,
+          "deletions": 0
         },
         {
           "filename": "tests/test_visual_settings_search.py",
@@ -188602,6 +188716,13 @@
           "deletions": 1
         },
         {
+          "filename": "tests/test_visual_toolbar_matrix.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 1,
+          "deletions": 1
+        },
+        {
           "filename": "tests/test_workflow_execution.py",
           "previous_filename": null,
           "status": "modified",
@@ -188612,8 +188733,8 @@
           "filename": "tests/test_workflow_wiring.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 48,
-          "deletions": 25
+          "additions": 52,
+          "deletions": 31
         },
         {
           "filename": "tests/visual/DIAGNOSTICS.md",
@@ -188626,14 +188747,21 @@
           "filename": "tests/visual/README.md",
           "previous_filename": null,
           "status": "modified",
-          "additions": 167,
-          "deletions": 24
+          "additions": 191,
+          "deletions": 33
         },
         {
           "filename": "tests/visual/REPORTS.md",
           "previous_filename": null,
           "status": "modified",
           "additions": 6,
+          "deletions": 2
+        },
+        {
+          "filename": "tests/visual/analysis_summary.py",
+          "previous_filename": null,
+          "status": "modified",
+          "additions": 4,
           "deletions": 2
         },
         {
@@ -188647,8 +188775,8 @@
           "filename": "tests/visual/android_cases.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 36,
-          "deletions": 3
+          "additions": 39,
+          "deletions": 4
         },
         {
           "filename": "tests/visual/android_certificates.py",
@@ -188742,6 +188870,13 @@
           "deletions": 7
         },
         {
+          "filename": "tests/visual/android_start.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 170,
+          "deletions": 0
+        },
+        {
           "filename": "tests/visual/android_theme.py",
           "previous_filename": null,
           "status": "modified",
@@ -188752,8 +188887,8 @@
           "filename": "tests/visual/cases.json",
           "previous_filename": null,
           "status": "modified",
-          "additions": 40,
-          "deletions": 34
+          "additions": 137,
+          "deletions": 56
         },
         {
           "filename": "tests/visual/https_fixture.py",
@@ -188766,8 +188901,8 @@
           "filename": "tests/visual/plan.json",
           "previous_filename": null,
           "status": "modified",
-          "additions": 4,
-          "deletions": 4
+          "additions": 29,
+          "deletions": 9
         },
         {
           "filename": "tests/visual/pwa_fixture.py",
@@ -188780,36 +188915,36 @@
           "filename": "tests/visual/pwa_readiness.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 105,
-          "deletions": 2
+          "additions": 81,
+          "deletions": 12
         },
         {
           "filename": "tests/visual/regression_report.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 58,
-          "deletions": 6
+          "additions": 59,
+          "deletions": 7
         },
         {
           "filename": "tests/visual/regression_resume.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 22,
-          "deletions": 18
+          "additions": 27,
+          "deletions": 19
         },
         {
           "filename": "tests/visual/run_regression.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 116,
-          "deletions": 24
+          "additions": 114,
+          "deletions": 108
         },
         {
           "filename": "tests/visual/select_cases.py",
           "previous_filename": null,
           "status": "modified",
-          "additions": 22,
-          "deletions": 16
+          "additions": 35,
+          "deletions": 20
         },
         {
           "filename": "tests/visual/select_pr_apk.py",
@@ -188817,6 +188952,20 @@
           "status": "modified",
           "additions": 135,
           "deletions": 33
+        },
+        {
+          "filename": "tests/visual/start_boot.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 167,
+          "deletions": 0
+        },
+        {
+          "filename": "tests/visual/start_session.py",
+          "previous_filename": null,
+          "status": "added",
+          "additions": 129,
+          "deletions": 0
         },
         {
           "filename": "tests/visual/startup_frames.py",
@@ -188831,6 +188980,13 @@
           "status": "modified",
           "additions": 34,
           "deletions": 2
+        },
+        {
+          "filename": "tests/visual/verify_toolbar_position.py",
+          "previous_filename": null,
+          "status": "removed",
+          "additions": 0,
+          "deletions": 31
         }
       ]
     },
