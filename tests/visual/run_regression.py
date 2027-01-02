@@ -262,7 +262,8 @@ class Run:
         if case == "PWA-002" and name == "pwa-list":
             for previous in path.rglob("pwa-list.png"):
                 previous.unlink()
-        code = execute(["maestro", "test", "-e", f"ARGON_APP_ID={APP}", *args,
+        device = ["--device", os.environ["ANDROID_SERIAL"]] if case == "START-005" and os.environ.get("ANDROID_SERIAL") else []
+        code = execute(["maestro", *device, "test", "-e", f"ARGON_APP_ID={APP}", *args,
                         "--format", "junit", "--output", str(path / "junit.xml"),
                         "--test-output-dir", str(path), str(self.flows / (name + ".yml"))],
                        path / "maestro.log", timeout=240)
@@ -614,7 +615,9 @@ class Run:
         self.deadline = deadline
         self.flows = self.dir / "maestro"
         shutil.copytree(ROOT / "tests/android/maestro", self.flows, dirs_exist_ok=True)
-        with self.log.open("w") as stream:
+        # A reboot test also appends logcat from its own disposable guest.
+        self.log.write_bytes(b"")
+        with self.log.open("ab") as stream:
             collector = subprocess.Popen(["adb", "logcat", "-b", "all", "-v", "epoch", "-T", "1"],
                                          stdout=stream, stderr=subprocess.STDOUT)
             try:

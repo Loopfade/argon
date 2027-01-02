@@ -467,6 +467,8 @@ jobs:
           name: Argon-regression-diagnostics-home-theme-${{ github.run_attempt }}
           path: |
             ${{ env.ARGON_UI_DIR }}/identity.json
+            ${{ env.ARGON_UI_DIR }}/android/START-*/
+            ${{ env.ARGON_UI_DIR }}/android/START-*.log
             ${{ env.ARGON_UI_DIR }}/android/HOME-*/
             ${{ env.ARGON_UI_DIR }}/android/HOME-*.log
             ${{ env.ARGON_UI_DIR }}/android/THEME-*/

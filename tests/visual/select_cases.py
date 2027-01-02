@@ -68,6 +68,8 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all
                 (("toolbar_pinning",), ("SEARCH",)),
                 (("dashboard", "index.html"), ("WEB",)),
                 (("extension",), ("EXT",)),
+                (("startup", "argon_home", "argonhome", "homepage", "tab_restore", "session_restore",
+                  "android_ui", "extension", "exit"), ("START",)),
                 (("theme", "dark"), ("THEME", "HOME", "PWA")),
             ]:
                 if any(term in name for term in terms):

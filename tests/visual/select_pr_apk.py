@@ -318,7 +318,7 @@ def main():
             old = identity["baseline"]
             out.write(f"- Baseline: PR #{old['pr_number']}, Actions run {old['build_run_id']}, attempt {old['build_attempt']}, SHA {old['source_sha']}.\n")
         if identity.get("baseline_missing_previous"):
-            out.write("- Не найдена предыдущая успешная сборка в доступных PR. Для PWA-006 укажите проверенный baseline_run_id или соберите следующий APK.\n")
+            out.write("- Не найдена предыдущая успешная сборка в доступных PR. Для PWA-006 и START-004 укажите проверенный baseline_run_id или соберите следующий APK.\n")
         elif identity.get("baseline_error"):
             out.write("- Baseline недоступен; кейс обновления будет отмечен NOT_RUN.\n")
 
