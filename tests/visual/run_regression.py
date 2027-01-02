@@ -495,95 +495,6 @@ class Run:
             (1, 2, 3) if second == 0 else (1, 2) if first == 0 else (),
             not_run_reason=not_run_reason)
 
-    def pwa_003(self):
-        if self.identity.get("baseline"):
-            # Existing upgrade runner requires a fresh isolated profile.
-            original = self.webapks()
-            if original:
-                self.record("PWA-003", "NOT_RUN", "У профиля обновления уже есть посторонние WebAPK.")
-                return
-            work = self.dir / "upgrade"
-            for role in ("baseline", "candidate"):
-                (work / role).mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(self.root / role / "test.apk", work / role / "test.apk")
-            self.begin_case("PWA-003")
-            status = 125
-            restore_error = None
-            try:
-                self.candidate_ready = False
-                if execute(["adb", "uninstall", APP], self.dir / "upgrade-reset.log", timeout=60):
-                    raise RuntimeError("Could not reset Argon Test before update test")
-                status = execute(["bash", str(ROOT / "tests/android/run-pwa-upgrade.sh")],
-                                 self.dir / "PWA-003" / "upgrade.log",
-                                 env={**os.environ, "ARGON_UI_DIR": str(work),
-                                      "ARGON_VISUAL_REPORT_ID": self.report_id,
-                                      "ARGON_TOOLBAR_POSITION": self.toolbar_position or ""}, timeout=1200)
-                if status == 0 and self.toolbar_position is not None:
-                    proofs = [work / "reports" / f"toolbar-{role}.json" for role in ("baseline", "candidate")]
-                    self.position_verified = all(
-                        path.is_file() and json.loads(path.read_text()).get("position") == self.toolbar_position
-                        and json.loads(path.read_text()).get("verified") is True for path in proofs)
-                    if not self.position_verified:
-                        status = 125
-                if (work / "reports").is_dir():
-                    shutil.copytree(work / "reports", self.dir / "PWA-003" / "upgrade-reports", dirs_exist_ok=True)
-                if status == 0:
-                    self.verify_installed_bytes(self.identity["candidate"])
-                    self.candidate_ready = True
-            finally:
-                try:
-                    try:
-                        self.end_case("PWA-003", failed=not self.candidate_ready)
-                    finally:
-                        cleanup_error = self.remove_new_webapks("PWA-003", original)
-                finally:
-                    if not self.candidate_ready:
-                        try:
-                            self.restore_candidate("PWA-003")
-                        except Exception as error:
-                            # Restoration is separate from the upgrade observation.
-                            # Even if it fails, retain the original result and stop
-                            # the worker rather than executing on an unverified APK.
-                            self.candidate_ready = False
-                            restore_error = self.note_isolation_error(
-                                self.dir / "PWA-003" / "restore-error.log",
-                                "Не удалось восстановить candidate APK: " + type(error).__name__,
-                                details=traceback.format_exc())
-            pending_webapk = work / "reports" / "pending-webapk.txt"
-            shortcut_fallback = work / "reports" / "shortcut-fallback.txt"
-            not_run_reason = None
-            if status == 0:
-                actual = "Сценарий Maestro завершён, обе записи и кадры сверены с baseline, пустое состояние подтверждено."
-            elif shortcut_fallback.is_file():
-                url = shortcut_fallback.read_text(encoding="utf-8").strip()
-                details = shortcut_diagnostic(work / "reports", url, baseline=True)
-                actual = f"{details} Проверка обновления с базовой сборки не началась."
-                not_run_reason = "DEPENDENCY"
-            elif pending_webapk.is_file():
-                url = pending_webapk.read_text(encoding="utf-8").strip()
-                actual = f"Установка WebAPK для {url} на базовом APK не подтверждена. Проверка обновления не началась."
-            else:
-                actual = "Сценарий обновления не завершился. См. этапы и журналы."
-            isolation_failure = "\n".join(filter(None, (cleanup_error, restore_error)))
-            if isolation_failure:
-                actual += "\n" + isolation_failure
-                if status == 0:
-                    not_run_reason = "MISSING_RESULT"
-            self.record("PWA-003", "PASS" if status == 0 and not isolation_failure else "NOT_RUN",
-                        actual,
-                        (1, 2, 3, 4, 5) if status == 0 else (), not_run_reason=not_run_reason)
-        else:
-            if self.identity.get("baseline_missing_previous"):
-                self.record("PWA-003", "NOT_RUN",
-                            "Не найдена предыдущая успешная сборка в доступных PR. Для проверки обновления укажите "
-                            "baseline_run_id или запустите следующую сборку этого PR.",
-                            not_run_reason="PRECONDITION")
-            elif self.identity.get("baseline_error"):
-                self.record("PWA-003", "NOT_RUN", "Выбранную baseline-сборку не удалось подтвердить.")
-            else:
-                self.record("PWA-003", "NOT_RUN", "Не указан baseline_run_id.",
-                            not_run_reason="PRECONDITION")
-
     def run_android_case(self, case, handler):
         try:
             handler()
@@ -709,7 +620,7 @@ class Run:
             try:
                 self.verify_install(self.root / "candidate/test.apk", self.identity["candidate"])
                 cases = json.loads((ROOT / "tests/visual/plan.json").read_text())["stages"]
-                handlers = {"PWA-001": "pwa_001", "PWA-002": "pwa_002", "PWA-003": "pwa_003"}
+                handlers = {"PWA-001": "pwa_001", "PWA-002": "pwa_002"}
                 for stage in cases:
                     if stage["target"] != "android":
                         continue

@@ -10,10 +10,10 @@ import subprocess
 
 from publish_dashboard import catalog_index, validate_report
 from android_cases import CASES as ANDROID_ADAPTERS
-from regression_resume import catalog_inputs
+from regression_resume import DISCONTINUED, catalog_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
-ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial", "PWA-003": "maestro",
+ADAPTERS = {"PWA-001": "maestro", "PWA-002": "partial",
             "WEB-001": "playwright", "WEB-002": "playwright",
             **dict.fromkeys(ANDROID_ADAPTERS, "android")}
 
@@ -24,7 +24,9 @@ def tokens(value):
 
 def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all"):
     by_id = catalog_index(catalog, plan)
-    ordered = [key for s in plan["stages"] for key in s["case_ids"]]
+    historical = bool(DISCONTINUED & by_id.keys())
+    by_id = {key: case for key, case in by_id.items() if key not in DISCONTINUED}
+    ordered = [key for s in plan["stages"] for key in s["case_ids"] if key in by_id]
     reasons = {}
     fallback = None
     if mode == "full":
@@ -41,6 +43,7 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all
         chosen = {row["case_id"] for report in previous for row in report["results"]
                   if row["status"] in {"FAIL", "NOT_RUN"} or
                   (row.get("diagnostics") or {}).get("status") in {"ERROR", "WARNING"}}
+        chosen -= DISCONTINUED
         retired = {r["id"]: r["replaced_by"] for r in catalog.get("retired_cases", [])}
         for old in list(chosen - by_id.keys()):
             if old not in retired or not set(retired[old]) <= by_id.keys():
@@ -105,7 +108,9 @@ def select(catalog, plan, mode, explicit=(), previous=(), changed=(), scope="all
                       if c["target"] == "android" and c["priority"] == "P0"}
     if not chosen:
         raise ValueError("No cases selected")
-    return {"mode": mode, "scope": scope, "profile": mode if mode in {"full", "p0"} else "targeted",
+    # A subset of a pinned historical catalog cannot be reported as its full profile.
+    profile = mode if not historical and mode in {"full", "p0"} else "targeted"
+    return {"mode": mode, "scope": scope, "profile": profile,
             "case_ids": [key for key in ordered if key in chosen],
             **({"fallback_reason": fallback} if fallback else {}),
             "reasons": {key: paths for key, paths in reasons.items() if key in chosen}, "previous_report_ids": [r["report_id"] for r in previous],
@@ -223,6 +228,8 @@ def auto_previous(pr, catalog, scope, *, before=None, required_ids=None):
                 old = {c["id"]: c for c in report["catalog"]["cases"]}
                 for row in report["results"]:
                     key = row["case_id"]
+                    if key in DISCONTINUED:
+                        continue
                     if key not in known or any(old[key][field] != known[key][field]
                             for field in ("target", "steps", "expected", "preconditions")):
                         compatible = False

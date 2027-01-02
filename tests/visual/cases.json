@@ -49,29 +49,6 @@
       ]
     },
     {
-      "id": "PWA-003",
-      "target": "android",
-      "priority": "P0",
-      "area": "PWA",
-      "title": "Обновление APK без потери PWA",
-      "preconditions": "Совместимо подписанные baseline и candidate Argon Test; https://squoosh.app/ и What PWA Can Do Today; доступная сеть",
-      "steps": [
-        "Установить baseline и два PWA",
-        "Сохранить эталон списка после повторного входа",
-        "Обновить поверх baseline без очистки данных",
-        "Снять первый и повторный вход в список",
-        "Удалить только тестовые PWA"
-      ],
-      "expected": [
-        "Обе записи сохранены; первое и повторное отображение согласованы с эталоном по геометрии и оформлению; после удаления показано пустое состояние"
-      ],
-      "sources": [
-        "docs/operations/build-pipeline.md",
-        "tests/android/run-pwa-upgrade.sh",
-        ".github/workflows/test-apk-upgrade.yml"
-      ]
-    },
-    {
       "id": "PWA-004",
       "target": "android",
       "priority": "P1",

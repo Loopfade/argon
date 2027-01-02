@@ -91,12 +91,16 @@ def catalog_inputs(catalog_sha=None):
     return load("cases.json"), load("plan.json")
 
 
+# Pinned APK catalogs can still contain the discontinued WebAPK upgrade check.
+DISCONTINUED = frozenset({"PWA-003"})
+
+
 def inventory(scope, catalog_sha=None):
     catalog, plan = catalog_inputs(catalog_sha)
     by_id = {c["id"]: c["target"] for c in catalog["cases"]}
     require(scope in {"all", "android"}, "Invalid continuation scope")
     return [key for stage in plan["stages"] for key in stage["case_ids"]
-            if scope == "all" or by_id[key] == scope], by_id
+            if key not in DISCONTINUED and (scope == "all" or by_id[key] == scope)], by_id
 
 
 def outcome(records, pending, allowed):

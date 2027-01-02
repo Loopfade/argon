@@ -1,11 +1,7 @@
 """Wait for the requested PWA in the foreground before opening the native menu."""
 
-import argparse
 import json
-import re
-from pathlib import Path
 import time
-from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from android_adapter import Android, Unavailable
@@ -67,44 +63,28 @@ def origin(url):
     return parsed.scheme, parsed.hostname, parsed.port or 443
 
 
-def shortcut_diagnostic(folder, url, *, baseline=False):
+def shortcut_diagnostic(folder, url):
     """Distinguish a reported WebAPK install failure from a shortcut-only prompt."""
     # Read only this Maestro install attempt. An older worker log may include
     # unrelated sites or the same site under another toolbar configuration.
     message = f"Failed to install WebAPK for '{url}'"
-    site = urlsplit(url)
-    root_url = site._replace(path="/", query="", fragment="").geturl()
-    prefix = "install-*/" if baseline else ""
-    for path in folder.glob(prefix + "*/install-pwa/logs/device-logcat.txt"):
-        attempt = path.parents[3]
-        label = attempt.name.removeprefix("install-") if baseline else attempt.name
-        root = folder / "baseline" if baseline else folder.parent
+    for path in folder.glob("*/install-pwa/logs/device-logcat.txt"):
+        label = folder.name
+        root = folder.parent
         try:
             evidence = json.loads((root / f"{label}-installability.json").read_text())
         except (OSError, ValueError):
             evidence = {}
         code = evidence.get("webapk_error") if isinstance(evidence, dict) else None
         reason = f" ({code})" if code in INSTALL_ERRORS.values() else ""
-        # Chromium may log the manifest start URL with a launch query instead of the entry
-        # path. Require the same browser PID, site and a confirmed UMA error.
-        after = evidence.get("webapk_after") if isinstance(evidence, dict) else None
-        pid = after.get("pid") if isinstance(after, dict) else None
         try:
             with path.open(encoding="utf-8", errors="replace") as log:
                 for line in log:
                     if "chromium" not in line or "INFO:CONSOLE" not in line:
                         continue
                     if message not in line:
-                        if not (baseline and reason and isinstance(pid, str) and pid.isdigit()
-                                and re.search(r"I/chromium\(\s*" + pid + r"\)", line)
-                                and re.search(
-                                    r"Failed to install WebAPK for '" + re.escape(root_url)
-                                    + r"""(?:\?[^'\s]*)?'", source: """ + re.escape(root_url),
-                                    line)):
-                            continue
+                        continue
                     detail = f"Chromium сообщил об ошибке установки WebAPK для {url}{reason}. Android предложил ярлык."
-                    if baseline and code == "SERVER_URL_INVALID":
-                        detail += " У базовой сборки нет корректного адреса службы выпуска WebAPK."
                     return detail
         except OSError:
             continue
@@ -179,17 +159,3 @@ def prepare_install(run, case, label, url):
         path.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     except OSError:
         print("Не удалось сохранить диагностику установки PWA.", flush=True)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("reports", type=Path)
-    parser.add_argument("label", choices=INSTALL_LABELS)
-    parser.add_argument("url")
-    parser.add_argument("--shortcut", action="store_true")
-    args = parser.parse_args()
-    run = SimpleNamespace(dir=args.reports)
-    if args.shortcut:
-        record_install_failure(run, "baseline", args.label)
-    else:
-        prepare_install(run, "baseline", args.label, args.url)

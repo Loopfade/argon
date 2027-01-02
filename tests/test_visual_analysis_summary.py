@@ -36,6 +36,11 @@ class AnalysisSummaryTests(unittest.TestCase):
         kwargs = dict(run_id="10", attempt="1", pr=102, source_sha="a"*40, build_run_id=42,
                       catalog_sha="c"*40, repository="x/y", server="https://github.com")
         self.assertEqual(validate_summary(summary, [], {"cases": [case]}, **kwargs), summary)
+        historical = {"cases": [case, dict(case, id="PWA-003")]}
+        self.assertEqual(validate_summary(summary, [], historical, **kwargs), summary)
+        historical["cases"].append(dict(case, id="PWA-006"))
+        with self.assertRaisesRegex(ValueError, "Incomplete profile"):
+            validate_summary(summary, [], historical, **kwargs)
         self.assertEqual(summary["outcome"], "ERROR")
         row = summary["targets"][0]["cases"][0]
         self.assertEqual(row.pop("not_run_reason"), "MISSING_RESULT")

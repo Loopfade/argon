@@ -9,14 +9,6 @@ on:
         description: Полная проверка (отключение действует только в main для прогрева кеша)
         type: boolean
         default: true
-      baseline_run_id:
-        description: ID прежней сборки Argon Test (заполните оба ID или оставьте оба пустыми)
-        type: string
-        required: false
-      candidate_run_id:
-        description: ID нового Argon Test для SHA выбранной ветки (оба ID обязательны для проверки APK)
-        type: string
-        required: false
 permissions:
   contents: read
 env:
@@ -274,16 +266,3 @@ jobs:
           CCACHE_CACHE_PREFIX: ${{ steps.changes.outputs.cache-prefix }}
           CURRENT_CACHE_KEY: ${{ steps.save_cache.outcome == 'success' && steps.compiler_cache.outputs.cache-primary-key || steps.compiler_cache.outputs.cache-matched-key }}
         run: python3 .github/ci/prune-compiler-cache.py --validation "$CURRENT_CACHE_KEY"
-  apk-regression:
-    name: Проверить APK на Android ARM64
-    if: >-
-      (github.ref != 'refs/heads/main' || inputs.full_regression)
-      && (inputs.baseline_run_id != '' || inputs.candidate_run_id != '')
-    permissions:
-      actions: read
-      contents: read
-    uses: ./.github/workflows/test-apk-upgrade.yml
-    with:
-      baseline_run_id: ${{ inputs.baseline_run_id }}
-      candidate_run_id: ${{ inputs.candidate_run_id }}
-      candidate_source_sha: ${{ github.sha }}

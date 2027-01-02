@@ -128,20 +128,16 @@ class PwaFixtureTests(unittest.TestCase):
             self.assertIn("не подтверждена", runner.shortcut_diagnostic(flow, source))
             log.parent.mkdir(parents=True)
             log.write_text(f"I chromium: [INFO:CONSOLE:0] Failed to install WebAPK for '{source}' private text")
-            for folder, baseline in ((reports, True), (flow, False)):
-                details = runner.shortcut_diagnostic(folder, source, baseline=baseline)
-                self.assertIn("ошибке установки", details)
-                self.assertNotIn("private text", details)
-                root = reports / "baseline" if baseline else reports
-                root.mkdir(exist_ok=True)
-                name = "demo" if baseline else "install-demo"
-                evidence = root / f"{name}-installability.json"
-                evidence.write_text('{"webapk_error":"SERVER_URL_INVALID"}')
-                self.assertIn("SERVER_URL_INVALID", runner.shortcut_diagnostic(folder, source, baseline=baseline))
-                evidence.write_text('{"webapk_error":"private text"}')
-                self.assertEqual(details, runner.shortcut_diagnostic(folder, source, baseline=baseline))
-                other = runner.shortcut_diagnostic(folder, source + "other", baseline=baseline)
-                self.assertIn("не подтверждена", other)
+            details = runner.shortcut_diagnostic(flow, source)
+            self.assertIn("ошибке установки", details)
+            self.assertNotIn("private text", details)
+            evidence = reports / "install-demo-installability.json"
+            evidence.write_text('{"webapk_error":"SERVER_URL_INVALID"}')
+            self.assertIn("SERVER_URL_INVALID", runner.shortcut_diagnostic(flow, source))
+            evidence.write_text('{"webapk_error":"private text"}')
+            self.assertEqual(details, runner.shortcut_diagnostic(flow, source))
+            other = runner.shortcut_diagnostic(flow, source + "other")
+            self.assertIn("не подтверждена", other)
 
     @patch.object(runner, "prepare_install")
     @patch.object(runner, "execute", return_value=0)

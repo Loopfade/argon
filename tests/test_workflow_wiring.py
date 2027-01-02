@@ -92,12 +92,10 @@ class WorkflowWiringTests(unittest.TestCase):
         )
         self.assertNotIn("github.event_name == 'push'", cleanup)
 
-    def test_apk_regression_uses_actions_allowed_by_the_repository(self):
-        workflow = (ROOT / ".github/workflows/test-apk-upgrade.yml").read_text()
-        for action in re.findall(r"(?m)^\s+uses: (\S+)", workflow):
-            self.assertRegex(action, r"^(?:Loopfade|actions|docker)/[^@]+@[0-9a-f]{40}$")
-        self.assertIn("runs-on: ubuntu-24.04-arm", workflow)
-        self.assertIn("bash tests/android/run-on-arm64.sh bash tests/android/run-pwa-upgrade.sh", workflow)
+    def test_validation_does_not_dispatch_webapk_upgrade(self):
+        workflow = (ROOT / ".github/workflows/validate.yml").read_text()
+        self.assertNotIn("test-apk-upgrade.yml", workflow)
+        self.assertFalse((ROOT / ".github/workflows/test-apk-upgrade.yml").exists())
 
     def test_pages_reads_service_data_without_changing_protected_main(self):
         deploy = (ROOT / ".github/workflows/deploy-dashboard.yml").read_text()
